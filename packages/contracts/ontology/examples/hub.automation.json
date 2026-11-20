@@ -1,0 +1,123 @@
+{
+  "typeId": "hub.automation",
+  "typeVersion": 1,
+  "valid": [
+    {
+      "name": "Monday chase list",
+      "spec": {
+        "specVersion": 1,
+        "name": "Monday chase list",
+        "trigger": {
+          "kind": "manual"
+        },
+        "inputs": [
+          {
+            "key": "receivables",
+            "label": "Aged receivables",
+            "kind": "table",
+            "binding": {
+              "kind": "dataset",
+              "datasetId": "00000000-0000-4000-8000-000000000003"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "approve",
+            "kind": "approval",
+            "label": "Controller approves reminders",
+            "config": {
+              "approvers": {
+                "roles": ["approver"]
+              },
+              "message": "Send reminders?"
+            }
+          },
+          {
+            "id": "notify",
+            "kind": "notify",
+            "label": "Tell the finance team",
+            "config": {
+              "recipients": {
+                "roles": ["editor"]
+              },
+              "message": "Reminders approved."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "description": "Missing required field \"name\"",
+      "data": {
+        "spec": {
+          "specVersion": 1,
+          "name": "Monday chase list",
+          "trigger": {
+            "kind": "manual"
+          },
+          "inputs": [
+            {
+              "key": "receivables",
+              "label": "Aged receivables",
+              "kind": "table",
+              "binding": {
+                "kind": "dataset",
+                "datasetId": "00000000-0000-4000-8000-000000000003"
+              }
+            }
+          ],
+          "steps": [
+            {
+              "id": "approve",
+              "kind": "approval",
+              "label": "Controller approves reminders",
+              "config": {
+                "approvers": {
+                  "roles": ["approver"]
+                },
+                "message": "Send reminders?"
+              }
+            },
+            {
+              "id": "notify",
+              "kind": "notify",
+              "label": "Tell the finance team",
+              "config": {
+                "recipients": {
+                  "roles": ["editor"]
+                },
+                "message": "Reminders approved."
+              }
+            }
+          ]
+        }
+      },
+      "expect": {
+        "path": "/name",
+        "code": "required"
+      }
+    },
+    {
+      "description": "Workflow with no steps",
+      "data": {
+        "name": "Empty",
+        "spec": {
+          "specVersion": 1,
+          "name": "Empty",
+          "trigger": {
+            "kind": "manual"
+          },
+          "inputs": [],
+          "steps": []
+        }
+      },
+      "expect": {
+        "path": "/spec/steps",
+        "code": "too-short"
+      }
+    }
+  ]
+}

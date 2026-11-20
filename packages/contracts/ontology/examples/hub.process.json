@@ -1,0 +1,46 @@
+{
+  "typeId": "hub.process",
+  "typeVersion": 1,
+  "valid": [
+    {
+      "name": "Weekly cash review",
+      "objective": "Keep the 13-week cash forecast accurate and act on gaps.",
+      "frequency": "weekly",
+      "steps": [
+        {
+          "entryId": "00000000-0000-4000-8000-000000000001"
+        }
+      ]
+    }
+  ],
+  "invalid": [
+    {
+      "description": "Missing required field \"name\"",
+      "data": {
+        "objective": "Keep the 13-week cash forecast accurate and act on gaps.",
+        "frequency": "weekly",
+        "steps": [
+          {
+            "entryId": "00000000-0000-4000-8000-000000000001"
+          }
+        ]
+      },
+      "expect": {
+        "path": "/name",
+        "code": "required"
+      }
+    },
+    {
+      "description": "Frequency not one of the options",
+      "data": {
+        "name": "Review",
+        "objective": "o",
+        "frequency": "hourly"
+      },
+      "expect": {
+        "path": "/frequency",
+        "code": "not-an-option"
+      }
+    }
+  ]
+}

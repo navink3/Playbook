@@ -1,0 +1,10 @@
+{
+  "id": "google-workspace",
+  "version": 1,
+  "name": "Google Workspace",
+  "category": "communication",
+  "description": "Gmail, Drive and Sheets.",
+  "status": "not-yet-available",
+  "website": "https://workspace.google.com",
+  "tools": []
+}

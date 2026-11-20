@@ -1,0 +1,53 @@
+{
+  "typeId": "hub.data-link",
+  "typeVersion": 1,
+  "valid": [
+    {
+      "name": "Aged receivables from Q3 export",
+      "requirement": {
+        "entryId": "00000000-0000-4000-8000-000000000002"
+      },
+      "source": {
+        "kind": "dataset-column",
+        "datasetId": "00000000-0000-4000-8000-000000000003",
+        "column": "Amount outstanding"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "description": "Missing required field \"name\"",
+      "data": {
+        "requirement": {
+          "entryId": "00000000-0000-4000-8000-000000000002"
+        },
+        "source": {
+          "kind": "dataset-column",
+          "datasetId": "00000000-0000-4000-8000-000000000003",
+          "column": "Amount outstanding"
+        }
+      },
+      "expect": {
+        "path": "/name",
+        "code": "required"
+      }
+    },
+    {
+      "description": "Data source of an unknown kind",
+      "data": {
+        "name": "Link",
+        "requirement": {
+          "entryId": "00000000-0000-4000-8000-000000000002"
+        },
+        "source": {
+          "kind": "spreadsheet",
+          "id": "x"
+        }
+      },
+      "expect": {
+        "path": "/source",
+        "code": "wrong-type"
+      }
+    }
+  ]
+}

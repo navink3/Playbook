@@ -1,0 +1,47 @@
+{
+  "id": "hub.company.customer-segment",
+  "version": 1,
+  "label": "Customer segment",
+  "pluralLabel": "Customer segments",
+  "description": "A group of customers the company serves. Each fact records whether it is verified, industry knowledge or an assumption.",
+  "category": "company",
+  "sharingClass": "company-private",
+  "allowedIn": ["brain"],
+  "titleField": "name",
+  "status": "active",
+  "fields": [
+    {
+      "key": "name",
+      "label": "Name",
+      "kind": "text",
+      "required": true,
+      "maxLength": 200
+    },
+    {
+      "key": "description",
+      "label": "Description",
+      "kind": "richText"
+    },
+    {
+      "key": "revenueShare",
+      "label": "Share of revenue",
+      "kind": "quantity",
+      "dimension": "ratio",
+      "minimum": 0
+    },
+    {
+      "key": "customerCount",
+      "label": "Number of customers",
+      "kind": "number",
+      "integer": true,
+      "minimum": 0
+    },
+    {
+      "key": "paymentTerms",
+      "label": "Typical payment terms",
+      "kind": "quantity",
+      "dimension": "duration",
+      "minimum": 0
+    }
+  ]
+}

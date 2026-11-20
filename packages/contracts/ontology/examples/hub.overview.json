@@ -1,0 +1,50 @@
+{
+  "typeId": "hub.overview",
+  "typeVersion": 1,
+  "valid": [
+    {
+      "name": "Working capital improvement in 90 days",
+      "problem": "Cash is tied up in receivables, inventory and early supplier payments.",
+      "outcome": "Release cash and keep it released through weekly routines.",
+      "functions": ["finance", "operations"],
+      "typicalDuration": {
+        "value": 90,
+        "unit": "day"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "description": "Missing required field \"name\"",
+      "data": {
+        "problem": "Cash is tied up in receivables, inventory and early supplier payments.",
+        "outcome": "Release cash and keep it released through weekly routines.",
+        "functions": ["finance", "operations"],
+        "typicalDuration": {
+          "value": 90,
+          "unit": "day"
+        }
+      },
+      "expect": {
+        "path": "/name",
+        "code": "required"
+      }
+    },
+    {
+      "description": "Duration in an unknown unit",
+      "data": {
+        "name": "Plan",
+        "problem": "p",
+        "outcome": "o",
+        "typicalDuration": {
+          "value": 3,
+          "unit": "fortnight"
+        }
+      },
+      "expect": {
+        "path": "/typicalDuration/unit",
+        "code": "unknown-unit"
+      }
+    }
+  ]
+}

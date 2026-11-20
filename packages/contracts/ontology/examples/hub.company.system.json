@@ -1,0 +1,24 @@
+{
+  "typeId": "hub.company.system",
+  "typeVersion": 1,
+  "valid": [
+    {
+      "name": "Accounts",
+      "systemKind": "accounting",
+      "vendor": "Sage 200"
+    }
+  ],
+  "invalid": [
+    {
+      "description": "Missing required field \"name\"",
+      "data": {
+        "systemKind": "accounting",
+        "vendor": "Sage 200"
+      },
+      "expect": {
+        "path": "/name",
+        "code": "required"
+      }
+    }
+  ]
+}

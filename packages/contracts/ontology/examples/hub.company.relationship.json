@@ -1,0 +1,34 @@
+{
+  "typeId": "hub.company.relationship",
+  "typeVersion": 1,
+  "valid": [
+    {
+      "name": "Finance owns month-end close",
+      "from": {
+        "entryId": "00000000-0000-4000-8000-000000000005"
+      },
+      "relationKind": "owns",
+      "to": {
+        "entryId": "00000000-0000-4000-8000-000000000006"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "description": "Missing required field \"name\"",
+      "data": {
+        "from": {
+          "entryId": "00000000-0000-4000-8000-000000000005"
+        },
+        "relationKind": "owns",
+        "to": {
+          "entryId": "00000000-0000-4000-8000-000000000006"
+        }
+      },
+      "expect": {
+        "path": "/name",
+        "code": "required"
+      }
+    }
+  ]
+}

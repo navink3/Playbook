@@ -1,0 +1,17 @@
+{
+  "name": "@hub/core",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Core services: one folder per module under src/. Every read and write goes through here.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@hub/contracts": "1.0.0",
+    "@hub/db": "1.0.0"
+  }
+}

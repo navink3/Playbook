@@ -1,0 +1,22 @@
+{
+  "typeId": "hub.term",
+  "typeVersion": 1,
+  "valid": [
+    {
+      "name": "Retention",
+      "definition": "A sum held back from payment until work is confirmed defect-free."
+    }
+  ],
+  "invalid": [
+    {
+      "description": "Missing required field \"name\"",
+      "data": {
+        "definition": "A sum held back from payment until work is confirmed defect-free."
+      },
+      "expect": {
+        "path": "/name",
+        "code": "required"
+      }
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "id": "hubspot",
+  "version": 1,
+  "name": "HubSpot",
+  "category": "crm",
+  "description": "CRM: companies, contacts and deals.",
+  "status": "not-yet-available",
+  "website": "https://www.hubspot.com",
+  "tools": []
+}

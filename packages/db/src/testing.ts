@@ -1,0 +1,65 @@
+/**
+ * Test helper: a fresh, fully migrated database per test file, dropped afterwards.
+ * Uses DATABASE_MIGRATION_URL (hub_owner, which may create databases).
+ */
+import { randomBytes } from 'node:crypto';
+import pg from 'pg';
+import { migrate } from './migrate.js';
+
+export interface TestDatabase {
+  /** hub_owner connection string. */
+  ownerUrl: string;
+  /** hub_app connection string: what the application uses, subject to row-level security. */
+  appUrl: string;
+  name: string;
+  drop(): Promise<void>;
+}
+
+const DEFAULT_OWNER_URL = 'postgres://hub_owner:hub_owner@localhost:5432/hub';
+
+function withDatabase(
+  url: string,
+  database: string,
+  user?: { name: string; password: string },
+): string {
+  const u = new URL(url);
+  u.pathname = `/${database}`;
+  if (user) {
+    u.username = user.name;
+    u.password = user.password;
+  }
+  return u.toString();
+}
+
+export async function createTestDatabase(): Promise<TestDatabase> {
+  const base = process.env.DATABASE_MIGRATION_URL ?? DEFAULT_OWNER_URL;
+  const name = `hub_test_${randomBytes(6).toString('hex')}`;
+  const admin = new pg.Client({ connectionString: base });
+  await admin.connect();
+  try {
+    await admin.query(`CREATE DATABASE ${name}`);
+  } finally {
+    await admin.end();
+  }
+  const ownerUrl = withDatabase(base, name);
+  await migrate(ownerUrl);
+  const appUrl = withDatabase(
+    process.env.DATABASE_URL ?? base,
+    name,
+    process.env.DATABASE_URL ? undefined : { name: 'hub_app', password: 'hub_app' },
+  );
+  return {
+    ownerUrl,
+    appUrl,
+    name,
+    async drop() {
+      const c = new pg.Client({ connectionString: base });
+      await c.connect();
+      try {
+        await c.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
+      } finally {
+        await c.end();
+      }
+    },
+  };
+}

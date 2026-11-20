@@ -1,0 +1,10 @@
+{
+  "id": "xero",
+  "version": 1,
+  "name": "Xero",
+  "category": "accounting",
+  "description": "Accounting: invoices, bills, contacts and bank transactions.",
+  "status": "not-yet-available",
+  "website": "https://www.xero.com",
+  "tools": []
+}

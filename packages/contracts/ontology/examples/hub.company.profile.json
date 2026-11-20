@@ -1,0 +1,65 @@
+{
+  "typeId": "hub.company.profile",
+  "typeVersion": 1,
+  "valid": [
+    {
+      "name": "Northfield Foods",
+      "description": "Makes chilled ready meals for UK supermarkets.",
+      "industry": "manufacturing.food-beverage",
+      "businessModels": ["b2b", "manufacturing"],
+      "headcount": 420,
+      "annualRevenue": {
+        "value": 68000000,
+        "unit": "GBP"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "description": "Missing required field \"name\"",
+      "data": {
+        "description": "Makes chilled ready meals for UK supermarkets.",
+        "industry": "manufacturing.food-beverage",
+        "businessModels": ["b2b", "manufacturing"],
+        "headcount": 420,
+        "annualRevenue": {
+          "value": 68000000,
+          "unit": "GBP"
+        }
+      },
+      "expect": {
+        "path": "/name",
+        "code": "required"
+      }
+    },
+    {
+      "description": "Revenue with a non-currency unit",
+      "data": {
+        "name": "Co",
+        "description": "d",
+        "industry": "retail",
+        "annualRevenue": {
+          "value": 10,
+          "unit": "kg"
+        }
+      },
+      "expect": {
+        "path": "/annualRevenue/unit",
+        "code": "unknown-unit"
+      }
+    },
+    {
+      "description": "Headcount is not a whole number",
+      "data": {
+        "name": "Co",
+        "description": "d",
+        "industry": "retail",
+        "headcount": 12.5
+      },
+      "expect": {
+        "path": "/headcount",
+        "code": "wrong-type"
+      }
+    }
+  ]
+}

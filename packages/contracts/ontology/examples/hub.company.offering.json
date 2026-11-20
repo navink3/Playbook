@@ -1,0 +1,30 @@
+{
+  "typeId": "hub.company.offering",
+  "typeVersion": 1,
+  "valid": [
+    {
+      "name": "Chilled ready meals",
+      "offeringKind": "product",
+      "revenueShare": {
+        "value": 80,
+        "unit": "percent"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "description": "Missing required field \"name\"",
+      "data": {
+        "offeringKind": "product",
+        "revenueShare": {
+          "value": 80,
+          "unit": "percent"
+        }
+      },
+      "expect": {
+        "path": "/name",
+        "code": "required"
+      }
+    }
+  ]
+}

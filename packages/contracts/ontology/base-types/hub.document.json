@@ -1,0 +1,35 @@
+{
+  "id": "hub.document",
+  "version": 1,
+  "label": "Document",
+  "pluralLabel": "Documents",
+  "description": "A written explanation, guide or supporting file.",
+  "category": "knowledge",
+  "sharingClass": "knowledge",
+  "allowedIn": ["knowledge", "industry"],
+  "titleField": "name",
+  "status": "active",
+  "fields": [
+    {
+      "key": "name",
+      "label": "Title",
+      "kind": "text",
+      "required": true,
+      "maxLength": 200
+    },
+    {
+      "key": "body",
+      "label": "Content",
+      "kind": "richText",
+      "required": true,
+      "maxLength": 200000
+    },
+    {
+      "key": "attachments",
+      "label": "Attachments",
+      "kind": "file",
+      "many": true,
+      "maxItems": 20
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "typeId": "hub.example",
+  "typeVersion": 1,
+  "valid": [
+    {
+      "name": "Mid-sized food manufacturer",
+      "situation": "DSO of 72 days against 30-day terms.",
+      "outcome": "DSO fell to 48 days in four months.",
+      "industry": "manufacturing.food-beverage",
+      "anonymised": true
+    }
+  ],
+  "invalid": [
+    {
+      "description": "Missing required field \"name\"",
+      "data": {
+        "situation": "DSO of 72 days against 30-day terms.",
+        "outcome": "DSO fell to 48 days in four months.",
+        "industry": "manufacturing.food-beverage",
+        "anonymised": true
+      },
+      "expect": {
+        "path": "/name",
+        "code": "required"
+      }
+    },
+    {
+      "description": "Industry code not in the industry list",
+      "data": {
+        "name": "Case",
+        "situation": "s",
+        "industry": "space-mining"
+      },
+      "expect": {
+        "path": "/industry",
+        "code": "not-an-option"
+      }
+    }
+  ]
+}

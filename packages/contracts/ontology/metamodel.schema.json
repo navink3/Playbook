@@ -1,0 +1,318 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.hub.local/ontology/metamodel.schema.json",
+  "title": "Entry type definition",
+  "description": "C1. Every entry type, base or published later as data, must validate against this schema and pass lintTypeDefinition.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "version",
+    "label",
+    "pluralLabel",
+    "description",
+    "category",
+    "sharingClass",
+    "allowedIn",
+    "titleField",
+    "fields"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(\\.[a-z][a-z0-9-]*)+$",
+      "maxLength": 100
+    },
+    "version": { "type": "integer", "minimum": 1 },
+    "label": { "$ref": "#/$defs/label" },
+    "pluralLabel": { "$ref": "#/$defs/label" },
+    "description": { "type": "string", "minLength": 1, "maxLength": 1000 },
+    "category": { "enum": ["knowledge", "industry", "adaptation", "automation", "company"] },
+    "sharingClass": { "enum": ["knowledge", "company-private"] },
+    "allowedIn": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "enum": ["knowledge", "brain", "industry"] }
+    },
+    "titleField": { "$ref": "#/$defs/fieldKey" },
+    "singleton": { "type": "boolean" },
+    "status": { "enum": ["active", "deprecated"] },
+    "fields": { "$ref": "#/$defs/fieldList" }
+  },
+  "$defs": {
+    "label": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "fieldKey": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$", "maxLength": 64 },
+    "fieldList": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "items": { "$ref": "#/$defs/field" }
+    },
+    "fieldBase": {
+      "type": "object",
+      "required": ["key", "label", "kind"],
+      "properties": {
+        "key": { "$ref": "#/$defs/fieldKey" },
+        "label": { "$ref": "#/$defs/label" },
+        "description": { "type": "string", "maxLength": 1000 },
+        "required": { "type": "boolean" },
+        "many": { "type": "boolean" },
+        "maxItems": { "type": "integer", "minimum": 1, "maximum": 1000 },
+        "kind": {
+          "enum": [
+            "text",
+            "richText",
+            "number",
+            "boolean",
+            "date",
+            "datetime",
+            "choice",
+            "quantity",
+            "unit",
+            "industry",
+            "reference",
+            "dataSource",
+            "file",
+            "formula",
+            "automationSpec",
+            "group"
+          ]
+        }
+      }
+    },
+    "field": {
+      "allOf": [{ "$ref": "#/$defs/fieldBase" }],
+      "oneOf": [
+        { "$ref": "#/$defs/text" },
+        { "$ref": "#/$defs/richText" },
+        { "$ref": "#/$defs/number" },
+        { "$ref": "#/$defs/simple" },
+        { "$ref": "#/$defs/choice" },
+        { "$ref": "#/$defs/quantity" },
+        { "$ref": "#/$defs/unit" },
+        { "$ref": "#/$defs/reference" },
+        { "$ref": "#/$defs/dataSource" },
+        { "$ref": "#/$defs/file" },
+        { "$ref": "#/$defs/automationSpec" },
+        { "$ref": "#/$defs/group" }
+      ]
+    },
+    "text": {
+      "type": "object",
+      "properties": {
+        "kind": { "const": "text" },
+        "key": true,
+        "label": true,
+        "description": true,
+        "required": true,
+        "many": true,
+        "maxItems": true,
+        "maxLength": { "type": "integer", "minimum": 1 },
+        "multiline": { "type": "boolean" }
+      },
+      "required": ["kind"],
+      "additionalProperties": false
+    },
+    "richText": {
+      "type": "object",
+      "properties": {
+        "kind": { "const": "richText" },
+        "key": true,
+        "label": true,
+        "description": true,
+        "required": true,
+        "many": true,
+        "maxItems": true,
+        "maxLength": { "type": "integer", "minimum": 1 }
+      },
+      "required": ["kind"],
+      "additionalProperties": false
+    },
+    "number": {
+      "type": "object",
+      "properties": {
+        "kind": { "const": "number" },
+        "key": true,
+        "label": true,
+        "description": true,
+        "required": true,
+        "many": true,
+        "maxItems": true,
+        "integer": { "type": "boolean" },
+        "minimum": { "type": "number" },
+        "maximum": { "type": "number" }
+      },
+      "required": ["kind"],
+      "additionalProperties": false
+    },
+    "simple": {
+      "type": "object",
+      "properties": {
+        "kind": { "enum": ["boolean", "date", "datetime", "industry", "formula"] },
+        "key": true,
+        "label": true,
+        "description": true,
+        "required": true,
+        "many": true,
+        "maxItems": true
+      },
+      "required": ["kind"],
+      "additionalProperties": false
+    },
+    "choice": {
+      "type": "object",
+      "properties": {
+        "kind": { "const": "choice" },
+        "key": true,
+        "label": true,
+        "description": true,
+        "required": true,
+        "many": true,
+        "maxItems": true,
+        "options": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["value", "label"],
+            "properties": {
+              "value": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "maxLength": 64 },
+              "label": { "$ref": "#/$defs/label" },
+              "description": { "type": "string", "maxLength": 1000 }
+            }
+          }
+        }
+      },
+      "required": ["kind", "options"],
+      "additionalProperties": false
+    },
+    "quantity": {
+      "type": "object",
+      "properties": {
+        "kind": { "const": "quantity" },
+        "key": true,
+        "label": true,
+        "description": true,
+        "required": true,
+        "many": true,
+        "maxItems": true,
+        "dimension": { "type": "string", "minLength": 1 },
+        "minimum": { "type": "number" },
+        "maximum": { "type": "number" }
+      },
+      "required": ["kind"],
+      "additionalProperties": false
+    },
+    "unit": {
+      "type": "object",
+      "properties": {
+        "kind": { "const": "unit" },
+        "key": true,
+        "label": true,
+        "description": true,
+        "required": true,
+        "many": true,
+        "maxItems": true,
+        "dimension": { "type": "string", "minLength": 1 }
+      },
+      "required": ["kind"],
+      "additionalProperties": false
+    },
+    "reference": {
+      "type": "object",
+      "properties": {
+        "kind": { "const": "reference" },
+        "key": true,
+        "label": true,
+        "description": true,
+        "required": true,
+        "many": true,
+        "maxItems": true,
+        "targetTypes": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "anyOf": [{ "const": "*" }, { "pattern": "^[a-z][a-z0-9]*(\\.[a-z][a-z0-9-]*)+$" }]
+          }
+        }
+      },
+      "required": ["kind", "targetTypes"],
+      "additionalProperties": false
+    },
+    "dataSource": {
+      "type": "object",
+      "properties": {
+        "kind": { "const": "dataSource" },
+        "key": true,
+        "label": true,
+        "description": true,
+        "required": true,
+        "many": true,
+        "maxItems": true,
+        "sources": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "enum": ["brain-entry", "dataset-column", "connector-tool"] }
+        }
+      },
+      "required": ["kind"],
+      "additionalProperties": false
+    },
+    "file": {
+      "type": "object",
+      "properties": {
+        "kind": { "const": "file" },
+        "key": true,
+        "label": true,
+        "description": true,
+        "required": true,
+        "many": true,
+        "maxItems": true,
+        "mediaTypes": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 3 }
+        }
+      },
+      "required": ["kind"],
+      "additionalProperties": false
+    },
+    "automationSpec": {
+      "type": "object",
+      "properties": {
+        "kind": { "const": "automationSpec" },
+        "key": true,
+        "label": true,
+        "description": true,
+        "required": true,
+        "many": { "const": false },
+        "maxItems": false,
+        "mode": { "enum": ["template", "concrete"] }
+      },
+      "required": ["kind", "mode"],
+      "additionalProperties": false
+    },
+    "group": {
+      "type": "object",
+      "properties": {
+        "kind": { "const": "group" },
+        "key": true,
+        "label": true,
+        "description": true,
+        "required": true,
+        "many": true,
+        "maxItems": true,
+        "fields": { "$ref": "#/$defs/fieldList" }
+      },
+      "required": ["kind", "fields"],
+      "additionalProperties": false
+    }
+  }
+}

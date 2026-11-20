@@ -1,0 +1,51 @@
+{
+  "id": "hub.company.supplier",
+  "version": 1,
+  "label": "Supplier",
+  "pluralLabel": "Suppliers",
+  "description": "A supplier and the terms the company has with it. Each fact records whether it is verified, industry knowledge or an assumption.",
+  "category": "company",
+  "sharingClass": "company-private",
+  "allowedIn": ["brain"],
+  "titleField": "name",
+  "status": "active",
+  "fields": [
+    {
+      "key": "name",
+      "label": "Name",
+      "kind": "text",
+      "required": true,
+      "maxLength": 200
+    },
+    {
+      "key": "category",
+      "label": "What they supply",
+      "kind": "text",
+      "maxLength": 200
+    },
+    {
+      "key": "annualSpend",
+      "label": "Annual spend",
+      "kind": "quantity",
+      "dimension": "currency",
+      "minimum": 0
+    },
+    {
+      "key": "paymentTerms",
+      "label": "Payment terms",
+      "kind": "quantity",
+      "dimension": "duration",
+      "minimum": 0
+    },
+    {
+      "key": "critical",
+      "label": "Critical supplier",
+      "kind": "boolean"
+    },
+    {
+      "key": "notes",
+      "label": "Notes",
+      "kind": "richText"
+    }
+  ]
+}

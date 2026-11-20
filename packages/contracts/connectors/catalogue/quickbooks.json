@@ -1,0 +1,10 @@
+{
+  "id": "quickbooks",
+  "version": 1,
+  "name": "QuickBooks Online",
+  "category": "accounting",
+  "description": "Accounting: invoices, bills, customers and suppliers.",
+  "status": "not-yet-available",
+  "website": "https://quickbooks.intuit.com",
+  "tools": []
+}

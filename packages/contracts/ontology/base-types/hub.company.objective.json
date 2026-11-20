@@ -1,0 +1,61 @@
+{
+  "id": "hub.company.objective",
+  "version": 1,
+  "label": "Objective",
+  "pluralLabel": "Objectives",
+  "description": "Something the company is trying to achieve, with a target and date. Each fact records whether it is verified, industry knowledge or an assumption.",
+  "category": "company",
+  "sharingClass": "company-private",
+  "allowedIn": ["brain"],
+  "titleField": "name",
+  "status": "active",
+  "fields": [
+    {
+      "key": "name",
+      "label": "Name",
+      "kind": "text",
+      "required": true,
+      "maxLength": 200
+    },
+    {
+      "key": "description",
+      "label": "Description",
+      "kind": "richText"
+    },
+    {
+      "key": "target",
+      "label": "Target",
+      "kind": "quantity"
+    },
+    {
+      "key": "deadline",
+      "label": "By",
+      "kind": "date"
+    },
+    {
+      "key": "priority",
+      "label": "Priority",
+      "kind": "choice",
+      "options": [
+        {
+          "value": "high",
+          "label": "High"
+        },
+        {
+          "value": "medium",
+          "label": "Medium"
+        },
+        {
+          "value": "low",
+          "label": "Low"
+        }
+      ]
+    },
+    {
+      "key": "owner",
+      "label": "Owner",
+      "kind": "reference",
+      "targetTypes": ["hub.company.role"]
+    }
+  ]
+}

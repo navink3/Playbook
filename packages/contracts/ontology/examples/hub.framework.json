@@ -1,0 +1,50 @@
+{
+  "typeId": "hub.framework",
+  "typeVersion": 1,
+  "valid": [
+    {
+      "name": "Cash conversion cycle",
+      "purpose": "Locate where cash is tied up.",
+      "components": [
+        {
+          "name": "Receivables",
+          "order": 1
+        },
+        {
+          "name": "Inventory",
+          "order": 2
+        },
+        {
+          "name": "Payables",
+          "order": 3
+        }
+      ]
+    }
+  ],
+  "invalid": [
+    {
+      "description": "Missing required field \"name\"",
+      "data": {
+        "purpose": "Locate where cash is tied up.",
+        "components": [
+          {
+            "name": "Receivables",
+            "order": 1
+          },
+          {
+            "name": "Inventory",
+            "order": 2
+          },
+          {
+            "name": "Payables",
+            "order": 3
+          }
+        ]
+      },
+      "expect": {
+        "path": "/name",
+        "code": "required"
+      }
+    }
+  ]
+}

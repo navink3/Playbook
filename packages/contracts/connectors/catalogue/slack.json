@@ -1,0 +1,10 @@
+{
+  "id": "slack",
+  "version": 1,
+  "name": "Slack",
+  "category": "communication",
+  "description": "Send messages to channels and people.",
+  "status": "not-yet-available",
+  "website": "https://slack.com",
+  "tools": []
+}

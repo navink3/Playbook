@@ -1,0 +1,52 @@
+{
+  "id": "hub.example",
+  "version": 1,
+  "label": "Example",
+  "pluralLabel": "Examples",
+  "description": "A case where the method was used: the situation, what was done and what happened.",
+  "category": "knowledge",
+  "sharingClass": "knowledge",
+  "allowedIn": ["knowledge", "industry"],
+  "titleField": "name",
+  "status": "active",
+  "fields": [
+    {
+      "key": "name",
+      "label": "Name",
+      "kind": "text",
+      "required": true,
+      "maxLength": 200
+    },
+    {
+      "key": "situation",
+      "label": "Situation",
+      "kind": "richText",
+      "required": true
+    },
+    {
+      "key": "actions",
+      "label": "What was done",
+      "kind": "richText"
+    },
+    {
+      "key": "outcome",
+      "label": "What happened",
+      "kind": "richText"
+    },
+    {
+      "key": "lessons",
+      "label": "Lessons",
+      "kind": "richText"
+    },
+    {
+      "key": "industry",
+      "label": "Industry",
+      "kind": "industry"
+    },
+    {
+      "key": "anonymised",
+      "label": "Anonymised",
+      "kind": "boolean"
+    }
+  ]
+}

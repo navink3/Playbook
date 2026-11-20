@@ -1,0 +1,38 @@
+{
+  "id": "hub.company.policy",
+  "version": 1,
+  "label": "Policy",
+  "pluralLabel": "Policies",
+  "description": "A policy or rule the company follows. Each fact records whether it is verified, industry knowledge or an assumption.",
+  "category": "company",
+  "sharingClass": "company-private",
+  "allowedIn": ["brain"],
+  "titleField": "name",
+  "status": "active",
+  "fields": [
+    {
+      "key": "name",
+      "label": "Name",
+      "kind": "text",
+      "required": true,
+      "maxLength": 200
+    },
+    {
+      "key": "body",
+      "label": "Policy",
+      "kind": "richText",
+      "required": true
+    },
+    {
+      "key": "effectiveFrom",
+      "label": "Effective from",
+      "kind": "date"
+    },
+    {
+      "key": "owner",
+      "label": "Owner",
+      "kind": "reference",
+      "targetTypes": ["hub.company.role"]
+    }
+  ]
+}

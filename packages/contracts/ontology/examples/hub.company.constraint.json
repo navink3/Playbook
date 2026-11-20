@@ -1,0 +1,24 @@
+{
+  "typeId": "hub.company.constraint",
+  "typeVersion": 1,
+  "valid": [
+    {
+      "name": "Covenant on net debt",
+      "constraintKind": "financial",
+      "description": "Net debt must stay below 2.5 times EBITDA."
+    }
+  ],
+  "invalid": [
+    {
+      "description": "Missing required field \"name\"",
+      "data": {
+        "constraintKind": "financial",
+        "description": "Net debt must stay below 2.5 times EBITDA."
+      },
+      "expect": {
+        "path": "/name",
+        "code": "required"
+      }
+    }
+  ]
+}

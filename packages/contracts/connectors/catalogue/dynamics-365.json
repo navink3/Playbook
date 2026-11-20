@@ -1,0 +1,10 @@
+{
+  "id": "dynamics-365",
+  "version": 1,
+  "name": "Microsoft Dynamics 365",
+  "category": "erp",
+  "description": "ERP and CRM data.",
+  "status": "not-yet-available",
+  "website": "https://dynamics.microsoft.com",
+  "tools": []
+}

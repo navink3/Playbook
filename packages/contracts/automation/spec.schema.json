@@ -1,0 +1,568 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.hub.local/automation/spec.schema.json",
+  "title": "Automation spec",
+  "description": "C5. An automation is data in this format. The runner executes only declared steps of these kinds; it never runs generated code. Ordering rules (approvals before consequential steps, forward-only jumps, resolvable inputs) are checked by the validator (WP-26).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["specVersion", "name", "trigger", "inputs", "steps"],
+  "properties": {
+    "specVersion": { "const": 1 },
+    "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "description": { "type": "string", "maxLength": 5000 },
+    "trigger": { "$ref": "#/$defs/trigger" },
+    "inputs": { "type": "array", "maxItems": 50, "items": { "$ref": "#/$defs/input" } },
+    "steps": { "$ref": "#/$defs/stepList" },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "maxDurationSeconds": { "type": "integer", "minimum": 1, "maximum": 86400 },
+        "maxAiCalls": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "maxCostUsd": { "type": "number", "minimum": 0, "maximum": 100 },
+        "maxConnectorCalls": { "type": "integer", "minimum": 0, "maximum": 1000 }
+      }
+    },
+    "onFailure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["notify"],
+      "properties": { "notify": { "$ref": "#/$defs/recipients" } }
+    },
+    "basedOn": {
+      "description": "The playbook entries this automation was built from, at the version used. Adopting an update that changes any of them returns the automation to needs-approval.",
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["repositoryId", "entryId", "commitId"],
+        "properties": {
+          "repositoryId": { "$ref": "#/$defs/uuid" },
+          "entryId": { "$ref": "#/$defs/uuid" },
+          "commitId": { "$ref": "#/$defs/hash" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "key": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$", "maxLength": 64 },
+    "stepId": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9-]*$", "maxLength": 64 },
+    "expression": {
+      "description": "A JSONata expression over { inputs, steps, item }. Evaluated in the formula sandbox.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "value": {
+      "description": "A literal JSON value, or { \"expr\": \"...\" } to compute it.",
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["expr"],
+          "properties": { "expr": { "$ref": "#/$defs/expression" } }
+        },
+        { "not": { "type": "object", "required": ["expr"] } }
+      ]
+    },
+    "valueMap": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z][a-zA-Z0-9]*$" },
+      "maxProperties": 50,
+      "additionalProperties": { "$ref": "#/$defs/value" }
+    },
+    "role": { "enum": ["owner", "admin", "approver", "editor", "viewer"] },
+    "recipients": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "roles": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/role" }
+        },
+        "userIds": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1, "maxLength": 64 }
+        }
+      }
+    },
+    "valueKind": {
+      "enum": [
+        "number",
+        "quantity",
+        "text",
+        "date",
+        "boolean",
+        "table",
+        "list",
+        "record",
+        "document"
+      ]
+    },
+    "trigger": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind"],
+          "properties": { "kind": { "const": "manual" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "cron", "timezone"],
+          "properties": {
+            "kind": { "const": "schedule" },
+            "cron": {
+              "description": "Five-field cron: minute hour day-of-month month day-of-week. At most once an hour is allowed.",
+              "type": "string",
+              "pattern": "^\\S+ \\S+ \\S+ \\S+ \\S+$"
+            },
+            "timezone": { "type": "string", "minLength": 1, "maxLength": 64 }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "event"],
+          "properties": {
+            "kind": { "const": "event" },
+            "event": {
+              "enum": [
+                "dataset.updated",
+                "update.adopted",
+                "brain.entry-changed",
+                "automation.run-succeeded"
+              ]
+            },
+            "filter": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "datasetId": { "$ref": "#/$defs/uuid" },
+                "repositoryId": { "$ref": "#/$defs/uuid" },
+                "entryId": { "$ref": "#/$defs/uuid" },
+                "automationId": { "$ref": "#/$defs/uuid" }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "binding": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "value"],
+          "properties": { "kind": { "const": "constant" }, "value": true }
+        },
+        {
+          "description": "Supplied by the person who starts a manual run.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind"],
+          "properties": { "kind": { "const": "run-input" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "entryId"],
+          "properties": {
+            "kind": { "const": "brain-entry" },
+            "entryId": { "$ref": "#/$defs/uuid" },
+            "field": { "$ref": "#/$defs/key" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "datasetId"],
+          "properties": {
+            "kind": { "const": "dataset" },
+            "datasetId": { "$ref": "#/$defs/uuid" },
+            "version": { "anyOf": [{ "const": "latest" }, { "type": "integer", "minimum": 1 }] },
+            "columns": {
+              "type": "array",
+              "maxItems": 200,
+              "items": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "connectionId", "toolId"],
+          "properties": {
+            "kind": { "const": "connector-tool" },
+            "connectionId": { "$ref": "#/$defs/uuid" },
+            "toolId": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "input": { "type": "object" }
+          }
+        },
+        {
+          "description": "A parameter or setting entry in the same repository.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "entryId"],
+          "properties": { "kind": { "const": "parameter" }, "entryId": { "$ref": "#/$defs/uuid" } }
+        },
+        {
+          "description": "Any knowledge entry in the same repository, such as a decision rule or model.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "entryId"],
+          "properties": { "kind": { "const": "entry" }, "entryId": { "$ref": "#/$defs/uuid" } }
+        },
+        {
+          "description": "Template only: a playbook data requirement, resolved to company data through its data link when the automation is generated.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "entryId"],
+          "properties": {
+            "kind": { "const": "requirement" },
+            "entryId": { "$ref": "#/$defs/uuid" }
+          }
+        }
+      ]
+    },
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "label", "kind", "binding"],
+      "properties": {
+        "key": { "$ref": "#/$defs/key" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "kind": { "$ref": "#/$defs/valueKind" },
+        "unit": { "type": "string", "minLength": 1 },
+        "required": { "type": "boolean" },
+        "binding": { "$ref": "#/$defs/binding" }
+      }
+    },
+    "stepList": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "items": { "$ref": "#/$defs/step" }
+    },
+    "onError": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "retry": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["maxAttempts"],
+          "properties": {
+            "maxAttempts": { "type": "integer", "minimum": 1, "maximum": 5 },
+            "backoffSeconds": { "type": "integer", "minimum": 1, "maximum": 3600 }
+          }
+        },
+        "then": {
+          "anyOf": [
+            { "enum": ["fail", "continue"] },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["goto"],
+              "properties": { "goto": { "$ref": "#/$defs/stepId" } }
+            }
+          ]
+        }
+      }
+    },
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "label", "config"],
+      "properties": {
+        "id": { "$ref": "#/$defs/stepId" },
+        "kind": {
+          "enum": [
+            "read-data",
+            "calculate",
+            "rule",
+            "branch",
+            "ai-task",
+            "approval",
+            "report",
+            "notify",
+            "email",
+            "connector-tool",
+            "for-each"
+          ]
+        },
+        "label": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "explanation": { "type": "string", "maxLength": 2000 },
+        "next": { "$ref": "#/$defs/stepId" },
+        "timeoutSeconds": { "type": "integer", "minimum": 1, "maximum": 3600 },
+        "onError": { "$ref": "#/$defs/onError" },
+        "config": { "type": "object" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "kind": { "const": "read-data" } } },
+          "then": { "properties": { "config": { "$ref": "#/$defs/config-read-data" } } }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "calculate" } } },
+          "then": { "properties": { "config": { "$ref": "#/$defs/config-calculate" } } }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "rule" } } },
+          "then": { "properties": { "config": { "$ref": "#/$defs/config-rule" } } }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "branch" } } },
+          "then": { "properties": { "config": { "$ref": "#/$defs/config-branch" } } }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "ai-task" } } },
+          "then": { "properties": { "config": { "$ref": "#/$defs/config-ai-task" } } }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "approval" } } },
+          "then": { "properties": { "config": { "$ref": "#/$defs/config-approval" } } }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "report" } } },
+          "then": { "properties": { "config": { "$ref": "#/$defs/config-report" } } }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "notify" } } },
+          "then": { "properties": { "config": { "$ref": "#/$defs/config-notify" } } }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "email" } } },
+          "then": { "properties": { "config": { "$ref": "#/$defs/config-email" } } }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "connector-tool" } } },
+          "then": { "properties": { "config": { "$ref": "#/$defs/config-connector-tool" } } }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "for-each" } } },
+          "then": { "properties": { "config": { "$ref": "#/$defs/config-for-each" } } }
+        }
+      ]
+    },
+    "config-read-data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source"],
+      "properties": {
+        "source": { "$ref": "#/$defs/binding" },
+        "as": { "$ref": "#/$defs/valueKind" },
+        "filter": { "$ref": "#/$defs/expression" }
+      }
+    },
+    "config-calculate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["expression"],
+      "properties": {
+        "expression": { "$ref": "#/$defs/expression" },
+        "outputKind": { "$ref": "#/$defs/valueKind" },
+        "unit": { "type": "string", "minLength": 1 }
+      }
+    },
+    "config-rule": {
+      "description": "A decision table. The first rule whose condition is true gives the output.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rules"],
+      "properties": {
+        "decisionRuleEntryId": { "$ref": "#/$defs/uuid" },
+        "rules": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["when", "output"],
+            "properties": {
+              "when": { "$ref": "#/$defs/expression" },
+              "output": true,
+              "label": { "type": "string", "maxLength": 200 }
+            }
+          }
+        },
+        "default": true
+      }
+    },
+    "config-branch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cases", "otherwise"],
+      "properties": {
+        "cases": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["when", "goto"],
+            "properties": {
+              "when": { "$ref": "#/$defs/expression" },
+              "goto": { "$ref": "#/$defs/stepId" },
+              "label": { "type": "string", "maxLength": 200 }
+            }
+          }
+        },
+        "otherwise": { "anyOf": [{ "$ref": "#/$defs/stepId" }, { "const": "end" }] }
+      }
+    },
+    "config-ai-task": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["purpose", "instructions", "inputs", "output"],
+      "properties": {
+        "purpose": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "instructions": { "type": "string", "minLength": 1, "maxLength": 10000 },
+        "inputs": { "$ref": "#/$defs/valueMap" },
+        "output": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["fields"],
+          "properties": {
+            "fields": {
+              "$ref": "https://schemas.hub.local/ontology/metamodel.schema.json#/$defs/fieldList"
+            }
+          }
+        },
+        "requireCitations": { "type": "boolean" },
+        "modelTier": { "enum": ["standard", "fast"] }
+      }
+    },
+    "config-approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["approvers", "message"],
+      "properties": {
+        "approvers": { "$ref": "#/$defs/recipients" },
+        "message": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "show": { "$ref": "#/$defs/valueMap" },
+        "timeoutHours": { "type": "integer", "minimum": 1, "maximum": 720 },
+        "covers": {
+          "description": "Steps this approval authorises. Every consequential step must be covered by an earlier approval.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/stepId" }
+        }
+      }
+    },
+    "config-report": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "sections"],
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "sections": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["heading", "body"],
+            "properties": {
+              "heading": { "type": "string", "minLength": 1, "maxLength": 200 },
+              "body": { "$ref": "#/$defs/value" }
+            }
+          }
+        },
+        "shareWith": { "$ref": "#/$defs/recipients" }
+      }
+    },
+    "config-notify": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["recipients", "message"],
+      "properties": {
+        "recipients": { "$ref": "#/$defs/recipients" },
+        "message": { "$ref": "#/$defs/value" }
+      }
+    },
+    "config-email": {
+      "description": "Email to members is a write. Email to any outside address is consequential and must be covered by an approval.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["to", "subject", "body"],
+      "properties": {
+        "to": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "roles": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "$ref": "#/$defs/role" }
+            },
+            "userIds": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 50,
+              "items": { "type": "string", "minLength": 1 }
+            },
+            "addresses": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 50,
+                  "items": { "type": "string", "format": "email" }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["expr"],
+                  "properties": { "expr": { "$ref": "#/$defs/expression" } }
+                }
+              ]
+            }
+          }
+        },
+        "subject": { "$ref": "#/$defs/value" },
+        "body": { "$ref": "#/$defs/value" }
+      }
+    },
+    "config-connector-tool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["connectionId", "toolId", "input"],
+      "properties": {
+        "connectionId": { "$ref": "#/$defs/uuid" },
+        "toolId": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "input": { "$ref": "#/$defs/valueMap" }
+      }
+    },
+    "config-for-each": {
+      "description": "Runs its steps once per item. Steps inside may not contain another for-each.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["items", "maxItems", "as", "steps"],
+      "properties": {
+        "items": { "$ref": "#/$defs/expression" },
+        "maxItems": { "type": "integer", "minimum": 1, "maximum": 1000 },
+        "as": { "$ref": "#/$defs/key" },
+        "steps": { "$ref": "#/$defs/stepList" }
+      }
+    }
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "id": "hub.parameter-value",
+  "version": 1,
+  "label": "Setting",
+  "pluralLabel": "Settings",
+  "description": "The company's chosen value for one of the playbook's parameters. Private to the company.",
+  "category": "adaptation",
+  "sharingClass": "company-private",
+  "allowedIn": ["knowledge"],
+  "titleField": "name",
+  "status": "active",
+  "fields": [
+    {
+      "key": "name",
+      "label": "Name",
+      "kind": "text",
+      "required": true,
+      "maxLength": 200
+    },
+    {
+      "key": "parameter",
+      "label": "Parameter",
+      "kind": "reference",
+      "targetTypes": ["hub.parameter"],
+      "required": true
+    },
+    {
+      "key": "quantity",
+      "label": "Value (amount)",
+      "kind": "quantity"
+    },
+    {
+      "key": "number",
+      "label": "Value (number)",
+      "kind": "number"
+    },
+    {
+      "key": "text",
+      "label": "Value (text)",
+      "kind": "text",
+      "maxLength": 500
+    },
+    {
+      "key": "flag",
+      "label": "Value (yes or no)",
+      "kind": "boolean"
+    },
+    {
+      "key": "rationale",
+      "label": "Why this value",
+      "kind": "richText"
+    }
+  ]
+}

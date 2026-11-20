@@ -1,0 +1,71 @@
+{
+  "id": "hub.model",
+  "version": 1,
+  "label": "Model",
+  "pluralLabel": "Models",
+  "description": "An operational or financial model: its inputs, assumptions and calculated outputs.",
+  "category": "knowledge",
+  "sharingClass": "knowledge",
+  "allowedIn": ["knowledge", "industry"],
+  "titleField": "name",
+  "status": "active",
+  "fields": [
+    {
+      "key": "name",
+      "label": "Name",
+      "kind": "text",
+      "required": true,
+      "maxLength": 200
+    },
+    {
+      "key": "purpose",
+      "label": "What it is for",
+      "kind": "richText",
+      "required": true
+    },
+    {
+      "key": "inputs",
+      "label": "Inputs",
+      "kind": "reference",
+      "targetTypes": ["hub.data-requirement", "hub.parameter"],
+      "many": true
+    },
+    {
+      "key": "assumptions",
+      "label": "Assumptions",
+      "kind": "richText"
+    },
+    {
+      "key": "outputs",
+      "label": "Outputs",
+      "kind": "group",
+      "fields": [
+        {
+          "key": "name",
+          "label": "Output",
+          "kind": "text",
+          "required": true,
+          "maxLength": 200
+        },
+        {
+          "key": "formula",
+          "label": "Calculation",
+          "kind": "formula",
+          "required": true
+        },
+        {
+          "key": "unit",
+          "label": "Unit",
+          "kind": "unit"
+        },
+        {
+          "key": "interpretation",
+          "label": "How to read it",
+          "kind": "richText"
+        }
+      ],
+      "many": true,
+      "maxItems": 50
+    }
+  ]
+}

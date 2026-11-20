@@ -1,0 +1,36 @@
+{
+  "typeId": "hub.model",
+  "typeVersion": 1,
+  "valid": [
+    {
+      "name": "Cash released",
+      "purpose": "Estimate cash released by reducing DSO.",
+      "outputs": [
+        {
+          "name": "Cash released",
+          "formula": "(currentDso - targetDso) * revenue / 365",
+          "unit": "GBP"
+        }
+      ]
+    }
+  ],
+  "invalid": [
+    {
+      "description": "Missing required field \"name\"",
+      "data": {
+        "purpose": "Estimate cash released by reducing DSO.",
+        "outputs": [
+          {
+            "name": "Cash released",
+            "formula": "(currentDso - targetDso) * revenue / 365",
+            "unit": "GBP"
+          }
+        ]
+      },
+      "expect": {
+        "path": "/name",
+        "code": "required"
+      }
+    }
+  ]
+}

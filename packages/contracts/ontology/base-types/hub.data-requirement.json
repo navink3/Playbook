@@ -1,0 +1,143 @@
+{
+  "id": "hub.data-requirement",
+  "version": 1,
+  "label": "Data requirement",
+  "pluralLabel": "Data requirements",
+  "description": "A piece of company data the playbook needs to be applied. Companies link each one to their own data when they adapt the playbook.",
+  "category": "knowledge",
+  "sharingClass": "knowledge",
+  "allowedIn": ["knowledge"],
+  "titleField": "name",
+  "status": "active",
+  "fields": [
+    {
+      "key": "name",
+      "label": "Name",
+      "kind": "text",
+      "required": true,
+      "maxLength": 200
+    },
+    {
+      "key": "description",
+      "label": "What it is and why it is needed",
+      "kind": "richText",
+      "required": true
+    },
+    {
+      "key": "dataKind",
+      "label": "Kind of data",
+      "kind": "choice",
+      "options": [
+        {
+          "value": "number",
+          "label": "A number"
+        },
+        {
+          "value": "quantity",
+          "label": "An amount with a unit"
+        },
+        {
+          "value": "table",
+          "label": "A table of records"
+        },
+        {
+          "value": "document",
+          "label": "A document"
+        },
+        {
+          "value": "text",
+          "label": "Text"
+        },
+        {
+          "value": "date",
+          "label": "A date"
+        },
+        {
+          "value": "list",
+          "label": "A list"
+        }
+      ],
+      "required": true
+    },
+    {
+      "key": "unit",
+      "label": "Unit",
+      "kind": "unit"
+    },
+    {
+      "key": "granularity",
+      "label": "Level of detail",
+      "kind": "choice",
+      "options": [
+        {
+          "value": "transaction",
+          "label": "Each transaction"
+        },
+        {
+          "value": "daily",
+          "label": "Daily"
+        },
+        {
+          "value": "weekly",
+          "label": "Weekly"
+        },
+        {
+          "value": "monthly",
+          "label": "Monthly"
+        },
+        {
+          "value": "quarterly",
+          "label": "Quarterly"
+        },
+        {
+          "value": "annual",
+          "label": "Annual"
+        },
+        {
+          "value": "point-in-time",
+          "label": "Single figure"
+        }
+      ]
+    },
+    {
+      "key": "essential",
+      "label": "Essential",
+      "kind": "boolean"
+    },
+    {
+      "key": "columns",
+      "label": "Columns (for tables)",
+      "kind": "group",
+      "fields": [
+        {
+          "key": "name",
+          "label": "Column",
+          "kind": "text",
+          "required": true,
+          "maxLength": 200
+        },
+        {
+          "key": "description",
+          "label": "Description",
+          "kind": "text",
+          "maxLength": 500
+        },
+        {
+          "key": "unit",
+          "label": "Unit",
+          "kind": "unit"
+        }
+      ],
+      "many": true,
+      "maxItems": 100
+    },
+    {
+      "key": "typicalSources",
+      "label": "Where companies usually find it",
+      "kind": "text",
+      "many": true,
+      "maxItems": 20,
+      "maxLength": 200
+    }
+  ]
+}

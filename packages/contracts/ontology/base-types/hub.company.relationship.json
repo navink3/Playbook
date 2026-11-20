@@ -1,0 +1,83 @@
+{
+  "id": "hub.company.relationship",
+  "version": 1,
+  "label": "Relationship",
+  "pluralLabel": "Relationships",
+  "description": "How two parts of the company relate, for example a team that owns a process or a process that uses a system.",
+  "category": "company",
+  "sharingClass": "company-private",
+  "allowedIn": ["brain"],
+  "titleField": "name",
+  "status": "active",
+  "fields": [
+    {
+      "key": "name",
+      "label": "Description",
+      "kind": "text",
+      "required": true,
+      "maxLength": 200
+    },
+    {
+      "key": "from",
+      "label": "From",
+      "kind": "reference",
+      "targetTypes": ["*"],
+      "required": true
+    },
+    {
+      "key": "relationKind",
+      "label": "Relationship",
+      "kind": "choice",
+      "options": [
+        {
+          "value": "owns",
+          "label": "owns"
+        },
+        {
+          "value": "part-of",
+          "label": "is part of"
+        },
+        {
+          "value": "reports-to",
+          "label": "reports to"
+        },
+        {
+          "value": "uses",
+          "label": "uses"
+        },
+        {
+          "value": "supplies",
+          "label": "supplies"
+        },
+        {
+          "value": "sells-to",
+          "label": "sells to"
+        },
+        {
+          "value": "measures",
+          "label": "measures"
+        },
+        {
+          "value": "depends-on",
+          "label": "depends on"
+        },
+        {
+          "value": "governs",
+          "label": "governs"
+        },
+        {
+          "value": "feeds",
+          "label": "provides data to"
+        }
+      ],
+      "required": true
+    },
+    {
+      "key": "to",
+      "label": "To",
+      "kind": "reference",
+      "targetTypes": ["*"],
+      "required": true
+    }
+  ]
+}

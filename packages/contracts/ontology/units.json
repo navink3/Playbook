@@ -1,0 +1,390 @@
+{
+  "dimensions": [
+    {
+      "id": "currency",
+      "label": "Money"
+    },
+    {
+      "id": "ratio",
+      "label": "Ratio or percentage"
+    },
+    {
+      "id": "count",
+      "label": "Count"
+    },
+    {
+      "id": "duration",
+      "label": "Time"
+    },
+    {
+      "id": "mass",
+      "label": "Weight"
+    },
+    {
+      "id": "length",
+      "label": "Length"
+    },
+    {
+      "id": "area",
+      "label": "Area"
+    },
+    {
+      "id": "volume",
+      "label": "Volume"
+    },
+    {
+      "id": "energy",
+      "label": "Energy"
+    }
+  ],
+  "units": [
+    {
+      "code": "USD",
+      "dimension": "currency",
+      "label": "US dollar",
+      "symbol": "$"
+    },
+    {
+      "code": "EUR",
+      "dimension": "currency",
+      "label": "Euro",
+      "symbol": "€"
+    },
+    {
+      "code": "GBP",
+      "dimension": "currency",
+      "label": "Pound sterling",
+      "symbol": "£"
+    },
+    {
+      "code": "JPY",
+      "dimension": "currency",
+      "label": "Japanese yen",
+      "symbol": "¥"
+    },
+    {
+      "code": "CHF",
+      "dimension": "currency",
+      "label": "Swiss franc"
+    },
+    {
+      "code": "CAD",
+      "dimension": "currency",
+      "label": "Canadian dollar"
+    },
+    {
+      "code": "AUD",
+      "dimension": "currency",
+      "label": "Australian dollar"
+    },
+    {
+      "code": "NZD",
+      "dimension": "currency",
+      "label": "New Zealand dollar"
+    },
+    {
+      "code": "CNY",
+      "dimension": "currency",
+      "label": "Chinese yuan"
+    },
+    {
+      "code": "HKD",
+      "dimension": "currency",
+      "label": "Hong Kong dollar"
+    },
+    {
+      "code": "SGD",
+      "dimension": "currency",
+      "label": "Singapore dollar"
+    },
+    {
+      "code": "INR",
+      "dimension": "currency",
+      "label": "Indian rupee",
+      "symbol": "₹"
+    },
+    {
+      "code": "ZAR",
+      "dimension": "currency",
+      "label": "South African rand"
+    },
+    {
+      "code": "SEK",
+      "dimension": "currency",
+      "label": "Swedish krona"
+    },
+    {
+      "code": "NOK",
+      "dimension": "currency",
+      "label": "Norwegian krone"
+    },
+    {
+      "code": "DKK",
+      "dimension": "currency",
+      "label": "Danish krone"
+    },
+    {
+      "code": "PLN",
+      "dimension": "currency",
+      "label": "Polish złoty"
+    },
+    {
+      "code": "CZK",
+      "dimension": "currency",
+      "label": "Czech koruna"
+    },
+    {
+      "code": "HUF",
+      "dimension": "currency",
+      "label": "Hungarian forint"
+    },
+    {
+      "code": "BRL",
+      "dimension": "currency",
+      "label": "Brazilian real"
+    },
+    {
+      "code": "MXN",
+      "dimension": "currency",
+      "label": "Mexican peso"
+    },
+    {
+      "code": "AED",
+      "dimension": "currency",
+      "label": "UAE dirham"
+    },
+    {
+      "code": "SAR",
+      "dimension": "currency",
+      "label": "Saudi riyal"
+    },
+    {
+      "code": "ILS",
+      "dimension": "currency",
+      "label": "Israeli shekel"
+    },
+    {
+      "code": "KRW",
+      "dimension": "currency",
+      "label": "South Korean won"
+    },
+    {
+      "code": "TRY",
+      "dimension": "currency",
+      "label": "Turkish lira"
+    },
+    {
+      "code": "percent",
+      "dimension": "ratio",
+      "label": "Percent",
+      "symbol": "%"
+    },
+    {
+      "code": "ratio",
+      "dimension": "ratio",
+      "label": "Ratio"
+    },
+    {
+      "code": "basis-point",
+      "dimension": "ratio",
+      "label": "Basis points",
+      "symbol": "bp"
+    },
+    {
+      "code": "times",
+      "dimension": "ratio",
+      "label": "Times",
+      "symbol": "×"
+    },
+    {
+      "code": "count",
+      "dimension": "count",
+      "label": "Count"
+    },
+    {
+      "code": "fte",
+      "dimension": "count",
+      "label": "Full-time equivalents",
+      "symbol": "FTE"
+    },
+    {
+      "code": "minute",
+      "dimension": "duration",
+      "label": "Minutes",
+      "symbol": "min"
+    },
+    {
+      "code": "hour",
+      "dimension": "duration",
+      "label": "Hours",
+      "symbol": "h"
+    },
+    {
+      "code": "day",
+      "dimension": "duration",
+      "label": "Days",
+      "symbol": "d"
+    },
+    {
+      "code": "business-day",
+      "dimension": "duration",
+      "label": "Working days"
+    },
+    {
+      "code": "week",
+      "dimension": "duration",
+      "label": "Weeks",
+      "symbol": "wk"
+    },
+    {
+      "code": "month",
+      "dimension": "duration",
+      "label": "Months",
+      "symbol": "mo"
+    },
+    {
+      "code": "quarter",
+      "dimension": "duration",
+      "label": "Quarters",
+      "symbol": "qtr"
+    },
+    {
+      "code": "year",
+      "dimension": "duration",
+      "label": "Years",
+      "symbol": "yr"
+    },
+    {
+      "code": "g",
+      "dimension": "mass",
+      "label": "Grams",
+      "symbol": "g"
+    },
+    {
+      "code": "kg",
+      "dimension": "mass",
+      "label": "Kilograms",
+      "symbol": "kg"
+    },
+    {
+      "code": "tonne",
+      "dimension": "mass",
+      "label": "Tonnes",
+      "symbol": "t"
+    },
+    {
+      "code": "lb",
+      "dimension": "mass",
+      "label": "Pounds",
+      "symbol": "lb"
+    },
+    {
+      "code": "oz",
+      "dimension": "mass",
+      "label": "Ounces",
+      "symbol": "oz"
+    },
+    {
+      "code": "mm",
+      "dimension": "length",
+      "label": "Millimetres",
+      "symbol": "mm"
+    },
+    {
+      "code": "cm",
+      "dimension": "length",
+      "label": "Centimetres",
+      "symbol": "cm"
+    },
+    {
+      "code": "m",
+      "dimension": "length",
+      "label": "Metres",
+      "symbol": "m"
+    },
+    {
+      "code": "km",
+      "dimension": "length",
+      "label": "Kilometres",
+      "symbol": "km"
+    },
+    {
+      "code": "in",
+      "dimension": "length",
+      "label": "Inches",
+      "symbol": "in"
+    },
+    {
+      "code": "ft",
+      "dimension": "length",
+      "label": "Feet",
+      "symbol": "ft"
+    },
+    {
+      "code": "mile",
+      "dimension": "length",
+      "label": "Miles",
+      "symbol": "mi"
+    },
+    {
+      "code": "m2",
+      "dimension": "area",
+      "label": "Square metres",
+      "symbol": "m²"
+    },
+    {
+      "code": "ft2",
+      "dimension": "area",
+      "label": "Square feet",
+      "symbol": "ft²"
+    },
+    {
+      "code": "hectare",
+      "dimension": "area",
+      "label": "Hectares",
+      "symbol": "ha"
+    },
+    {
+      "code": "acre",
+      "dimension": "area",
+      "label": "Acres",
+      "symbol": "ac"
+    },
+    {
+      "code": "ml",
+      "dimension": "volume",
+      "label": "Millilitres",
+      "symbol": "ml"
+    },
+    {
+      "code": "l",
+      "dimension": "volume",
+      "label": "Litres",
+      "symbol": "l"
+    },
+    {
+      "code": "m3",
+      "dimension": "volume",
+      "label": "Cubic metres",
+      "symbol": "m³"
+    },
+    {
+      "code": "gallon-us",
+      "dimension": "volume",
+      "label": "US gallons",
+      "symbol": "gal"
+    },
+    {
+      "code": "kwh",
+      "dimension": "energy",
+      "label": "Kilowatt hours",
+      "symbol": "kWh"
+    },
+    {
+      "code": "mwh",
+      "dimension": "energy",
+      "label": "Megawatt hours",
+      "symbol": "MWh"
+    }
+  ]
+}

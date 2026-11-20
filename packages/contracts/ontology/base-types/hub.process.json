@@ -1,0 +1,94 @@
+{
+  "id": "hub.process",
+  "version": 1,
+  "label": "Process",
+  "pluralLabel": "Processes",
+  "description": "A repeatable sequence of steps that achieves a defined objective.",
+  "category": "knowledge",
+  "sharingClass": "knowledge",
+  "allowedIn": ["knowledge", "industry"],
+  "titleField": "name",
+  "status": "active",
+  "fields": [
+    {
+      "key": "name",
+      "label": "Name",
+      "kind": "text",
+      "required": true,
+      "maxLength": 200
+    },
+    {
+      "key": "objective",
+      "label": "Objective",
+      "kind": "richText",
+      "required": true
+    },
+    {
+      "key": "description",
+      "label": "Description",
+      "kind": "richText"
+    },
+    {
+      "key": "ownerRole",
+      "label": "Owner (role)",
+      "kind": "text",
+      "maxLength": 200
+    },
+    {
+      "key": "frequency",
+      "label": "How often",
+      "kind": "choice",
+      "options": [
+        {
+          "value": "ad-hoc",
+          "label": "As needed"
+        },
+        {
+          "value": "daily",
+          "label": "Daily"
+        },
+        {
+          "value": "weekly",
+          "label": "Weekly"
+        },
+        {
+          "value": "monthly",
+          "label": "Monthly"
+        },
+        {
+          "value": "quarterly",
+          "label": "Quarterly"
+        },
+        {
+          "value": "annually",
+          "label": "Annually"
+        },
+        {
+          "value": "one-off",
+          "label": "Once"
+        }
+      ]
+    },
+    {
+      "key": "steps",
+      "label": "Steps, in order",
+      "kind": "reference",
+      "targetTypes": ["hub.step"],
+      "many": true
+    },
+    {
+      "key": "inputs",
+      "label": "Data it needs",
+      "kind": "reference",
+      "targetTypes": ["hub.data-requirement"],
+      "many": true
+    },
+    {
+      "key": "metrics",
+      "label": "Metrics it moves",
+      "kind": "reference",
+      "targetTypes": ["hub.metric"],
+      "many": true
+    }
+  ]
+}

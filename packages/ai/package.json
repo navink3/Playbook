@@ -1,0 +1,16 @@
+{
+  "name": "@hub/ai",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "AI provider layer, context builder, call log. WP-11.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@hub/contracts": "1.0.0"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "id": "sage",
+  "version": 1,
+  "name": "Sage",
+  "category": "accounting",
+  "description": "Accounting and finance data.",
+  "status": "not-yet-available",
+  "website": "https://www.sage.com",
+  "tools": []
+}

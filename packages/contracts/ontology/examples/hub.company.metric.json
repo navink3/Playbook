@@ -1,0 +1,44 @@
+{
+  "typeId": "hub.company.metric",
+  "typeVersion": 1,
+  "valid": [
+    {
+      "name": "Days sales outstanding",
+      "value": {
+        "value": 61,
+        "unit": "day"
+      },
+      "asOf": "2026-10-31"
+    }
+  ],
+  "invalid": [
+    {
+      "description": "Missing required field \"name\"",
+      "data": {
+        "value": {
+          "value": 61,
+          "unit": "day"
+        },
+        "asOf": "2026-10-31"
+      },
+      "expect": {
+        "path": "/name",
+        "code": "required"
+      }
+    },
+    {
+      "description": "Value without a unit",
+      "data": {
+        "name": "DSO",
+        "value": {
+          "value": 61
+        },
+        "asOf": "2026-10-31"
+      },
+      "expect": {
+        "path": "/value/unit",
+        "code": "required"
+      }
+    }
+  ]
+}

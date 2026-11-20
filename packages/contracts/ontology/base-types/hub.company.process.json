@@ -1,0 +1,81 @@
+{
+  "id": "hub.company.process",
+  "version": 1,
+  "label": "Process",
+  "pluralLabel": "Processes",
+  "description": "How the company does something today. Each fact records whether it is verified, industry knowledge or an assumption.",
+  "category": "company",
+  "sharingClass": "company-private",
+  "allowedIn": ["brain"],
+  "titleField": "name",
+  "status": "active",
+  "fields": [
+    {
+      "key": "name",
+      "label": "Name",
+      "kind": "text",
+      "required": true,
+      "maxLength": 200
+    },
+    {
+      "key": "description",
+      "label": "How it works today",
+      "kind": "richText",
+      "required": true
+    },
+    {
+      "key": "owner",
+      "label": "Owner",
+      "kind": "reference",
+      "targetTypes": ["hub.company.role"]
+    },
+    {
+      "key": "unit",
+      "label": "Team or department",
+      "kind": "reference",
+      "targetTypes": ["hub.company.org-unit"]
+    },
+    {
+      "key": "frequency",
+      "label": "How often",
+      "kind": "choice",
+      "options": [
+        {
+          "value": "ad-hoc",
+          "label": "As needed"
+        },
+        {
+          "value": "daily",
+          "label": "Daily"
+        },
+        {
+          "value": "weekly",
+          "label": "Weekly"
+        },
+        {
+          "value": "monthly",
+          "label": "Monthly"
+        },
+        {
+          "value": "quarterly",
+          "label": "Quarterly"
+        },
+        {
+          "value": "annually",
+          "label": "Annually"
+        },
+        {
+          "value": "one-off",
+          "label": "Once"
+        }
+      ]
+    },
+    {
+      "key": "systems",
+      "label": "Systems used",
+      "kind": "reference",
+      "targetTypes": ["hub.company.system"],
+      "many": true
+    }
+  ]
+}

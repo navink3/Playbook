@@ -1,0 +1,35 @@
+{
+  "id": "hub.term",
+  "version": 1,
+  "label": "Term",
+  "pluralLabel": "Terms",
+  "description": "A term and its meaning in this field.",
+  "category": "industry",
+  "sharingClass": "knowledge",
+  "allowedIn": ["knowledge", "industry"],
+  "titleField": "name",
+  "status": "active",
+  "fields": [
+    {
+      "key": "name",
+      "label": "Term",
+      "kind": "text",
+      "required": true,
+      "maxLength": 200
+    },
+    {
+      "key": "definition",
+      "label": "Meaning",
+      "kind": "richText",
+      "required": true
+    },
+    {
+      "key": "aliases",
+      "label": "Also called",
+      "kind": "text",
+      "many": true,
+      "maxItems": 20,
+      "maxLength": 200
+    }
+  ]
+}

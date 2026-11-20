@@ -1,0 +1,36 @@
+{
+  "typeId": "hub.company.customer-segment",
+  "typeVersion": 1,
+  "valid": [
+    {
+      "name": "Supermarkets",
+      "revenueShare": {
+        "value": 85,
+        "unit": "percent"
+      },
+      "paymentTerms": {
+        "value": 60,
+        "unit": "day"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "description": "Missing required field \"name\"",
+      "data": {
+        "revenueShare": {
+          "value": 85,
+          "unit": "percent"
+        },
+        "paymentTerms": {
+          "value": 60,
+          "unit": "day"
+        }
+      },
+      "expect": {
+        "path": "/name",
+        "code": "required"
+      }
+    }
+  ]
+}

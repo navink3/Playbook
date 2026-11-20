@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.hub.local/connectors/definition.schema.json",
+  "title": "Connector definition",
+  "description": "C6. A connector is data: how to sign in, and which tools it offers with typed inputs and outputs and a risk class. Adding a definition needs no code change; an http operation is executed by the generic runtime, a builtin operation names a handler registered in code.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "version", "name", "category", "description", "status", "tools"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "maxLength": 64 },
+    "version": { "type": "integer", "minimum": 1 },
+    "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "category": {
+      "enum": [
+        "accounting",
+        "erp",
+        "crm",
+        "hr",
+        "banking",
+        "inventory",
+        "ecommerce",
+        "communication",
+        "documents",
+        "data",
+        "other"
+      ]
+    },
+    "description": { "type": "string", "minLength": 1, "maxLength": 1000 },
+    "status": { "enum": ["available", "not-yet-available"] },
+    "website": { "type": "string", "format": "uri", "pattern": "^https://" },
+    "auth": { "$ref": "#/$defs/auth" },
+    "baseUrl": {
+      "description": "Every http operation is sent to this host only. Required when any tool uses an http operation.",
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https://"
+    },
+    "tools": { "type": "array", "maxItems": 100, "items": { "$ref": "#/$defs/tool" } }
+  },
+  "if": { "properties": { "status": { "const": "available" } } },
+  "then": { "required": ["auth"], "properties": { "auth": true, "tools": { "minItems": 1 } } },
+  "$defs": {
+    "auth": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "authorizeUrl",
+            "tokenUrl",
+            "scopes",
+            "clientIdSetting",
+            "clientSecretSetting"
+          ],
+          "properties": {
+            "kind": { "const": "oauth2" },
+            "authorizeUrl": { "type": "string", "format": "uri", "pattern": "^https://" },
+            "tokenUrl": { "type": "string", "format": "uri", "pattern": "^https://" },
+            "scopes": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+            "pkce": { "type": "boolean" },
+            "clientIdSetting": {
+              "description": "Name of the environment setting holding the platform's client id.",
+              "type": "string",
+              "pattern": "^[A-Z][A-Z0-9_]*$"
+            },
+            "clientSecretSetting": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "fields"],
+          "properties": {
+            "kind": { "const": "api-key" },
+            "fields": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 10,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["key", "label", "secret"],
+                "properties": {
+                  "key": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
+                  "label": { "type": "string", "minLength": 1, "maxLength": 80 },
+                  "secret": { "type": "boolean" },
+                  "description": { "type": "string", "maxLength": 500 }
+                }
+              }
+            },
+            "header": {
+              "description": "For http operations: header that carries the secret field.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "field"],
+              "properties": {
+                "name": { "type": "string", "minLength": 1 },
+                "field": { "type": "string", "minLength": 1 },
+                "prefix": { "type": "string" }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind"],
+          "properties": { "kind": { "const": "none" } }
+        }
+      ]
+    },
+    "fields": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fields"],
+      "properties": {
+        "fields": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "$ref": "https://schemas.hub.local/ontology/metamodel.schema.json#/$defs/field"
+          }
+        }
+      }
+    },
+    "tool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "description", "risk", "input", "output", "operation"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "maxLength": 64 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "risk": {
+          "description": "read: no change anywhere. write: changes data in the connected app but is reversible and internal. consequential: money, external communication, deletion or anything hard to undo.",
+          "enum": ["read", "write", "consequential"]
+        },
+        "input": { "$ref": "#/$defs/fields" },
+        "output": { "$ref": "#/$defs/fields" },
+        "imports": {
+          "description": "Ontology type the output can be stored as, for example a dataset or brain entries.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(\\.[a-z][a-z0-9-]*)+$"
+        },
+        "operation": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind", "method", "path"],
+              "properties": {
+                "kind": { "const": "http" },
+                "method": { "enum": ["GET", "POST", "PUT", "PATCH", "DELETE"] },
+                "path": { "type": "string", "pattern": "^/" },
+                "query": { "type": "object", "additionalProperties": { "type": "string" } },
+                "body": { "type": "object" },
+                "resultPath": { "type": "string" }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind", "handler"],
+              "properties": {
+                "kind": { "const": "builtin" },
+                "handler": { "type": "string", "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)*$" }
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

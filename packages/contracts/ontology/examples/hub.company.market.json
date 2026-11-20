@@ -1,0 +1,22 @@
+{
+  "typeId": "hub.company.market",
+  "typeVersion": 1,
+  "valid": [
+    {
+      "name": "UK chilled ready meals",
+      "geography": "United Kingdom"
+    }
+  ],
+  "invalid": [
+    {
+      "description": "Missing required field \"name\"",
+      "data": {
+        "geography": "United Kingdom"
+      },
+      "expect": {
+        "path": "/name",
+        "code": "required"
+      }
+    }
+  ]
+}

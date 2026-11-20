@@ -1,0 +1,52 @@
+{
+  "typeId": "hub.decision-rule",
+  "typeVersion": 1,
+  "valid": [
+    {
+      "name": "Escalate large overdue balances",
+      "when": "A customer owes more than the escalation threshold for over 45 days.",
+      "then": "The finance director calls the customer and agrees a payment plan.",
+      "exceptions": "Customers in an agreed dispute process.",
+      "conditions": [
+        {
+          "input": "daysOverdue",
+          "operator": "gt",
+          "value": "45"
+        },
+        {
+          "input": "balance",
+          "operator": "gt",
+          "value": "escalationThreshold"
+        }
+      ],
+      "combine": "all"
+    }
+  ],
+  "invalid": [
+    {
+      "description": "Missing required field \"name\"",
+      "data": {
+        "when": "A customer owes more than the escalation threshold for over 45 days.",
+        "then": "The finance director calls the customer and agrees a payment plan.",
+        "exceptions": "Customers in an agreed dispute process.",
+        "conditions": [
+          {
+            "input": "daysOverdue",
+            "operator": "gt",
+            "value": "45"
+          },
+          {
+            "input": "balance",
+            "operator": "gt",
+            "value": "escalationThreshold"
+          }
+        ],
+        "combine": "all"
+      },
+      "expect": {
+        "path": "/name",
+        "code": "required"
+      }
+    }
+  ]
+}

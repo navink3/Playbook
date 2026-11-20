@@ -1,0 +1,124 @@
+{
+  "id": "hub.decision-rule",
+  "version": 1,
+  "label": "Decision rule",
+  "pluralLabel": "Decision rules",
+  "description": "When a situation arises, what to do, and the exceptions. Optionally expressed as conditions an automation can evaluate.",
+  "category": "knowledge",
+  "sharingClass": "knowledge",
+  "allowedIn": ["knowledge", "industry"],
+  "titleField": "name",
+  "status": "active",
+  "fields": [
+    {
+      "key": "name",
+      "label": "Name",
+      "kind": "text",
+      "required": true,
+      "maxLength": 200
+    },
+    {
+      "key": "when",
+      "label": "When",
+      "kind": "richText",
+      "required": true
+    },
+    {
+      "key": "then",
+      "label": "Then",
+      "kind": "richText",
+      "required": true
+    },
+    {
+      "key": "otherwise",
+      "label": "Otherwise",
+      "kind": "richText"
+    },
+    {
+      "key": "exceptions",
+      "label": "Exceptions",
+      "kind": "richText"
+    },
+    {
+      "key": "conditions",
+      "label": "Conditions (for automation)",
+      "kind": "group",
+      "fields": [
+        {
+          "key": "input",
+          "label": "Input",
+          "kind": "text",
+          "required": true,
+          "maxLength": 200
+        },
+        {
+          "key": "operator",
+          "label": "Comparison",
+          "kind": "choice",
+          "options": [
+            {
+              "value": "eq",
+              "label": "equals"
+            },
+            {
+              "value": "ne",
+              "label": "does not equal"
+            },
+            {
+              "value": "gt",
+              "label": "is greater than"
+            },
+            {
+              "value": "gte",
+              "label": "is at least"
+            },
+            {
+              "value": "lt",
+              "label": "is less than"
+            },
+            {
+              "value": "lte",
+              "label": "is at most"
+            },
+            {
+              "value": "contains",
+              "label": "contains"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "value",
+          "label": "Value",
+          "kind": "text",
+          "required": true,
+          "maxLength": 200
+        }
+      ],
+      "many": true,
+      "maxItems": 20
+    },
+    {
+      "key": "combine",
+      "label": "Combine conditions with",
+      "kind": "choice",
+      "options": [
+        {
+          "value": "all",
+          "label": "All must be true"
+        },
+        {
+          "value": "any",
+          "label": "Any may be true"
+        }
+      ]
+    },
+    {
+      "key": "inputs",
+      "label": "Data it needs",
+      "kind": "reference",
+      "targetTypes": ["hub.data-requirement", "hub.parameter", "hub.metric"],
+      "many": true
+    }
+  ]
+}

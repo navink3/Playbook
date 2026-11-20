@@ -1,0 +1,113 @@
+{
+  "id": "hub.overview",
+  "version": 1,
+  "label": "Overview",
+  "pluralLabel": "Overviews",
+  "description": "What the repository is for: the business problem it solves, the outcome it delivers and who it is for. One per repository.",
+  "category": "knowledge",
+  "sharingClass": "knowledge",
+  "allowedIn": ["knowledge"],
+  "titleField": "name",
+  "singleton": true,
+  "status": "active",
+  "fields": [
+    {
+      "key": "name",
+      "label": "Title",
+      "kind": "text",
+      "required": true,
+      "maxLength": 200
+    },
+    {
+      "key": "problem",
+      "label": "Problem it solves",
+      "kind": "richText",
+      "required": true
+    },
+    {
+      "key": "outcome",
+      "label": "Expected outcome",
+      "kind": "richText",
+      "required": true
+    },
+    {
+      "key": "audience",
+      "label": "Who it is for",
+      "kind": "text",
+      "maxLength": 500
+    },
+    {
+      "key": "functions",
+      "label": "Business functions",
+      "kind": "choice",
+      "options": [
+        {
+          "value": "strategy",
+          "label": "Strategy"
+        },
+        {
+          "value": "finance",
+          "label": "Finance"
+        },
+        {
+          "value": "operations",
+          "label": "Operations"
+        },
+        {
+          "value": "procurement",
+          "label": "Procurement"
+        },
+        {
+          "value": "sales",
+          "label": "Sales"
+        },
+        {
+          "value": "marketing",
+          "label": "Marketing"
+        },
+        {
+          "value": "product",
+          "label": "Product"
+        },
+        {
+          "value": "people",
+          "label": "People"
+        },
+        {
+          "value": "technology",
+          "label": "Technology"
+        },
+        {
+          "value": "legal",
+          "label": "Legal and compliance"
+        },
+        {
+          "value": "customer-service",
+          "label": "Customer service"
+        },
+        {
+          "value": "supply-chain",
+          "label": "Supply chain"
+        }
+      ],
+      "many": true
+    },
+    {
+      "key": "scope",
+      "label": "In and out of scope",
+      "kind": "richText"
+    },
+    {
+      "key": "prerequisites",
+      "label": "Before you start",
+      "kind": "richText"
+    },
+    {
+      "key": "typicalDuration",
+      "label": "Typical time to implement",
+      "kind": "quantity",
+      "dimension": "duration",
+      "minimum": 0
+    }
+  ]
+}

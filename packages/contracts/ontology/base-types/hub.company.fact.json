@@ -1,0 +1,44 @@
+{
+  "id": "hub.company.fact",
+  "version": 1,
+  "label": "Fact",
+  "pluralLabel": "Facts",
+  "description": "Any other fact about the company. Each fact records whether it is verified, industry knowledge or an assumption.",
+  "category": "company",
+  "sharingClass": "company-private",
+  "allowedIn": ["brain"],
+  "titleField": "name",
+  "status": "active",
+  "fields": [
+    {
+      "key": "name",
+      "label": "Subject",
+      "kind": "text",
+      "required": true,
+      "maxLength": 200
+    },
+    {
+      "key": "statement",
+      "label": "Fact",
+      "kind": "richText",
+      "required": true
+    },
+    {
+      "key": "quantity",
+      "label": "Amount",
+      "kind": "quantity"
+    },
+    {
+      "key": "asOf",
+      "label": "As of",
+      "kind": "date"
+    },
+    {
+      "key": "evidence",
+      "label": "Evidence",
+      "kind": "file",
+      "many": true,
+      "maxItems": 10
+    }
+  ]
+}

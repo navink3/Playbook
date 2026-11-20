@@ -1,0 +1,10 @@
+{
+  "id": "salesforce",
+  "version": 1,
+  "name": "Salesforce",
+  "category": "crm",
+  "description": "CRM: accounts, opportunities and activities.",
+  "status": "not-yet-available",
+  "website": "https://www.salesforce.com",
+  "tools": []
+}

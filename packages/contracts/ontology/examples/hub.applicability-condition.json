@@ -1,0 +1,24 @@
+{
+  "typeId": "hub.applicability-condition",
+  "typeVersion": 1,
+  "valid": [
+    {
+      "name": "Few large customers",
+      "effect": "caution-when",
+      "description": "More than half of revenue comes from three customers or fewer."
+    }
+  ],
+  "invalid": [
+    {
+      "description": "Missing required field \"name\"",
+      "data": {
+        "effect": "caution-when",
+        "description": "More than half of revenue comes from three customers or fewer."
+      },
+      "expect": {
+        "path": "/name",
+        "code": "required"
+      }
+    }
+  ]
+}

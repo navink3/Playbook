@@ -1,0 +1,22 @@
+{
+  "typeId": "hub.principle",
+  "typeVersion": 1,
+  "valid": [
+    {
+      "name": "Cash before profit",
+      "statement": "Fix the cash cycle before chasing margin."
+    }
+  ],
+  "invalid": [
+    {
+      "description": "Missing required field \"name\"",
+      "data": {
+        "statement": "Fix the cash cycle before chasing margin."
+      },
+      "expect": {
+        "path": "/name",
+        "code": "required"
+      }
+    }
+  ]
+}

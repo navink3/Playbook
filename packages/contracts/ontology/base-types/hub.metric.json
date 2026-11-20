@@ -1,0 +1,110 @@
+{
+  "id": "hub.metric",
+  "version": 1,
+  "label": "Metric",
+  "pluralLabel": "Metrics",
+  "description": "A KPI or measure: how it is defined and calculated, which direction is good, and typical benchmarks.",
+  "category": "knowledge",
+  "sharingClass": "knowledge",
+  "allowedIn": ["knowledge", "industry"],
+  "titleField": "name",
+  "status": "active",
+  "fields": [
+    {
+      "key": "name",
+      "label": "Name",
+      "kind": "text",
+      "required": true,
+      "maxLength": 200
+    },
+    {
+      "key": "definition",
+      "label": "Definition",
+      "kind": "richText",
+      "required": true
+    },
+    {
+      "key": "formula",
+      "label": "Calculation",
+      "kind": "formula"
+    },
+    {
+      "key": "unit",
+      "label": "Unit",
+      "kind": "unit"
+    },
+    {
+      "key": "direction",
+      "label": "Better when",
+      "kind": "choice",
+      "options": [
+        {
+          "value": "higher",
+          "label": "Higher"
+        },
+        {
+          "value": "lower",
+          "label": "Lower"
+        },
+        {
+          "value": "on-target",
+          "label": "On target"
+        }
+      ]
+    },
+    {
+      "key": "target",
+      "label": "Suggested target",
+      "kind": "quantity"
+    },
+    {
+      "key": "frequency",
+      "label": "Measured",
+      "kind": "choice",
+      "options": [
+        {
+          "value": "ad-hoc",
+          "label": "As needed"
+        },
+        {
+          "value": "daily",
+          "label": "Daily"
+        },
+        {
+          "value": "weekly",
+          "label": "Weekly"
+        },
+        {
+          "value": "monthly",
+          "label": "Monthly"
+        },
+        {
+          "value": "quarterly",
+          "label": "Quarterly"
+        },
+        {
+          "value": "annually",
+          "label": "Annually"
+        },
+        {
+          "value": "one-off",
+          "label": "Once"
+        }
+      ]
+    },
+    {
+      "key": "inputs",
+      "label": "Data it needs",
+      "kind": "reference",
+      "targetTypes": ["hub.data-requirement"],
+      "many": true
+    },
+    {
+      "key": "benchmarks",
+      "label": "Benchmarks",
+      "kind": "reference",
+      "targetTypes": ["hub.benchmark"],
+      "many": true
+    }
+  ]
+}

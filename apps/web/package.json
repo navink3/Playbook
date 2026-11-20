@@ -1,0 +1,24 @@
+{
+  "name": "@hub/web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Screens (src/app, src/features, src/ui), REST API (src/api, src/app/api/v1) and MCP endpoint (src/mcp, src/app/mcp).",
+  "scripts": {
+    "dev": "next dev --port 3000",
+    "build": "next build",
+    "start": "next start --port 3000",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@hub/contracts": "1.0.0",
+    "@hub/core": "1.0.0",
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0"
+  }
+}

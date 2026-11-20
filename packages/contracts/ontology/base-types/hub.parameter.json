@@ -1,0 +1,94 @@
+{
+  "id": "hub.parameter",
+  "version": 1,
+  "label": "Parameter",
+  "pluralLabel": "Parameters",
+  "description": "A setting each company chooses for itself, such as a threshold or target, with the expert's suggested default.",
+  "category": "knowledge",
+  "sharingClass": "knowledge",
+  "allowedIn": ["knowledge"],
+  "titleField": "name",
+  "status": "active",
+  "fields": [
+    {
+      "key": "name",
+      "label": "Name",
+      "kind": "text",
+      "required": true,
+      "maxLength": 200
+    },
+    {
+      "key": "description",
+      "label": "What it controls",
+      "kind": "richText",
+      "required": true
+    },
+    {
+      "key": "valueKind",
+      "label": "Kind of value",
+      "kind": "choice",
+      "options": [
+        {
+          "value": "number",
+          "label": "A number"
+        },
+        {
+          "value": "quantity",
+          "label": "An amount with a unit"
+        },
+        {
+          "value": "choice",
+          "label": "A choice"
+        },
+        {
+          "value": "text",
+          "label": "Text"
+        },
+        {
+          "value": "yes-no",
+          "label": "Yes or no"
+        }
+      ],
+      "required": true
+    },
+    {
+      "key": "defaultQuantity",
+      "label": "Suggested default (amount)",
+      "kind": "quantity"
+    },
+    {
+      "key": "defaultNumber",
+      "label": "Suggested default (number)",
+      "kind": "number"
+    },
+    {
+      "key": "defaultText",
+      "label": "Suggested default (text)",
+      "kind": "text",
+      "maxLength": 500
+    },
+    {
+      "key": "options",
+      "label": "Options (for choices)",
+      "kind": "text",
+      "many": true,
+      "maxItems": 50,
+      "maxLength": 200
+    },
+    {
+      "key": "minimum",
+      "label": "Lowest sensible value",
+      "kind": "quantity"
+    },
+    {
+      "key": "maximum",
+      "label": "Highest sensible value",
+      "kind": "quantity"
+    },
+    {
+      "key": "guidance",
+      "label": "How to choose",
+      "kind": "richText"
+    }
+  ]
+}

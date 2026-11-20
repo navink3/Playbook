@@ -1,0 +1,240 @@
+{
+  "$comment": "C9 MCP tools. Each tool calls exactly one API operation, with the same permissions. Write tools never publish, accept, approve or activate anything: those need a person.",
+  "version": "1.0.0",
+  "tools": [
+    {
+      "name": "search_library",
+      "operationId": "searchLibrary",
+      "access": "read",
+      "description": "Search repositories the user can see by text, objective, industry, function, creator or use case."
+    },
+    {
+      "name": "get_repository",
+      "operationId": "getRepository",
+      "access": "read",
+      "description": "Get a repository: what it is for, its owner, latest release and settings."
+    },
+    {
+      "name": "list_entries",
+      "operationId": "listEntries",
+      "access": "read",
+      "description": "List the entries of a repository at a version (default: latest). Also reads the Company Brain."
+    },
+    {
+      "name": "get_entry",
+      "operationId": "getEntry",
+      "access": "read",
+      "description": "Get one entry with its author."
+    },
+    {
+      "name": "list_versions",
+      "operationId": "listVersions",
+      "access": "read",
+      "description": "Version history of a repository."
+    },
+    {
+      "name": "compare_versions",
+      "operationId": "compareVersions",
+      "access": "read",
+      "description": "What changed between two versions, in plain language."
+    },
+    {
+      "name": "list_releases",
+      "operationId": "listReleases",
+      "access": "read",
+      "description": "Numbered releases of a repository."
+    },
+    {
+      "name": "list_entry_types",
+      "operationId": "listEntryTypes",
+      "access": "read",
+      "description": "Entry types available, with their fields."
+    },
+    {
+      "name": "get_entry_type",
+      "operationId": "getEntryType",
+      "access": "read",
+      "description": "One entry type version with its fields, for writing valid entries."
+    },
+    {
+      "name": "list_units",
+      "operationId": "listUnits",
+      "access": "read",
+      "description": "Units that quantities may use."
+    },
+    {
+      "name": "list_industries",
+      "operationId": "listIndustries",
+      "access": "read",
+      "description": "The industry list."
+    },
+    {
+      "name": "fork_repository",
+      "operationId": "forkRepository",
+      "access": "write",
+      "description": "Fork a release into the user's organisation. Requires accepting the licence."
+    },
+    {
+      "name": "create_draft",
+      "operationId": "createDraft",
+      "access": "write",
+      "description": "Start a draft in a repository. Nothing changes for others until a person publishes or accepts it."
+    },
+    {
+      "name": "put_draft_entry",
+      "operationId": "putDraftEntry",
+      "access": "write",
+      "description": "Add or change an entry in a draft. Invalid data is rejected with field-level errors."
+    },
+    {
+      "name": "remove_draft_entry",
+      "operationId": "removeDraftEntry",
+      "access": "write",
+      "description": "Remove an entry in a draft."
+    },
+    {
+      "name": "save_version",
+      "operationId": "saveVersion",
+      "access": "write",
+      "description": "Save a draft's changes as a version of the draft."
+    },
+    {
+      "name": "propose_change",
+      "operationId": "createChangeRequest",
+      "access": "write",
+      "description": "Open a change request from a draft. A person must review and accept it."
+    },
+    {
+      "name": "list_change_requests",
+      "operationId": "listChangeRequests",
+      "access": "read",
+      "description": "Change requests on a repository."
+    },
+    {
+      "name": "get_change_request",
+      "operationId": "getChangeRequest",
+      "access": "read",
+      "description": "One change request."
+    },
+    {
+      "name": "get_change_request_changes",
+      "operationId": "getChangeRequestChanges",
+      "access": "read",
+      "description": "What a change request changes, and any overlapping changes."
+    },
+    {
+      "name": "comment_on_change_request",
+      "operationId": "createComment",
+      "access": "write",
+      "description": "Comment on a change request."
+    },
+    {
+      "name": "get_brain",
+      "operationId": "getBrain",
+      "access": "read",
+      "description": "The user's own Company Brain: its repository id and completeness."
+    },
+    {
+      "name": "list_missing_information",
+      "operationId": "listMissingInformation",
+      "access": "read",
+      "description": "Information the Company Brain is still missing."
+    },
+    {
+      "name": "get_fork_source",
+      "operationId": "getForkSource",
+      "access": "read",
+      "description": "Where a fork came from and whether an update is available."
+    },
+    {
+      "name": "preview_update",
+      "operationId": "previewUpdate",
+      "access": "read",
+      "description": "What an update from source would change in a fork. Applying it needs a person."
+    },
+    {
+      "name": "get_adaptation",
+      "operationId": "getAdaptation",
+      "access": "read",
+      "description": "For a fork: what the playbook needs, what is linked, what is missing."
+    },
+    {
+      "name": "link_requirement",
+      "operationId": "linkRequirement",
+      "access": "write",
+      "description": "Link a playbook data requirement to company data in a fork."
+    },
+    {
+      "name": "propose_customisations",
+      "operationId": "proposeCustomisations",
+      "access": "write",
+      "description": "Propose customisations to a fork as a change request for a person to review."
+    },
+    {
+      "name": "ask_question",
+      "operationId": "askQuestion",
+      "access": "read",
+      "description": "Ask a question of a repository or the Company Brain; every statement cites its source."
+    },
+    {
+      "name": "list_automations",
+      "operationId": "listAutomations",
+      "access": "read",
+      "description": "Automations in the user's organisation."
+    },
+    {
+      "name": "get_automation",
+      "operationId": "getAutomation",
+      "access": "read",
+      "description": "One automation with its workflow."
+    },
+    {
+      "name": "explain_automation",
+      "operationId": "explainAutomation",
+      "access": "read",
+      "description": "Plain-language explanation of each step of an automation."
+    },
+    {
+      "name": "validate_automation",
+      "operationId": "validateAutomation",
+      "access": "read",
+      "description": "Check an automation against the safety rules."
+    },
+    {
+      "name": "create_automation",
+      "operationId": "createAutomation",
+      "access": "write",
+      "description": "Create a draft automation. It cannot run until a person tests and approves it."
+    },
+    {
+      "name": "update_automation",
+      "operationId": "updateAutomationSpec",
+      "access": "write",
+      "description": "Edit an automation's workflow. Returns it to draft."
+    },
+    {
+      "name": "generate_automation",
+      "operationId": "generateAutomation",
+      "access": "write",
+      "description": "Generate a draft automation from a recipe or description."
+    },
+    {
+      "name": "test_run_automation",
+      "operationId": "testRunAutomation",
+      "access": "write",
+      "description": "Run a test with every side effect simulated."
+    },
+    {
+      "name": "list_runs",
+      "operationId": "listRuns",
+      "access": "read",
+      "description": "Run history of an automation."
+    },
+    {
+      "name": "get_run",
+      "operationId": "getRun",
+      "access": "read",
+      "description": "One run with every step, input, output and decision."
+    }
+  ]
+}

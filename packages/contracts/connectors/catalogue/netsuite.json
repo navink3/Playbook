@@ -1,0 +1,10 @@
+{
+  "id": "netsuite",
+  "version": 1,
+  "name": "NetSuite",
+  "category": "erp",
+  "description": "ERP: finance, inventory and orders.",
+  "status": "not-yet-available",
+  "website": "https://www.netsuite.com",
+  "tools": []
+}

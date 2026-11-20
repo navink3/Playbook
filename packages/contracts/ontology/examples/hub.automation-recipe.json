@@ -1,0 +1,126 @@
+{
+  "typeId": "hub.automation-recipe",
+  "typeVersion": 1,
+  "valid": [
+    {
+      "name": "Weekly overdue invoice chase list",
+      "purpose": "Every Monday, list overdue invoices above the threshold and ask the controller to approve reminders.",
+      "requires": [
+        {
+          "entryId": "00000000-0000-4000-8000-000000000002"
+        }
+      ],
+      "specTemplate": {
+        "specVersion": 1,
+        "name": "Weekly overdue invoice chase list",
+        "trigger": {
+          "kind": "schedule",
+          "cron": "0 8 * * 1",
+          "timezone": "Europe/London"
+        },
+        "inputs": [
+          {
+            "key": "receivables",
+            "label": "Aged receivables",
+            "kind": "table",
+            "binding": {
+              "kind": "requirement",
+              "entryId": "00000000-0000-4000-8000-000000000002"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "overdue",
+            "kind": "calculate",
+            "label": "Find overdue invoices",
+            "config": {
+              "expression": "inputs.receivables[daysOverdue > 30]",
+              "outputKind": "table"
+            }
+          },
+          {
+            "id": "report",
+            "kind": "report",
+            "label": "Write the chase list",
+            "config": {
+              "title": "Overdue invoices",
+              "sections": [
+                {
+                  "heading": "Overdue",
+                  "body": {
+                    "expr": "steps.overdue.output"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "description": "Missing required field \"name\"",
+      "data": {
+        "purpose": "Every Monday, list overdue invoices above the threshold and ask the controller to approve reminders.",
+        "requires": [
+          {
+            "entryId": "00000000-0000-4000-8000-000000000002"
+          }
+        ],
+        "specTemplate": {
+          "specVersion": 1,
+          "name": "Weekly overdue invoice chase list",
+          "trigger": {
+            "kind": "schedule",
+            "cron": "0 8 * * 1",
+            "timezone": "Europe/London"
+          },
+          "inputs": [
+            {
+              "key": "receivables",
+              "label": "Aged receivables",
+              "kind": "table",
+              "binding": {
+                "kind": "requirement",
+                "entryId": "00000000-0000-4000-8000-000000000002"
+              }
+            }
+          ],
+          "steps": [
+            {
+              "id": "overdue",
+              "kind": "calculate",
+              "label": "Find overdue invoices",
+              "config": {
+                "expression": "inputs.receivables[daysOverdue > 30]",
+                "outputKind": "table"
+              }
+            },
+            {
+              "id": "report",
+              "kind": "report",
+              "label": "Write the chase list",
+              "config": {
+                "title": "Overdue invoices",
+                "sections": [
+                  {
+                    "heading": "Overdue",
+                    "body": {
+                      "expr": "steps.overdue.output"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expect": {
+        "path": "/name",
+        "code": "required"
+      }
+    }
+  ]
+}

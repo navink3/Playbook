@@ -1,0 +1,22 @@
+{
+  "typeId": "hub.document",
+  "typeVersion": 1,
+  "valid": [
+    {
+      "name": "Implementation guide",
+      "body": "## Week one\n\nAgree the targets."
+    }
+  ],
+  "invalid": [
+    {
+      "description": "Missing required field \"name\"",
+      "data": {
+        "body": "## Week one\n\nAgree the targets."
+      },
+      "expect": {
+        "path": "/name",
+        "code": "required"
+      }
+    }
+  ]
+}

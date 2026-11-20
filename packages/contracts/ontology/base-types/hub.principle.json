@@ -1,0 +1,37 @@
+{
+  "id": "hub.principle",
+  "version": 1,
+  "label": "Principle",
+  "pluralLabel": "Principles",
+  "description": "A core belief the method rests on, and why it holds.",
+  "category": "knowledge",
+  "sharingClass": "knowledge",
+  "allowedIn": ["knowledge", "industry"],
+  "titleField": "name",
+  "status": "active",
+  "fields": [
+    {
+      "key": "name",
+      "label": "Name",
+      "kind": "text",
+      "required": true,
+      "maxLength": 200
+    },
+    {
+      "key": "statement",
+      "label": "Principle",
+      "kind": "richText",
+      "required": true
+    },
+    {
+      "key": "rationale",
+      "label": "Why it holds",
+      "kind": "richText"
+    },
+    {
+      "key": "evidence",
+      "label": "Evidence or experience behind it",
+      "kind": "richText"
+    }
+  ]
+}

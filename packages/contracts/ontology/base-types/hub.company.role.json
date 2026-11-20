@@ -1,0 +1,38 @@
+{
+  "id": "hub.company.role",
+  "version": 1,
+  "label": "Role",
+  "pluralLabel": "Roles",
+  "description": "A role in the company and what it is responsible for. Each fact records whether it is verified, industry knowledge or an assumption.",
+  "category": "company",
+  "sharingClass": "company-private",
+  "allowedIn": ["brain"],
+  "titleField": "name",
+  "status": "active",
+  "fields": [
+    {
+      "key": "name",
+      "label": "Role",
+      "kind": "text",
+      "required": true,
+      "maxLength": 200
+    },
+    {
+      "key": "unit",
+      "label": "Team or department",
+      "kind": "reference",
+      "targetTypes": ["hub.company.org-unit"]
+    },
+    {
+      "key": "responsibilities",
+      "label": "Responsibilities",
+      "kind": "richText"
+    },
+    {
+      "key": "holder",
+      "label": "Held by",
+      "kind": "text",
+      "maxLength": 200
+    }
+  ]
+}

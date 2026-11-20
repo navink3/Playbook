@@ -1,0 +1,86 @@
+{
+  "id": "hub.company.system",
+  "version": 1,
+  "label": "System",
+  "pluralLabel": "Systems",
+  "description": "A software system the company uses, and the connection to it if there is one. Each fact records whether it is verified, industry knowledge or an assumption.",
+  "category": "company",
+  "sharingClass": "company-private",
+  "allowedIn": ["brain"],
+  "titleField": "name",
+  "status": "active",
+  "fields": [
+    {
+      "key": "name",
+      "label": "Name",
+      "kind": "text",
+      "required": true,
+      "maxLength": 200
+    },
+    {
+      "key": "systemKind",
+      "label": "Kind",
+      "kind": "choice",
+      "options": [
+        {
+          "value": "accounting",
+          "label": "Accounting"
+        },
+        {
+          "value": "erp",
+          "label": "ERP"
+        },
+        {
+          "value": "crm",
+          "label": "CRM"
+        },
+        {
+          "value": "hr",
+          "label": "HR and payroll"
+        },
+        {
+          "value": "banking",
+          "label": "Banking"
+        },
+        {
+          "value": "inventory",
+          "label": "Inventory"
+        },
+        {
+          "value": "ecommerce",
+          "label": "E-commerce"
+        },
+        {
+          "value": "communication",
+          "label": "Messaging and email"
+        },
+        {
+          "value": "spreadsheet",
+          "label": "Spreadsheets"
+        },
+        {
+          "value": "other",
+          "label": "Other"
+        }
+      ],
+      "required": true
+    },
+    {
+      "key": "vendor",
+      "label": "Product",
+      "kind": "text",
+      "maxLength": 200
+    },
+    {
+      "key": "connectionId",
+      "label": "Connection",
+      "kind": "text",
+      "maxLength": 36
+    },
+    {
+      "key": "usage",
+      "label": "What it is used for",
+      "kind": "richText"
+    }
+  ]
+}

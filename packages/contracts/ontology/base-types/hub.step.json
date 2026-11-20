@@ -1,0 +1,65 @@
+{
+  "id": "hub.step",
+  "version": 1,
+  "label": "Step",
+  "pluralLabel": "Steps",
+  "description": "One step of a process: what to do, who does it and what it produces.",
+  "category": "knowledge",
+  "sharingClass": "knowledge",
+  "allowedIn": ["knowledge", "industry"],
+  "titleField": "name",
+  "status": "active",
+  "fields": [
+    {
+      "key": "name",
+      "label": "Name",
+      "kind": "text",
+      "required": true,
+      "maxLength": 200
+    },
+    {
+      "key": "instructions",
+      "label": "Instructions",
+      "kind": "richText",
+      "required": true
+    },
+    {
+      "key": "process",
+      "label": "Process",
+      "kind": "reference",
+      "targetTypes": ["hub.process"]
+    },
+    {
+      "key": "responsibleRole",
+      "label": "Who does it (role)",
+      "kind": "text",
+      "maxLength": 200
+    },
+    {
+      "key": "expectedOutput",
+      "label": "What it produces",
+      "kind": "richText"
+    },
+    {
+      "key": "typicalDuration",
+      "label": "Typical time",
+      "kind": "quantity",
+      "dimension": "duration",
+      "minimum": 0
+    },
+    {
+      "key": "decisionRules",
+      "label": "Decision rules used",
+      "kind": "reference",
+      "targetTypes": ["hub.decision-rule"],
+      "many": true
+    },
+    {
+      "key": "inputs",
+      "label": "Data it needs",
+      "kind": "reference",
+      "targetTypes": ["hub.data-requirement"],
+      "many": true
+    }
+  ]
+}

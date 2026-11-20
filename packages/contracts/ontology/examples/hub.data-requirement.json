@@ -1,0 +1,65 @@
+{
+  "typeId": "hub.data-requirement",
+  "typeVersion": 1,
+  "valid": [
+    {
+      "name": "Aged receivables",
+      "description": "Open invoices by customer with due date and amount.",
+      "dataKind": "table",
+      "granularity": "transaction",
+      "essential": true,
+      "columns": [
+        {
+          "name": "Customer"
+        },
+        {
+          "name": "Due date"
+        },
+        {
+          "name": "Amount outstanding"
+        }
+      ],
+      "typicalSources": ["Accounting system", "ERP"]
+    }
+  ],
+  "invalid": [
+    {
+      "description": "Missing required field \"name\"",
+      "data": {
+        "description": "Open invoices by customer with due date and amount.",
+        "dataKind": "table",
+        "granularity": "transaction",
+        "essential": true,
+        "columns": [
+          {
+            "name": "Customer"
+          },
+          {
+            "name": "Due date"
+          },
+          {
+            "name": "Amount outstanding"
+          }
+        ],
+        "typicalSources": ["Accounting system", "ERP"]
+      },
+      "expect": {
+        "path": "/name",
+        "code": "required"
+      }
+    },
+    {
+      "description": "Essential flag given as text",
+      "data": {
+        "name": "Receivables",
+        "description": "d",
+        "dataKind": "table",
+        "essential": "yes"
+      },
+      "expect": {
+        "path": "/essential",
+        "code": "wrong-type"
+      }
+    }
+  ]
+}

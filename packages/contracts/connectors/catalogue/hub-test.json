@@ -1,0 +1,70 @@
+{
+  "id": "hub-test",
+  "version": 1,
+  "name": "Test app",
+  "category": "other",
+  "description": "A built-in app used to check that connections, credentials and tools work. It stores records in memory and touches nothing outside the Hub.",
+  "status": "available",
+  "auth": {
+    "kind": "api-key",
+    "fields": [
+      {
+        "key": "apiKey",
+        "label": "Access key",
+        "secret": true,
+        "description": "Any value of 8 characters or more."
+      }
+    ]
+  },
+  "tools": [
+    {
+      "id": "list-records",
+      "name": "List records",
+      "description": "Lists the records stored in the test app.",
+      "risk": "read",
+      "input": {
+        "fields": [
+          {
+            "key": "limit",
+            "label": "How many",
+            "kind": "number",
+            "integer": true,
+            "minimum": 1,
+            "maximum": 100
+          }
+        ]
+      },
+      "output": {
+        "fields": [
+          {
+            "key": "records",
+            "label": "Records",
+            "kind": "group",
+            "many": true,
+            "maxItems": 100,
+            "fields": [
+              { "key": "id", "label": "Id", "kind": "text", "required": true },
+              { "key": "title", "label": "Title", "kind": "text", "required": true },
+              { "key": "amount", "label": "Amount", "kind": "quantity", "dimension": "currency" }
+            ]
+          }
+        ]
+      },
+      "operation": { "kind": "builtin", "handler": "hub-test.list-records" }
+    },
+    {
+      "id": "create-record",
+      "name": "Create record",
+      "description": "Adds a record to the test app.",
+      "risk": "write",
+      "input": {
+        "fields": [
+          { "key": "title", "label": "Title", "kind": "text", "required": true },
+          { "key": "amount", "label": "Amount", "kind": "quantity", "dimension": "currency" }
+        ]
+      },
+      "output": { "fields": [{ "key": "id", "label": "Id", "kind": "text", "required": true }] },
+      "operation": { "kind": "builtin", "handler": "hub-test.create-record" }
+    }
+  ]
+}

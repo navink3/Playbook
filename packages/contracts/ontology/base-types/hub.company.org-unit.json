@@ -1,0 +1,67 @@
+{
+  "id": "hub.company.org-unit",
+  "version": 1,
+  "label": "Team or department",
+  "pluralLabel": "Teams and departments",
+  "description": "A division, department or team. Each fact records whether it is verified, industry knowledge or an assumption.",
+  "category": "company",
+  "sharingClass": "company-private",
+  "allowedIn": ["brain"],
+  "titleField": "name",
+  "status": "active",
+  "fields": [
+    {
+      "key": "name",
+      "label": "Name",
+      "kind": "text",
+      "required": true,
+      "maxLength": 200
+    },
+    {
+      "key": "unitKind",
+      "label": "Kind",
+      "kind": "choice",
+      "options": [
+        {
+          "value": "division",
+          "label": "Division"
+        },
+        {
+          "value": "department",
+          "label": "Department"
+        },
+        {
+          "value": "team",
+          "label": "Team"
+        },
+        {
+          "value": "site",
+          "label": "Site"
+        },
+        {
+          "value": "legal-entity",
+          "label": "Legal entity"
+        }
+      ],
+      "required": true
+    },
+    {
+      "key": "parent",
+      "label": "Part of",
+      "kind": "reference",
+      "targetTypes": ["hub.company.org-unit"]
+    },
+    {
+      "key": "responsibilities",
+      "label": "Responsibilities",
+      "kind": "richText"
+    },
+    {
+      "key": "headcount",
+      "label": "People",
+      "kind": "number",
+      "integer": true,
+      "minimum": 0
+    }
+  ]
+}

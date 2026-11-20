@@ -1,0 +1,18 @@
+{
+  "name": "@hub/ontology",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Ontology engine: type registry, validation, units. WP-02.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@hub/contracts": "1.0.0",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1"
+  }
+}

@@ -1,0 +1,171 @@
+/**
+ * C9 Events. Emitted by core services after their transaction commits. Notifications (WP-20)
+ * turn them into inbox items and emails; the automation runner listens to the trigger events.
+ * Payloads carry ids and labels the recipient may already see, never another organisation's data.
+ */
+
+export const CONTRACT_VERSION_EVENTS = '1.0.0';
+
+export type Audience =
+  /** Members of the fork's organisation with fork.update rights, and watchers of the fork. */
+  | 'fork-maintainers'
+  /** Reviewers of the target repository: holders of the review policy's approver roles, plus watchers. */
+  | 'target-reviewers'
+  /** The author of the item and the person an agent acted for. */
+  | 'author'
+  /** Approvers named in the approval step. */
+  | 'step-approvers'
+  /** Owners and admins of the organisation. */
+  | 'org-admins'
+  /** Active member organisations of the group: their owners and admins. */
+  | 'group-members'
+  /** The invited person or organisation. */
+  | 'invitee'
+  /** Nobody: internal trigger only. */
+  | 'none';
+
+export interface EventDefinition {
+  audience: Audience;
+  /** Sent by email as well as in-app unless the person turns it off. */
+  emailByDefault: boolean;
+  /** Can start an automation (C5 trigger events). */
+  automationTrigger: boolean;
+  /** Short line shown in the inbox. Placeholders in braces are payload fields. */
+  title: string;
+}
+
+export const EVENTS = {
+  'release.published': {
+    audience: 'none',
+    emailByDefault: false,
+    automationTrigger: false,
+    title: '{repositoryName} {version} published',
+  },
+  'fork.update-available': {
+    audience: 'fork-maintainers',
+    emailByDefault: true,
+    automationTrigger: false,
+    title: 'Update available: {sourceName} {version}',
+  },
+  'update.adopted': {
+    audience: 'none',
+    emailByDefault: false,
+    automationTrigger: true,
+    title: 'Update from {sourceName} applied',
+  },
+  'change-request.opened': {
+    audience: 'target-reviewers',
+    emailByDefault: true,
+    automationTrigger: false,
+    title: 'Change request #{number}: {title}',
+  },
+  'change-request.reviewed': {
+    audience: 'author',
+    emailByDefault: true,
+    automationTrigger: false,
+    title: '{reviewerName} reviewed #{number}',
+  },
+  'change-request.merged': {
+    audience: 'author',
+    emailByDefault: true,
+    automationTrigger: false,
+    title: 'Change request #{number} accepted',
+  },
+  'change-request.closed': {
+    audience: 'author',
+    emailByDefault: false,
+    automationTrigger: false,
+    title: 'Change request #{number} closed',
+  },
+  'change-request.commented': {
+    audience: 'author',
+    emailByDefault: false,
+    automationTrigger: false,
+    title: 'New comment on #{number}',
+  },
+  'contribution.received': {
+    audience: 'target-reviewers',
+    emailByDefault: true,
+    automationTrigger: false,
+    title: 'Contribution from {contributorName}',
+  },
+  'member.invited': {
+    audience: 'invitee',
+    emailByDefault: true,
+    automationTrigger: false,
+    title: 'You are invited to join {orgName}',
+  },
+  'group.invited': {
+    audience: 'invitee',
+    emailByDefault: true,
+    automationTrigger: false,
+    title: '{ownerName} invited you to {groupName}',
+  },
+  'portfolio.update-recommended': {
+    audience: 'group-members',
+    emailByDefault: true,
+    automationTrigger: false,
+    title: '{ownerName} recommends {repositoryName} {version}',
+  },
+  'dataset.updated': {
+    audience: 'none',
+    emailByDefault: false,
+    automationTrigger: true,
+    title: '{datasetName} updated',
+  },
+  'brain.entry-changed': {
+    audience: 'none',
+    emailByDefault: false,
+    automationTrigger: true,
+    title: '{entryTitle} changed',
+  },
+  'automation.approval-needed': {
+    audience: 'step-approvers',
+    emailByDefault: true,
+    automationTrigger: false,
+    title: 'Approval needed: {automationName}',
+  },
+  'automation.run-failed': {
+    audience: 'author',
+    emailByDefault: true,
+    automationTrigger: false,
+    title: '{automationName} failed',
+  },
+  'automation.run-succeeded': {
+    audience: 'none',
+    emailByDefault: false,
+    automationTrigger: true,
+    title: '{automationName} completed',
+  },
+  'automation.invalidated': {
+    audience: 'author',
+    emailByDefault: true,
+    automationTrigger: false,
+    title: '{automationName} needs approval again',
+  },
+  'automation.ready-for-approval': {
+    audience: 'org-admins',
+    emailByDefault: true,
+    automationTrigger: false,
+    title: '{automationName} is ready for approval',
+  },
+  'ai.limit-near': {
+    audience: 'org-admins',
+    emailByDefault: true,
+    automationTrigger: false,
+    title: "AI use is at {percent}% of this month's limit",
+  },
+} as const satisfies Record<string, EventDefinition>;
+
+export type EventName = keyof typeof EVENTS;
+
+export interface HubEvent<N extends EventName = EventName> {
+  id: string;
+  name: N;
+  /** Organisation the event belongs to. Recipients outside it get only the payload fields listed for them. */
+  orgId: string;
+  occurredAt: string;
+  /** Ids of what the event is about, for links. */
+  subject: { kind: string; id: string };
+  payload: Record<string, string | number | boolean | null>;
+}

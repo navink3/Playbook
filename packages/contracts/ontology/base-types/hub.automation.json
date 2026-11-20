@@ -1,0 +1,39 @@
+{
+  "id": "hub.automation",
+  "version": 1,
+  "label": "Automation",
+  "pluralLabel": "Automations",
+  "description": "A company's own automation, built by hand or from a recipe. It runs only after approval.",
+  "category": "automation",
+  "sharingClass": "company-private",
+  "allowedIn": ["knowledge", "brain"],
+  "titleField": "name",
+  "status": "active",
+  "fields": [
+    {
+      "key": "name",
+      "label": "Name",
+      "kind": "text",
+      "required": true,
+      "maxLength": 200
+    },
+    {
+      "key": "description",
+      "label": "What it does",
+      "kind": "richText"
+    },
+    {
+      "key": "recipe",
+      "label": "Built from recipe",
+      "kind": "reference",
+      "targetTypes": ["hub.automation-recipe"]
+    },
+    {
+      "key": "spec",
+      "label": "Workflow",
+      "kind": "automationSpec",
+      "required": true,
+      "mode": "concrete"
+    }
+  ]
+}

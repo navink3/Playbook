@@ -1,0 +1,44 @@
+{
+  "id": "hub.data-link",
+  "version": 1,
+  "label": "Data link",
+  "pluralLabel": "Data links",
+  "description": "Connects one of the playbook's data requirements to the company's own data. Private to the company.",
+  "category": "adaptation",
+  "sharingClass": "company-private",
+  "allowedIn": ["knowledge"],
+  "titleField": "name",
+  "status": "active",
+  "fields": [
+    {
+      "key": "name",
+      "label": "Name",
+      "kind": "text",
+      "required": true,
+      "maxLength": 200
+    },
+    {
+      "key": "requirement",
+      "label": "Data requirement",
+      "kind": "reference",
+      "targetTypes": ["hub.data-requirement"],
+      "required": true
+    },
+    {
+      "key": "source",
+      "label": "Company data",
+      "kind": "dataSource",
+      "required": true
+    },
+    {
+      "key": "transformation",
+      "label": "Adjustment",
+      "kind": "formula"
+    },
+    {
+      "key": "note",
+      "label": "Note",
+      "kind": "richText"
+    }
+  ]
+}

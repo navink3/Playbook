@@ -1,0 +1,28 @@
+{
+  "typeId": "hub.private-note",
+  "typeVersion": 1,
+  "valid": [
+    {
+      "name": "Check with plant managers",
+      "about": {
+        "entryId": "00000000-0000-4000-8000-000000000001"
+      },
+      "body": "Our plants run their own invoicing."
+    }
+  ],
+  "invalid": [
+    {
+      "description": "Missing required field \"name\"",
+      "data": {
+        "about": {
+          "entryId": "00000000-0000-4000-8000-000000000001"
+        },
+        "body": "Our plants run their own invoicing."
+      },
+      "expect": {
+        "path": "/name",
+        "code": "required"
+      }
+    }
+  ]
+}

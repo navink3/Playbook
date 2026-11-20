@@ -1,0 +1,76 @@
+{
+  "typeId": "hub.benchmark",
+  "typeVersion": 1,
+  "valid": [
+    {
+      "name": "DSO, UK manufacturers",
+      "metricName": "Days sales outstanding",
+      "industry": "manufacturing",
+      "low": {
+        "value": 38,
+        "unit": "day"
+      },
+      "median": {
+        "value": 52,
+        "unit": "day"
+      },
+      "high": {
+        "value": 67,
+        "unit": "day"
+      },
+      "source": "Operating partner survey of 40 portfolio companies",
+      "asOf": "2026-06-30"
+    }
+  ],
+  "invalid": [
+    {
+      "description": "Missing required field \"name\"",
+      "data": {
+        "metricName": "Days sales outstanding",
+        "industry": "manufacturing",
+        "low": {
+          "value": 38,
+          "unit": "day"
+        },
+        "median": {
+          "value": 52,
+          "unit": "day"
+        },
+        "high": {
+          "value": 67,
+          "unit": "day"
+        },
+        "source": "Operating partner survey of 40 portfolio companies",
+        "asOf": "2026-06-30"
+      },
+      "expect": {
+        "path": "/name",
+        "code": "required"
+      }
+    },
+    {
+      "description": "Missing the source of the benchmark",
+      "data": {
+        "name": "DSO",
+        "metricName": "DSO"
+      },
+      "expect": {
+        "path": "/source",
+        "code": "required"
+      }
+    },
+    {
+      "description": "Date in the wrong format",
+      "data": {
+        "name": "DSO",
+        "metricName": "DSO",
+        "source": "s",
+        "asOf": "30/06/2026"
+      },
+      "expect": {
+        "path": "/asOf",
+        "code": "invalid-format"
+      }
+    }
+  ]
+}

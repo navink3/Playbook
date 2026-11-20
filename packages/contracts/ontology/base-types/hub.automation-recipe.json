@@ -1,0 +1,69 @@
+{
+  "id": "hub.automation-recipe",
+  "version": 1,
+  "label": "Automation recipe",
+  "pluralLabel": "Automation recipes",
+  "description": "A blueprint for an automation: what it does, what data it needs, and a workflow template companies turn into their own automation.",
+  "category": "knowledge",
+  "sharingClass": "knowledge",
+  "allowedIn": ["knowledge"],
+  "titleField": "name",
+  "status": "active",
+  "fields": [
+    {
+      "key": "name",
+      "label": "Name",
+      "kind": "text",
+      "required": true,
+      "maxLength": 200
+    },
+    {
+      "key": "purpose",
+      "label": "What it does",
+      "kind": "richText",
+      "required": true
+    },
+    {
+      "key": "trigger",
+      "label": "When it runs",
+      "kind": "richText"
+    },
+    {
+      "key": "requires",
+      "label": "Data it needs",
+      "kind": "reference",
+      "targetTypes": ["hub.data-requirement"],
+      "many": true
+    },
+    {
+      "key": "parameters",
+      "label": "Settings it uses",
+      "kind": "reference",
+      "targetTypes": ["hub.parameter"],
+      "many": true
+    },
+    {
+      "key": "uses",
+      "label": "Knowledge it applies",
+      "kind": "reference",
+      "targetTypes": ["hub.process", "hub.step", "hub.decision-rule", "hub.metric", "hub.model"],
+      "many": true
+    },
+    {
+      "key": "outline",
+      "label": "Steps in plain language",
+      "kind": "richText"
+    },
+    {
+      "key": "benefit",
+      "label": "Expected benefit",
+      "kind": "richText"
+    },
+    {
+      "key": "specTemplate",
+      "label": "Workflow template",
+      "kind": "automationSpec",
+      "mode": "template"
+    }
+  ]
+}

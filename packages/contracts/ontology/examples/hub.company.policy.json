@@ -1,0 +1,22 @@
+{
+  "typeId": "hub.company.policy",
+  "typeVersion": 1,
+  "valid": [
+    {
+      "name": "Credit terms",
+      "body": "Standard terms are 30 days from invoice."
+    }
+  ],
+  "invalid": [
+    {
+      "description": "Missing required field \"name\"",
+      "data": {
+        "body": "Standard terms are 30 days from invoice."
+      },
+      "expect": {
+        "path": "/name",
+        "code": "required"
+      }
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "id": "hub.company.metric",
+  "version": 1,
+  "label": "Metric value",
+  "pluralLabel": "Metric values",
+  "description": "A measured value of a metric at a point in time. Each fact records whether it is verified, industry knowledge or an assumption.",
+  "category": "company",
+  "sharingClass": "company-private",
+  "allowedIn": ["brain"],
+  "titleField": "name",
+  "status": "active",
+  "fields": [
+    {
+      "key": "name",
+      "label": "Metric",
+      "kind": "text",
+      "required": true,
+      "maxLength": 200
+    },
+    {
+      "key": "definition",
+      "label": "How the company measures it",
+      "kind": "richText"
+    },
+    {
+      "key": "value",
+      "label": "Value",
+      "kind": "quantity",
+      "required": true
+    },
+    {
+      "key": "asOf",
+      "label": "As of",
+      "kind": "date",
+      "required": true
+    },
+    {
+      "key": "source",
+      "label": "From data",
+      "kind": "dataSource"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "typeId": "hub.constraint",
+  "typeVersion": 1,
+  "valid": [
+    {
+      "name": "Prompt payment reporting",
+      "constraintKind": "regulatory",
+      "description": "Large companies must publish their supplier payment performance.",
+      "regions": ["United Kingdom"]
+    }
+  ],
+  "invalid": [
+    {
+      "description": "Missing required field \"name\"",
+      "data": {
+        "constraintKind": "regulatory",
+        "description": "Large companies must publish their supplier payment performance.",
+        "regions": ["United Kingdom"]
+      },
+      "expect": {
+        "path": "/name",
+        "code": "required"
+      }
+    }
+  ]
+}

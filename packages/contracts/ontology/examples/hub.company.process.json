@@ -1,0 +1,24 @@
+{
+  "typeId": "hub.company.process",
+  "typeVersion": 1,
+  "valid": [
+    {
+      "name": "Month-end close",
+      "description": "Ledgers close on working day 5.",
+      "frequency": "monthly"
+    }
+  ],
+  "invalid": [
+    {
+      "description": "Missing required field \"name\"",
+      "data": {
+        "description": "Ledgers close on working day 5.",
+        "frequency": "monthly"
+      },
+      "expect": {
+        "path": "/name",
+        "code": "required"
+      }
+    }
+  ]
+}

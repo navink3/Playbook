@@ -1,0 +1,22 @@
+{
+  "typeId": "hub.company.role",
+  "typeVersion": 1,
+  "valid": [
+    {
+      "name": "Credit controller",
+      "responsibilities": "Collects overdue invoices."
+    }
+  ],
+  "invalid": [
+    {
+      "description": "Missing required field \"name\"",
+      "data": {
+        "responsibilities": "Collects overdue invoices."
+      },
+      "expect": {
+        "path": "/name",
+        "code": "required"
+      }
+    }
+  ]
+}

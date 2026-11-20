@@ -1,0 +1,22 @@
+{
+  "name": "@hub/contracts",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared contracts C1 to C10. Read-only for work packages; change only through docs/contracts/changes.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./data": "./src/data.ts",
+    "./ontology/*": "./ontology/*",
+    "./automation/*": "./automation/*",
+    "./connectors/*": "./connectors/*",
+    "./api/*": "./api/*"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1"
+  }
+}

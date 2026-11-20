@@ -1,0 +1,36 @@
+{
+  "typeId": "hub.company.supplier",
+  "typeVersion": 1,
+  "valid": [
+    {
+      "name": "Packaging supplier A",
+      "annualSpend": {
+        "value": 2400000,
+        "unit": "GBP"
+      },
+      "paymentTerms": {
+        "value": 45,
+        "unit": "day"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "description": "Missing required field \"name\"",
+      "data": {
+        "annualSpend": {
+          "value": 2400000,
+          "unit": "GBP"
+        },
+        "paymentTerms": {
+          "value": 45,
+          "unit": "day"
+        }
+      },
+      "expect": {
+        "path": "/name",
+        "code": "required"
+      }
+    }
+  ]
+}

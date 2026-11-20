@@ -1,0 +1,63 @@
+{
+  "id": "hub.company.constraint",
+  "version": 1,
+  "label": "Constraint",
+  "pluralLabel": "Constraints",
+  "description": "A limit the company must work within. Each fact records whether it is verified, industry knowledge or an assumption.",
+  "category": "company",
+  "sharingClass": "company-private",
+  "allowedIn": ["brain"],
+  "titleField": "name",
+  "status": "active",
+  "fields": [
+    {
+      "key": "name",
+      "label": "Name",
+      "kind": "text",
+      "required": true,
+      "maxLength": 200
+    },
+    {
+      "key": "constraintKind",
+      "label": "Kind",
+      "kind": "choice",
+      "options": [
+        {
+          "value": "financial",
+          "label": "Financial"
+        },
+        {
+          "value": "regulatory",
+          "label": "Regulatory"
+        },
+        {
+          "value": "contractual",
+          "label": "Contractual"
+        },
+        {
+          "value": "operational",
+          "label": "Operational"
+        },
+        {
+          "value": "technical",
+          "label": "Technical"
+        },
+        {
+          "value": "people",
+          "label": "People"
+        },
+        {
+          "value": "other",
+          "label": "Other"
+        }
+      ],
+      "required": true
+    },
+    {
+      "key": "description",
+      "label": "Description",
+      "kind": "richText",
+      "required": true
+    }
+  ]
+}

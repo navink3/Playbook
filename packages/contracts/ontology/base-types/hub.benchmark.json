@@ -1,0 +1,72 @@
+{
+  "id": "hub.benchmark",
+  "version": 1,
+  "label": "Benchmark",
+  "pluralLabel": "Benchmarks",
+  "description": "A typical range for a metric in a segment, with its source and date.",
+  "category": "industry",
+  "sharingClass": "knowledge",
+  "allowedIn": ["knowledge", "industry"],
+  "titleField": "name",
+  "status": "active",
+  "fields": [
+    {
+      "key": "name",
+      "label": "Name",
+      "kind": "text",
+      "required": true,
+      "maxLength": 200
+    },
+    {
+      "key": "metricName",
+      "label": "Metric",
+      "kind": "text",
+      "required": true,
+      "maxLength": 200
+    },
+    {
+      "key": "metric",
+      "label": "Metric entry",
+      "kind": "reference",
+      "targetTypes": ["hub.metric"]
+    },
+    {
+      "key": "segment",
+      "label": "Segment",
+      "kind": "text",
+      "maxLength": 300
+    },
+    {
+      "key": "industry",
+      "label": "Industry",
+      "kind": "industry"
+    },
+    {
+      "key": "low",
+      "label": "Low (lower quartile)",
+      "kind": "quantity"
+    },
+    {
+      "key": "median",
+      "label": "Median",
+      "kind": "quantity"
+    },
+    {
+      "key": "high",
+      "label": "High (upper quartile)",
+      "kind": "quantity"
+    },
+    {
+      "key": "source",
+      "label": "Source",
+      "kind": "text",
+      "required": true,
+      "maxLength": 500
+    },
+    {
+      "key": "asOf",
+      "label": "As of",
+      "kind": "date"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "typeId": "hub.company.fact",
+  "typeVersion": 1,
+  "valid": [
+    {
+      "name": "Largest customer",
+      "statement": "Our largest customer accounts for 34% of revenue."
+    }
+  ],
+  "invalid": [
+    {
+      "description": "Missing required field \"name\"",
+      "data": {
+        "statement": "Our largest customer accounts for 34% of revenue."
+      },
+      "expect": {
+        "path": "/name",
+        "code": "required"
+      }
+    }
+  ]
+}

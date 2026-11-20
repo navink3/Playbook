@@ -1,0 +1,59 @@
+{
+  "id": "hub.applicability-condition",
+  "version": 1,
+  "label": "Where it applies",
+  "pluralLabel": "Where it applies",
+  "description": "A situation in which the method applies, fails, or needs care.",
+  "category": "knowledge",
+  "sharingClass": "knowledge",
+  "allowedIn": ["knowledge", "industry"],
+  "titleField": "name",
+  "status": "active",
+  "fields": [
+    {
+      "key": "name",
+      "label": "Name",
+      "kind": "text",
+      "required": true,
+      "maxLength": 200
+    },
+    {
+      "key": "effect",
+      "label": "Effect",
+      "kind": "choice",
+      "options": [
+        {
+          "value": "applies-when",
+          "label": "Applies when"
+        },
+        {
+          "value": "fails-when",
+          "label": "Does not work when"
+        },
+        {
+          "value": "caution-when",
+          "label": "Take care when"
+        }
+      ],
+      "required": true
+    },
+    {
+      "key": "description",
+      "label": "Situation",
+      "kind": "richText",
+      "required": true
+    },
+    {
+      "key": "howToCheck",
+      "label": "How to check",
+      "kind": "richText"
+    },
+    {
+      "key": "inputs",
+      "label": "Data used to check",
+      "kind": "reference",
+      "targetTypes": ["hub.data-requirement"],
+      "many": true
+    }
+  ]
+}

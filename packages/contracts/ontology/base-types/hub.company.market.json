@@ -1,0 +1,39 @@
+{
+  "id": "hub.company.market",
+  "version": 1,
+  "label": "Market",
+  "pluralLabel": "Markets",
+  "description": "A market the company operates in. Each fact records whether it is verified, industry knowledge or an assumption.",
+  "category": "company",
+  "sharingClass": "company-private",
+  "allowedIn": ["brain"],
+  "titleField": "name",
+  "status": "active",
+  "fields": [
+    {
+      "key": "name",
+      "label": "Name",
+      "kind": "text",
+      "required": true,
+      "maxLength": 200
+    },
+    {
+      "key": "description",
+      "label": "Description",
+      "kind": "richText"
+    },
+    {
+      "key": "geography",
+      "label": "Geography",
+      "kind": "text",
+      "maxLength": 200
+    },
+    {
+      "key": "size",
+      "label": "Market size",
+      "kind": "quantity",
+      "dimension": "currency",
+      "minimum": 0
+    }
+  ]
+}

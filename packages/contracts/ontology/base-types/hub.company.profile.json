@@ -1,0 +1,163 @@
+{
+  "id": "hub.company.profile",
+  "version": 1,
+  "label": "Company profile",
+  "pluralLabel": "Company profiles",
+  "description": "Who the company is: industry, business model, size and where it operates. One per company. Each fact records whether it is verified, industry knowledge or an assumption.",
+  "category": "company",
+  "sharingClass": "company-private",
+  "allowedIn": ["brain"],
+  "titleField": "name",
+  "singleton": true,
+  "status": "active",
+  "fields": [
+    {
+      "key": "name",
+      "label": "Company name",
+      "kind": "text",
+      "required": true,
+      "maxLength": 200
+    },
+    {
+      "key": "description",
+      "label": "What the company does",
+      "kind": "richText",
+      "required": true
+    },
+    {
+      "key": "industry",
+      "label": "Main industry",
+      "kind": "industry",
+      "required": true
+    },
+    {
+      "key": "otherIndustries",
+      "label": "Other industries",
+      "kind": "industry",
+      "many": true,
+      "maxItems": 10
+    },
+    {
+      "key": "businessModels",
+      "label": "Business model",
+      "kind": "choice",
+      "options": [
+        {
+          "value": "b2b",
+          "label": "Sells to businesses"
+        },
+        {
+          "value": "b2c",
+          "label": "Sells to consumers"
+        },
+        {
+          "value": "marketplace",
+          "label": "Marketplace"
+        },
+        {
+          "value": "subscription",
+          "label": "Subscription"
+        },
+        {
+          "value": "project",
+          "label": "Project or contract based"
+        },
+        {
+          "value": "distribution",
+          "label": "Distribution"
+        },
+        {
+          "value": "manufacturing",
+          "label": "Makes products"
+        },
+        {
+          "value": "services",
+          "label": "Provides services"
+        },
+        {
+          "value": "public-funded",
+          "label": "Publicly funded"
+        },
+        {
+          "value": "other",
+          "label": "Other"
+        }
+      ],
+      "many": true
+    },
+    {
+      "key": "headcount",
+      "label": "Employees",
+      "kind": "number",
+      "integer": true,
+      "minimum": 0
+    },
+    {
+      "key": "annualRevenue",
+      "label": "Annual revenue",
+      "kind": "quantity",
+      "dimension": "currency",
+      "minimum": 0
+    },
+    {
+      "key": "countries",
+      "label": "Countries of operation",
+      "kind": "text",
+      "many": true,
+      "maxItems": 100,
+      "maxLength": 100
+    },
+    {
+      "key": "founded",
+      "label": "Year founded",
+      "kind": "number",
+      "integer": true,
+      "minimum": 1600,
+      "maximum": 2200
+    },
+    {
+      "key": "ownership",
+      "label": "Ownership",
+      "kind": "choice",
+      "options": [
+        {
+          "value": "founder",
+          "label": "Founder owned"
+        },
+        {
+          "value": "family",
+          "label": "Family owned"
+        },
+        {
+          "value": "private-equity",
+          "label": "Private equity backed"
+        },
+        {
+          "value": "venture",
+          "label": "Venture backed"
+        },
+        {
+          "value": "listed",
+          "label": "Listed"
+        },
+        {
+          "value": "subsidiary",
+          "label": "Part of a group"
+        },
+        {
+          "value": "public",
+          "label": "Public sector"
+        },
+        {
+          "value": "other",
+          "label": "Other"
+        }
+      ]
+    },
+    {
+      "key": "yearEnd",
+      "label": "Financial year end",
+      "kind": "date"
+    }
+  ]
+}

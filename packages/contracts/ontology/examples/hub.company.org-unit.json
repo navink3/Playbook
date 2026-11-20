@@ -1,0 +1,24 @@
+{
+  "typeId": "hub.company.org-unit",
+  "typeVersion": 1,
+  "valid": [
+    {
+      "name": "Finance",
+      "unitKind": "department",
+      "headcount": 14
+    }
+  ],
+  "invalid": [
+    {
+      "description": "Missing required field \"name\"",
+      "data": {
+        "unitKind": "department",
+        "headcount": 14
+      },
+      "expect": {
+        "path": "/name",
+        "code": "required"
+      }
+    }
+  ]
+}

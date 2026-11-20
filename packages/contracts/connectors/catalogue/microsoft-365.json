@@ -1,0 +1,10 @@
+{
+  "id": "microsoft-365",
+  "version": 1,
+  "name": "Microsoft 365",
+  "category": "communication",
+  "description": "Outlook email, Teams messages and files.",
+  "status": "not-yet-available",
+  "website": "https://www.microsoft.com/microsoft-365",
+  "tools": []
+}

@@ -1,0 +1,20 @@
+{
+  "name": "@hub/worker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Background worker: automation runner, schedules and jobs. WP-29.",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@hub/contracts": "1.0.0",
+    "@hub/core": "1.0.0",
+    "@hub/automation": "1.0.0"
+  },
+  "devDependencies": {
+    "tsx": "4.23.15"
+  }
+}

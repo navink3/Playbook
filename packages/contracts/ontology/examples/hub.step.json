@@ -1,0 +1,44 @@
+{
+  "typeId": "hub.step",
+  "typeVersion": 1,
+  "valid": [
+    {
+      "name": "List overdue invoices",
+      "instructions": "Pull every invoice more than 30 days overdue, grouped by customer.",
+      "responsibleRole": "Credit controller",
+      "typicalDuration": {
+        "value": 2,
+        "unit": "hour"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "description": "Missing required field \"name\"",
+      "data": {
+        "instructions": "Pull every invoice more than 30 days overdue, grouped by customer.",
+        "responsibleRole": "Credit controller",
+        "typicalDuration": {
+          "value": 2,
+          "unit": "hour"
+        }
+      },
+      "expect": {
+        "path": "/name",
+        "code": "required"
+      }
+    },
+    {
+      "description": "Duration given as text instead of a quantity",
+      "data": {
+        "name": "Step",
+        "instructions": "Do it",
+        "typicalDuration": "two hours"
+      },
+      "expect": {
+        "path": "/typicalDuration",
+        "code": "wrong-type"
+      }
+    }
+  ]
+}

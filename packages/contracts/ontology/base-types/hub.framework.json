@@ -1,0 +1,71 @@
+{
+  "id": "hub.framework",
+  "version": 1,
+  "label": "Framework",
+  "pluralLabel": "Frameworks",
+  "description": "A structured way of thinking about a decision or problem, made of named components.",
+  "category": "knowledge",
+  "sharingClass": "knowledge",
+  "allowedIn": ["knowledge", "industry"],
+  "titleField": "name",
+  "status": "active",
+  "fields": [
+    {
+      "key": "name",
+      "label": "Name",
+      "kind": "text",
+      "required": true,
+      "maxLength": 200
+    },
+    {
+      "key": "purpose",
+      "label": "What it is for",
+      "kind": "richText",
+      "required": true
+    },
+    {
+      "key": "description",
+      "label": "How it works",
+      "kind": "richText"
+    },
+    {
+      "key": "components",
+      "label": "Components",
+      "kind": "group",
+      "fields": [
+        {
+          "key": "name",
+          "label": "Component",
+          "kind": "text",
+          "required": true,
+          "maxLength": 200
+        },
+        {
+          "key": "description",
+          "label": "Description",
+          "kind": "richText"
+        },
+        {
+          "key": "order",
+          "label": "Order",
+          "kind": "number",
+          "integer": true,
+          "minimum": 1
+        }
+      ],
+      "many": true
+    },
+    {
+      "key": "whenToUse",
+      "label": "When to use it",
+      "kind": "richText"
+    },
+    {
+      "key": "relatedPrinciples",
+      "label": "Related principles",
+      "kind": "reference",
+      "targetTypes": ["hub.principle"],
+      "many": true
+    }
+  ]
+}

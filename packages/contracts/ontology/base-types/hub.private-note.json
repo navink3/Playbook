@@ -1,0 +1,34 @@
+{
+  "id": "hub.private-note",
+  "version": 1,
+  "label": "Private note",
+  "pluralLabel": "Private notes",
+  "description": "A note the company keeps on any entry. Never shared or contributed back.",
+  "category": "adaptation",
+  "sharingClass": "company-private",
+  "allowedIn": ["knowledge"],
+  "titleField": "name",
+  "status": "active",
+  "fields": [
+    {
+      "key": "name",
+      "label": "Title",
+      "kind": "text",
+      "required": true,
+      "maxLength": 200
+    },
+    {
+      "key": "about",
+      "label": "About",
+      "kind": "reference",
+      "targetTypes": ["*"],
+      "required": true
+    },
+    {
+      "key": "body",
+      "label": "Note",
+      "kind": "richText",
+      "required": true
+    }
+  ]
+}

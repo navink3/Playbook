@@ -1,0 +1,461 @@
+{
+  "industries": [
+    {
+      "code": "agriculture",
+      "label": "Agriculture"
+    },
+    {
+      "code": "agriculture.crops",
+      "label": "Crops",
+      "parent": "agriculture"
+    },
+    {
+      "code": "agriculture.livestock",
+      "label": "Livestock",
+      "parent": "agriculture"
+    },
+    {
+      "code": "agriculture.forestry-fishing",
+      "label": "Forestry and fishing",
+      "parent": "agriculture"
+    },
+    {
+      "code": "energy",
+      "label": "Energy and resources"
+    },
+    {
+      "code": "energy.oil-gas",
+      "label": "Oil and gas",
+      "parent": "energy"
+    },
+    {
+      "code": "energy.mining",
+      "label": "Mining",
+      "parent": "energy"
+    },
+    {
+      "code": "energy.utilities",
+      "label": "Utilities",
+      "parent": "energy"
+    },
+    {
+      "code": "energy.renewables",
+      "label": "Renewables",
+      "parent": "energy"
+    },
+    {
+      "code": "construction",
+      "label": "Construction"
+    },
+    {
+      "code": "construction.residential",
+      "label": "Residential",
+      "parent": "construction"
+    },
+    {
+      "code": "construction.commercial",
+      "label": "Commercial",
+      "parent": "construction"
+    },
+    {
+      "code": "construction.infrastructure",
+      "label": "Infrastructure",
+      "parent": "construction"
+    },
+    {
+      "code": "construction.specialist-trades",
+      "label": "Specialist trades",
+      "parent": "construction"
+    },
+    {
+      "code": "manufacturing",
+      "label": "Manufacturing"
+    },
+    {
+      "code": "manufacturing.food-beverage",
+      "label": "Food and drink",
+      "parent": "manufacturing"
+    },
+    {
+      "code": "manufacturing.chemicals",
+      "label": "Chemicals",
+      "parent": "manufacturing"
+    },
+    {
+      "code": "manufacturing.industrial-machinery",
+      "label": "Industrial machinery",
+      "parent": "manufacturing"
+    },
+    {
+      "code": "manufacturing.automotive",
+      "label": "Automotive",
+      "parent": "manufacturing"
+    },
+    {
+      "code": "manufacturing.electronics",
+      "label": "Electronics",
+      "parent": "manufacturing"
+    },
+    {
+      "code": "manufacturing.metals",
+      "label": "Metals",
+      "parent": "manufacturing"
+    },
+    {
+      "code": "manufacturing.plastics-packaging",
+      "label": "Plastics and packaging",
+      "parent": "manufacturing"
+    },
+    {
+      "code": "manufacturing.textiles-apparel",
+      "label": "Textiles and apparel",
+      "parent": "manufacturing"
+    },
+    {
+      "code": "manufacturing.pharmaceuticals",
+      "label": "Pharmaceuticals",
+      "parent": "manufacturing"
+    },
+    {
+      "code": "manufacturing.medical-devices",
+      "label": "Medical devices",
+      "parent": "manufacturing"
+    },
+    {
+      "code": "manufacturing.aerospace-defence",
+      "label": "Aerospace and defence",
+      "parent": "manufacturing"
+    },
+    {
+      "code": "manufacturing.consumer-goods",
+      "label": "Consumer goods",
+      "parent": "manufacturing"
+    },
+    {
+      "code": "manufacturing.building-products",
+      "label": "Building products",
+      "parent": "manufacturing"
+    },
+    {
+      "code": "wholesale",
+      "label": "Wholesale and distribution"
+    },
+    {
+      "code": "wholesale.industrial",
+      "label": "Industrial",
+      "parent": "wholesale"
+    },
+    {
+      "code": "wholesale.consumer",
+      "label": "Consumer",
+      "parent": "wholesale"
+    },
+    {
+      "code": "wholesale.food",
+      "label": "Food",
+      "parent": "wholesale"
+    },
+    {
+      "code": "retail",
+      "label": "Retail"
+    },
+    {
+      "code": "retail.grocery",
+      "label": "Grocery",
+      "parent": "retail"
+    },
+    {
+      "code": "retail.apparel",
+      "label": "Clothing",
+      "parent": "retail"
+    },
+    {
+      "code": "retail.home",
+      "label": "Home",
+      "parent": "retail"
+    },
+    {
+      "code": "retail.ecommerce",
+      "label": "Online retail",
+      "parent": "retail"
+    },
+    {
+      "code": "retail.specialty",
+      "label": "Specialist retail",
+      "parent": "retail"
+    },
+    {
+      "code": "logistics",
+      "label": "Transport and logistics"
+    },
+    {
+      "code": "logistics.freight",
+      "label": "Freight",
+      "parent": "logistics"
+    },
+    {
+      "code": "logistics.warehousing",
+      "label": "Warehousing",
+      "parent": "logistics"
+    },
+    {
+      "code": "logistics.passenger",
+      "label": "Passenger transport",
+      "parent": "logistics"
+    },
+    {
+      "code": "logistics.last-mile",
+      "label": "Delivery",
+      "parent": "logistics"
+    },
+    {
+      "code": "hospitality",
+      "label": "Hospitality and leisure"
+    },
+    {
+      "code": "hospitality.hotels",
+      "label": "Hotels",
+      "parent": "hospitality"
+    },
+    {
+      "code": "hospitality.restaurants",
+      "label": "Restaurants and bars",
+      "parent": "hospitality"
+    },
+    {
+      "code": "hospitality.travel",
+      "label": "Travel",
+      "parent": "hospitality"
+    },
+    {
+      "code": "hospitality.leisure",
+      "label": "Leisure and fitness",
+      "parent": "hospitality"
+    },
+    {
+      "code": "technology",
+      "label": "Technology"
+    },
+    {
+      "code": "technology.software",
+      "label": "Software and SaaS",
+      "parent": "technology"
+    },
+    {
+      "code": "technology.it-services",
+      "label": "IT services",
+      "parent": "technology"
+    },
+    {
+      "code": "technology.hardware",
+      "label": "Hardware",
+      "parent": "technology"
+    },
+    {
+      "code": "technology.telecoms",
+      "label": "Telecoms",
+      "parent": "technology"
+    },
+    {
+      "code": "media",
+      "label": "Media"
+    },
+    {
+      "code": "media.publishing",
+      "label": "Publishing",
+      "parent": "media"
+    },
+    {
+      "code": "media.advertising",
+      "label": "Advertising",
+      "parent": "media"
+    },
+    {
+      "code": "media.entertainment",
+      "label": "Entertainment",
+      "parent": "media"
+    },
+    {
+      "code": "financial-services",
+      "label": "Financial services"
+    },
+    {
+      "code": "financial-services.banking",
+      "label": "Banking",
+      "parent": "financial-services"
+    },
+    {
+      "code": "financial-services.insurance",
+      "label": "Insurance",
+      "parent": "financial-services"
+    },
+    {
+      "code": "financial-services.asset-management",
+      "label": "Asset management",
+      "parent": "financial-services"
+    },
+    {
+      "code": "financial-services.payments",
+      "label": "Payments and fintech",
+      "parent": "financial-services"
+    },
+    {
+      "code": "financial-services.lending",
+      "label": "Lending",
+      "parent": "financial-services"
+    },
+    {
+      "code": "real-estate",
+      "label": "Real estate"
+    },
+    {
+      "code": "real-estate.commercial",
+      "label": "Commercial property",
+      "parent": "real-estate"
+    },
+    {
+      "code": "real-estate.residential",
+      "label": "Residential property",
+      "parent": "real-estate"
+    },
+    {
+      "code": "real-estate.property-services",
+      "label": "Property services",
+      "parent": "real-estate"
+    },
+    {
+      "code": "professional-services",
+      "label": "Professional services"
+    },
+    {
+      "code": "professional-services.consulting",
+      "label": "Consulting",
+      "parent": "professional-services"
+    },
+    {
+      "code": "professional-services.legal",
+      "label": "Legal",
+      "parent": "professional-services"
+    },
+    {
+      "code": "professional-services.accounting",
+      "label": "Accounting",
+      "parent": "professional-services"
+    },
+    {
+      "code": "professional-services.engineering",
+      "label": "Engineering services",
+      "parent": "professional-services"
+    },
+    {
+      "code": "professional-services.recruitment",
+      "label": "Recruitment and staffing",
+      "parent": "professional-services"
+    },
+    {
+      "code": "professional-services.agencies",
+      "label": "Marketing agencies",
+      "parent": "professional-services"
+    },
+    {
+      "code": "healthcare",
+      "label": "Healthcare"
+    },
+    {
+      "code": "healthcare.providers",
+      "label": "Healthcare providers",
+      "parent": "healthcare"
+    },
+    {
+      "code": "healthcare.care",
+      "label": "Care homes and home care",
+      "parent": "healthcare"
+    },
+    {
+      "code": "healthcare.clinics",
+      "label": "Clinics and dental",
+      "parent": "healthcare"
+    },
+    {
+      "code": "healthcare.health-tech",
+      "label": "Health technology",
+      "parent": "healthcare"
+    },
+    {
+      "code": "education",
+      "label": "Education"
+    },
+    {
+      "code": "education.schools",
+      "label": "Schools",
+      "parent": "education"
+    },
+    {
+      "code": "education.higher",
+      "label": "Higher education",
+      "parent": "education"
+    },
+    {
+      "code": "education.training",
+      "label": "Training",
+      "parent": "education"
+    },
+    {
+      "code": "business-services",
+      "label": "Business services"
+    },
+    {
+      "code": "business-services.facilities",
+      "label": "Facilities management",
+      "parent": "business-services"
+    },
+    {
+      "code": "business-services.security",
+      "label": "Security",
+      "parent": "business-services"
+    },
+    {
+      "code": "business-services.outsourcing",
+      "label": "Outsourcing",
+      "parent": "business-services"
+    },
+    {
+      "code": "business-services.cleaning",
+      "label": "Cleaning",
+      "parent": "business-services"
+    },
+    {
+      "code": "public-nonprofit",
+      "label": "Public sector and non-profit"
+    },
+    {
+      "code": "public-nonprofit.government",
+      "label": "Government",
+      "parent": "public-nonprofit"
+    },
+    {
+      "code": "public-nonprofit.charity",
+      "label": "Charities",
+      "parent": "public-nonprofit"
+    },
+    {
+      "code": "consumer-services",
+      "label": "Consumer services"
+    },
+    {
+      "code": "consumer-services.personal",
+      "label": "Personal services",
+      "parent": "consumer-services"
+    },
+    {
+      "code": "consumer-services.home",
+      "label": "Home services",
+      "parent": "consumer-services"
+    },
+    {
+      "code": "consumer-services.automotive",
+      "label": "Vehicle services",
+      "parent": "consumer-services"
+    }
+  ]
+}

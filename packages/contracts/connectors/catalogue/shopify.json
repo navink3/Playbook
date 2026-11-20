@@ -1,0 +1,10 @@
+{
+  "id": "shopify",
+  "version": 1,
+  "name": "Shopify",
+  "category": "ecommerce",
+  "description": "Orders, products and customers.",
+  "status": "not-yet-available",
+  "website": "https://www.shopify.com",
+  "tools": []
+}

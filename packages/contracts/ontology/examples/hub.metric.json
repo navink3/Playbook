@@ -1,0 +1,48 @@
+{
+  "typeId": "hub.metric",
+  "typeVersion": 1,
+  "valid": [
+    {
+      "name": "Days sales outstanding",
+      "definition": "Average number of days to collect payment after a sale.",
+      "formula": "receivables / revenue * days",
+      "unit": "day",
+      "direction": "lower",
+      "target": {
+        "value": 45,
+        "unit": "day"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "description": "Missing required field \"name\"",
+      "data": {
+        "definition": "Average number of days to collect payment after a sale.",
+        "formula": "receivables / revenue * days",
+        "unit": "day",
+        "direction": "lower",
+        "target": {
+          "value": 45,
+          "unit": "day"
+        }
+      },
+      "expect": {
+        "path": "/name",
+        "code": "required"
+      }
+    },
+    {
+      "description": "Unit not in the units registry",
+      "data": {
+        "name": "DSO",
+        "definition": "d",
+        "unit": "fortnight"
+      },
+      "expect": {
+        "path": "/unit",
+        "code": "unknown-unit"
+      }
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "typeId": "hub.company.objective",
+  "typeVersion": 1,
+  "valid": [
+    {
+      "name": "Reduce DSO",
+      "target": {
+        "value": 45,
+        "unit": "day"
+      },
+      "deadline": "2027-03-31",
+      "priority": "high"
+    }
+  ],
+  "invalid": [
+    {
+      "description": "Missing required field \"name\"",
+      "data": {
+        "target": {
+          "value": 45,
+          "unit": "day"
+        },
+        "deadline": "2027-03-31",
+        "priority": "high"
+      },
+      "expect": {
+        "path": "/name",
+        "code": "required"
+      }
+    }
+  ]
+}

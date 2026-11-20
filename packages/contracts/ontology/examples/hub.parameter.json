@@ -1,0 +1,32 @@
+{
+  "typeId": "hub.parameter",
+  "typeVersion": 1,
+  "valid": [
+    {
+      "name": "Escalation threshold",
+      "description": "Overdue balance at which the finance director gets involved.",
+      "valueKind": "quantity",
+      "defaultQuantity": {
+        "value": 25000,
+        "unit": "GBP"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "description": "Missing required field \"name\"",
+      "data": {
+        "description": "Overdue balance at which the finance director gets involved.",
+        "valueKind": "quantity",
+        "defaultQuantity": {
+          "value": 25000,
+          "unit": "GBP"
+        }
+      },
+      "expect": {
+        "path": "/name",
+        "code": "required"
+      }
+    }
+  ]
+}
