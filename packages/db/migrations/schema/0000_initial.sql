@@ -120,14 +120,27 @@ CREATE TABLE "organization" (
 	CONSTRAINT "organization_slug_unique" UNIQUE("slug")
 );
 --> statement-breakpoint
-CREATE TABLE "organization_settings" (
+CREATE TABLE "organization_limits" (
+	"org_id" text PRIMARY KEY NOT NULL,
+	"ai_monthly_limit_usd" numeric(12, 4),
+	"automation_runs_per_day" integer,
+	"updated_by" text,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE "organization_platform" (
 	"org_id" text PRIMARY KEY NOT NULL,
 	"is_operator" boolean DEFAULT false NOT NULL,
 	"publisher_status" "publisher_status" DEFAULT 'none' NOT NULL,
-	"publisher_bio" text,
+	"publisher_status_reason" text,
+	"updated_by" text,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE "organization_settings" (
+	"org_id" text PRIMARY KEY NOT NULL,
 	"industry_code" text,
-	"ai_monthly_limit_usd" numeric(12, 4),
-	"automation_runs_per_day" integer,
+	"publisher_bio" text,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
@@ -221,6 +234,7 @@ CREATE TABLE "commits" (
 	"message" text NOT NULL,
 	"kind" "commit_kind" NOT NULL,
 	"body" jsonb NOT NULL,
+	"published" boolean DEFAULT false NOT NULL,
 	"committed_at" timestamp with time zone NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "commits_repository_id_id_pk" PRIMARY KEY("repository_id","id")
@@ -281,6 +295,7 @@ CREATE TABLE "objects" (
 	"kind" "object_kind" NOT NULL,
 	"body" jsonb NOT NULL,
 	"company_private" boolean DEFAULT false NOT NULL,
+	"published" boolean DEFAULT false NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "objects_repository_id_hash_pk" PRIMARY KEY("repository_id","hash")
 );
@@ -296,6 +311,7 @@ CREATE TABLE "provenance" (
 	"ai" text NOT NULL,
 	"ai_call_id" text,
 	"accepted_by" text,
+	"published" boolean DEFAULT false NOT NULL,
 	"actor_kind" "actor_kind" NOT NULL,
 	"actor_id" text NOT NULL,
 	"on_behalf_of" text,
@@ -325,6 +341,8 @@ CREATE TABLE "releases" (
 	"patch" integer DEFAULT 0 NOT NULL,
 	"commit_id" text NOT NULL,
 	"notes" text DEFAULT '' NOT NULL,
+	"authorship" jsonb DEFAULT '{}'::jsonb NOT NULL,
+	"entry_provenance" jsonb DEFAULT '{}'::jsonb NOT NULL,
 	"created_by" text NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
@@ -525,6 +543,7 @@ CREATE TABLE "files" (
 	"id" text PRIMARY KEY DEFAULT gen_random_uuid()::text NOT NULL,
 	"org_id" text NOT NULL,
 	"repository_id" text,
+	"published_in_repository_id" text,
 	"name" text NOT NULL,
 	"media_type" text NOT NULL,
 	"size_bytes" integer NOT NULL,
@@ -786,6 +805,10 @@ ALTER TABLE "invitation" ADD CONSTRAINT "invitation_organization_id_organization
 ALTER TABLE "invitation" ADD CONSTRAINT "invitation_inviter_id_user_id_fk" FOREIGN KEY ("inviter_id") REFERENCES "public"."user"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "member" ADD CONSTRAINT "member_organization_id_organization_id_fk" FOREIGN KEY ("organization_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "member" ADD CONSTRAINT "member_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "organization_limits" ADD CONSTRAINT "organization_limits_org_id_organization_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "organization_limits" ADD CONSTRAINT "organization_limits_updated_by_user_id_fk" FOREIGN KEY ("updated_by") REFERENCES "public"."user"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "organization_platform" ADD CONSTRAINT "organization_platform_org_id_organization_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "organization_platform" ADD CONSTRAINT "organization_platform_updated_by_user_id_fk" FOREIGN KEY ("updated_by") REFERENCES "public"."user"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "organization_settings" ADD CONSTRAINT "organization_settings_org_id_organization_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "session" ADD CONSTRAINT "session_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "connector_definitions" ADD CONSTRAINT "connector_definitions_published_by_user_id_fk" FOREIGN KEY ("published_by") REFERENCES "public"."user"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
@@ -828,6 +851,7 @@ ALTER TABLE "datasets" ADD CONSTRAINT "datasets_created_by_user_id_fk" FOREIGN K
 ALTER TABLE "file_texts" ADD CONSTRAINT "file_texts_file_id_files_id_fk" FOREIGN KEY ("file_id") REFERENCES "public"."files"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "files" ADD CONSTRAINT "files_org_id_organization_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "files" ADD CONSTRAINT "files_repository_id_repositories_id_fk" FOREIGN KEY ("repository_id") REFERENCES "public"."repositories"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "files" ADD CONSTRAINT "files_published_in_repository_id_repositories_id_fk" FOREIGN KEY ("published_in_repository_id") REFERENCES "public"."repositories"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "files" ADD CONSTRAINT "files_uploaded_by_user_id_fk" FOREIGN KEY ("uploaded_by") REFERENCES "public"."user"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "oauth_states" ADD CONSTRAINT "oauth_states_connection_id_connections_id_fk" FOREIGN KEY ("connection_id") REFERENCES "public"."connections"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "adaptations" ADD CONSTRAINT "adaptations_org_id_organization_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint

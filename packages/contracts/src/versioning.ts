@@ -4,7 +4,7 @@
  * On screen these use the C10 vocabulary: never commit, branch, merge, pull request or diff.
  */
 import type { Entry, RepositoryKind } from './ontology.js';
-import type { Actor, EntryProvenance } from './provenance.js';
+import type { Actor, Authorship, EntryProvenance } from './provenance.js';
 import type { Visibility } from './permissions.js';
 
 export const CONTRACT_VERSION_VERSIONING = '1.0.0';
@@ -201,7 +201,31 @@ export interface Release {
   notes: string;
   createdBy: string;
   createdAt: string;
+  /**
+   * Taken when the release is published, from the full history, so readers outside the
+   * organisation see who wrote each entry and its provenance without seeing unreleased versions.
+   */
+  authorship: Record<string, Authorship>;
+  entryProvenance: Record<string, EntryProvenance>;
 }
+
+/**
+ * What readers outside the owning organisation can see. Releases are the moment of publication:
+ * an expert's drafts, unreleased versions and anything removed before a release stay private.
+ */
+export const VISIBILITY_RULES = [
+  "releases-only: outside the owning organisation, a visible repository shows only its releases: release rows, the release commits, the trees and entries they contain, and the release snapshots. Drafts, unreleased versions, refs and change requests (other than a reader's own contributions) never leave the organisation.",
+  'publish-on-release: creating a release marks its commit and every object reachable from its tree as published, sets published_in_repository_id on every file its entries reference, and writes the authorship and provenance snapshot. Published is never unset.',
+  "history-for-outsiders: an outsider's history of a repository is its list of releases; compare works between any two releases.",
+  'no-release-no-content: a visible repository with no release shows its name and description only.',
+] as const;
+
+/** Company data and visibility. */
+export const PRIVATE_CLASS_RULES = [
+  'private-repositories-only: a company-private entry can be added only to a repository whose visibility is private. Otherwise the write is refused with VISIBILITY_NOT_ALLOWED.',
+  'sticky: adding one sets containsPrivateClass, after which the repository can never be shared or made public (its history contains company data).',
+  'never-published: company-private objects are never marked published and are never copied by a fork.',
+] as const;
 
 export function parseReleaseVersion(v: string): [number, number, number] | null {
   if (!new RegExp(RELEASE_VERSION_PATTERN).test(v)) return null;
@@ -289,7 +313,7 @@ export interface MergeResult {
 
 /** The rules WP-05 implements. Each has a randomised or named test. */
 export const MERGE_RULES = [
-  'base: the merge base is the lowest common ancestor. With several, they are merged first into a virtual base; any conflict inside the virtual base leaves that field absent from the base.',
+  'base: for merges inside one repository (drafts and change requests), the merge base is the lowest common ancestor. With several, they are merged first into a virtual base; any conflict inside the virtual base leaves that field absent from the base.',
   'one-side-only: a change made on one side only is taken.',
   'same-change: identical changes on both sides are taken once.',
   'field-granularity: conflicts are detected per top-level field. Lists, groups and rich text are compared as whole values.',
@@ -303,7 +327,9 @@ export const MERGE_RULES = [
 export const FORK_RULES = [
   'from-release: a fork is taken from a release of a knowledge repository the organisation can read.',
   'licence: the forking organisation accepts the repository licence; the acceptance is recorded.',
-  'knowledge-only: forking copies only the objects reachable from the release commit. A repository with containsPrivateClass cannot be read by another organisation, so its content can never be forked into one.',
+  'release-only-copy: forking copies the release commit, its tree and its entries, and nothing earlier. The fork history starts at that release; the release commit parents are recorded but not copied.',
+  'knowledge-only: only published, knowledge-class objects are copied. A repository with containsPrivateClass can never be visible to another organisation, so its content can never be forked into one.',
+  'receiving-rights: forking needs repo.fork on the source and repo.create in the receiving organisation (C7 COMPOSITE_ACTIONS).',
   'private: a fork starts private to the forking organisation.',
   'never-public-if-private-source: a fork of a repository that is not public can never be made shared or public.',
   'source-unaware: the source organisation cannot see the fork or anything in it, only that a fork exists and at which release (adoption).',
@@ -334,6 +360,8 @@ export interface UpdateDecision {
 }
 
 export const UPDATE_RULES = [
+  "base-is-last-adopted-release: the merge base for an update is the release commit the fork last took (fork_adoptions.current_release_id), not a search of the history graph, because a fork never holds the source's unreleased versions.",
+  'copy-release: applying an update copies the new release commit, tree and entries into the fork, as when forking.',
   'explicit: nothing in the fork changes until the company applies an update with a decision for every incoming change.',
   'decline-keeps-ours: a declined change keeps the fork value; the decision is recorded and shown in history.',
   'two-parents: the applied update is a commit whose parents are the fork head and the release commit, so the same change is not offered again.',

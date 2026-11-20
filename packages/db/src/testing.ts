@@ -11,6 +11,8 @@ export interface TestDatabase {
   ownerUrl: string;
   /** hub_app connection string: what the application uses, subject to row-level security. */
   appUrl: string;
+  /** hub_auth connection string: the sign-in library only. */
+  authUrl: string;
   name: string;
   drop(): Promise<void>;
 }
@@ -48,9 +50,11 @@ export async function createTestDatabase(): Promise<TestDatabase> {
     name,
     process.env.DATABASE_URL ? undefined : { name: 'hub_app', password: 'hub_app' },
   );
+  const authUrl = withDatabase(base, name, { name: 'hub_auth', password: 'hub_auth' });
   return {
     ownerUrl,
     appUrl,
+    authUrl,
     name,
     async drop() {
       const c = new pg.Client({ connectionString: base });

@@ -1,6 +1,6 @@
 /**
- * Applies, in order: migrations/bootstrap.sql, the Drizzle schema migrations, then every
- * migrations/rls/*.sql file. Must run as hub_owner (DATABASE_MIGRATION_URL).
+ * Applies, in order: migrations/bootstrap.sql, the Drizzle schema migrations, migrations/grants.sql,
+ * then every migrations/rls/*.sql file. Must run as hub_owner (DATABASE_MIGRATION_URL).
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -16,6 +16,7 @@ export async function migrate(url: string): Promise<void> {
   try {
     await pool.query(readFileSync(join(MIGRATIONS, 'bootstrap.sql'), 'utf8'));
     await drizzleMigrate(drizzle(pool), { migrationsFolder: join(MIGRATIONS, 'schema') });
+    await pool.query(readFileSync(join(MIGRATIONS, 'grants.sql'), 'utf8'));
     const rlsDir = join(MIGRATIONS, 'rls');
     for (const file of readdirSync(rlsDir)
       .filter((f) => f.endsWith('.sql'))

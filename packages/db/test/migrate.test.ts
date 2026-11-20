@@ -41,15 +41,38 @@ describe('C8 database schema', () => {
     expect(Object.keys(TABLE_ISOLATION).sort()).toEqual(schemaTables.map((t) => t.name).sort());
   });
 
-  it('every org, repository and dual table has the organisation columns it names', () => {
+  it('every table names organisation columns that exist', () => {
     for (const t of schemaTables) {
-      const iso = TABLE_ISOLATION[t.name]!;
       const columns = t.columns.map((c) => c.name);
-      const required =
-        iso.class === 'org' && t.name in { member: 1, invitation: 1 }
-          ? ['organization_id']
-          : iso.orgColumns;
-      for (const col of required) expect(columns, `${t.name}.${col}`).toContain(col);
+      for (const col of TABLE_ISOLATION[t.name]!.orgColumns)
+        expect(columns, `${t.name}.${col}`).toContain(col);
+    }
+  });
+
+  it('sign-in data is reachable only through the sign-in role', async () => {
+    const app = new pg.Client({ connectionString: db.appUrl });
+    const auth = new pg.Client({ connectionString: db.authUrl });
+    await app.connect();
+    await auth.connect();
+    try {
+      await expect(app.query('select id, name, image from "user"')).resolves.toBeTruthy();
+      await expect(app.query('select email from "user"')).rejects.toThrow(/permission denied/);
+      await expect(app.query('select * from session')).rejects.toThrow(/permission denied/);
+      await expect(app.query('select password from account')).rejects.toThrow(/permission denied/);
+      await expect(
+        app.query("insert into organization (id, name, slug) values ('o', 'O', 'o')"),
+      ).rejects.toThrow(/permission denied/);
+      await expect(app.query('update audit_log set action = action')).rejects.toThrow(
+        /permission denied/,
+      );
+      await expect(auth.query('select * from session')).resolves.toBeTruthy();
+      await expect(auth.query('select * from repositories')).rejects.toThrow(/permission denied/);
+      await expect(auth.query('select * from organization_platform')).rejects.toThrow(
+        /permission denied/,
+      );
+    } finally {
+      await app.end();
+      await auth.end();
     }
   });
 

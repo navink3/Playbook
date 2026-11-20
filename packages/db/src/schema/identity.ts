@@ -134,18 +134,43 @@ export const invitation = pgTable(
   ],
 );
 
-/** Hub settings per organisation. Created with the organisation. */
+/**
+ * Settings the organisation edits itself. Readable wherever the organisation is visible
+ * (directory), written by the organisation's owners and admins.
+ */
 export const organizationSettings = pgTable('organization_settings', {
+  orgId: ref('org_id')
+    .primaryKey()
+    .references(() => organization.id, { onDelete: 'cascade' }),
+  industryCode: text('industry_code'),
+  publisherBio: text('publisher_bio'),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+/**
+ * Platform status of an organisation. Readable wherever the organisation is visible, so authors
+ * can show as verified. Written only by operators; no organisation can change its own row.
+ */
+export const organizationPlatform = pgTable('organization_platform', {
   orgId: ref('org_id')
     .primaryKey()
     .references(() => organization.id, { onDelete: 'cascade' }),
   isOperator: boolean('is_operator').notNull().default(false),
   publisherStatus: publisherStatus('publisher_status').notNull().default('none'),
-  publisherBio: text('publisher_bio'),
-  industryCode: text('industry_code'),
+  publisherStatusReason: text('publisher_status_reason'),
+  updatedBy: ref('updated_by').references(() => user.id),
+  updatedAt: updatedAt(),
+});
+
+/** Usage limits. Readable only by the organisation itself; written only by operators. */
+export const organizationLimits = pgTable('organization_limits', {
+  orgId: ref('org_id')
+    .primaryKey()
+    .references(() => organization.id, { onDelete: 'cascade' }),
   aiMonthlyLimitUsd: numeric('ai_monthly_limit_usd', { precision: 12, scale: 4 }),
   automationRunsPerDay: integer('automation_runs_per_day'),
-  createdAt: createdAt(),
+  updatedBy: ref('updated_by').references(() => user.id),
   updatedAt: updatedAt(),
 });
 

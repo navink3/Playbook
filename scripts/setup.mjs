@@ -22,6 +22,10 @@ for (const line of readFileSync('.env', 'utf8').split('\n')) {
 }
 
 run('docker compose up -d --wait');
+run(
+  'docker compose exec -T postgres psql -q -U postgres -d postgres -v ON_ERROR_STOP=1 -f /hub/roles.sql',
+);
 run('npm run db:migrate');
+run('npm run seed --workspaces --if-present');
 run('npx playwright install chromium');
 console.log('\nSetup complete. Run `npm run dev` and open http://localhost:3000');

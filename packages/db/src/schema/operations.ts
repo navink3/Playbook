@@ -58,6 +58,13 @@ export const files = pgTable(
       .references(() => organization.id, { onDelete: 'cascade' }),
     /** Set when the file is attached to a repository entry; null for Company Brain material. */
     repositoryId: ref('repository_id').references(() => repositories.id, { onDelete: 'set null' }),
+    /**
+     * Set by the release service when a release that references this file is published. Only
+     * then can readers outside the organisation download it. Never cleared.
+     */
+    publishedInRepositoryId: ref('published_in_repository_id').references(() => repositories.id, {
+      onDelete: 'set null',
+    }),
     name: text('name').notNull(),
     mediaType: text('media_type').notNull(),
     sizeBytes: integer('size_bytes').notNull(),

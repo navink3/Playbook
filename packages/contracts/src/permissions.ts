@@ -146,6 +146,16 @@ export function decisionFor(action: Action, principal: Principal): Decision {
   return d;
 }
 
+/**
+ * Actions that also need another action in the actor's own organisation. Forking a public
+ * repository needs repo.fork on the source and repo.create where the fork will live, so a viewer
+ * cannot create repositories in their company by forking.
+ */
+export const COMPOSITE_ACTIONS: Partial<Record<Action, readonly Action[]>> = {
+  'repo.fork': ['repo.create'],
+  'contribution.create': ['cr.create'],
+};
+
 /** Actions an agent may never take, whatever its ceiling or the person it acts for. */
 export const AGENT_FORBIDDEN: readonly Action[] = [
   'cr.review',
@@ -227,4 +237,8 @@ export const PERMISSION_RULES = [
   'agents-ceiling: an agent never exceeds the person it acts for, its own ceiling, or its token scopes; AGENT_FORBIDDEN always applies.',
   'operator-limits: operators manage platform data (types, units, industries, connector definitions, publisher status, limits) and read platform-level audit; they cannot read private tenant content.',
   'denials-audited: every denied action is written to the audit log.',
+  'agents-write-drafts: everything an agent writes lands in a draft it owns, in any repository kind, including the Company Brain and data links in a fork. A person saves it to the main version or opens a change request. brain.edit and version.save-to-main mean changing a main version directly, and agents never may.',
+  'organisation-directory: an organisation is visible only to its members, to organisations in a group with it, and to anyone who can read a release of one of its repositories. Organisations cannot be listed or searched otherwise.',
+  "cross-organisation-writes: writing another organisation's rows is possible only through the operations in CROSS_ORG_OPERATIONS (@hub/db), each audited and limited to named tables and one target organisation.",
+  "composite: COMPOSITE_ACTIONS lists actions that also need a second action in the actor's own organisation.",
 ] as const;

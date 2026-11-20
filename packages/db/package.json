@@ -3,10 +3,11 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "C8 database schema (src/schema, read-only for work packages), client (WP-01), row-level security (WP-01) and migrations.",
+  "description": "C8 database schema and access layer (src/schema, src/client: read-only for work packages), row-level security (WP-01), migrations and test databases.",
   "exports": {
     ".": "./src/index.ts",
     "./schema": "./src/schema/index.ts",
+    "./client": "./src/client/index.ts",
     "./migrate": "./src/migrate.ts",
     "./testing": "./src/testing.ts"
   },

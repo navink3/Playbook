@@ -11,7 +11,9 @@ services:
       - '5432:5432'
     volumes:
       - hub-postgres:/var/lib/postgresql/data
-      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./docker/postgres/roles.sql:/docker-entrypoint-initdb.d/01-roles.sql:ro
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/02-init.sql:ro
+      - ./docker/postgres/roles.sql:/hub/roles.sql:ro
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U postgres -d hub']
       interval: 2s

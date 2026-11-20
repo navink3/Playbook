@@ -1,5 +1,4 @@
-# C9 API specification. Generated once from the planning definition; this file is now the contract.
-# Change only through docs/contracts/changes.
+# C9 API specification. Built by scripts/contracts/build-api.mjs: edit that, not this.
 openapi: 3.1.0
 info:
   title: The Hub API
@@ -179,6 +178,7 @@ paths:
       tags:
         - Organisations
       summary: Get an organisation
+      description: Returns 404 unless the organisation is visible to the caller (C7 organisation-directory).
       parameters:
         - name: orgId
           in: path
@@ -1966,6 +1966,7 @@ paths:
       tags:
         - History
       summary: Version history
+      description: Outside the owning organisation, only release versions are listed (C3 VISIBILITY_RULES).
       parameters:
         - name: repositoryId
           in: path
@@ -2209,6 +2210,7 @@ paths:
       tags:
         - Forks
       summary: Fork a release into my organisation
+      description: Needs read access to the release and editor rights or higher in the receiving organisation. Copies the release only, not earlier versions.
       parameters:
         - name: repositoryId
           in: path
@@ -3927,6 +3929,7 @@ paths:
       tags:
         - Adaptation
       summary: Link a requirement to company data
+      description: People may write to the main version or a draft. AI agents must name a draft they own; a person then saves it (C7 agents-write-drafts).
       parameters:
         - name: repositoryId
           in: path
@@ -3940,6 +3943,12 @@ paths:
           schema:
             type: string
             format: uuid
+        - name: draftId
+          in: query
+          schema:
+            type: string
+            format: uuid
+          description: Write into this draft instead of the main version. Required for AI agents.
       requestBody:
         required: true
         content:
@@ -3974,6 +3983,7 @@ paths:
       tags:
         - Adaptation
       summary: Remove a data link
+      description: People may write to the main version or a draft. AI agents must name a draft they own; a person then saves it (C7 agents-write-drafts).
       parameters:
         - name: repositoryId
           in: path
@@ -3987,6 +3997,12 @@ paths:
           schema:
             type: string
             format: uuid
+        - name: draftId
+          in: query
+          schema:
+            type: string
+            format: uuid
+          description: Write into this draft instead of the main version. Required for AI agents.
       responses:
         '204':
           description: Done

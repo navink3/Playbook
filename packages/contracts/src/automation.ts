@@ -192,6 +192,8 @@ export const DEFAULT_LIMITS = {
   maxConnectorCalls: 100,
   maxRunsPerOrgPerDay: 500,
   minScheduleIntervalMinutes: 60,
+  /** Automations started by other automations finishing: at most this many in a chain. */
+  maxTriggerChainDepth: 3,
 } as const;
 
 /** Rules the validator (WP-26) enforces. Each has a named test. */
@@ -204,6 +206,7 @@ export const AUTOMATION_RULES = [
   'consequential-covered: every consequential step is listed in the covers of an approval step that comes before it on every path.',
   'no-requirement-in-concrete: a concrete spec (company automation) contains no requirement bindings.',
   'schedule-interval: a schedule fires at most once per DEFAULT_LIMITS.minScheduleIntervalMinutes.',
+  'no-self-trigger: an automation.run-succeeded trigger may not name the automation itself.',
   'formulas-parse: every expression parses in the formula sandbox.',
   'ai-output-typed: every ai-task output field validates against the metamodel.',
 ] as const;
@@ -286,6 +289,13 @@ export type StepRunStatus = (typeof STEP_RUN_STATUSES)[number];
 export interface RunTrigger {
   kind: 'manual' | 'schedule' | 'event' | 'test';
   event?: AutomationTriggerEvent;
+  /**
+   * For runs started by another automation finishing: the run that triggered it, and how many
+   * automations deep this run is (1 for the first). The runner does not start a run whose depth
+   * would exceed DEFAULT_LIMITS.maxTriggerChainDepth, and records that it stopped the chain.
+   */
+  parentRunId?: string;
+  chainDepth?: number;
   scheduledFor?: string;
   runInputs?: Record<string, unknown>;
 }

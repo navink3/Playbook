@@ -1,6 +1,8 @@
 /**
  * Repositories and their versioned content (C3). Every row carries org_id: the organisation that
- * owns the repository. Content rows are readable where the repository is readable.
+ * owns the repository. Inside that organisation everything is readable. Outside it, where the
+ * repository is visible, only releases are: published objects and commits, releases and their
+ * authorship and provenance snapshots. Drafts and unreleased versions never leave the organisation.
  */
 import {
   boolean,
@@ -13,6 +15,7 @@ import {
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import type {
+  Authorship,
   CommitBody,
   Entry,
   EntryProvenance,
@@ -116,6 +119,11 @@ export const objects = pgTable(
     body: jsonb('body').$type<Entry | TreeObject>().notNull(),
     /** For entry objects: whether the entry's type is company-private. */
     companyPrivate: boolean('company_private').notNull().default(false),
+    /**
+     * True once a release includes this object. Outside the owning organisation only published
+     * objects are readable. Set by the release service (WP-08); never set back to false.
+     */
+    published: boolean('published').notNull().default(false),
     createdAt: createdAt(),
   },
   (t) => [primaryKey({ columns: [t.repositoryId, t.hash] })],
@@ -138,6 +146,8 @@ export const commits = pgTable(
     kind: commitKind('kind').notNull(),
     /** The full hashed body, including provenance. */
     body: jsonb('body').$type<CommitBody>().notNull(),
+    /** True for commits that are a release. Outside the owning organisation only these are readable. */
+    published: boolean('published').notNull().default(false),
     committedAt: ts('committed_at').notNull(),
     createdAt: createdAt(),
   },
@@ -201,6 +211,15 @@ export const releases = pgTable(
     patch: integer('patch').notNull().default(0),
     commitId: text('commit_id').notNull(),
     notes: text('notes').notNull().default(''),
+    /**
+     * Snapshot taken when the release is published, so readers outside the organisation see
+     * authorship and provenance without reading unreleased history. Keyed by entry id.
+     */
+    authorship: jsonb('authorship').$type<Record<string, Authorship>>().notNull().default({}),
+    entryProvenance: jsonb('entry_provenance')
+      .$type<Record<string, EntryProvenance>>()
+      .notNull()
+      .default({}),
     createdBy: ref('created_by')
       .notNull()
       .references(() => user.id),
@@ -228,6 +247,8 @@ export const provenance = pgTable(
     ai: text('ai').notNull(),
     aiCallId: ref('ai_call_id'),
     acceptedBy: ref('accepted_by'),
+    /** Mirrors commits.published. */
+    published: boolean('published').notNull().default(false),
     actorKind: actorKind('actor_kind').notNull(),
     actorId: text('actor_id').notNull(),
     onBehalfOf: text('on_behalf_of'),

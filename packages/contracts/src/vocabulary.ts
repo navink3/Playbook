@@ -156,8 +156,10 @@ export const TERMS = {
 } as const satisfies Record<string, Term>;
 
 /**
- * Words that must not appear in screen text. Checked by a test over every screen string (WP-04)
- * and by the end-to-end suite. Matching is case-insensitive on whole words.
+ * Words that must not appear in product text (labels, messages, help). Checked by a test over
+ * every screen string (WP-04) and by the end-to-end suite. Whole words, ignoring case. This
+ * applies to text the product writes, never to content people write in their playbooks.
+ * Business words that git borrowed (upstream, downstream, checkout, head) are allowed.
  */
 export const BANNED_TERMS = [
   'commit',
@@ -169,29 +171,44 @@ export const BANNED_TERMS = [
   'merging',
   'pull request',
   'pull requests',
-  'upstream',
-  'downstream',
   'diff',
   'diffs',
   'hash',
-  'sha',
   'repo',
+  'repos',
   'git',
-  'checkout',
   'rebase',
-  'HEAD',
-  'JSON',
   'schema',
 ] as const;
+
+/** Banned only in capitals, so "Head of Finance" and "sha" in a name are fine. */
+export const BANNED_ACRONYMS = ['HEAD', 'JSON', 'SHA'] as const;
 
 export function findBannedTerms(text: string): string[] {
   const found: string[] = [];
   for (const term of BANNED_TERMS) {
-    const pattern = new RegExp(`\\b${term.replace(/ /g, '\\s+')}\\b`, 'i');
-    if (pattern.test(text)) found.push(term);
+    if (new RegExp(`\\b${term.replace(/ /g, '\\s+')}\\b`, 'i').test(text)) found.push(term);
+  }
+  for (const term of BANNED_ACRONYMS) {
+    if (new RegExp(`\\b${term}\\b`).test(text)) found.push(term);
   }
   return found;
 }
+
+/** Screen names for automation step kinds (C5). The internal kind names are never shown. */
+export const STEP_KIND_LABELS = {
+  'read-data': 'Read data',
+  calculate: 'Calculate',
+  rule: 'Apply rules',
+  branch: 'Choose a path',
+  'ai-task': 'AI task',
+  approval: 'Approval',
+  report: 'Report',
+  notify: 'Notify',
+  email: 'Email',
+  'connector-tool': 'App action',
+  'for-each': 'For each item',
+} as const;
 
 /** Status labels shown on screen. */
 export const STATUS_LABELS = {

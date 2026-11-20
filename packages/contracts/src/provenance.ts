@@ -44,10 +44,12 @@ export const DEFAULT_BASIS: Record<'knowledge' | 'brain' | 'industry', Basis> = 
   industry: 'industry-knowledge',
 };
 
-export interface Excerpt {
-  /** The quoted text. Kept to at most 2,000 characters. */
-  text: string;
-  /** Character offsets in the extracted text, or page for documents. */
+/**
+ * Where inside a file or answer a source points. Positions only: the quoted text is never stored
+ * in provenance, because provenance travels with versions to everyone who can read them.
+ */
+export interface SourceLocation {
+  /** Character offsets in the extracted text. */
   start?: number;
   end?: number;
   page?: number;
@@ -56,7 +58,7 @@ export interface Excerpt {
 /** Where something came from. Every variant can be turned into a link on screen. */
 export type SourceRef =
   | { kind: 'entry'; repositoryId: string; entryId: string; commitId: string; fieldPath?: string }
-  | { kind: 'file'; fileId: string; excerpt?: Excerpt }
+  | { kind: 'file'; fileId: string; location?: SourceLocation }
   | {
       kind: 'dataset';
       datasetId: string;
@@ -68,7 +70,7 @@ export type SourceRef =
   /** Stated directly by a person in the product, e.g. typed into the Company Brain. */
   | { kind: 'person'; userId: string; statedAt: string }
   /** An answer given in guided capture. */
-  | { kind: 'capture-answer'; sessionId: string; answerId: string; excerpt?: Excerpt }
+  | { kind: 'capture-answer'; sessionId: string; answerId: string; location?: SourceLocation }
   /** Outside material, e.g. a published report cited in an industry pack. */
   | { kind: 'external'; title: string; url?: string; publishedAt?: string; retrievedAt?: string }
   /** The result of an automation run. */
@@ -85,7 +87,11 @@ export const SOURCE_KINDS = [
   'run',
 ] as const;
 
-/** Sources that point at company material. Stripped from anything sent outside the company. */
+/**
+ * Sources that point at an organisation's own material. Readers outside that organisation never
+ * see what they point at: they see "the author's own material" (or, for a company, nothing).
+ * Contributions replace them entirely.
+ */
 export const COMPANY_SOURCE_KINDS: readonly SourceRef['kind'][] = [
   'file',
   'dataset',
@@ -126,8 +132,27 @@ export interface Authorship {
   contributors: { actor: Actor; lastChangedAt: string }[];
 }
 
+/**
+ * A source as shown to a particular reader, resolved at read time through permission checks.
+ * `excerpt` is read from the file or answer only if this reader may read it.
+ */
+export interface ResolvedSource {
+  source: SourceRef;
+  label: string;
+  accessible: boolean;
+  /** Up to 2,000 characters around the location, for accessible sources only. */
+  excerpt?: string;
+  /** In-product link, for accessible sources only. */
+  href?: string;
+}
+
+/** Shown in place of a source the reader cannot open. */
+export const INACCESSIBLE_SOURCE_LABEL = "The author's own material";
+
 /** Rules every service writing content obeys. */
 export const PROVENANCE_RULES = [
+  'sources-are-pointers: provenance stores where a source is (ids and positions), never quoted text from it. Excerpts are read at display time, through permission checks.',
+  'outsiders-see-labels: a reader outside the source owner organisation sees INACCESSIBLE_SOURCE_LABEL for COMPANY_SOURCE_KINDS sources, never their content or names.',
   'every-commit-attributed: every commit records an actor; agent commits also record onBehalfOf.',
   'every-change-has-provenance: every entry added or changed in a commit has one EntryProvenance in that commit.',
   'brain-needs-source: brain entries need at least one source and a basis other than expert-knowledge.',

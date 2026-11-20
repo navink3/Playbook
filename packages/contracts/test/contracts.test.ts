@@ -16,7 +16,9 @@ import { AUTOMATION_STATES, AUTOMATION_TRANSITIONS } from '../src/automation.js'
 import { ERROR_CODES, HubError, ISSUE_CODES, validationError } from '../src/errors.js';
 import { EVENTS } from '../src/events.js';
 import { SCREENS } from '../src/screens.js';
-import { STATUS_LABELS, TERMS, findBannedTerms } from '../src/vocabulary.js';
+import { STATUS_LABELS, STEP_KIND_LABELS, TERMS, findBannedTerms } from '../src/vocabulary.js';
+import { COMPOSITE_ACTIONS } from '../src/permissions.js';
+import { STEP_KINDS } from '../src/automation.js';
 import { compareReleaseVersions, parseReleaseVersion } from '../src/versioning.js';
 
 describe('C7 permission matrix', () => {
@@ -64,6 +66,15 @@ describe('C7 permission matrix', () => {
       expect(decisionFor('cr.review', p)).not.toBe('A');
       expect(decisionFor('automation.approve', p)).not.toBe('A');
     }
+  });
+
+  it('forking needs rights in the receiving organisation, so a viewer cannot fork', () => {
+    expect(COMPOSITE_ACTIONS['repo.fork']).toEqual(['repo.create']);
+    for (const [action, needs] of Object.entries(COMPOSITE_ACTIONS)) {
+      expect(ACTIONS).toContain(action);
+      for (const n of needs) expect(ACTIONS).toContain(n);
+    }
+    expect(decisionFor('repo.create', 'viewer')).toBe('D');
   });
 
   it('every action has a token scope, and agent tokens cannot hold admin', () => {
@@ -121,6 +132,7 @@ describe('C10 vocabulary, errors and screens', () => {
       ...Object.values(ISSUE_CODES),
       ...Object.values(EVENTS).map((e) => e.title),
       ...SCREENS.map((s) => s.title),
+      ...Object.values(STEP_KIND_LABELS),
       ...JSON.stringify(STATUS_LABELS)
         .match(/"[^"]*"/g)!
         .filter((s) => s.includes(' ') || /^"[A-Z]/.test(s)),
@@ -131,6 +143,21 @@ describe('C10 vocabulary, errors and screens', () => {
   it('banned terms are detected', () => {
     expect(findBannedTerms('Merge the branch')).toEqual(['branch', 'merge']);
     expect(findBannedTerms('Open a pull  request')).toEqual(['pull request']);
+    expect(findBannedTerms('Show the JSON')).toEqual(['JSON']);
+  });
+
+  it('business words are not banned', () => {
+    for (const text of [
+      'Head of Finance',
+      'Upstream suppliers',
+      'Checkout conversion',
+      'Downstream impact',
+    ])
+      expect(findBannedTerms(text), text).toEqual([]);
+  });
+
+  it('every automation step kind has a screen label', () => {
+    expect(Object.keys(STEP_KIND_LABELS).sort()).toEqual([...STEP_KINDS].sort());
   });
 
   it('screen ids and paths are unique and every screen has an owner', () => {
