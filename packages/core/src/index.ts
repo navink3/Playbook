@@ -474,3 +474,45 @@ export {
   type EmailMessage,
   type EmailSettings,
 } from './email/index.js';
+
+// ------------------------------------------------------------ industry intelligence (WP-17)
+export {
+  /** Industry statuses: active (can be chosen) and deprecated (still readable). */
+  INDUSTRY_STATUSES,
+  /** The industry list from the industries table, by code, a page at a time. */
+  listIndustries,
+  /** Every industry as stored now, inside a transaction. */
+  readIndustries,
+  /** One industry by code, inside a transaction, or null. */
+  readIndustry,
+  /** An industry's code, then its parent sector's (and further ancestors), nearest first. */
+  industryLineage,
+  /** Adds or changes an industry as data; operators only (operator.manage-industries). */
+  upsertIndustry,
+  /** The industry an organisation chose; null when none, or when the actor cannot see the organisation. */
+  industryOf,
+  /** The basis every pack entry is surfaced with: industry-knowledge. */
+  INDUSTRY_KNOWLEDGE_BASIS,
+  /** The active industry packs, owned by operators, tagged with any of the given codes. */
+  industryPacksFor,
+  /** A pack's latest release as industry knowledge, each entry sourced to the pack entry. */
+  packKnowledge,
+  /** Industry knowledge relevant to an organisation, inside a transaction (for other core services). */
+  industryKnowledgeFor,
+  /** Industry knowledge relevant to the company, a page at a time (brain.view). */
+  listIndustryKnowledge,
+  type Industry,
+  type IndustryKnowledge,
+  type IndustryKnowledgeOptions,
+  type IndustryKnowledgePage,
+  type IndustryKnowledgeResult,
+  type IndustryOrganisationResource,
+  type IndustryPackEntry,
+  type IndustryPage,
+  type IndustryResource,
+  type IndustryStatus,
+  type ListIndustriesInput,
+  type ListIndustryKnowledgeInput,
+  type PackEntrySource,
+  type UpsertIndustryInput,
+} from './industry/index.js';
