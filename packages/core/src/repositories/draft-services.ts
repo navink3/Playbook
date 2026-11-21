@@ -1,0 +1,799 @@
+/**
+ * Drafts (C3): start, list, read and discard a draft; put and remove entries in it; save it as a
+ * version; and apply it to the main version when the repository does not require review
+ * (C7 draft.*, version.save-to-main; PERMISSION_RULES agents-write-drafts).
+ */
+import { randomUUID } from 'node:crypto';
+import { eq, sql } from 'drizzle-orm';
+import {
+  AI_INVOLVEMENT,
+  BASES,
+  DEFAULT_BASIS,
+  HubError,
+  PATTERNS,
+  validationError,
+  type Actor,
+  type AiInvolvement,
+  type Basis,
+  type Comparison,
+  type Conflict,
+  type Entry,
+  type EntryChange,
+  type EntryProvenance,
+  type Resolution,
+  type SourceRef,
+} from '@hub/contracts';
+import { schema, type Transaction } from '@hub/db';
+import type { TypeRegistry } from '@hub/ontology';
+import { registryFor } from './registry.js';
+import {
+  changedEntryIds,
+  commitMerge,
+  compareVersions,
+  createRef,
+  deleteRef,
+  describeChanges,
+  entryObjectsOf,
+  entryTitle,
+  findMergeBase,
+  listHistory,
+  listRefs,
+  mergeTrees,
+  moveRef,
+  openRepository,
+  putDraftChange,
+  readCommit,
+  readRef,
+  readTreeAt,
+  readVersion,
+  removeDraftChange,
+  saveDraft,
+} from '@hub/vcs';
+import { authorize, principalFor } from '../access/index.js';
+import { recordCommitProvenance } from '../provenance/index.js';
+import { defineService, type ContentChanges } from '../service/index.js';
+import { entryProvenanceOf, loadHistoryIndex } from './authorship.js';
+import {
+  checkEntries,
+  entryView,
+  isCompanyPrivateEntry,
+  readDraftState,
+  type DraftState,
+} from './entries.js';
+import {
+  assertActive,
+  isOutsider,
+  loadDraft,
+  loadRepository,
+  personOf,
+  type DraftResource,
+  type RepositoryResource,
+} from './load.js';
+import {
+  draftIdOf,
+  draftRefName,
+  toVersionSummary,
+  type DraftDetails,
+  type EntryView,
+  type PendingChange,
+  type RepositoryRow,
+  type VersionSummary,
+} from './model.js';
+
+const UUID = { type: 'string', format: 'uuid' } as const;
+const HASH = { type: 'string', pattern: '^[0-9a-f]{64}$' } as const;
+const DRAFT_INPUT = {
+  type: 'object',
+  required: ['repositoryId', 'draftId'],
+  additionalProperties: false,
+  properties: { repositoryId: UUID, draftId: UUID },
+} as const;
+
+interface DraftInput {
+  repositoryId: string;
+  draftId: string;
+}
+
+function pendingChangesOf(registry: TypeRegistry, draft: DraftState): PendingChange[] {
+  return draft.changes.map((change) => {
+    const before = draft.head.entries[change.entryId];
+    const shown = change.entry ?? before;
+    return {
+      entryId: change.entryId,
+      change: change.entry === null ? 'removed' : before ? 'changed' : 'added',
+      title: shown ? entryTitle(registry, shown) : '',
+    };
+  });
+}
+
+async function baseVersionOf(
+  tx: Transaction,
+  repositoryId: string,
+  head: string,
+): Promise<string | null> {
+  const main = await readRef(tx, repositoryId, 'main');
+  if (main.commitId === head) return head;
+  const base = await findMergeBase(tx, repositoryId, main.commitId, head);
+  return base.commitId ?? base.candidates[0] ?? null;
+}
+
+/** The parts of a draft ref the details need: a C3 Ref or a refs row. */
+interface DraftRef {
+  name: string;
+  commitId: string;
+  ownerUserId?: string | null;
+  title?: string | null;
+  updatedAt: string;
+}
+
+async function draftDetails(
+  tx: Transaction,
+  registry: TypeRegistry,
+  repositoryId: string,
+  ref: DraftRef,
+  draft?: DraftState,
+): Promise<DraftDetails> {
+  const state = draft ?? (await readDraftState(tx, repositoryId, ref.name, ref.commitId));
+  return {
+    id: draftIdOf(ref.name),
+    refName: ref.name,
+    title: ref.title ?? '',
+    ownerUserId: ref.ownerUserId ?? null,
+    baseVersionId: await baseVersionOf(tx, repositoryId, ref.commitId),
+    headVersionId: ref.commitId,
+    pendingChanges: pendingChangesOf(registry, state),
+    updatedAt: new Date(ref.updatedAt).toISOString(),
+  };
+}
+
+// ------------------------------------------------------------ drafts
+
+export interface CreateDraftInput {
+  repositoryId: string;
+  title?: string;
+  /** The version to start from. Defaults to the main version. */
+  fromVersionId?: string;
+}
+
+/** Starts a draft owned by the person (for an agent, the person it acts for). */
+export const createDraft = defineService<CreateDraftInput, RepositoryResource, DraftDetails>({
+  action: 'draft.create',
+  input: {
+    type: 'object',
+    required: ['repositoryId'],
+    additionalProperties: false,
+    properties: {
+      repositoryId: UUID,
+      title: { type: 'string', maxLength: 200 },
+      fromVersionId: HASH,
+    },
+  },
+  load: (tx, input) => loadRepository(tx, input.repositoryId),
+  act: async ({ tx, actor, input, resource }) => {
+    assertActive(resource.row);
+    const scope = await openRepository(tx, resource.id);
+    const from = input.fromVersionId
+      ? (await readCommit(tx, resource.id, input.fromVersionId)).id
+      : (await readRef(tx, resource.id, 'main')).commitId;
+    const ref = await createRef(tx, scope, {
+      name: draftRefName(randomUUID()),
+      commitId: from,
+      ownerUserId: personOf(actor),
+      ...(input.title !== undefined ? { title: input.title } : {}),
+    });
+    const registry = await registryFor(tx);
+    return draftDetails(tx, registry, resource.id, ref);
+  },
+  auditDetails: (out) => ({ draftId: out.id }),
+});
+
+/** The drafts of a repository. Drafts never leave the organisation, so others see none. */
+export const listDrafts = defineService<
+  { repositoryId: string },
+  RepositoryResource,
+  DraftDetails[]
+>({
+  action: 'repo.view',
+  input: {
+    type: 'object',
+    required: ['repositoryId'],
+    additionalProperties: false,
+    properties: { repositoryId: UUID },
+  },
+  load: (tx, input) => loadRepository(tx, input.repositoryId),
+  act: async ({ tx, actor, resource }) => {
+    if (isOutsider(actor, resource.row)) return [];
+    const refs = await listRefs(tx, resource.id, { kind: 'draft' });
+    const registry = await registryFor(tx);
+    const out: DraftDetails[] = [];
+    for (const ref of refs) out.push(await draftDetails(tx, registry, resource.id, ref));
+    return out.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id));
+  },
+});
+
+export interface DraftWithEntries extends DraftDetails {
+  /** Every entry as it stands in the draft, unsaved changes included. */
+  entries: EntryView[];
+}
+
+/** A draft with its unsaved changes and every entry as it stands in the draft. */
+export const getDraft = defineService<DraftInput, DraftResource, DraftWithEntries>({
+  action: 'repo.view',
+  input: DRAFT_INPUT,
+  load: (tx, input) => loadDraft(tx, input.repositoryId, input.draftId),
+  act: async ({ tx, resource }) => {
+    const registry = await registryFor(tx);
+    const draft = await readDraftState(
+      tx,
+      resource.row.id,
+      resource.ref.name,
+      resource.ref.commitId,
+    );
+    const details = await draftDetails(tx, registry, resource.row.id, resource.ref, draft);
+    const entries = [...draft.state.values()]
+      .map((e) => entryView(registry, e))
+      .sort((a, b) => a.typeId.localeCompare(b.typeId) || a.title.localeCompare(b.title));
+    return { ...details, entries };
+  },
+});
+
+/** Discards a draft and its unsaved changes. Saved versions stay in history. */
+export const deleteDraft = defineService<DraftInput, DraftResource, { deleted: true }>({
+  action: 'draft.delete',
+  input: DRAFT_INPUT,
+  load: (tx, input) => loadDraft(tx, input.repositoryId, input.draftId),
+  act: async ({ tx, resource }) => {
+    await deleteRef(tx, { repositoryId: resource.row.id, name: resource.ref.name });
+    return { deleted: true };
+  },
+});
+
+// ------------------------------------------------------------ entries in a draft
+
+export interface ProvenanceInput {
+  basis?: Basis;
+  sources?: SourceRef[];
+  ai?: AiInvolvement;
+  aiCallId?: string;
+  acceptedBy?: string;
+}
+
+export interface PutDraftEntryInput extends DraftInput {
+  /** Left out for a new entry: an id is made. */
+  entryId?: string;
+  entry: { typeId: string; typeVersion?: number; data: Record<string, unknown> };
+  provenance?: ProvenanceInput;
+}
+
+export interface PutDraftEntryOutput {
+  draftId: string;
+  entryId: string;
+  change: 'added' | 'changed';
+  entry: EntryView;
+  provenance: EntryProvenance;
+}
+
+const PROVENANCE_INPUT = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    basis: { enum: [...BASES] },
+    sources: { type: 'array', maxItems: 50, items: { type: 'object' } },
+    ai: { enum: [...AI_INVOLVEMENT] },
+    aiCallId: { type: 'string' },
+    acceptedBy: { type: 'string' },
+  },
+} as const;
+
+/**
+ * The provenance of a change. Left out, a person's change is "from the author" (knowledge), or
+ * industry knowledge (industry packs); a person typing into the Company Brain is the source of an
+ * assumption (C4 decision 1). Agents get no default sources.
+ */
+function provenanceFor(
+  actor: Actor,
+  row: RepositoryRow,
+  entryId: string,
+  input: ProvenanceInput | undefined,
+): EntryProvenance {
+  const sources: SourceRef[] =
+    input?.sources ??
+    (row.kind === 'brain' && actor.kind === 'user'
+      ? [{ kind: 'person', userId: actor.id, statedAt: new Date().toISOString() }]
+      : []);
+  return {
+    entryId,
+    basis: input?.basis ?? DEFAULT_BASIS[row.kind],
+    sources,
+    ai: input?.ai ?? 'none',
+    ...(input?.aiCallId !== undefined ? { aiCallId: input.aiCallId } : {}),
+    ...(input?.acceptedBy !== undefined ? { acceptedBy: input.acceptedBy } : {}),
+  };
+}
+
+/**
+ * Adds or changes an entry in a draft. The entry is checked before it is stored: its type must be
+ * allowed in the repository kind (TYPE_NOT_ALLOWED_HERE), company-private entries only in a private
+ * repository (VISIBILITY_NOT_ALLOWED), singleton types once (SINGLETON_EXISTS), and its data must
+ * pass its type (VALIDATION_FAILED, with the ontology's issues and fields).
+ */
+export const putDraftEntry = defineService<PutDraftEntryInput, DraftResource, PutDraftEntryOutput>({
+  action: 'draft.edit',
+  input: {
+    type: 'object',
+    required: ['repositoryId', 'draftId', 'entry'],
+    additionalProperties: false,
+    properties: {
+      repositoryId: UUID,
+      draftId: UUID,
+      entryId: { type: 'string', pattern: PATTERNS.uuid },
+      entry: {
+        type: 'object',
+        required: ['typeId', 'data'],
+        additionalProperties: false,
+        properties: {
+          typeId: { type: 'string', minLength: 1 },
+          typeVersion: { type: 'integer', minimum: 1 },
+          data: { type: 'object' },
+        },
+      },
+      provenance: PROVENANCE_INPUT,
+    },
+  },
+  load: (tx, input) => loadDraft(tx, input.repositoryId, input.draftId),
+  act: async ({ tx, actor, input, resource }) => {
+    assertActive(resource.row);
+    const registry = await registryFor(tx);
+    const typeVersion = input.entry.typeVersion ?? registry.latestType(input.entry.typeId)?.version;
+    if (typeVersion === undefined)
+      throw validationError([
+        {
+          field: '/entry/typeId',
+          code: 'invalid',
+          message: 'This kind of entry is not recognised.',
+        },
+      ]);
+    const entryId = input.entryId ?? randomUUID();
+    const entry: Entry = {
+      id: entryId,
+      typeId: input.entry.typeId,
+      typeVersion,
+      data: input.entry.data,
+    };
+    const draft = await readDraftState(
+      tx,
+      resource.row.id,
+      resource.ref.name,
+      resource.ref.commitId,
+    );
+    const change = draft.state.has(entryId) ? 'changed' : 'added';
+    draft.state.set(entryId, entry);
+    await checkEntries(tx, registry, resource.row, draft.state, [entryId]);
+
+    const provenance = provenanceFor(actor, resource.row, entryId, input.provenance);
+    const scope = await openRepository(tx, resource.row.id);
+    await putDraftChange(tx, scope, {
+      refName: resource.ref.name,
+      entryId,
+      entry,
+      provenance,
+      updatedBy: personOf(actor),
+    });
+    return {
+      draftId: resource.id,
+      entryId,
+      change,
+      entry: entryView(registry, entry),
+      provenance,
+    };
+  },
+  provenance: (out, { resource }): ContentChanges => ({
+    repositoryKind: resource.row.kind,
+    changedEntryIds: [out.entryId],
+    records: [out.provenance],
+  }),
+  auditDetails: (out) => ({ draftId: out.draftId, entryId: out.entryId, change: out.change }),
+});
+
+export interface DraftEntryInput extends DraftInput {
+  entryId: string;
+}
+
+const DRAFT_ENTRY_INPUT = {
+  type: 'object',
+  required: ['repositoryId', 'draftId', 'entryId'],
+  additionalProperties: false,
+  properties: { repositoryId: UUID, draftId: UUID, entryId: { type: 'string', minLength: 1 } },
+} as const;
+
+/** Removes an entry in a draft. An entry the draft only added is simply discarded. */
+export const removeDraftEntry = defineService<
+  DraftEntryInput,
+  DraftResource,
+  { draftId: string; entryId: string }
+>({
+  action: 'draft.edit',
+  input: DRAFT_ENTRY_INPUT,
+  load: (tx, input) => loadDraft(tx, input.repositoryId, input.draftId),
+  act: async ({ tx, actor, input, resource }) => {
+    assertActive(resource.row);
+    const draft = await readDraftState(
+      tx,
+      resource.row.id,
+      resource.ref.name,
+      resource.ref.commitId,
+    );
+    if (!draft.state.has(input.entryId)) throw new HubError('NOT_FOUND');
+    if (draft.head.entries[input.entryId]) {
+      const scope = await openRepository(tx, resource.row.id);
+      await putDraftChange(tx, scope, {
+        refName: resource.ref.name,
+        entryId: input.entryId,
+        entry: null,
+        updatedBy: personOf(actor),
+      });
+    } else await removeDraftChange(tx, resource.row.id, resource.ref.name, input.entryId);
+    return { draftId: resource.id, entryId: input.entryId };
+  },
+  provenance: (_out, { resource }) => ({
+    repositoryKind: resource.row.kind,
+    changedEntryIds: [],
+    records: [],
+  }),
+  auditDetails: (out) => ({ draftId: out.draftId, entryId: out.entryId, change: 'removed' }),
+});
+
+/** Throws away the unsaved change to one entry, so it is as in the draft's last saved version. */
+export const discardDraftChange = defineService<
+  DraftEntryInput,
+  DraftResource,
+  { discarded: boolean }
+>({
+  action: 'draft.edit',
+  input: DRAFT_ENTRY_INPUT,
+  load: (tx, input) => loadDraft(tx, input.repositoryId, input.draftId),
+  act: async ({ tx, input, resource }) => ({
+    discarded: await removeDraftChange(tx, resource.row.id, resource.ref.name, input.entryId),
+  }),
+});
+
+// ------------------------------------------------------------ saving
+
+/** Marks the repository as having held company data (PRIVATE_CLASS_RULES sticky). */
+async function markPrivateClass(
+  tx: Transaction,
+  registry: TypeRegistry,
+  row: RepositoryRow,
+  entries: Iterable<Entry>,
+): Promise<void> {
+  if (row.containsPrivateClass) return;
+  for (const entry of entries)
+    if (isCompanyPrivateEntry(registry, entry)) {
+      if (row.visibility !== 'private')
+        throw new HubError('VISIBILITY_NOT_ALLOWED', {
+          message: 'Company information can only be saved in a private repository.',
+        });
+      await tx
+        .update(schema.repositories)
+        .set({ containsPrivateClass: true, updatedAt: sql`now()` })
+        .where(eq(schema.repositories.id, row.id));
+      return;
+    }
+}
+
+export interface SaveVersionInput extends DraftInput {
+  message: string;
+}
+
+export interface SavedVersion {
+  version: VersionSummary;
+  /** Entries added or changed by this version. */
+  changedEntryIds: string[];
+  provenance: EntryProvenance[];
+}
+
+/**
+ * Saves a draft's unsaved changes as a version of the draft. Every entry added or changed is
+ * checked again against the version it will be in (and every entry when something is removed,
+ * so no reference is left pointing at nothing), with issues at /entries/<id>/data/<field>.
+ */
+export const saveVersion = defineService<SaveVersionInput, DraftResource, SavedVersion>({
+  action: 'draft.edit',
+  input: {
+    type: 'object',
+    required: ['repositoryId', 'draftId', 'message'],
+    additionalProperties: false,
+    properties: {
+      repositoryId: UUID,
+      draftId: UUID,
+      message: { type: 'string', minLength: 1, maxLength: 2000 },
+    },
+  },
+  load: (tx, input) => loadDraft(tx, input.repositoryId, input.draftId),
+  act: async ({ tx, actor, input, resource }) => {
+    const row = resource.row;
+    assertActive(row);
+    const registry = await registryFor(tx);
+    const draft = await readDraftState(tx, row.id, resource.ref.name, resource.ref.commitId);
+    const removes = draft.changes.some((c) => c.entry === null && draft.head.entries[c.entryId]);
+    const toCheck = removes
+      ? [...draft.state.keys()]
+      : draft.changes.filter((c) => c.entry !== null).map((c) => c.entryId);
+    await checkEntries(tx, registry, row, draft.state, toCheck, {
+      pathOf: (id, path, part) => `/entries/${id}${part === 'data' ? '/data' : ''}${path}`,
+    });
+    await markPrivateClass(tx, registry, row, draft.state.values());
+
+    const scope = await openRepository(tx, row.id);
+    const commit = await saveDraft(tx, scope, {
+      refName: resource.ref.name,
+      author: actor,
+      message: input.message,
+      isCompanyPrivate: (e) => isCompanyPrivateEntry(registry, e),
+    });
+    await recordCommitProvenance(tx, scope, commit);
+    const changed = changedEntryIds(await readTreeAt(tx, row.id, commit.id), draft.head.tree);
+    return {
+      version: toVersionSummary(commit),
+      changedEntryIds: changed,
+      provenance: commit.provenance,
+    };
+  },
+  provenance: (out, { resource }) => ({
+    repositoryKind: resource.row.kind,
+    changedEntryIds: out.changedEntryIds,
+    records: out.provenance,
+  }),
+  auditDetails: (out) => ({ versionId: out.version.id, changed: out.changedEntryIds.length }),
+});
+
+// ------------------------------------------------------------ to the main version
+
+export interface DraftPreview {
+  mainVersionId: string;
+  draftVersionId: string;
+  /** True when the main version has not moved since the draft started from it. */
+  fastForward: boolean;
+  /** The changes the main version would take. */
+  changes: EntryChange[];
+  summary: string[];
+  /** Overlaps with changes made on the main version meanwhile. Each needs a resolution. */
+  conflicts: Conflict[];
+  /** When true, the draft can reach the main version only through a change request. */
+  reviewRequired: boolean;
+  /** The draft has unsaved changes, which must be saved as a version first. */
+  hasUnsavedChanges: boolean;
+}
+
+async function isAncestor(
+  tx: Transaction,
+  repositoryId: string,
+  ancestor: string,
+  of: string,
+): Promise<boolean> {
+  const { commits } = await listHistory(tx, repositoryId, { commitId: of }, { mode: 'full' });
+  return commits.some((c) => c.id === ancestor);
+}
+
+async function previewOf(
+  tx: Transaction,
+  registry: TypeRegistry,
+  repositoryId: string,
+  mainHead: string,
+  draftHead: string,
+): Promise<{
+  fastForward: boolean;
+  changes: EntryChange[];
+  summary: string[];
+  conflicts: Conflict[];
+}> {
+  if (mainHead === draftHead) return { fastForward: true, changes: [], summary: [], conflicts: [] };
+  if (await isAncestor(tx, repositoryId, mainHead, draftHead)) {
+    const comparison: Comparison = await compareVersions(tx, repositoryId, mainHead, draftHead, {
+      registry,
+    });
+    return {
+      fastForward: true,
+      changes: comparison.changes,
+      summary: comparison.summary,
+      conflicts: [],
+    };
+  }
+  const base = await findMergeBase(tx, repositoryId, mainHead, draftHead);
+  const ours = await readVersion(tx, repositoryId, mainHead);
+  const theirs = await readVersion(tx, repositoryId, draftHead);
+  const entries = new Map([...base.entries, ...entryObjectsOf(ours, theirs)]);
+  const result = mergeTrees({
+    base: base.tree,
+    ours: ours.tree,
+    theirs: theirs.tree,
+    entries,
+    titleOf: (e) => entryTitle(registry, e),
+  });
+  return {
+    fastForward: false,
+    changes: result.applied,
+    summary: describeChanges(result.applied, registry),
+    conflicts: result.conflicts,
+  };
+}
+
+/** What applying a draft to the main version would do, before anything changes. */
+export const previewPublishDraft = defineService<DraftInput, DraftResource, DraftPreview>({
+  action: 'repo.view',
+  input: DRAFT_INPUT,
+  load: (tx, input) => loadDraft(tx, input.repositoryId, input.draftId),
+  act: async ({ tx, resource }) => {
+    const registry = await registryFor(tx);
+    const main = await readRef(tx, resource.row.id, 'main');
+    const draft = await readDraftState(
+      tx,
+      resource.row.id,
+      resource.ref.name,
+      resource.ref.commitId,
+    );
+    const preview = await previewOf(
+      tx,
+      registry,
+      resource.row.id,
+      main.commitId,
+      resource.ref.commitId,
+    );
+    return {
+      mainVersionId: main.commitId,
+      draftVersionId: resource.ref.commitId,
+      ...preview,
+      reviewRequired: resource.row.reviewRequired,
+      hasUnsavedChanges: draft.changes.length > 0,
+    };
+  },
+});
+
+export interface PublishDraftInput extends DraftInput {
+  /** The main version the person saw; CONFLICT_STALE if it has moved since. */
+  expectedMainVersionId?: string;
+  /** One resolution per conflict, when the main version moved and changes overlap. */
+  resolutions?: Resolution[];
+  message?: string;
+}
+
+export interface PublishedDraft {
+  /** The main version now. */
+  version: VersionSummary;
+  /** True when the main version simply moved to the draft's version; false for a new version. */
+  fastForward: boolean;
+  changedEntryIds: string[];
+  provenance: EntryProvenance[];
+}
+
+/** Refuses a direct change to the main version of a repository that requires review. */
+async function refuseWhenReviewed(
+  tx: Transaction,
+  actor: Actor,
+  resource: RepositoryResource | null,
+): Promise<RepositoryResource | null> {
+  // Checked before the matrix, so that every member, whatever their role, is told why
+  // (C3: main moves only through a change request). Outsiders are refused as usual.
+  if (
+    resource?.row.reviewRequired &&
+    (await principalFor(tx, actor, resource.orgId))?.inOwnOrganisation
+  )
+    throw new HubError('REVIEW_REQUIRED');
+  return resource;
+}
+
+/**
+ * Applies a saved draft to the main version (C7 version.save-to-main): the main version moves to
+ * the draft's version when it has not moved meanwhile, and otherwise a new version takes both,
+ * with every overlap resolved. REVIEW_REQUIRED, for every actor, when the repository requires
+ * review; AGENT_NOT_ALLOWED for agents always.
+ */
+export const publishDraft = defineService<PublishDraftInput, RepositoryResource, PublishedDraft>({
+  action: 'version.save-to-main',
+  input: {
+    type: 'object',
+    required: ['repositoryId', 'draftId'],
+    additionalProperties: false,
+    properties: {
+      repositoryId: UUID,
+      draftId: UUID,
+      expectedMainVersionId: HASH,
+      resolutions: {
+        type: 'array',
+        items: {
+          type: 'object',
+          required: ['conflictId', 'choice'],
+          additionalProperties: false,
+          properties: {
+            conflictId: { type: 'string' },
+            choice: { enum: ['ours', 'theirs', 'edited'] },
+            value: {},
+          },
+        },
+      },
+      message: { type: 'string', minLength: 1, maxLength: 2000 },
+    },
+  },
+  load: async (tx, input, actor) =>
+    refuseWhenReviewed(tx, actor, await loadRepository(tx, input.repositoryId)),
+  act: async ({ tx, actor, input, resource }) => {
+    const row = resource.row;
+    assertActive(row);
+    if (row.kind === 'brain') await authorize(tx, actor, 'brain.edit', resource);
+    const refName = draftRefName(input.draftId);
+    const draftRef = await readRef(tx, row.id, refName);
+    const draft = await readDraftState(tx, row.id, refName, draftRef.commitId);
+    if (draft.changes.length > 0)
+      throw validationError([
+        {
+          field: '/draftId',
+          code: 'invalid',
+          message: 'This draft has unsaved changes. Save them as a version first.',
+        },
+      ]);
+    const main = await readRef(tx, row.id, 'main');
+    if (input.expectedMainVersionId && input.expectedMainVersionId !== main.commitId)
+      throw new HubError('CONFLICT_STALE');
+    if (main.commitId === draftRef.commitId)
+      throw validationError([
+        {
+          field: '/draftId',
+          code: 'invalid',
+          message: 'The main version already has these changes.',
+        },
+      ]);
+
+    const scope = await openRepository(tx, row.id);
+    const mainTree = await readTreeAt(tx, row.id, main.commitId);
+    if (await isAncestor(tx, row.id, main.commitId, draftRef.commitId)) {
+      await moveRef(tx, {
+        repositoryId: row.id,
+        name: 'main',
+        expected: main.commitId,
+        next: draftRef.commitId,
+      });
+      const changed = changedEntryIds(draft.head.tree, mainTree);
+      const index = await loadHistoryIndex(tx, row.id, draftRef.commitId);
+      const records = entryProvenanceOf(index, row.kind);
+      return {
+        version: toVersionSummary(draft.head.commit),
+        fastForward: true,
+        changedEntryIds: changed,
+        provenance: changed.map((id) => records[id]!),
+      };
+    }
+
+    const registry = await registryFor(tx);
+    const { commit } = await commitMerge(tx, scope, {
+      ref: 'main',
+      ours: main.commitId,
+      theirs: draftRef.commitId,
+      resolutions: input.resolutions ?? [],
+      registry,
+      isCompanyPrivate: (e) => isCompanyPrivateEntry(registry, e),
+      author: actor,
+      message:
+        input.message ?? `Saved the draft "${draftRef.title ?? 'Untitled'}" to the main version`,
+    });
+    await recordCommitProvenance(tx, scope, commit);
+    const merged = await readVersion(tx, row.id, commit.id);
+    await markPrivateClass(tx, registry, row, Object.values(merged.entries));
+    return {
+      version: toVersionSummary(commit),
+      fastForward: false,
+      changedEntryIds: changedEntryIds(merged.tree, mainTree),
+      provenance: commit.provenance,
+    };
+  },
+  provenance: (out, { resource }) => ({
+    repositoryKind: resource.row.kind,
+    changedEntryIds: out.changedEntryIds,
+    records: out.provenance,
+  }),
+  auditDetails: (out, { input }) => ({
+    draftId: input.draftId,
+    versionId: out.version.id,
+    fastForward: out.fastForward,
+    changed: out.changedEntryIds.length,
+  }),
+});
