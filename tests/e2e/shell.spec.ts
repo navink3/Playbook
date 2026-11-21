@@ -113,7 +113,8 @@ test('browser test: the shell renders, navigation shows only shipped areas, and 
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.getByRole('button', { name: 'Show notification' }).click();
-  await expect(page.getByText('Draft saved')).toBeVisible();
+  // The words also appear in the announcement for screen readers; check the visible notification.
+  await expect(page.getByText('Draft saved', { exact: true })).toBeVisible();
 });
 
 test('the shell and the gallery have no accessibility problems in a real browser', async ({

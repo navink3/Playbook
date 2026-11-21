@@ -5,10 +5,13 @@
  *    context from the sources as the actor (one unreadable source: NOT_FOUND, nothing sent),
  *    refuse with AI_NOT_CONNECTED when there is no key, and with AI_LIMIT_REACHED when the
  *    organisation has spent its monthly limit. No model is called in any of these cases.
+ *    Otherwise the call is logged as in-progress at its worst-case cost, under the organisation's
+ *    spending lock, so calls started together cannot all pass the limit.
  * 2. Ask the provider, outside any database transaction. Validate the answer against the output
  *    schema; on failure ask once more with the problems; then AI_OUTPUT_INVALID. An answer that
  *    failed is never returned.
- * 3. Log the call in ai_calls (and, on failure, a failed audit row) in its own transaction.
+ * 3. Record the outcome on that ai_calls row (and, on failure, a failed audit row) in its own
+ *    transaction.
  *
  * The result is a proposal for a person to review; nothing here writes content.
  */
@@ -21,7 +24,12 @@ import {
 } from '@hub/contracts';
 import { defineService, recordAudit, type AccessResource, type ServiceOptions } from '@hub/core';
 import { withActor, type Database } from '@hub/db';
-import { recordAiCall, statusForError, type AiCallStatus } from '../call-log/call-log.js';
+import {
+  completeAiCall,
+  recordAiCall,
+  statusForError,
+  type AiCallStatus,
+} from '../call-log/call-log.js';
 import { buildContext, type Context } from '../context/build-context.js';
 import { renderCorrection, renderSystem, renderTask } from '../context/prompt.js';
 import type { SourceReaders } from '../context/readers.js';
@@ -29,7 +37,7 @@ import type { TokenUsage } from '../models.js';
 import { checkOutput, compileOutputSchema } from '../output/validate.js';
 import { createProvider } from '../provider/create.js';
 import type { AiProvider, Correction, ProviderRequest } from '../provider/types.js';
-import { checkSpendingLimit } from '../spending/spending.js';
+import { reserveSpending, worstCaseCostUsd } from '../spending/spending.js';
 import { parseGenerateStructuredInput, type GenerateStructuredInput } from './input.js';
 
 export interface GenerateStructuredOptions extends ServiceOptions {
@@ -66,6 +74,8 @@ export interface GenerateStructuredResult<T> {
 interface Prepared {
   input: GenerateStructuredInput;
   context: Context;
+  /** The in-progress ai_calls row holding this call's reservation. */
+  aiCallId?: string;
 }
 
 const ATTEMPTS = 2;
@@ -92,13 +102,25 @@ export async function generateStructured<T = unknown>(
       });
       built = { input, context };
       if (!provider.connected) throw new HubError('AI_NOT_CONNECTED');
-      await checkSpendingLimit(tx, acting.orgId, {
+      await reserveSpending(tx, acting.orgId, {
         ...(options.now ? { now: options.now } : {}),
         ...(options.defaultMonthlyLimitUsd !== undefined
           ? { defaultLimitUsd: options.defaultMonthlyLimitUsd }
           : {}),
       });
-      return { input, context };
+      const promptCharacters =
+        context.text.length + input.system.length + (input.task?.length ?? 0);
+      const aiCallId = await recordAiCall(tx, acting, {
+        purpose: input.purpose,
+        provider: provider.name,
+        model: null,
+        sources: context.sources,
+        inputTokens: 0,
+        outputTokens: 0,
+        costUsd: worstCaseCostUsd(input.modelTier, promptCharacters, ATTEMPTS),
+        status: 'in-progress',
+      });
+      return { input, context, aiCallId };
     },
     auditDetails: (out) => ({
       purpose: out.input.purpose,
@@ -199,7 +221,7 @@ async function logCall(
   db: Database,
   actor: Actor,
   provider: AiProvider,
-  { input, context }: Prepared,
+  { input, context, aiCallId }: Prepared,
   outcome: {
     status: AiCallStatus;
     error?: HubError;
@@ -211,17 +233,26 @@ async function logCall(
   const errorCode: ErrorCode | null = outcome.error?.code ?? null;
   try {
     return await withActor(db, actor, async (tx) => {
-      const id = await recordAiCall(tx, actor, {
-        purpose: input.purpose,
-        provider: provider.name,
+      const result = {
         model: outcome.model ?? null,
-        sources: context.sources,
         inputTokens: outcome.usage?.inputTokens ?? 0,
         outputTokens: outcome.usage?.outputTokens ?? 0,
         costUsd: outcome.usage?.costUsd ?? 0,
         status: outcome.status,
         errorCode,
-      });
+      };
+      let id: string;
+      if (aiCallId) {
+        await completeAiCall(tx, aiCallId, result);
+        id = aiCallId;
+      } else {
+        id = await recordAiCall(tx, actor, {
+          purpose: input.purpose,
+          provider: provider.name,
+          sources: context.sources,
+          ...result,
+        });
+      }
       if (outcome.audit && errorCode)
         await recordAudit(tx, {
           actor,

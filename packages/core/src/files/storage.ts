@@ -4,9 +4,9 @@
  * (STORAGE_LOCAL_ROOT) and checks every resolved path, symbolic links included, stays inside it.
  */
 import { randomUUID } from 'node:crypto';
-import { constants } from 'node:fs';
+import { constants, existsSync, readFileSync } from 'node:fs';
 import { link, lstat, mkdir, open, realpath, unlink } from 'node:fs/promises';
-import { isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { HubError, validationError } from '@hub/contracts';
 
 /** Where uploaded bytes are kept. Implementations must refuse keys that fail `assertStorageKey`. */
@@ -171,6 +171,36 @@ export function fileStorage(): FileStorage {
       message: 'Something went wrong on our side. Nothing was changed.',
       cause: { reason: `Storage driver "${driver}" is not available.` },
     });
-  configured = createLocalFileStorage(process.env.STORAGE_LOCAL_ROOT ?? './storage');
+  configured = createLocalFileStorage(resolveStorageRoot(process.env.STORAGE_LOCAL_ROOT));
   return configured;
+}
+
+/** Whether a folder holds the root package.json of the npm workspace (the Hub's own folder). */
+function isWorkspaceRoot(folder: string): boolean {
+  const file = join(folder, 'package.json');
+  if (!existsSync(file)) return false;
+  try {
+    return Array.isArray(
+      (JSON.parse(readFileSync(file, 'utf8')) as { workspaces?: unknown }).workspaces,
+    );
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The storage root as an absolute path. A relative STORAGE_LOCAL_ROOT (./storage by default) is
+ * taken from the Hub's own folder, not from wherever a program was started, so the web app
+ * (started in apps/web) and the worker (apps/worker) keep files in the same place.
+ */
+export function resolveStorageRoot(
+  value: string | undefined,
+  from: string = process.cwd(),
+): string {
+  const root = value?.trim() || './storage';
+  if (isAbsolute(root)) return root;
+  for (let folder = resolve(from); ; folder = dirname(folder)) {
+    if (isWorkspaceRoot(folder)) return resolve(folder, root);
+    if (dirname(folder) === folder) return resolve(from, root);
+  }
 }

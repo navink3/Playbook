@@ -124,6 +124,8 @@ export {
 export {
   /** Appends one ai_calls row in the actor's organisation. */
   recordAiCall,
+  /** Records the outcome of an in-progress call: model, tokens, cost and status. */
+  completeAiCall,
   /** The organisation's AI calls, newest first. */
   listAiCalls,
   /** The ai_calls status recorded for an error code. */
@@ -139,6 +141,10 @@ export {
 export {
   /** Throws AI_LIMIT_REACHED when the organisation has spent its monthly limit. */
   checkSpendingLimit,
+  /** Checks the limit while holding the organisation's spending lock, so a reservation can follow. */
+  reserveSpending,
+  /** The most a call can cost: every attempt using the tier's whole output allowance. */
+  worstCaseCostUsd,
   /** Month-to-date spending, limit and what remains. */
   readSpending,
   /** The organisation's AI cost so far this calendar month (UTC). */

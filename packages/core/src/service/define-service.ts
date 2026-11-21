@@ -13,7 +13,13 @@ import {
   type EntryProvenance,
   type RepositoryKind,
 } from '@hub/contracts';
-import { withActor, type Database, type Transaction } from '@hub/db';
+import {
+  withActor,
+  withCrossOrg,
+  type CrossOrgOperationName,
+  type Database,
+  type Transaction,
+} from '@hub/db';
 import {
   accessError,
   can,
@@ -42,6 +48,12 @@ export interface ContentChanges {
   records: readonly EntryProvenance[];
 }
 
+/** A write into another organisation, through one of CROSS_ORG_OPERATIONS (@hub/db). */
+export interface CrossOrgPlan {
+  operation: Exclude<CrossOrgOperationName, 'token.resolve'>;
+  target: { orgId: string; resourceKind: string; resourceId?: string };
+}
+
 export interface ServiceDefinition<I, R extends AccessResource, O> {
   /** The C7 action the service takes. */
   action: Action;
@@ -59,6 +71,14 @@ export interface ServiceDefinition<I, R extends AccessResource, O> {
   resourceKind?: string;
   /** Extra audit details for an allowed call: ids and counts only, never content. */
   auditDetails?: (output: O, context: ServiceContext<I, R>) => Record<string, unknown>;
+  /**
+   * For a service that writes into another organisation: the operation and target, worked out
+   * from the input before the transaction opens (null when this call writes nothing there).
+   * The call then runs in withCrossOrg instead of withActor, so the write, the operation's own
+   * audit row and the service's audit row commit or fail together, on one connection. Never
+   * open withCrossOrg inside act.
+   */
+  crossOrg?: (input: I, actor: Actor, db: Database) => Promise<CrossOrgPlan | null>;
 }
 
 export type ServiceOptions = CanOptions;
@@ -114,7 +134,10 @@ export function defineService<I, R extends AccessResource, O>(
     let audited: { kind: string; id: string | null } = { kind: defaultKind, id: null };
     try {
       const input = parseInput(parse, raw);
-      return await withActor(db, actor, async (tx) => {
+      const plan = definition.crossOrg ? await definition.crossOrg(input, actor, db) : null;
+      const run = <T>(fn: (tx: Transaction) => Promise<T>): Promise<T> =>
+        plan ? withCrossOrg(db, actor, plan.operation, plan.target, fn) : withActor(db, actor, fn);
+      return await run(async (tx) => {
         const resource = await definition.load(tx, input, actor);
         if (resource) audited = { kind: resource.kind, id: resource.id };
         const decision = await can(tx, actor, definition.action, resource, options);

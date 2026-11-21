@@ -8,9 +8,9 @@
  */
 import { and, asc, eq, ne } from 'drizzle-orm';
 import { GROUP_KINDS, HubError, validationError, type Actor, type GroupKind } from '@hub/contracts';
-import { schema, withCrossOrg, type Database, type Transaction } from '@hub/db';
+import { schema, withActor, type Database, type Transaction } from '@hub/db';
 import type { AccessResource } from '../access/index.js';
-import { defineService, type Service, type ServiceOptions } from '../service/index.js';
+import { defineService, type ServiceOptions } from '../service/index.js';
 import { identity } from './auth.js';
 import { loadOrganisation, type OrganisationResource } from './organizations.js';
 import type { GroupForOrganisation, GroupMemberStatus, GroupMemberSummary } from './types.js';
@@ -333,135 +333,156 @@ async function organisationBySlug(slug: string): Promise<string | null> {
   return row?.id ?? null;
 }
 
-interface OwnerServices {
-  invite: Service<InviteGroupMemberInput, GroupForOrganisation>;
-  remove: Service<{ groupId: string; memberOrgId: string }, { status: GroupMemberStatus }>;
+/** A unique violation: another invitation for the same organisation was made at the same time. */
+function isUniqueViolation(error: unknown): boolean {
+  for (let e: unknown = error; e && typeof e === 'object'; e = (e as { cause?: unknown }).cause)
+    if ((e as { code?: unknown }).code === '23505') return true;
+  return false;
 }
 
-const ownerServices = new WeakMap<Database, OwnerServices>();
-
-/** The owner's services need the database for withCrossOrg, so they are made once per database. */
-function ownerServicesFor(db: Database): OwnerServices {
-  const existing = ownerServices.get(db);
-  if (existing) return existing;
-  const services: OwnerServices = {
-    invite: defineService<InviteGroupMemberInput, GroupResource, GroupForOrganisation>({
-      action: 'group.manage',
-      input: {
-        type: 'object',
-        required: ['groupId', 'orgSlug'],
-        properties: { groupId: uuid, orgSlug: { type: 'string', minLength: 1, maxLength: 100 } },
-        additionalProperties: false,
-      },
-      load: (tx, input) => loadGroupToManage(tx, input.groupId),
-      act: async ({ tx, actor, input, resource }) => {
-        const targetOrgId = await organisationBySlug(input.orgSlug.trim().toLowerCase());
-        if (!targetOrgId)
-          throw new HubError('NOT_FOUND', {
-            message: 'We could not find an organisation with that address.',
-            field: '/orgSlug',
-          });
-        if (targetOrgId === resource.ownerOrgId)
-          throw validationError([
-            {
-              field: '/orgSlug',
-              code: 'invalid',
-              message: 'This is your own organisation. Invite another one.',
-            },
-          ]);
-        const status = await ownStatus(tx, resource.id, targetOrgId);
-        if (status === 'invited' || status === 'active')
-          throw validationError([
-            {
-              field: '/orgSlug',
-              code: 'not-unique',
-              message:
-                status === 'active'
-                  ? 'This organisation is already in the portfolio.'
-                  : 'This organisation has already been invited.',
-            },
-          ]);
-        const person = actor.onBehalfOf ?? actor.id;
-        const target = { orgId: targetOrgId, resourceKind: 'group', resourceId: resource.id };
-        if (status === null) {
-          await withCrossOrg(db, actor, 'group.invite', target, (cross) =>
-            cross.insert(schema.groupMembers).values({
-              groupId: resource.id,
-              orgId: targetOrgId,
-              status: 'invited',
-              invitedBy: person,
-            }),
-          );
-        } else {
-          // Declined, left or removed: invite again.
-          await withCrossOrg(db, actor, 'group.update-membership', target, (cross) =>
-            cross
-              .update(schema.groupMembers)
-              .set({
-                status: 'invited',
-                invitedBy: person,
-                invitedAt: new Date().toISOString(),
-                respondedBy: null,
-                respondedAt: null,
-              })
-              .where(
-                and(
-                  eq(schema.groupMembers.groupId, resource.id),
-                  eq(schema.groupMembers.orgId, targetOrgId),
-                ),
-              ),
-          );
-        }
-        return readGroup(tx, resource.id, actor.orgId);
-      },
-      auditDetails: (output, { input }) => ({ groupId: output.id, orgSlug: input.orgSlug }),
-    }),
-
-    remove: defineService<
-      { groupId: string; memberOrgId: string },
-      GroupResource,
-      { status: GroupMemberStatus }
-    >({
-      action: 'group.manage',
-      input: {
-        type: 'object',
-        required: ['groupId', 'memberOrgId'],
-        properties: { groupId: uuid, memberOrgId: uuid },
-        additionalProperties: false,
-      },
-      load: (tx, input) => loadGroupToManage(tx, input.groupId),
-      act: async ({ tx, actor, input, resource }) => {
-        const status = await ownStatus(tx, resource.id, input.memberOrgId);
-        if (status === null) throw new HubError('NOT_FOUND');
-        if (status === 'removed') return { status };
-        await withCrossOrg(
-          db,
-          actor,
-          'group.update-membership',
-          { orgId: input.memberOrgId, resourceKind: 'group', resourceId: resource.id },
-          (cross) =>
-            cross
-              .update(schema.groupMembers)
-              .set({ status: 'removed' })
-              .where(
-                and(
-                  eq(schema.groupMembers.groupId, resource.id),
-                  eq(schema.groupMembers.orgId, input.memberOrgId),
-                ),
-              ),
-        );
-        return { status: 'removed' };
-      },
-      auditDetails: (output, { input, resource }) => ({
-        groupId: resource.id,
-        memberOrgId: input.memberOrgId,
-        status: output.status,
-      }),
-    }),
-  };
-  ownerServices.set(db, services);
-  return services;
+/** The membership status of an organisation in a group, read as the actor before a write. */
+function statusBeforeWrite(
+  db: Database,
+  actor: Actor,
+  groupId: string,
+  orgId: string,
+): Promise<GroupMemberStatus | null> {
+  return withActor(db, actor, (tx) => ownStatus(tx, groupId, orgId));
 }
+
+/**
+ * Invites an organisation to a portfolio by its address (group.manage). A new invitation, or an
+ * invitation again for one that declined, left or was removed. It stays inactive until accepted.
+ * The write into the invited organisation runs in the same transaction as the audit rows.
+ */
+const inviteService = defineService<InviteGroupMemberInput, GroupResource, GroupForOrganisation>({
+  action: 'group.manage',
+  input: {
+    type: 'object',
+    required: ['groupId', 'orgSlug'],
+    properties: { groupId: uuid, orgSlug: { type: 'string', minLength: 1, maxLength: 100 } },
+    additionalProperties: false,
+  },
+  crossOrg: async (input, actor, db) => {
+    const targetOrgId = await organisationBySlug(input.orgSlug.trim().toLowerCase());
+    // No target, or the actor's own organisation: act reports it, with no write.
+    if (!targetOrgId || targetOrgId === actor.orgId) return null;
+    const status = await statusBeforeWrite(db, actor, input.groupId, targetOrgId);
+    if (status === 'invited' || status === 'active') return null;
+    return {
+      operation: status === null ? 'group.invite' : 'group.update-membership',
+      target: { orgId: targetOrgId, resourceKind: 'group', resourceId: input.groupId },
+    };
+  },
+  load: (tx, input) => loadGroupToManage(tx, input.groupId),
+  act: async ({ tx, actor, input, resource }) => {
+    const targetOrgId = await organisationBySlug(input.orgSlug.trim().toLowerCase());
+    if (!targetOrgId)
+      throw new HubError('NOT_FOUND', {
+        message: 'We could not find an organisation with that address.',
+        field: '/orgSlug',
+      });
+    if (targetOrgId === resource.ownerOrgId)
+      throw validationError([
+        {
+          field: '/orgSlug',
+          code: 'invalid',
+          message: 'This is your own organisation. Invite another one.',
+        },
+      ]);
+    const already = (status: GroupMemberStatus) =>
+      validationError([
+        {
+          field: '/orgSlug',
+          code: 'not-unique',
+          message:
+            status === 'active'
+              ? 'This organisation is already in the portfolio.'
+              : 'This organisation has already been invited.',
+        },
+      ]);
+    const status = await ownStatus(tx, resource.id, targetOrgId);
+    if (status === 'invited' || status === 'active') throw already(status);
+    const person = actor.onBehalfOf ?? actor.id;
+    try {
+      if (status === null) {
+        await tx.insert(schema.groupMembers).values({
+          groupId: resource.id,
+          orgId: targetOrgId,
+          status: 'invited',
+          invitedBy: person,
+        });
+      } else {
+        // Declined, left or removed: invite again.
+        await tx
+          .update(schema.groupMembers)
+          .set({
+            status: 'invited',
+            invitedBy: person,
+            invitedAt: new Date().toISOString(),
+            respondedBy: null,
+            respondedAt: null,
+          })
+          .where(
+            and(
+              eq(schema.groupMembers.groupId, resource.id),
+              eq(schema.groupMembers.orgId, targetOrgId),
+            ),
+          );
+      }
+    } catch (error) {
+      if (isUniqueViolation(error)) throw already('invited');
+      throw error;
+    }
+    return readGroup(tx, resource.id, actor.orgId);
+  },
+  auditDetails: (output, { input }) => ({ groupId: output.id, orgSlug: input.orgSlug }),
+});
+
+/** Removes an organisation from a portfolio, in the same transaction as the audit rows. */
+const removeService = defineService<
+  { groupId: string; memberOrgId: string },
+  GroupResource,
+  { status: GroupMemberStatus }
+>({
+  action: 'group.manage',
+  input: {
+    type: 'object',
+    required: ['groupId', 'memberOrgId'],
+    properties: { groupId: uuid, memberOrgId: uuid },
+    additionalProperties: false,
+  },
+  crossOrg: async (input, actor, db) => {
+    if (input.memberOrgId === actor.orgId) return null;
+    const status = await statusBeforeWrite(db, actor, input.groupId, input.memberOrgId);
+    if (status === null || status === 'removed') return null;
+    return {
+      operation: 'group.update-membership',
+      target: { orgId: input.memberOrgId, resourceKind: 'group', resourceId: input.groupId },
+    };
+  },
+  load: (tx, input) => loadGroupToManage(tx, input.groupId),
+  act: async ({ tx, input, resource }) => {
+    const status = await ownStatus(tx, resource.id, input.memberOrgId);
+    if (status === null) throw new HubError('NOT_FOUND');
+    if (status === 'removed') return { status };
+    await tx
+      .update(schema.groupMembers)
+      .set({ status: 'removed' })
+      .where(
+        and(
+          eq(schema.groupMembers.groupId, resource.id),
+          eq(schema.groupMembers.orgId, input.memberOrgId),
+        ),
+      );
+    return { status: 'removed' };
+  },
+  auditDetails: (output, { input, resource }) => ({
+    groupId: resource.id,
+    memberOrgId: input.memberOrgId,
+    status: output.status,
+  }),
+});
 
 /**
  * Invites an organisation to a portfolio by its address (group.manage). A new invitation, or an
@@ -473,7 +494,7 @@ export function inviteGroupMember(
   input: unknown,
   options?: ServiceOptions,
 ): Promise<GroupForOrganisation> {
-  return ownerServicesFor(db).invite(db, actor, input, options);
+  return inviteService(db, actor, input, options);
 }
 
 /**
@@ -488,5 +509,5 @@ export function removeGroupMember(
 ): Promise<{ status: GroupMemberStatus }> {
   const memberOrgId = (input as { memberOrgId?: unknown } | null)?.memberOrgId;
   if (memberOrgId === actor.orgId) return leaveGroup(db, actor, input, options);
-  return ownerServicesFor(db).remove(db, actor, input, options);
+  return removeService(db, actor, input, options);
 }

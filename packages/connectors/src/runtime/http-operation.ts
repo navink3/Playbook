@@ -33,7 +33,15 @@ function interpolate(template: string, input: Record<string, unknown>, encode: b
     const value = input[key];
     if (value === undefined)
       throw validationError([{ field: `/${key}`, code: 'required', message: 'This is required.' }]);
-    return encode ? encodeURIComponent(text(value)) : text(value);
+    if (!encode) return text(value);
+    const segment = encodeURIComponent(text(value));
+    // "." and ".." survive encoding and are resolved by URL parsing, so an input could move the
+    // call to another address on the app. An empty value would join two segments.
+    if (segment === '' || segment === '.' || segment === '..')
+      throw validationError([
+        { field: `/${key}`, code: 'invalid', message: 'This value cannot be used in an address.' },
+      ]);
+    return segment;
   });
 }
 

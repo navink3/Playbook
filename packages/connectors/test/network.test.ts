@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { ConnectorAuth } from '@hub/contracts';
 import {
   buildAuthorizeUrl,
+  buildHttpRequest,
   checkOutgoingUrl,
   createPkcePair,
   defaultTransport,
@@ -135,5 +136,40 @@ describe('OAuth helpers', () => {
       code_challenge: challenge,
       code_challenge_method: 'S256',
     });
+  });
+});
+
+describe('tool addresses', () => {
+  const definition = {
+    id: 'example-crm',
+    version: 1,
+    name: 'Example CRM',
+    category: 'crm',
+    description: 'A made-up app for this test.',
+    status: 'available',
+    baseUrl: 'https://api.example.com/v1',
+    tools: [],
+  } as unknown as Parameters<typeof buildHttpRequest>[0];
+  const operation = { kind: 'http', method: 'GET', path: '/contacts/{id}/notes' } as const;
+  const env = {
+    lookup: fixedLookup({ 'api.example.com': '93.184.216.34' }),
+  } as unknown as Parameters<typeof buildHttpRequest>[4];
+  const build = (id: string) =>
+    buildHttpRequest(
+      definition,
+      operation,
+      { id },
+      { kind: 'none' },
+      env,
+      new AbortController().signal,
+    );
+
+  it('fills an input into its place in the declared address', async () => {
+    expect((await build('42')).url.href).toBe('https://api.example.com/v1/contacts/42/notes');
+    expect((await build('a/b')).url.pathname).toBe('/v1/contacts/a%2Fb/notes');
+  });
+
+  it('refuses an input that would move the call to another address on the app', async () => {
+    for (const id of ['..', '.', '']) await expectHubError(build(id), 'VALIDATION_FAILED');
   });
 });

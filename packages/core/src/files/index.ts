@@ -20,6 +20,7 @@ export {
   assertStorageKey,
   configureFileStorage,
   createLocalFileStorage,
+  resolveStorageRoot,
   fileStorage,
   newStorageKey,
   type FileStorage,

@@ -13,6 +13,12 @@ export {
 } from './auth.js';
 export { appDatabase } from './database.js';
 export {
+  RESET_EMAILS_PER_EMAIL,
+  SIGN_IN_FAILURES_PER_ADDRESS,
+  SIGN_IN_FAILURES_PER_EMAIL,
+  resetAttemptLimits,
+} from './attempts.js';
+export {
   actorFor,
   getActor,
   getSignedInPerson,
