@@ -98,9 +98,9 @@ export function AppShell({
   if (screen?.public) {
     return (
       <div className="flex min-h-screen flex-col items-center bg-canvas px-4 py-12">
-        <div className="mb-8">
+        <header className="mb-8">
           <Brand />
-        </div>
+        </header>
         <main id="main" className="w-full max-w-md">
           {children}
         </main>

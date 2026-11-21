@@ -3,4 +3,4 @@
  * owning package (SCREENS[].owner) is in this list, so unfinished areas stay hidden.
  * The integration step adds each package here when it merges.
  */
-export const SHIPPED_PACKAGES: readonly `WP-${string}`[] = ['WP-00', 'WP-04'];
+export const SHIPPED_PACKAGES: readonly `WP-${string}`[] = ['WP-00', 'WP-04', 'WP-07'];

@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
@@ -36,9 +37,29 @@ async function axeViolations(page: Page) {
   });
 }
 
+/** Signs up a fresh person with an organisation, so the signed-in shell can be checked. */
+async function signedIn(page: Page) {
+  const id = randomBytes(4).toString('hex');
+  await page.goto('/sign-up');
+  await page.getByLabel('Your name').fill('Shell Test');
+  await page.getByLabel('Work email address').fill(`shell-${id}@example.test`);
+  await page.getByLabel('Password').fill('a long browser test password');
+  await page.getByRole('button', { name: 'Create account' }).click();
+  // Sign-up goes on through /settings to /organisations/new: wait until it settles before typing.
+  await expect(page).toHaveURL(/\/organisations\/new$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'New organisation' })).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  const name = `Your organisation ${id}`;
+  await page.getByLabel('Organisation name').fill(name);
+  await expect(page.getByLabel('Organisation name')).toHaveValue(name);
+  await page.getByRole('button', { name: 'Create organisation' }).click();
+  await expect(page).toHaveURL(/\/settings$/);
+}
+
 test('browser test: the shell renders, navigation shows only shipped areas, and the gallery loads', async ({
   page,
 }) => {
+  await signedIn(page);
   await page.goto('/');
 
   // The shell renders.
@@ -58,7 +79,11 @@ test('browser test: the shell renders, navigation shows only shipped areas, and 
     (s) => s.title,
   );
   expect(expected.length).toBeGreaterThan(0);
-  await expect(navigation.getByRole('link')).toHaveText(expected);
+  // Which areas appear is the requirement; the navigation orders them by group.
+  await expect(navigation.getByRole('link')).toHaveCount(expected.length);
+  expect((await navigation.getByRole('link').allTextContents()).sort()).toEqual(
+    [...expected].sort(),
+  );
   for (const title of hidden)
     await expect(navigation.getByRole('link', { name: title, exact: true })).toHaveCount(0);
   await expect(navigation.getByRole('link', { name: 'Home' })).toHaveAttribute(
@@ -94,6 +119,9 @@ test('browser test: the shell renders, navigation shows only shipped areas, and 
 test('the shell and the gallery have no accessibility problems in a real browser', async ({
   page,
 }) => {
+  await page.goto('/sign-in');
+  expect(await axeViolations(page)).toEqual([]);
+  await signedIn(page);
   await page.goto('/');
   expect(await axeViolations(page)).toEqual([]);
   await page.goto('/dev/components');

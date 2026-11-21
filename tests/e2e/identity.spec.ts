@@ -93,7 +93,10 @@ test('browser test: sign up, create organisation, invite, accept from the email,
   await createOrganisation(page, ownerOrg);
 
   // Invite someone as an editor.
-  await page.getByRole('link', { name: 'People' }).click();
+  await page
+    .getByRole('navigation', { name: 'Settings' })
+    .getByRole('link', { name: 'People' })
+    .click();
   await expect(page.getByRole('heading', { level: 1, name: 'People' })).toBeVisible();
   await page.getByLabel('Email address').fill(inviteeEmail);
   await page.getByRole('combobox', { name: 'Role', exact: true }).selectOption('editor');
