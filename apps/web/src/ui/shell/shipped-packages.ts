@@ -1,0 +1,6 @@
+/**
+ * The single list of work packages that have shipped. Navigation shows a screen only when its
+ * owning package (SCREENS[].owner) is in this list, so unfinished areas stay hidden.
+ * The integration step adds each package here when it merges.
+ */
+export const SHIPPED_PACKAGES: readonly `WP-${string}`[] = ['WP-00', 'WP-04'];

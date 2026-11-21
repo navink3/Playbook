@@ -1,0 +1,136 @@
+/*
+ * The Hub design tokens and global styles (WP-04).
+ *
+ * Calm, dense and professional: warm neutral greys, one deep blue accent, quiet status colours.
+ * Raw values live on :root as --hub-* variables so a dark theme can later override them under
+ * [data-theme='dark'] without touching any component. Tailwind utilities (bg-surface, text-ink,
+ * border-line ...) are generated from the @theme block below, and the default Tailwind palette is
+ * switched off so every screen uses the same tokens.
+ */
+@import 'tailwindcss';
+
+@source '../';
+
+:root {
+  /* Surfaces */
+  --hub-canvas: #f6f6f3;
+  --hub-surface: #ffffff;
+  --hub-surface-muted: #f0f0ec;
+  --hub-surface-sunken: #e9e9e4;
+  --hub-sidebar: #fbfbf9;
+
+  /* Lines */
+  --hub-line: #e1e1db;
+  --hub-line-strong: #c4c4bc;
+
+  /* Text */
+  --hub-ink: #1b1e22;
+  --hub-ink-muted: #4f555c;
+  --hub-ink-subtle: #656b72;
+  --hub-ink-inverse: #ffffff;
+
+  /* Accent: actions, links, focus, current navigation */
+  --hub-accent: #1f4f7a;
+  --hub-accent-hover: #183f62;
+  --hub-accent-soft: #e6eef6;
+  --hub-accent-ink: #173b5c;
+
+  /* Status */
+  --hub-positive: #1d6638;
+  --hub-positive-soft: #e5f2ea;
+  --hub-caution: #7a4f00;
+  --hub-caution-soft: #fbf0d9;
+  --hub-critical: #a8231a;
+  --hub-critical-soft: #fbe9e7;
+  --hub-neutral-soft: #ecece7;
+  --hub-insight: #5a3d8a;
+  --hub-insight-soft: #efeaf7;
+
+  --hub-focus: #2c6aa3;
+}
+
+@theme {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-white: #ffffff;
+  --color-black: #000000;
+
+  --font-sans:
+    'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+
+  /* Dense type scale: 13px body for tables, 14px default. */
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 0.875rem;
+  --text-base--line-height: 1.375rem;
+  --text-lg: 1rem;
+  --text-lg--line-height: 1.5rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 2rem;
+
+  --radius-sm: 3px;
+  --radius-md: 5px;
+  --radius-lg: 8px;
+
+  --shadow-raised: 0 1px 2px rgb(20 24 28 / 0.06), 0 1px 1px rgb(20 24 28 / 0.04);
+  --shadow-overlay: 0 12px 32px rgb(20 24 28 / 0.16), 0 2px 6px rgb(20 24 28 / 0.08);
+}
+
+@theme inline {
+  --color-canvas: var(--hub-canvas);
+  --color-surface: var(--hub-surface);
+  --color-surface-muted: var(--hub-surface-muted);
+  --color-surface-sunken: var(--hub-surface-sunken);
+  --color-sidebar: var(--hub-sidebar);
+  --color-line: var(--hub-line);
+  --color-line-strong: var(--hub-line-strong);
+  --color-ink: var(--hub-ink);
+  --color-ink-muted: var(--hub-ink-muted);
+  --color-ink-subtle: var(--hub-ink-subtle);
+  --color-ink-inverse: var(--hub-ink-inverse);
+  --color-accent: var(--hub-accent);
+  --color-accent-hover: var(--hub-accent-hover);
+  --color-accent-soft: var(--hub-accent-soft);
+  --color-accent-ink: var(--hub-accent-ink);
+  --color-positive: var(--hub-positive);
+  --color-positive-soft: var(--hub-positive-soft);
+  --color-caution: var(--hub-caution);
+  --color-caution-soft: var(--hub-caution-soft);
+  --color-critical: var(--hub-critical);
+  --color-critical-soft: var(--hub-critical-soft);
+  --color-neutral-soft: var(--hub-neutral-soft);
+  --color-insight: var(--hub-insight);
+  --color-insight-soft: var(--hub-insight-soft);
+  --color-focus: var(--hub-focus);
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    background-color: var(--hub-canvas);
+    color: var(--hub-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+  }
+  :focus-visible {
+    outline: 2px solid var(--hub-focus);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background-color: var(--hub-accent-soft);
+  }
+  a {
+    color: inherit;
+  }
+}
