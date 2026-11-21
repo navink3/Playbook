@@ -572,3 +572,42 @@ export {
   type Relationship,
   type RelationshipPage,
 } from './brain/index.js';
+// ------------------------------------------------------------ forks and updates from source (C3, WP-14)
+export {
+  /** Forks a release into the actor's organisation: copies the release only, records source, licence and adoption. */
+  forkRepository,
+  /** Where a fork came from, the release it is on, and whether a newer source release is offered. */
+  getForkSource,
+  /** For a source's owner: which organisations forked it and which release each is on, never fork content. */
+  listAdoptions,
+  /** What taking a source release would change in a fork, and which changes overlap the company's own. */
+  previewUpdate,
+  /** Applies an update with a decision per incoming change and a resolution per overlap, as one two-parent version. */
+  applyUpdate,
+  /** Every update offered to or applied to a fork, newest first, with the decisions recorded. */
+  listForkUpdates,
+  /** The incoming changes from base to source release, each marked where it overlaps the fork's changes. */
+  analyseIncoming,
+  /** Builds a fork's updated state from decisions and resolutions; refuses open overlaps and invalid entries. */
+  buildUpdate,
+  /** Checks there is exactly one accept or decline for every incoming change. */
+  checkDecisions,
+  /** The source's tree with every declined change put back as it was in the base. */
+  withoutDeclined,
+  /** Loads a fork of the actor's own organisation as an access resource; null otherwise. */
+  loadFork,
+  type Adoption,
+  type AppliedUpdate,
+  type ApplyUpdateInput,
+  type ForkRepositoryInput,
+  type ForkResource,
+  type ForkSourceDetails,
+  type ForkUpdate,
+  type ForkUpdatePreview,
+  type IncomingAnalysis,
+  type IncomingChange,
+  type LicenceAcceptance,
+  type PreviewUpdateInput,
+  type UpdateResult,
+  type UpdateSides,
+} from './forks/index.js';
