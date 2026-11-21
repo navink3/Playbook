@@ -12,7 +12,9 @@ export default defineConfig({
     // Screen tests opt in to a browser-like environment with a first-line comment:
     // // @vitest-environment jsdom
     environment: 'node',
-    testTimeout: 30_000,
+    // The table isolation suite tries every forbidden action on every table; under a full parallel
+    // run it can take longer than 30 seconds without being stuck.
+    testTimeout: 120_000,
     hookTimeout: 60_000,
     setupFiles: ['./tests/setup-env.ts'],
   },
