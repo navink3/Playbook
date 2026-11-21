@@ -474,3 +474,60 @@ export {
   type EmailMessage,
   type EmailSettings,
 } from './email/index.js';
+
+// ------------------------------------------------------------ Company Brain (WP-16)
+export {
+  /** The organisation's Company Brain, created on first use (always private, only one). */
+  ensureBrain,
+  /** The Company Brain with profile completeness and entry counts; started on first use. */
+  getBrain,
+  /** What the Company Brain is still missing: expected types, empty required fields, assumptions. */
+  listMissingInformation,
+  /** The typed relationships between Company Brain entries, optionally for one entry. */
+  listRelationships,
+  /** Checks a Company Brain fact (type, data, links, basis and source) without saving it. */
+  checkBrainEntry,
+  /** Adds or changes a Company Brain fact in a draft, after checkBrainEntry. */
+  putBrainEntry,
+  /** Every problem with what a brain entry links to: datasets, connected apps, entries, sources. */
+  brainLinkIssues,
+  /** Loads the actor's own Company Brain as an access resource; null when it has none. */
+  loadBrain,
+  /** The missing-information items for a set of brain entries and their provenance, ranked. */
+  missingInformation,
+  /** The relationships among a set of brain entries, ranked. */
+  relationshipsOf,
+  /** The required fields an entry leaves empty, by the latest version of its type. */
+  emptyRequiredFields,
+  /** Whether a value counts as empty for a required field (C1). */
+  isEmptyValue,
+  /** Whether the company profile exists with every required field filled in. */
+  isProfileComplete,
+  /** Brain types the product expects at least one entry of. */
+  BRAIN_EXPECTED_TYPES,
+  /** The name a Company Brain is created with. */
+  BRAIN_NAME,
+  /** The company profile entry type. */
+  BRAIN_PROFILE_TYPE,
+  /** The relationship entry type. */
+  BRAIN_RELATIONSHIP_TYPE,
+  /** The title of a draft putBrainEntry starts. */
+  BRAIN_DRAFT_TITLE,
+  /** Why an item is on the missing-information list. */
+  MISSING_ITEM_KINDS,
+  /** Text fields holding a connection id, by entry type. */
+  CONNECTION_ID_FIELDS,
+  type Brain,
+  type BrainEntryInput,
+  type CheckedBrainEntry,
+  type GetBrainInput,
+  type LinkCheckOptions,
+  type ListMissingInformationInput,
+  type ListRelationshipsInput,
+  type MissingItem,
+  type MissingItemKind,
+  type MissingItemPage,
+  type PutBrainEntryOutput,
+  type Relationship,
+  type RelationshipPage,
+} from './brain/index.js';
