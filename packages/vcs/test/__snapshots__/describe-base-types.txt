@@ -1,0 +1,144 @@
+hub.applicability-condition
+  Added "Few large customers" (Where it applies).
+  Changed "Few large customers (revised)" (Where it applies): Name, Situation.
+  Removed "Few large customers (revised)" (Where it applies).
+hub.automation
+  Added "Monday chase list" (Automation).
+  Changed "Monday chase list (revised)" (Automation): Name, Workflow.
+  Removed "Monday chase list (revised)" (Automation).
+hub.automation-recipe
+  Added "Weekly overdue invoice chase list" (Automation recipe).
+  Changed "Weekly overdue invoice chase list (revised)" (Automation recipe): Name, Workflow template.
+  Removed "Weekly overdue invoice chase list (revised)" (Automation recipe).
+hub.benchmark
+  Added "DSO, UK manufacturers" (Benchmark).
+  Changed "DSO, UK manufacturers (revised)" (Benchmark): Name, As of.
+  Removed "DSO, UK manufacturers (revised)" (Benchmark).
+hub.company.constraint
+  Added "Covenant on net debt" (Constraint).
+  Changed "Covenant on net debt (revised)" (Constraint): Name, Description.
+  Removed "Covenant on net debt (revised)" (Constraint).
+hub.company.customer-segment
+  Added "Supermarkets" (Customer segment).
+  Changed "Supermarkets (revised)" (Customer segment): Name, Typical payment terms.
+  Removed "Supermarkets (revised)" (Customer segment).
+hub.company.fact
+  Added "Largest customer" (Fact).
+  Changed "Largest customer (revised)" (Fact): Subject, Fact.
+  Removed "Largest customer (revised)" (Fact).
+hub.company.market
+  Added "UK chilled ready meals" (Market).
+  Changed "UK chilled ready meals (revised)" (Market): Name, Geography.
+  Removed "UK chilled ready meals (revised)" (Market).
+hub.company.metric
+  Added "Days sales outstanding" (Metric value).
+  Changed "Days sales outstanding (revised)" (Metric value): Metric, As of.
+  Removed "Days sales outstanding (revised)" (Metric value).
+hub.company.objective
+  Added "Reduce DSO" (Objective).
+  Changed "Reduce DSO (revised)" (Objective): Name, Priority.
+  Removed "Reduce DSO (revised)" (Objective).
+hub.company.offering
+  Added "Chilled ready meals" (Product or service).
+  Changed "Chilled ready meals (revised)" (Product or service): Name, Share of revenue.
+  Removed "Chilled ready meals (revised)" (Product or service).
+hub.company.org-unit
+  Added "Finance" (Team or department).
+  Changed "Finance (revised)" (Team or department): Name, People.
+  Removed "Finance (revised)" (Team or department).
+hub.company.policy
+  Added "Credit terms" (Policy).
+  Changed "Credit terms (revised)" (Policy): Name, Policy.
+  Removed "Credit terms (revised)" (Policy).
+hub.company.process
+  Added "Month-end close" (Process).
+  Changed "Month-end close (revised)" (Process): Name, How often.
+  Removed "Month-end close (revised)" (Process).
+hub.company.profile
+  Added "Northfield Foods" (Company profile).
+  Changed "Northfield Foods (revised)" (Company profile): Company name, Annual revenue.
+  Removed "Northfield Foods (revised)" (Company profile).
+hub.company.relationship
+  Added "Finance owns month-end close" (Relationship).
+  Changed "Finance owns month-end close (revised)" (Relationship): Description, To.
+  Removed "Finance owns month-end close (revised)" (Relationship).
+hub.company.role
+  Added "Credit controller" (Role).
+  Changed "Credit controller (revised)" (Role): Role, Responsibilities.
+  Removed "Credit controller (revised)" (Role).
+hub.company.supplier
+  Added "Packaging supplier A" (Supplier).
+  Changed "Packaging supplier A (revised)" (Supplier): Name, Payment terms.
+  Removed "Packaging supplier A (revised)" (Supplier).
+hub.company.system
+  Added "Accounts" (System).
+  Changed "Accounts (revised)" (System): Name, Product.
+  Removed "Accounts (revised)" (System).
+hub.constraint
+  Added "Prompt payment reporting" (Constraint).
+  Changed "Prompt payment reporting (revised)" (Constraint): Name, Regions.
+  Removed "Prompt payment reporting (revised)" (Constraint).
+hub.data-link
+  Added "Aged receivables from Q3 export" (Data link).
+  Changed "Aged receivables from Q3 export (revised)" (Data link): Name, Company data.
+  Removed "Aged receivables from Q3 export (revised)" (Data link).
+hub.data-requirement
+  Added "Aged receivables" (Data requirement).
+  Changed "Aged receivables (revised)" (Data requirement): Name, Where companies usually find it.
+  Removed "Aged receivables (revised)" (Data requirement).
+hub.decision-rule
+  Added "Escalate large overdue balances" (Decision rule).
+  Changed "Escalate large overdue balances (revised)" (Decision rule): Name, Combine conditions with.
+  Removed "Escalate large overdue balances (revised)" (Decision rule).
+hub.document
+  Added "Implementation guide" (Document).
+  Changed "Implementation guide (revised)" (Document): Title, Content.
+  Removed "Implementation guide (revised)" (Document).
+hub.example
+  Added "Mid-sized food manufacturer" (Example).
+  Changed "Mid-sized food manufacturer (revised)" (Example): Name, Anonymised.
+  Removed "Mid-sized food manufacturer (revised)" (Example).
+hub.framework
+  Added "Cash conversion cycle" (Framework).
+  Changed "Cash conversion cycle (revised)" (Framework): Name, Components.
+  Removed "Cash conversion cycle (revised)" (Framework).
+hub.metric
+  Added "Days sales outstanding" (Metric).
+  Changed "Days sales outstanding (revised)" (Metric): Name, Suggested target.
+  Removed "Days sales outstanding (revised)" (Metric).
+hub.model
+  Added "Cash released" (Model).
+  Changed "Cash released (revised)" (Model): Name, Outputs.
+  Removed "Cash released (revised)" (Model).
+hub.overview
+  Added "Working capital improvement in 90 days" (Overview).
+  Changed "Working capital improvement in 90 days (revised)" (Overview): Title, Typical time to implement.
+  Removed "Working capital improvement in 90 days (revised)" (Overview).
+hub.parameter
+  Added "Escalation threshold" (Parameter).
+  Changed "Escalation threshold (revised)" (Parameter): Name, Suggested default (amount).
+  Removed "Escalation threshold (revised)" (Parameter).
+hub.parameter-value
+  Added "Escalation threshold" (Setting).
+  Changed "Escalation threshold (revised)" (Setting): Name, Value (amount).
+  Removed "Escalation threshold (revised)" (Setting).
+hub.principle
+  Added "Cash before profit" (Principle).
+  Changed "Cash before profit (revised)" (Principle): Name, Principle.
+  Removed "Cash before profit (revised)" (Principle).
+hub.private-note
+  Added "Check with plant managers" (Private note).
+  Changed "Check with plant managers (revised)" (Private note): Title, Note.
+  Removed "Check with plant managers (revised)" (Private note).
+hub.process
+  Added "Weekly cash review" (Process).
+  Changed "Weekly cash review (revised)" (Process): Name; Steps, in order.
+  Removed "Weekly cash review (revised)" (Process).
+hub.step
+  Added "List overdue invoices" (Step).
+  Changed "List overdue invoices (revised)" (Step): Name, Typical time.
+  Removed "List overdue invoices (revised)" (Step).
+hub.term
+  Added "Retention" (Term).
+  Changed "Retention (revised)" (Term): Term, Meaning.
+  Removed "Retention (revised)" (Term).
