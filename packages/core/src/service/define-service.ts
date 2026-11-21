@@ -1,0 +1,189 @@
+/**
+ * defineService: the single door (rule 1). Every core service is declared with it, so each call
+ * validates its input, runs inside withActor as the actor, loads the resource through row-level
+ * security, authorises with can(), acts, checks provenance for content writes, and appends an
+ * audit row in the same transaction. A denial or failure rolls everything back and is then
+ * audited in a separate transaction, so the record survives.
+ */
+import {
+  HubError,
+  validationError,
+  type Action,
+  type Actor,
+  type EntryProvenance,
+  type RepositoryKind,
+} from '@hub/contracts';
+import { withActor, type Database, type Transaction } from '@hub/db';
+import {
+  accessError,
+  can,
+  type AccessDecision,
+  type AccessResource,
+  type CanOptions,
+} from '../access/index.js';
+import { recordAudit, type AuditResult } from '../audit/index.js';
+import { checkProvenance } from '../provenance/index.js';
+import { toParser, type InputParser, type InputSchema } from './input.js';
+
+export interface ServiceContext<I, R extends AccessResource> {
+  tx: Transaction;
+  actor: Actor;
+  input: I;
+  /** The resource load returned, already authorised. */
+  resource: R;
+  decision: AccessDecision;
+}
+
+/** What a content write changed, and the provenance it carries for each change. */
+export interface ContentChanges {
+  repositoryKind: RepositoryKind;
+  /** Every entry added or changed. Each needs exactly one provenance record. */
+  changedEntryIds: readonly string[];
+  records: readonly EntryProvenance[];
+}
+
+export interface ServiceDefinition<I, R extends AccessResource, O> {
+  /** The C7 action the service takes. */
+  action: Action;
+  /** A JSON Schema for the input, or a parse function that throws VALIDATION_FAILED. */
+  input: InputParser<I> | InputSchema;
+  /** Loads the resource as the actor. Return null when it cannot be found (NOT_FOUND). */
+  load(tx: Transaction, input: I, actor: Actor): Promise<R | null | undefined>;
+  act(context: ServiceContext<I, R>): Promise<O>;
+  /**
+   * Declares the service as writing content. Returns what the call changed and its provenance;
+   * checked with checkProvenance, and a missing or incomplete record fails the whole call.
+   */
+  provenance?: (output: O, context: ServiceContext<I, R>) => ContentChanges | null | undefined;
+  /** Kind recorded in the audit log when no resource was loaded. Defaults to the action's prefix. */
+  resourceKind?: string;
+  /** Extra audit details for an allowed call: ids and counts only, never content. */
+  auditDetails?: (output: O, context: ServiceContext<I, R>) => Record<string, unknown>;
+}
+
+export type ServiceOptions = CanOptions;
+
+/** A service: call it with the database, the authenticated actor and the raw input. */
+export interface Service<I, O> {
+  (db: Database, actor: Actor, input: unknown, options?: ServiceOptions): Promise<O>;
+  readonly action: Action;
+  readonly writesContent: boolean;
+  /** Type-level only: the parsed input. */
+  readonly inputType?: I;
+}
+
+const DENIAL_CODES = new Set([
+  'NOT_FOUND',
+  'FORBIDDEN',
+  'AGENT_NOT_ALLOWED',
+  'SELF_APPROVAL_NOT_ALLOWED',
+]);
+
+function reasonOf(error: HubError): string | undefined {
+  const cause = error.cause as { reason?: unknown } | undefined;
+  return typeof cause?.reason === 'string' ? cause.reason : undefined;
+}
+
+function asHubError(error: unknown): HubError {
+  if (error instanceof HubError) return error;
+  return new HubError('INTERNAL', { cause: error });
+}
+
+function parseInput<I>(parse: InputParser<I>, raw: unknown): I {
+  try {
+    return parse(raw);
+  } catch (error) {
+    if (error instanceof HubError) throw error;
+    throw validationError([{ field: '', code: 'invalid', message: 'This is not valid.' }]);
+  }
+}
+
+/** Declares a core service. See the module comment for what every call does. */
+export function defineService<I, R extends AccessResource, O>(
+  definition: ServiceDefinition<I, R, O>,
+): Service<I, O> {
+  const parse = toParser<I>(definition.input);
+  const defaultKind = definition.resourceKind ?? definition.action.split('.')[0]!;
+
+  const service = async (
+    db: Database,
+    actor: Actor,
+    raw: unknown,
+    options: ServiceOptions = {},
+  ): Promise<O> => {
+    let audited: { kind: string; id: string | null } = { kind: defaultKind, id: null };
+    try {
+      const input = parseInput(parse, raw);
+      return await withActor(db, actor, async (tx) => {
+        const resource = await definition.load(tx, input, actor);
+        if (resource) audited = { kind: resource.kind, id: resource.id };
+        const decision = await can(tx, actor, definition.action, resource, options);
+        if (!decision.allowed || !resource) throw accessError(decision);
+
+        const context: ServiceContext<I, R> = { tx, actor, input, resource, decision };
+        const output = await definition.act(context);
+
+        if (definition.provenance) {
+          const changes = definition.provenance(output, context);
+          if (!changes)
+            throw validationError([
+              {
+                field: '/provenance',
+                code: 'required',
+                message: 'Every entry added or changed needs its provenance.',
+              },
+            ]);
+          checkProvenance(changes.repositoryKind, changes.records, {
+            changedEntryIds: changes.changedEntryIds,
+          });
+        }
+
+        await recordAudit(tx, {
+          actor,
+          action: definition.action,
+          resourceKind: audited.kind,
+          resourceId: audited.id,
+          result: 'allowed',
+          details: {
+            principal: decision.principal?.principal,
+            actingAs: decision.principal?.actingAs,
+            ...(definition.auditDetails?.(output, context) ?? {}),
+          },
+        });
+        return output;
+      });
+    } catch (thrown) {
+      const error = asHubError(thrown);
+      const result: AuditResult = DENIAL_CODES.has(error.code) ? 'denied' : 'failed';
+      const reason = reasonOf(error);
+      try {
+        // The failed transaction has rolled back; record the denial or failure on its own.
+        await withActor(db, actor, (tx) =>
+          recordAudit(tx, {
+            actor,
+            action: definition.action,
+            resourceKind: audited.kind,
+            resourceId: audited.id,
+            result,
+            details: { code: error.code, ...(reason ? { reason } : {}) },
+          }),
+        );
+      } catch (auditFailure) {
+        // The actor could not be recorded (for example, it is not a member of its organisation).
+        // The caller still gets the original error, with the audit failure kept as its cause.
+        throw new HubError(error.code, {
+          message: error.message,
+          ...(error.field !== undefined ? { field: error.field } : {}),
+          ...(error.details !== undefined ? { details: error.details } : {}),
+          cause: { original: error.cause, auditFailure },
+        });
+      }
+      throw error;
+    }
+  };
+
+  return Object.assign(service, {
+    action: definition.action,
+    writesContent: definition.provenance !== undefined,
+  }) as Service<I, O>;
+}
