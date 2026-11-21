@@ -1,5 +1,10 @@
 import { defineConfig, devices } from '@playwright/test';
 
+// E2E_PORT lets several working copies run their browser tests side by side, each against its
+// own development server. Default 3000.
+const port = process.env.E2E_PORT ?? '3000';
+const appUrl = `http://localhost:${port}`;
+
 export default defineConfig({
   testDir: './tests/e2e',
   // The development server compiles each screen on its first visit, which can take many seconds.
@@ -10,11 +15,12 @@ export default defineConfig({
   workers: 1,
   retries: 0,
   reporter: [['list']],
-  use: { baseURL: process.env.APP_URL ?? 'http://localhost:3000', trace: 'retain-on-failure' },
+  use: { baseURL: appUrl, trace: 'retain-on-failure' },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
     command: 'npm run dev',
-    url: 'http://localhost:3000/api/health',
+    url: `${appUrl}/api/health`,
+    env: { PORT: port, APP_URL: appUrl },
     reuseExistingServer: true,
     timeout: 120_000,
   },
