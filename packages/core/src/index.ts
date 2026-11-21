@@ -474,3 +474,66 @@ export {
   type EmailMessage,
   type EmailSettings,
 } from './email/index.js';
+
+// ------------------------------------------------------------ change requests and review (C3, WP-15)
+export {
+  /** Proposes a saved draft for review: a change request from the draft to the main version. */
+  createChangeRequest,
+  /** The change requests of a repository, newest first; outsiders see only their own contributions. */
+  listChangeRequests,
+  /** One change request with its approvals, required approvals and whether it is up to date. */
+  getChangeRequest,
+  /** What a change request changes, in plain language, and its overlaps with the main version. */
+  getChangeRequestChanges,
+  /** Edits a change request's title or description. */
+  updateChangeRequest,
+  /** Closes a change request without accepting it. */
+  closeChangeRequest,
+  /** Accepts an approved change request into the main version; refused without approvals or with overlaps. */
+  acceptChangeRequest,
+  /** Approves a change request, asks for changes or leaves a review comment, on its latest version. */
+  createReview,
+  /** Every review of a change request, marked current when it counts. */
+  listReviews,
+  /** Comments on a change request or on one change in it. */
+  createComment,
+  /** Every comment on a change request, oldest first. */
+  listComments,
+  /** Marks a comment on a change request as dealt with. */
+  resolveComment,
+  /** Shows exactly what a knowledge-only contribution to the source would send, and what blocks it. */
+  previewContribution,
+  /** Sends a knowledge-only contribution into the source repository as a change request. */
+  createContribution,
+  /** The contributions a fork has sent to its source. */
+  listContributions,
+  /** Builds a contribution from a fork in a transaction, without writing anything. */
+  buildContribution,
+  /** Loads a change request as the actor, as an access resource naming its authors; null when unseen. */
+  loadChangeRequest,
+  type AcceptChangeRequestInput,
+  type AcceptedChangeRequest,
+  type AcceptedVersion,
+  type ApprovalState,
+  type BuildInput,
+  type BuiltContribution,
+  type ChangeRequestChanges,
+  type ChangeRequestDetails,
+  type ChangeRequestInput,
+  type ChangeRequestPage,
+  type ChangeRequestResource,
+  type ContributionBlock,
+  type ContributionEntry,
+  type ContributionInput,
+  type ContributionPreview,
+  type ContributionRemoval,
+  type CreateChangeRequestInput,
+  type CreateCommentInput,
+  type CreateContributionInput,
+  type CreateReviewInput,
+  type ListChangeRequestsInput,
+  type ListContributionsInput,
+  type ResolveCommentInput,
+  type ReviewView,
+  type UpdateChangeRequestInput,
+} from './change-requests/index.js';
