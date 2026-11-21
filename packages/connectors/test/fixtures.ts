@@ -152,7 +152,17 @@ export async function createHarness(options: HarnessOptions = {}): Promise<Harne
       await appConnection.close();
       await ownerConnection.close();
       await owner.end();
-      await tdb.drop();
+      // A closed connection's server process can take a moment to exit on a busy machine; dropping
+      // the database meanwhile fails, so try again briefly.
+      for (let attempt = 1; ; attempt += 1) {
+        try {
+          await tdb.drop();
+          return;
+        } catch (error) {
+          if (attempt >= 10) throw error;
+          await new Promise((resolve) => setTimeout(resolve, 500));
+        }
+      }
     },
   };
   return harness;
