@@ -74,6 +74,11 @@ export const CROSS_ORG_OPERATIONS = {
     description: 'A portfolio owner invites another organisation, creating its group_members row.',
     writes: { group_members: ['insert'] },
   },
+  'group.update-membership': {
+    description:
+      'A portfolio owner removes a member organisation, or invites again one that declined, left or was removed.',
+    writes: { group_members: ['update'] },
+  },
   'token.resolve': {
     description:
       'Look up an access token by its hash before the request has an actor, and record its use.',

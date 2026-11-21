@@ -1,4 +1,5 @@
 import { sql } from 'drizzle-orm';
+import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   CROSS_ORG_OPERATIONS,
@@ -24,6 +25,18 @@ describe('C8 database access layer', () => {
   beforeAll(async () => {
     tdb = await createTestDatabase();
     conn = createDatabase(tdb.appUrl, { max: 2 });
+    // Row-level security checks the actor is real, so seed one with the owner connection.
+    const owner = new pg.Client({ connectionString: tdb.ownerUrl });
+    await owner.connect();
+    try {
+      await owner.query(
+        `insert into "user" (id, name, email) values ('user-1', 'User', 'user-1@example.test');
+         insert into organization (id, name, slug) values ('org-a', 'A', 'org-a'), ('org-b', 'B', 'org-b');
+         insert into member (id, organization_id, user_id, role) values ('m-1', 'org-a', 'user-1', 'owner');`,
+      );
+    } finally {
+      await owner.end();
+    }
   });
   afterAll(async () => {
     await conn?.close();

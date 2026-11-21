@@ -124,7 +124,8 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
 AS $$ SELECT r.org_id FROM public.repositories r WHERE r.id = target_repository $$;
 
 -- C7 visibility: the owning organisation always; outside it, a public repository for every
--- verified actor, a shared one for the organisations and active group members it is shared with.
+-- verified actor, a shared one for the organisations it is shared with and, for portfolios, the
+-- portfolio's owner and its active members (C7 shared-with-groups).
 -- The Company Brain and repositories that have held company-private entries never leave the
 -- organisation, whatever their visibility column says.
 CREATE OR REPLACE FUNCTION public.rls_can_see_repository(target_repository text) RETURNS boolean
@@ -143,7 +144,8 @@ AS $$
             WHERE s.repository_id = r.id AND (
               (s.grantee_kind = 'organisation' AND s.grantee_id = me.org)
               OR (s.grantee_kind = 'group'
-                  AND public.rls_is_active_group_member(s.grantee_id, me.org))
+                  AND (public.rls_is_active_group_member(s.grantee_id, me.org)
+                       OR public.rls_group_owner(s.grantee_id) = me.org))
             )
           ))
         )

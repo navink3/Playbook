@@ -335,6 +335,36 @@ describe('WP-01 tenancy and isolation', () => {
     }
   });
 
+  it("a repository shared with a portfolio is readable by the portfolio's owner as well as its active members", async () => {
+    // A portfolio owned by C with no members at all, so only the owner rule can grant access.
+    const group = randomUUID();
+    await withActor(app.db, userOf(s.c), (tx) =>
+      tx.execute(insertQuery('groups', { ...ROWS.groups!(s.c), id: group })),
+    );
+    const releasesOf = sql`select count(*)::int as n from releases where repository_id = ${s.sharedRepo}`;
+    expect(await count(asActor(userOf(s.c)), releasesOf)).toBe(0);
+    const share = {
+      repository_id: s.sharedRepo,
+      org_id: s.a.org,
+      grantee_kind: 'group',
+      grantee_id: group,
+      created_by: s.a.user,
+    };
+    await withActor(app.db, userOf(s.a), (tx) =>
+      tx.execute(insertQuery('repository_shares', share)),
+    );
+    try {
+      expect(await count(asActor(userOf(s.c)), releasesOf)).toBeGreaterThan(0); // C owns the portfolio
+      expect(await count(asActor(userOf(s.d)), releasesOf)).toBe(0); // D is in neither portfolio as an active member
+    } finally {
+      await withActor(app.db, userOf(s.a), (tx) =>
+        tx.execute(
+          sql`delete from repository_shares where repository_id = ${s.sharedRepo} and grantee_id = ${group}`,
+        ),
+      );
+    }
+  });
+
   it('4. outside the owning organisation: released content of a visible repository is readable; unreleased versions, drafts, refs and company-private objects are not', async () => {
     for (const reader of [s.b, s.c, s.d]) {
       const run = asActor(userOf(reader));
@@ -601,6 +631,39 @@ describe('WP-01 tenancy and isolation', () => {
       ).toBe(false);
     });
 
+    it('group.update-membership: the owner removes or re-invites a member of its own group only', async () => {
+      const actor = userOf(s.a);
+      const group = randomUUID();
+      await withActor(app.db, actor, (tx) =>
+        tx.execute(insertQuery('groups', { ...ROWS.groups!(s.a), id: group })),
+      );
+      const invite = asCrossOrg(actor, 'group.invite', s.c.org);
+      const row = { group_id: group, org_id: s.c.org, status: 'invited', invited_by: s.a.user };
+      expect((await attempt(invite, insertQuery('group_members', row))).ok).toBe(true);
+      // The member declines, inside its own organisation.
+      expect(
+        (
+          await attempt(
+            asActor(userOf(s.c)),
+            sql`update group_members set status = 'declined' where group_id = ${group} and org_id = ${s.c.org}`,
+          )
+        ).rowCount,
+      ).toBe(1);
+      const manage = asCrossOrg(actor, 'group.update-membership', s.c.org);
+      const setStatus = (status: string, g = group, o = s.c.org) =>
+        sql`update group_members set status = ${status} where group_id = ${g} and org_id = ${o}`;
+      expect((await attempt(manage, setStatus('invited'))).rowCount).toBe(1); // re-invite
+      expect((await attempt(manage, setStatus('removed'))).rowCount).toBe(1); // remove
+      expect((await attempt(manage, setStatus('active'))).ok).toBe(false); // cannot make it active
+      // Not in a group the actor does not own, and not for another organisation.
+      expect((await attempt(manage, setStatus('removed', s.b.group, s.c.org))).rowCount).toBe(0);
+      const other = asCrossOrg(actor, 'group.update-membership', s.b.org);
+      expect((await attempt(other, setStatus('invited'))).rowCount).toBe(0);
+      // Not without the operation.
+      expect((await attempt(asActor(actor), setStatus('invited'))).rowCount).toBe(0);
+      expect(await unlistedWritesRefused(manage, 'group.update-membership', s.c)).toEqual([]);
+    });
+
     it('token.resolve: reads tokens, agents and members and records token use, nothing else', async () => {
       const tokens = await count(asTokenResolver, countAll('access_tokens'));
       expect(tokens).toBeGreaterThanOrEqual(5);
@@ -635,6 +698,7 @@ describe('WP-01 tenancy and isolation', () => {
         'contribution.comment',
         'contribution.deliver',
         'group.invite',
+        'group.update-membership',
         'notification.deliver',
         'token.resolve',
       ]);

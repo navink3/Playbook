@@ -188,6 +188,14 @@ CREATE POLICY group_members_cross_group_invite_insert ON public.group_members FO
   WITH CHECK (public.rls_cross_org_allows('group.invite', org_id)
     AND public.rls_group_owner(group_id) = (SELECT public.rls_org_id())
     AND status = 'invited');
+-- The owner removes a member, or invites again an organisation that declined, left or was removed.
+DROP POLICY IF EXISTS group_members_cross_group_update_membership ON public.group_members;
+CREATE POLICY group_members_cross_group_update_membership ON public.group_members FOR UPDATE TO hub_app
+  USING (public.rls_cross_org_allows('group.update-membership', org_id)
+    AND public.rls_group_owner(group_id) = (SELECT public.rls_org_id()))
+  WITH CHECK (public.rls_cross_org_allows('group.update-membership', org_id)
+    AND public.rls_group_owner(group_id) = (SELECT public.rls_org_id())
+    AND status IN ('removed', 'invited'));
 
 -- agent_accounts and member are also read, and access_tokens read and updated, while an access
 -- token is being resolved (token.resolve), before the request has an organisation.
