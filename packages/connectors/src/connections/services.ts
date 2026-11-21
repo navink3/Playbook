@@ -1,0 +1,720 @@
+/**
+ * Connection services (C6 rule 4, C7 connection.view and connection.manage): the catalogue, and
+ * each organisation's connections from creation (pending) through connecting (API key or OAuth 2
+ * with PKCE), testing, granting tools and disconnecting. Every one is a defineService service, so
+ * it is validated, authorised, run as the actor under row-level security and audited.
+ * Credentials are accepted as input, encrypted at once and never returned.
+ */
+import { and, eq, lt } from 'drizzle-orm';
+import {
+  CONNECTOR_CATEGORIES,
+  HubError,
+  validationError,
+  type Actor,
+  type Connection,
+  type ConnectorCategory,
+  type ConnectorDefinition,
+  type Credentials,
+  type HubErrorShape,
+  type ValidationIssue,
+} from '@hub/contracts';
+import { defineService, type AccessResource, type Service } from '@hub/core';
+import { schema, type Database, type Transaction } from '@hub/db';
+import { getDefinition, listDefinitions } from '../catalogue/catalogue.js';
+import { seal, unseal } from '../credentials/keyring.js';
+import { createCredentialStore } from '../credentials/store.js';
+import { createConnectorEnvironment, type ConnectorEnvironment } from '../environment.js';
+import {
+  buildAuthorizeUrl,
+  createPkcePair,
+  exchangeAuthorisationCode,
+  hashOAuthState,
+  newOAuthState,
+  oauthClient,
+  usesPkce,
+} from '../oauth/oauth.js';
+import { testCredentials } from '../runtime/invoke.js';
+import { safeError, secretsOf } from '../runtime/secrets.js';
+import {
+  CONNECTION_COLUMNS,
+  connectionResource,
+  loadConnectionRecord,
+  organisationResource,
+  toConnection,
+  type ConnectionRecord,
+} from './rows.js';
+
+/** createConnection and connectConnection: the connection, and for OAuth where to sign in. */
+export interface ConnectionCreated {
+  connection: Connection;
+  /** For OAuth connectors: send the person here to sign in to the app. */
+  authorizeUrl?: string;
+}
+
+export interface ConnectionTestResult {
+  ok: boolean;
+  error?: HubErrorShape;
+  connection: Connection;
+}
+
+export interface AuthorisationCompleted {
+  connection: Connection;
+  /** The screen to send the person back to, as given when connecting. */
+  redirectTo?: string;
+}
+
+export interface CreateConnectionInput {
+  connectorId: string;
+  name: string;
+  /** For API key connectors: the field values. Encrypted at once and never returned. */
+  credentials?: Record<string, string>;
+  /** For OAuth connectors: a path in the Hub to return to after signing in. */
+  redirectTo?: string;
+}
+
+export interface ConnectConnectionInput {
+  connectionId: string;
+  credentials?: Record<string, string>;
+  redirectTo?: string;
+}
+
+export interface UpdateConnectionInput {
+  connectionId: string;
+  name?: string;
+  /** Replaces the tools automations may use. Empty means none. */
+  grantedToolIds?: string[];
+}
+
+export interface CompleteAuthorisationInput {
+  state: string;
+  code?: string;
+  error?: string;
+}
+
+export interface ConnectionServices {
+  /** The app catalogue: the latest version of every connector definition. */
+  listConnectors: Service<{ category?: ConnectorCategory }, ConnectorDefinition[]>;
+  /** The organisation's connections. */
+  listConnections: Service<Record<string, never>, Connection[]>;
+  /** One connection in the actor's organisation; NOT_FOUND for any other. */
+  getConnection: Service<{ connectionId: string }, Connection>;
+  /** Creates a pending connection; connects at once when credentials are given or none are needed, and starts OAuth. */
+  createConnection: Service<CreateConnectionInput, ConnectionCreated>;
+  /** Connects (or reconnects) a connection: stores API key credentials, or starts OAuth. */
+  connectConnection: Service<ConnectConnectionInput, ConnectionCreated>;
+  /** Checks the stored sign-in still works and records the result on the connection. */
+  testConnection: Service<{ connectionId: string }, ConnectionTestResult>;
+  /** Disconnects: deletes the stored credentials and every tool grant. */
+  disconnectConnection: Service<{ connectionId: string }, Connection>;
+  /** Renames a connection or replaces the tools it grants. */
+  updateConnection: Service<UpdateConnectionInput, Connection>;
+  /** Replaces the tools automations may use through a connection. */
+  grantTools: Service<{ connectionId: string; toolIds: string[] }, Connection>;
+  /** Finishes an OAuth sign-in from the app's return: the state is used once, then tokens are stored. */
+  completeAuthorisation(
+    db: Database,
+    actor: Actor,
+    input: CompleteAuthorisationInput,
+  ): Promise<AuthorisationCompleted>;
+}
+
+type ConnectionResource = ReturnType<typeof connectionResource>;
+type OrganisationResource = AccessResource;
+type OAuthStateRow = typeof schema.oauthStates.$inferSelect;
+
+const UUID_SCHEMA = { type: 'string', format: 'uuid' } as const;
+const NAME_SCHEMA = { type: 'string', minLength: 1, maxLength: 80 } as const;
+const CREDENTIALS_SCHEMA = {
+  type: 'object',
+  maxProperties: 10,
+  additionalProperties: { type: 'string', maxLength: 4000 },
+} as const;
+/** A path inside the Hub: no scheme, no host, no backslashes. */
+const REDIRECT_SCHEMA = {
+  type: 'string',
+  maxLength: 500,
+  pattern: '^/(?![/\\\\])[^\\s\\\\]*$',
+} as const;
+const CONNECTION_ID_INPUT = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['connectionId'],
+  properties: { connectionId: UUID_SCHEMA },
+} as const;
+
+function notConnectable(): HubError {
+  return new HubError('CONNECTOR_NOT_AVAILABLE');
+}
+
+/** Checks API key values against the definition's fields; every field must be given. */
+function apiKeyValues(
+  auth: Extract<NonNullable<ConnectorDefinition['auth']>, { kind: 'api-key' }>,
+  given: Record<string, string>,
+): Record<string, string> {
+  const issues: ValidationIssue[] = [];
+  const known = new Map(auth.fields.map((f) => [f.key, f]));
+  for (const field of auth.fields) {
+    const value = given[field.key];
+    if (typeof value !== 'string' || value.trim() === '')
+      issues.push({
+        field: `/credentials/${field.key}`,
+        code: 'required',
+        message: `${field.label}: This is required.`,
+      });
+  }
+  for (const key of Object.keys(given))
+    if (!known.has(key))
+      issues.push({
+        field: `/credentials/${key}`,
+        code: 'unknown-field',
+        message: `Access details (${key}): This is not something this app asks for.`,
+      });
+  if (issues.length > 0) throw validationError(issues);
+  return Object.fromEntries(auth.fields.map((f) => [f.key, given[f.key]!.trim()]));
+}
+
+/** Creates the connection services over a connector environment. */
+export function createConnectionServices(
+  env: ConnectorEnvironment = createConnectorEnvironment(),
+): ConnectionServices {
+  const now = () => env.now().toISOString();
+
+  async function setState(
+    tx: Transaction,
+    record: ConnectionRecord,
+    values: Partial<{
+      status: Connection['status'];
+      lastTestedAt: string | null;
+      lastError: { code: string; message: string } | null;
+      grantedToolIds: string[];
+      name: string;
+    }>,
+  ): Promise<Connection> {
+    const [row] = await tx
+      .update(schema.connections)
+      .set({ ...values, updatedAt: now() })
+      .where(and(eq(schema.connections.id, record.id), eq(schema.connections.orgId, record.orgId)))
+      .returning(CONNECTION_COLUMNS);
+    if (!row) throw new HubError('NOT_FOUND');
+    return toConnection(row);
+  }
+
+  async function definitionOf(
+    tx: Transaction,
+    record: ConnectionRecord,
+  ): Promise<ConnectorDefinition> {
+    const definition = await getDefinition(tx, record.connectorId, record.connectorVersion);
+    if (!definition)
+      throw new HubError('INTERNAL', {
+        message: 'The app for this connection is missing from the catalogue.',
+      });
+    return definition;
+  }
+
+  async function storedCredentials(
+    tx: Transaction,
+    record: ConnectionRecord,
+    definition: ConnectorDefinition,
+  ): Promise<Credentials | null> {
+    if ((definition.auth?.kind ?? 'none') === 'none') return { kind: 'none' };
+    return createCredentialStore(tx, env.keyring).get(record.orgId, record.id);
+  }
+
+  /** Connects with the definition's sign-in method. */
+  async function connectWith(
+    tx: Transaction,
+    record: ConnectionRecord,
+    definition: ConnectorDefinition,
+    credentialInput: Record<string, string> | undefined,
+    redirectTo: string | undefined,
+  ): Promise<ConnectionCreated> {
+    if (definition.status !== 'available') throw notConnectable();
+    const auth = definition.auth ?? { kind: 'none' as const };
+
+    if (auth.kind === 'api-key') {
+      if (!credentialInput)
+        throw validationError([
+          { field: '/credentials', code: 'required', message: 'Access details: This is required.' },
+        ]);
+      const credentials: Credentials = {
+        kind: 'api-key',
+        values: apiKeyValues(auth, credentialInput),
+      };
+      try {
+        await testCredentials(definition, credentials, env, record.orgId, toConnection(record));
+      } catch (error) {
+        throw safeError(error, secretsOf(credentials));
+      }
+      await createCredentialStore(tx, env.keyring).put(record.orgId, record.id, credentials);
+      return {
+        connection: await setState(tx, record, {
+          status: 'connected',
+          lastTestedAt: now(),
+          lastError: null,
+        }),
+      };
+    }
+
+    if (credentialInput && Object.keys(credentialInput).length > 0)
+      throw validationError([
+        {
+          field: '/credentials',
+          code: 'unknown-field',
+          message:
+            auth.kind === 'oauth2'
+              ? 'Access details: This app is connected by signing in to it, not with a key.'
+              : 'Access details: This app needs no access details.',
+        },
+      ]);
+
+    if (auth.kind === 'none')
+      return {
+        connection: await setState(tx, record, {
+          status: 'connected',
+          lastTestedAt: now(),
+          lastError: null,
+        }),
+      };
+
+    const { clientId } = oauthClient(auth, env);
+    const state = newOAuthState();
+    const stateHash = hashOAuthState(state);
+    const pkce = usesPkce(auth) ? createPkcePair() : undefined;
+    const issuedAt = env.now();
+    await tx
+      .delete(schema.oauthStates)
+      .where(
+        and(
+          eq(schema.oauthStates.orgId, record.orgId),
+          lt(schema.oauthStates.expiresAt, issuedAt.toISOString()),
+        ),
+      );
+    await tx.insert(schema.oauthStates).values({
+      state: stateHash,
+      orgId: record.orgId,
+      connectionId: record.id,
+      codeVerifierCiphertext: pkce
+        ? seal(
+            env.keyring,
+            Buffer.from(pkce.verifier, 'utf8'),
+            `hub.oauth-state:${record.orgId}:${stateHash}`,
+          )
+        : null,
+      redirectTo: redirectTo ?? null,
+      expiresAt: new Date(issuedAt.getTime() + env.oauthStateTtlMs).toISOString(),
+    });
+    return {
+      connection: toConnection(record),
+      authorizeUrl: buildAuthorizeUrl(auth, {
+        clientId,
+        redirectUri: env.redirectUri,
+        state,
+        ...(pkce ? { challenge: pkce.challenge } : {}),
+      }),
+    };
+  }
+
+  const loadConnection = async (tx: Transaction, input: { connectionId: string }) => {
+    const record = await loadConnectionRecord(tx, input.connectionId);
+    return record ? connectionResource(record) : null;
+  };
+  const loadOrganisation = async (_tx: Transaction, _input: unknown, actor: Actor) =>
+    organisationResource(actor.orgId);
+
+  const listConnectors = defineService<
+    { category?: ConnectorCategory },
+    OrganisationResource,
+    ConnectorDefinition[]
+  >({
+    action: 'connection.view',
+    input: {
+      type: 'object',
+      additionalProperties: false,
+      properties: { category: { enum: [...CONNECTOR_CATEGORIES] } },
+    },
+    resourceKind: 'connector',
+    load: loadOrganisation,
+    act: async ({ tx, input }) => {
+      const all = await listDefinitions(tx);
+      return input.category ? all.filter((d) => d.category === input.category) : all;
+    },
+    auditDetails: (out) => ({ count: out.length }),
+  });
+
+  const listConnections = defineService<Record<string, never>, OrganisationResource, Connection[]>({
+    action: 'connection.view',
+    input: { type: 'object', additionalProperties: false, properties: {} },
+    resourceKind: 'connection',
+    load: loadOrganisation,
+    act: async ({ tx, actor }) => {
+      const rows = await tx
+        .select(CONNECTION_COLUMNS)
+        .from(schema.connections)
+        .where(eq(schema.connections.orgId, actor.orgId))
+        .orderBy(schema.connections.createdAt, schema.connections.id);
+      return rows.map(toConnection);
+    },
+    auditDetails: (out) => ({ count: out.length }),
+  });
+
+  const getConnection = defineService<{ connectionId: string }, ConnectionResource, Connection>({
+    action: 'connection.view',
+    input: CONNECTION_ID_INPUT,
+    load: loadConnection,
+    act: async ({ resource }) => toConnection(resource.record),
+  });
+
+  const createConnection = defineService<
+    CreateConnectionInput,
+    OrganisationResource,
+    ConnectionCreated
+  >({
+    action: 'connection.manage',
+    input: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['connectorId', 'name'],
+      properties: {
+        connectorId: { type: 'string', pattern: '^[a-z][a-z0-9-]*$', maxLength: 64 },
+        name: NAME_SCHEMA,
+        credentials: CREDENTIALS_SCHEMA,
+        redirectTo: REDIRECT_SCHEMA,
+      },
+    },
+    resourceKind: 'connection',
+    load: loadOrganisation,
+    act: async ({ tx, actor, input }) => {
+      const definition = await getDefinition(tx, input.connectorId);
+      if (!definition) throw new HubError('NOT_FOUND');
+      if (definition.status !== 'available') throw notConnectable();
+      const [row] = await tx
+        .insert(schema.connections)
+        .values({
+          orgId: actor.orgId,
+          connectorId: definition.id,
+          connectorVersion: definition.version,
+          name: input.name.trim(),
+          status: 'pending',
+          createdBy: actor.id,
+        })
+        .returning(CONNECTION_COLUMNS);
+      const record = row!;
+      const auth = definition.auth?.kind ?? 'none';
+      if (auth === 'api-key' && !input.credentials) return { connection: toConnection(record) };
+      return connectWith(tx, record, definition, input.credentials, input.redirectTo);
+    },
+    auditDetails: (out) => ({
+      connectionId: out.connection.id,
+      connectorId: out.connection.connectorId,
+    }),
+  });
+
+  const connectConnection = defineService<
+    ConnectConnectionInput,
+    ConnectionResource,
+    ConnectionCreated
+  >({
+    action: 'connection.manage',
+    input: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['connectionId'],
+      properties: {
+        connectionId: UUID_SCHEMA,
+        credentials: CREDENTIALS_SCHEMA,
+        redirectTo: REDIRECT_SCHEMA,
+      },
+    },
+    load: loadConnection,
+    act: async ({ tx, input, resource }) => {
+      const definition = await definitionOf(tx, resource.record);
+      return connectWith(tx, resource.record, definition, input.credentials, input.redirectTo);
+    },
+  });
+
+  const testConnection = defineService<
+    { connectionId: string },
+    ConnectionResource,
+    ConnectionTestResult
+  >({
+    action: 'connection.manage',
+    input: CONNECTION_ID_INPUT,
+    load: loadConnection,
+    act: async ({ tx, resource }) => {
+      const record = resource.record;
+      const notConnected = {
+        ok: false,
+        error: { code: 'CONNECTION_FAILED' as const, message: 'This app is not connected yet.' },
+        connection: toConnection(record),
+      };
+      if (record.status === 'pending' || record.status === 'disconnected') return notConnected;
+      const definition = await definitionOf(tx, record);
+      const credentials = await storedCredentials(tx, record, definition);
+      if (!credentials) return notConnected;
+      try {
+        await testCredentials(definition, credentials, env, record.orgId, toConnection(record));
+        const connection = await setState(tx, record, {
+          status: 'connected',
+          lastTestedAt: now(),
+          lastError: null,
+        });
+        return { ok: true, connection };
+      } catch (thrown) {
+        const error = safeError(thrown, secretsOf(credentials));
+        const connection = await setState(tx, record, {
+          status: 'error',
+          lastTestedAt: now(),
+          lastError: { code: error.code, message: error.message },
+        });
+        return { ok: false, error: { code: error.code, message: error.message }, connection };
+      }
+    },
+    auditDetails: (out) => ({ ok: out.ok }),
+  });
+
+  const disconnectConnection = defineService<
+    { connectionId: string },
+    ConnectionResource,
+    Connection
+  >({
+    action: 'connection.manage',
+    input: CONNECTION_ID_INPUT,
+    load: loadConnection,
+    act: async ({ tx, resource }) => {
+      const record = resource.record;
+      await createCredentialStore(tx, env.keyring).delete(record.orgId, record.id);
+      await tx.delete(schema.oauthStates).where(eq(schema.oauthStates.connectionId, record.id));
+      return setState(tx, record, { status: 'disconnected', grantedToolIds: [], lastError: null });
+    },
+  });
+
+  async function applyUpdate(
+    tx: Transaction,
+    record: ConnectionRecord,
+    input: { name?: string; grantedToolIds?: string[] },
+    field: string,
+  ): Promise<Connection> {
+    const values: { name?: string; grantedToolIds?: string[] } = {};
+    if (input.name !== undefined) values.name = input.name.trim();
+    if (input.grantedToolIds !== undefined) {
+      const definition = await definitionOf(tx, record);
+      const offered = new Set(definition.tools.map((t) => t.id));
+      const issues: ValidationIssue[] = [];
+      input.grantedToolIds.forEach((toolId, i) => {
+        if (!offered.has(toolId))
+          issues.push({
+            field: `/${field}/${i}`,
+            code: 'not-an-option',
+            message: `Allowed tools (item ${i + 1}): This is not one of the tools this app offers.`,
+          });
+      });
+      if (issues.length > 0) throw validationError(issues);
+      values.grantedToolIds = [...input.grantedToolIds];
+    }
+    if (Object.keys(values).length === 0) return toConnection(record);
+    return setState(tx, record, values);
+  }
+
+  const TOOL_IDS_SCHEMA = {
+    type: 'array',
+    maxItems: 100,
+    uniqueItems: true,
+    items: { type: 'string', minLength: 1, maxLength: 64 },
+  } as const;
+
+  const updateConnection = defineService<UpdateConnectionInput, ConnectionResource, Connection>({
+    action: 'connection.manage',
+    input: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['connectionId'],
+      properties: { connectionId: UUID_SCHEMA, name: NAME_SCHEMA, grantedToolIds: TOOL_IDS_SCHEMA },
+    },
+    load: loadConnection,
+    act: async ({ tx, input, resource }) =>
+      applyUpdate(tx, resource.record, input, 'grantedToolIds'),
+    auditDetails: (out) => ({ grantedToolIds: out.grantedToolIds }),
+  });
+
+  const grantTools = defineService<
+    { connectionId: string; toolIds: string[] },
+    ConnectionResource,
+    Connection
+  >({
+    action: 'connection.manage',
+    input: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['connectionId', 'toolIds'],
+      properties: { connectionId: UUID_SCHEMA, toolIds: TOOL_IDS_SCHEMA },
+    },
+    load: loadConnection,
+    act: async ({ tx, input, resource }) =>
+      applyUpdate(tx, resource.record, { grantedToolIds: input.toolIds }, 'toolIds'),
+    auditDetails: (out) => ({ grantedToolIds: out.grantedToolIds }),
+  });
+
+  // --------------------------------------------------------------------- OAuth return
+
+  interface UsedState {
+    record: ConnectionRecord;
+    definition: ConnectorDefinition;
+    verifier?: string;
+    redirectTo?: string;
+  }
+
+  /** Uses the state once: deleted and committed before anything else happens. */
+  const consumeState = defineService<
+    CompleteAuthorisationInput,
+    ConnectionResource & { stateRow: OAuthStateRow },
+    UsedState
+  >({
+    action: 'connection.manage',
+    input: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['state'],
+      properties: {
+        state: { type: 'string', minLength: 1, maxLength: 512 },
+        code: { type: 'string', minLength: 1, maxLength: 4096 },
+        error: { type: 'string', maxLength: 500 },
+      },
+    },
+    resourceKind: 'connection',
+    load: async (tx, input) => {
+      const [row] = await tx
+        .select()
+        .from(schema.oauthStates)
+        .where(eq(schema.oauthStates.state, hashOAuthState(input.state)));
+      if (!row) return null;
+      const record = await loadConnectionRecord(tx, row.connectionId);
+      return record ? { ...connectionResource(record), stateRow: row } : null;
+    },
+    act: async ({ tx, resource }) => {
+      const row = resource.stateRow;
+      if (new Date(row.expiresAt).getTime() <= env.now().getTime())
+        throw validationError([
+          {
+            field: '/state',
+            code: 'invalid',
+            message: 'This sign-in has expired. Start connecting again.',
+          },
+        ]);
+      const deleted = await tx
+        .delete(schema.oauthStates)
+        .where(eq(schema.oauthStates.state, row.state))
+        .returning({ state: schema.oauthStates.state });
+      if (deleted.length === 0) throw new HubError('NOT_FOUND');
+      const definition = await definitionOf(tx, resource.record);
+      const verifier = row.codeVerifierCiphertext
+        ? unseal(
+            env.keyring,
+            row.codeVerifierCiphertext,
+            `hub.oauth-state:${row.orgId}:${row.state}`,
+          ).toString('utf8')
+        : undefined;
+      return {
+        record: resource.record,
+        definition,
+        ...(verifier ? { verifier } : {}),
+        ...(row.redirectTo ? { redirectTo: row.redirectTo } : {}),
+      };
+    },
+    auditDetails: () => ({ step: 'oauth-return' }),
+  });
+
+  interface Outcome {
+    connectionId: string;
+    credentials?: Credentials;
+    failure?: { code: HubError['code']; message: string };
+  }
+
+  /** Records the sign-in's outcome on the connection: tokens stored, or the error. */
+  const finishAuthorisation = defineService<Outcome, ConnectionResource, Connection>({
+    action: 'connection.manage',
+    input: (raw: unknown) => raw as Outcome,
+    load: loadConnection,
+    act: async ({ tx, input, resource }) => {
+      const record = resource.record;
+      if (input.credentials) {
+        await createCredentialStore(tx, env.keyring).put(
+          record.orgId,
+          record.id,
+          input.credentials,
+        );
+        return setState(tx, record, { status: 'connected', lastTestedAt: now(), lastError: null });
+      }
+      return setState(tx, record, { status: 'error', lastError: input.failure ?? null });
+    },
+    auditDetails: (_out, { input }) => ({ outcome: input.credentials ? 'connected' : 'failed' }),
+  });
+
+  async function completeAuthorisation(
+    db: Database,
+    actor: Actor,
+    input: CompleteAuthorisationInput,
+  ): Promise<AuthorisationCompleted> {
+    const used = await consumeState(db, actor, input);
+    const auth = used.definition.auth;
+    let outcome: Outcome;
+    if (used.definition.status !== 'available' || auth?.kind !== 'oauth2') {
+      outcome = {
+        connectionId: used.record.id,
+        failure: { code: 'CONNECTOR_NOT_AVAILABLE', message: notConnectable().message },
+      };
+    } else if (input.error || !input.code) {
+      outcome = {
+        connectionId: used.record.id,
+        failure: {
+          code: 'CONNECTION_FAILED',
+          message: 'Signing in to the app was cancelled or refused. Try connecting again.',
+        },
+      };
+    } else {
+      let credentials: Credentials | undefined;
+      try {
+        credentials = await exchangeAuthorisationCode(
+          used.definition.id,
+          auth,
+          {
+            code: input.code,
+            redirectUri: env.redirectUri,
+            ...(used.verifier ? { verifier: used.verifier } : {}),
+          },
+          env,
+        );
+        await testCredentials(
+          used.definition,
+          credentials,
+          env,
+          used.record.orgId,
+          toConnection(used.record),
+        );
+        outcome = { connectionId: used.record.id, credentials };
+      } catch (thrown) {
+        const error = safeError(thrown, secretsOf(credentials));
+        outcome = {
+          connectionId: used.record.id,
+          failure: { code: error.code, message: error.message },
+        };
+      }
+    }
+    const connection = await finishAuthorisation(db, actor, outcome);
+    if (outcome.failure)
+      throw new HubError(outcome.failure.code, { message: outcome.failure.message });
+    return { connection, ...(used.redirectTo ? { redirectTo: used.redirectTo } : {}) };
+  }
+
+  return {
+    listConnectors,
+    listConnections,
+    getConnection,
+    createConnection,
+    connectConnection,
+    testConnection,
+    disconnectConnection,
+    updateConnection,
+    grantTools,
+    completeAuthorisation,
+  };
+}

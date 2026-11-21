@@ -1,0 +1,90 @@
+/**
+ * What the connector services and runtime need from outside: the encryption keys, the builtin
+ * handlers, the platform settings that hold OAuth client ids and secrets, the OAuth return
+ * address, and the network. The default reads process.env; tests pass their own.
+ */
+import type { BuiltinToolHandler } from '@hub/contracts';
+import { keyringFromEnvironment, type Keyring } from './credentials/keyring.js';
+import { hubTestApp } from './hub-test/hub-test.js';
+import { defaultLookup, type AddressLookup } from './network/address-guard.js';
+import { defaultTransport, type HttpTransport } from './network/transport.js';
+
+export interface ConnectorEnvironment {
+  /** Keys for credentials at rest. Read when first needed. */
+  readonly keyring: Keyring;
+  /** Builtin tool handlers by handler name. */
+  readonly handlers: ReadonlyMap<string, BuiltinToolHandler>;
+  /** A platform setting by name, such as an OAuth client id named by a definition. */
+  setting(name: string): string | undefined;
+  /** Where apps send the person back after signing in (the completeOAuth route). */
+  readonly redirectUri: string;
+  readonly transport: HttpTransport;
+  readonly lookup: AddressLookup;
+  now(): Date;
+  /** How long an OAuth sign-in may take before its state expires. */
+  readonly oauthStateTtlMs: number;
+  /** Longest a single tool call may take. */
+  readonly callTimeoutMs: number;
+}
+
+export interface ConnectorEnvironmentOptions {
+  keyring?: Keyring;
+  handlers?: readonly BuiltinToolHandler[];
+  settings?: Readonly<Record<string, string | undefined>>;
+  redirectUri?: string;
+  transport?: HttpTransport;
+  lookup?: AddressLookup;
+  now?: () => Date;
+  oauthStateTtlMs?: number;
+  callTimeoutMs?: number;
+}
+
+/** Ten minutes. */
+export const DEFAULT_OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
+export const DEFAULT_CALL_TIMEOUT_MS = 30 * 1000;
+/** The completeOAuth route (C9), relative to APP_URL. */
+export const OAUTH_CALLBACK_PATH = '/api/v1/connections/oauth/callback';
+
+/** A registry of builtin handlers by name. Throws if two share a name. */
+export function createHandlerRegistry(
+  handlers: readonly BuiltinToolHandler[],
+): ReadonlyMap<string, BuiltinToolHandler> {
+  const map = new Map<string, BuiltinToolHandler>();
+  for (const handler of handlers) {
+    if (map.has(handler.handler))
+      throw new Error(`Two builtin handlers are named ${handler.handler}.`);
+    map.set(handler.handler, handler);
+  }
+  return map;
+}
+
+/**
+ * The connector environment. Anything not given comes from process.env (keys, settings, APP_URL),
+ * the built-in test app's handlers, DNS and node:https.
+ */
+export function createConnectorEnvironment(
+  options: ConnectorEnvironmentOptions = {},
+): ConnectorEnvironment {
+  let keyring = options.keyring;
+  const settings = options.settings;
+  const handlers = createHandlerRegistry(options.handlers ?? hubTestApp.handlers);
+  return {
+    get keyring() {
+      keyring ??= keyringFromEnvironment();
+      return keyring;
+    },
+    handlers,
+    setting: (name) => (settings ? settings[name] : process.env[name]) || undefined,
+    get redirectUri() {
+      return (
+        options.redirectUri ??
+        `${(process.env.APP_URL ?? 'http://localhost:3000').replace(/\/$/, '')}${OAUTH_CALLBACK_PATH}`
+      );
+    },
+    transport: options.transport ?? defaultTransport,
+    lookup: options.lookup ?? defaultLookup,
+    now: options.now ?? (() => new Date()),
+    oauthStateTtlMs: options.oauthStateTtlMs ?? DEFAULT_OAUTH_STATE_TTL_MS,
+    callTimeoutMs: options.callTimeoutMs ?? DEFAULT_CALL_TIMEOUT_MS,
+  };
+}
