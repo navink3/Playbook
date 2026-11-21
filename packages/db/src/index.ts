@@ -11,3 +11,4 @@ export {
 } from './schema/index.js';
 export * from './client/index.js';
 export { migrate } from './migrate.js';
+export * from './rls/index.js';
