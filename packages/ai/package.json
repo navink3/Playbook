@@ -11,6 +11,17 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@hub/contracts": "1.0.0"
+    "@anthropic-ai/sdk": "1.6.0",
+    "@hub/contracts": "1.0.0",
+    "@hub/core": "1.0.0",
+    "@hub/db": "1.0.0",
+    "@hub/ontology": "1.0.0",
+    "@hub/vcs": "1.0.0",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "drizzle-orm": "0.45.4"
+  },
+  "devDependencies": {
+    "pg": "8.23.1"
   }
 }
