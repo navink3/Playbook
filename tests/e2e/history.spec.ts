@@ -69,7 +69,7 @@ test('1. After five saved versions, each opens exactly as it was', async ({ page
 
   // The timeline lists all five, newest first, with who saved them.
   await visit(page, historyPath(repository));
-  await expect(page.getByRole('heading', { level: 1, name: 'History' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'History' })).toBeVisible();
   const timeline = page.getByRole('list', { name: 'History' });
   const messages = [...repository.versions].reverse().map((v) => v.message);
   const items = timeline.getByRole('listitem');
@@ -134,7 +134,7 @@ test('2. Comparing two versions lists every change in plain language', async ({ 
 
   // Choose the two versions on the compare screen.
   await visit(page, `/repositories/${repository.repositoryId}/compare`);
-  await expect(page.getByRole('heading', { level: 1, name: 'Compare' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Compare' })).toBeVisible();
   await page.getByLabel('Earlier version').selectOption(first);
   await page.getByLabel('Later version').selectOption(fifth);
   await page.getByRole('button', { name: 'Compare', exact: true }).click();
@@ -193,7 +193,7 @@ test('2. Comparing two versions lists every change in plain language', async ({ 
     page,
     `/repositories/${repository.repositoryId}/entries/${repository.entryIds.rule}/history`,
   );
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(
     'History of Chase overdue invoices weekly',
   );
   const entryItems = page.getByRole('list', { name: /^History of/ }).getByRole('listitem');
@@ -264,7 +264,8 @@ test('4. A viewer without access gets "not found", not "forbidden"', async ({ br
   ]) {
     const response = await outsiderPage.goto(path);
     expect(response?.status(), path).toBe(404);
-    await expect(outsiderPage.getByText('This page could not be found.')).toBeVisible();
+    // The repositories area's own not-found screen (WP-12).
+    await expect(outsiderPage.getByText('We could not find that.')).toBeVisible();
     const text = (await outsiderPage.locator('body').innerText()).toLowerCase();
     expect(text, path).not.toContain('forbidden');
     expect(text, path).not.toContain('permission');
@@ -304,7 +305,7 @@ test('outside the organisation, history is the list of releases and compare is b
 
   // A release opens as it was published; an unreleased version is not found.
   await items.nth(1).getByRole('link', { name: 'Open this version' }).click();
-  await expect(readerPage.getByRole('heading', { level: 1, name: 'Release 1.0' })).toBeVisible();
+  await expect(readerPage.getByRole('heading', { level: 2, name: 'Release 1.0' })).toBeVisible();
   await expect(readerPage.getByRole('article')).toHaveCount(3);
   const unreleased = await readerPage.goto(`${base}/versions/${repository.versions[3]!.versionId}`);
   expect(unreleased?.status()).toBe(404);

@@ -5,6 +5,7 @@
  * cannot see is the not-found screen, never "forbidden". Outside the owning organisation history
  * is the list of releases and compare works between releases only (C3 VISIBILITY_RULES).
  */
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { HubError, TERMS, decisionFor, type Comparison } from '@hub/contracts';
@@ -28,7 +29,6 @@ import {
   EmptyState,
   EntryView,
   ErrorMessage,
-  PageHeader,
   Panel,
   Section,
   Timeline,
@@ -68,6 +68,36 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 function param(params: Record<string, string | string[] | undefined>, name: string): string {
   const value = params[name];
   return typeof value === 'string' ? value : '';
+}
+
+/**
+ * The heading of a screen inside the repository frame (WP-12), which already holds the page's
+ * main heading and the way back to the repository: a second-level heading, no breadcrumbs.
+ */
+function PageHeader({
+  title,
+  description,
+  badges,
+  actions,
+}: {
+  title: ReactNode;
+  description?: ReactNode;
+  badges?: ReactNode;
+  actions?: ReactNode;
+  breadcrumbs?: Breadcrumb[];
+}) {
+  return (
+    <div className="mt-6 mb-6 flex flex-wrap items-start justify-between gap-4">
+      <div className="min-w-0 space-y-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="text-xl font-semibold tracking-tight text-ink">{title}</h2>
+          {badges}
+        </div>
+        {description ? <p className="max-w-3xl text-base text-ink-muted">{description}</p> : null}
+      </div>
+      {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
+    </div>
+  );
 }
 
 function crumbs(ctx: RepositoryContext, ...more: Breadcrumb[]): Breadcrumb[] {
