@@ -5,8 +5,8 @@
   "type": "module",
   "description": "Screens (src/app, src/features, src/ui), REST API (src/api, src/app/api/v1) and MCP endpoint (src/mcp, src/app/mcp).",
   "scripts": {
-    "dev": "next dev --port 3000",
-    "build": "next build",
+    "dev": "next dev --webpack --port 3000",
+    "build": "next build --webpack",
     "start": "next start --port 3000",
     "typecheck": "tsc -p tsconfig.json"
   },
