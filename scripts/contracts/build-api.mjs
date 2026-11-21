@@ -508,6 +508,32 @@ const schemas = {
     name: str(),
     description: str(),
   }),
+  DatasetColumn: obj(['key', 'label', 'kind'], {
+    key: str(),
+    label: str(),
+    kind: en('text', 'number', 'quantity', 'date', 'boolean'),
+    unit: str(),
+  }),
+  DatasetUpload: obj(['file'], {
+    file: { type: 'string', format: 'binary' },
+    name: str(),
+    description: str(),
+    columns: str({
+      description:
+        "JSON array of DatasetColumn, one per spreadsheet column, in order. When absent, the current version's columns are kept if the header matches, otherwise the suggestion.",
+    }),
+  }),
+  DatasetPreview: obj(
+    ['fileName', 'mediaType', 'header', 'sampleRows', 'rowCount', 'suggestedColumns'],
+    {
+      fileName: str(),
+      mediaType: str(),
+      header: arr(str()),
+      sampleRows: arr(obj(['rowNumber', 'cells'], { rowNumber: int(), cells: arr({}) })),
+      rowCount: int(),
+      suggestedColumns: arr($('DatasetColumn')),
+    },
+  ),
   Dataset: obj(['id', 'name'], {
     id: uuid,
     name: str(),
@@ -519,14 +545,7 @@ const schemas = {
   DatasetVersion: obj(['id', 'version', 'columns', 'rowCount', 'status', 'issues'], {
     id: uuid,
     version: int(),
-    columns: arr(
-      obj(['key', 'label', 'kind'], {
-        key: str(),
-        label: str(),
-        kind: en('text', 'number', 'quantity', 'date', 'boolean'),
-        unit: str(),
-      }),
-    ),
+    columns: arr($('DatasetColumn')),
     rowCount: int(),
     status: en('valid', 'invalid'),
     issues: arr($('ValidationIssue')),
@@ -1663,7 +1682,15 @@ const ops = [
     'createDataset',
     'Data',
     'Upload a spreadsheet as a new dataset',
-    { upload: true, res: 'DatasetVersion', status: 201 },
+    { upload: 'DatasetUpload', res: 'DatasetVersion', status: 201 },
+  ],
+  [
+    'post',
+    '/organisations/{orgId}/datasets/preview',
+    'previewDataset',
+    'Data',
+    'Read a spreadsheet and suggest its columns, without storing it',
+    { upload: true, res: 'DatasetPreview' },
   ],
   ['get', '/datasets/{datasetId}', 'getDataset', 'Data', 'Get a dataset', { res: 'Dataset' }],
   [
@@ -1672,7 +1699,7 @@ const ops = [
     'uploadDatasetVersion',
     'Data',
     'Upload a new version of a dataset',
-    { upload: true, res: 'DatasetVersion', status: 201 },
+    { upload: 'DatasetUpload', res: 'DatasetVersion', status: 201 },
   ],
   [
     'get',
@@ -2239,7 +2266,9 @@ for (const [method, path, operationId, tag, summary, o = {}] of ops) {
   if (o.upload)
     op.requestBody = {
       required: true,
-      content: { 'multipart/form-data': { schema: $('Upload') } },
+      content: {
+        'multipart/form-data': { schema: $(o.upload === true ? 'Upload' : o.upload) },
+      },
     };
   const status = String(o.status ?? 200);
   const responses = {};
@@ -2282,7 +2311,7 @@ const doc = {
   openapi: '3.1.0',
   info: {
     title: 'The Hub API',
-    version: '1.0.0',
+    version: '1.1.0',
     description:
       'C9. Every operation calls the same core service as the screens, with the same permission and review rules. People sign in with a session cookie; programs and AI agents use an access token. Reading something you cannot see returns 404, not 403. Errors always use the Error shape with a code from C10.',
     license: { name: 'Proprietary', url: 'https://hub.local/terms' },

@@ -189,6 +189,9 @@ function expectedOutsideReads(reader: string): Record<string, number> {
   }
 }
 
+/** Tables whose rows can never be updated, by anyone. */
+const NEVER_UPDATED = new Set(['audit_log', 'releases']);
+
 describe('WP-01 tenancy and isolation', () => {
   it('1. every cross-organisation read and write on every table that the rules forbid is refused or returns nothing', async () => {
     const pairs: [string, OrgFixture, OrgFixture, Record<string, number>][] = [
@@ -259,7 +262,8 @@ describe('WP-01 tenancy and isolation', () => {
         failures.push(`${table}: own rows not readable`);
       if (rule.write !== 'org') continue;
       const update = await attempt(run, updateOwned(table, s.c.org));
-      if (table !== 'audit_log' && !(update.ok && update.rowCount >= 1))
+      // audit_log is append-only (WP-06); releases never change (change request 006).
+      if (!NEVER_UPDATED.has(table) && !(update.ok && update.rowCount >= 1))
         failures.push(`${table}: own update refused (${update.error ?? update.rowCount})`);
       if (table === 'group_members') continue; // inserted only through group.invite
       if (SINGLETON_TABLES.has(table)) {
