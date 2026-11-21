@@ -650,7 +650,7 @@ describe('WP-01 tenancy and isolation', () => {
         ).rowCount,
       ).toBe(1);
       const manage = asCrossOrg(actor, 'group.update-membership', s.c.org);
-      const setStatus = (status: string, g = group, o = s.c.org) =>
+      const setStatus = (status: string, g: string = group, o: string = s.c.org) =>
         sql`update group_members set status = ${status} where group_id = ${g} and org_id = ${o}`;
       expect((await attempt(manage, setStatus('invited'))).rowCount).toBe(1); // re-invite
       expect((await attempt(manage, setStatus('removed'))).rowCount).toBe(1); // remove
