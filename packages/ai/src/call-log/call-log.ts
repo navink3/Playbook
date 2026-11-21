@@ -8,11 +8,14 @@ import type { Actor, ErrorCode, SourceRef } from '@hub/contracts';
 import { schema, type Transaction } from '@hub/db';
 
 /**
+ * in-progress: the call has passed every check and its worst-case cost is reserved against the
+ * monthly limit while the model is asked; the row is then updated with the outcome.
  * succeeded: a validated answer was returned. not-connected: no key, or the key was refused.
  * limit-reached: over the monthly limit, no model called. output-invalid: the answer failed its
  * schema twice, or the model declined. failed: any other error.
  */
 export const AI_CALL_STATUSES = [
+  'in-progress',
   'succeeded',
   'not-connected',
   'limit-reached',
@@ -82,6 +85,30 @@ export async function recordAiCall(
     })
     .returning({ id: schema.aiCalls.id });
   return row!.id;
+}
+
+/** Records the outcome of a call that was logged as in-progress: model, tokens, cost, status. */
+export async function completeAiCall(
+  tx: Transaction,
+  id: string,
+  outcome: Pick<
+    AiCallRecord,
+    'model' | 'inputTokens' | 'outputTokens' | 'costUsd' | 'status' | 'errorCode'
+  >,
+): Promise<void> {
+  const updated = await tx
+    .update(schema.aiCalls)
+    .set({
+      model: outcome.model,
+      inputTokens: outcome.inputTokens,
+      outputTokens: outcome.outputTokens,
+      costUsd: outcome.costUsd.toFixed(6),
+      status: outcome.status,
+      errorCode: outcome.errorCode ?? null,
+    })
+    .where(and(eq(schema.aiCalls.id, id), eq(schema.aiCalls.status, 'in-progress')))
+    .returning({ id: schema.aiCalls.id });
+  if (updated.length === 0) throw new Error(`AI call ${id} is not in progress.`);
 }
 
 type Row = typeof schema.aiCalls.$inferSelect;

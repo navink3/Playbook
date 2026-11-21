@@ -3,11 +3,21 @@
  * month (UTC). The limit is organization_limits.ai_monthly_limit_usd, set by operators, or
  * AI_DEFAULT_MONTHLY_LIMIT_USD when the organisation has none. At or over the limit, calls are
  * refused with AI_LIMIT_REACHED before any model is called.
+ *
+ * Calls in progress count at their reserved, worst-case cost (reserveSpending), and the check and
+ * the reservation happen under one lock per organisation, so calls started together see each
+ * other: the limit can be passed by at most the one call that was let through last.
  */
 import { and, eq, gte, sql } from 'drizzle-orm';
 import { HubError } from '@hub/contracts';
 import { schema, type Transaction } from '@hub/db';
-import { FALLBACK_MONTHLY_LIMIT_USD } from '../models.js';
+import {
+  ANTHROPIC_TIERS,
+  FALLBACK_MONTHLY_LIMIT_USD,
+  MODEL_PRICES,
+  UNKNOWN_MODEL_PRICE,
+  type ModelTier,
+} from '../models.js';
 
 /** The first instant of the calendar month (UTC) that `now` falls in. */
 export function monthStart(now: Date): Date {
@@ -98,4 +108,34 @@ export async function checkSpendingLimit(
       details: { spentUsd: spending.spentUsd, limitUsd: spending.limitUsd },
     });
   return spending;
+}
+
+/**
+ * The most a call can cost: every attempt using the tier's whole output allowance, with the prompt
+ * counted at one token per three characters and at the dearer long-prompt rate where there is one.
+ */
+export function worstCaseCostUsd(
+  tier: ModelTier,
+  promptCharacters: number,
+  attempts: number,
+): number {
+  const settings = ANTHROPIC_TIERS[tier];
+  const p = MODEL_PRICES[settings.model] ?? UNKNOWN_MODEL_PRICE;
+  const input = Math.max(p.inputPerMillion, p.longPrompt?.inputPerMillion ?? 0);
+  const output = Math.max(p.outputPerMillion, p.longPrompt?.outputPerMillion ?? 0);
+  const promptTokens = Math.ceil(promptCharacters / 3);
+  return (attempts * (promptTokens * input + settings.maxTokens * output)) / 1_000_000;
+}
+
+/**
+ * Checks the limit and holds the organisation's spending lock until the transaction ends, so the
+ * caller can record its reservation (an in-progress ai_calls row) before another call checks.
+ */
+export async function reserveSpending(
+  tx: Transaction,
+  orgId: string,
+  options: SpendingOptions = {},
+): Promise<Spending> {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`hub.ai-spend:${orgId}`}))`);
+  return checkSpendingLimit(tx, orgId, options);
 }

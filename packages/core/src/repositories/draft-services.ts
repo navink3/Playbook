@@ -36,6 +36,7 @@ import {
   entryObjectsOf,
   entryTitle,
   findMergeBase,
+  hashEntry,
   listHistory,
   listRefs,
   mergeTrees,
@@ -268,7 +269,8 @@ export interface PutDraftEntryInput extends DraftInput {
 export interface PutDraftEntryOutput {
   draftId: string;
   entryId: string;
-  change: 'added' | 'changed';
+  /** unchanged: the entry is the same as the draft's saved version, so no change is kept. */
+  change: 'added' | 'changed' | 'unchanged';
   entry: EntryView;
   provenance: EntryProvenance;
 }
@@ -366,11 +368,24 @@ export const putDraftEntry = defineService<PutDraftEntryInput, DraftResource, Pu
       resource.ref.name,
       resource.ref.commitId,
     );
+    const saved = draft.head.entries[entryId];
     const change = draft.state.has(entryId) ? 'changed' : 'added';
     draft.state.set(entryId, entry);
     await checkEntries(tx, registry, resource.row, draft.state, [entryId]);
 
     const provenance = provenanceFor(actor, resource.row, entryId, input.provenance);
+    // Put back exactly as the draft's saved version holds it: there is nothing to save, so drop
+    // any unsaved change instead of keeping one that saving would skip.
+    if (saved && hashEntry(saved) === hashEntry(entry)) {
+      await removeDraftChange(tx, resource.row.id, resource.ref.name, entryId);
+      return {
+        draftId: resource.id,
+        entryId,
+        change: 'unchanged' as const,
+        entry: entryView(registry, entry),
+        provenance,
+      };
+    }
     const scope = await openRepository(tx, resource.row.id);
     await putDraftChange(tx, scope, {
       refName: resource.ref.name,
@@ -389,8 +404,8 @@ export const putDraftEntry = defineService<PutDraftEntryInput, DraftResource, Pu
   },
   provenance: (out, { resource }): ContentChanges => ({
     repositoryKind: resource.row.kind,
-    changedEntryIds: [out.entryId],
-    records: [out.provenance],
+    changedEntryIds: out.change === 'unchanged' ? [] : [out.entryId],
+    records: out.change === 'unchanged' ? [] : [out.provenance],
   }),
   auditDetails: (out) => ({ draftId: out.draftId, entryId: out.entryId, change: out.change }),
 });
@@ -775,13 +790,19 @@ export const publishDraft = defineService<PublishDraftInput, RepositoryResource,
       message:
         input.message ?? `Saved the draft "${draftRef.title ?? 'Untitled'}" to the main version`,
     });
-    await recordCommitProvenance(tx, scope, commit);
     const merged = await readVersion(tx, row.id, commit.id);
+    const mergedChanges = changedEntryIds(merged.tree, mainTree);
+    // commitMerge checks each entry against its type only. The repository's own rules (one
+    // entry of a singleton type, types allowed in this kind, attached files) apply to the merged
+    // whole, so two drafts that each pass alone cannot together break them. Throwing here
+    // rolls back the merge commit and the move of the main version.
+    await checkEntries(tx, registry, row, new Map(Object.entries(merged.entries)), mergedChanges);
+    await recordCommitProvenance(tx, scope, commit);
     await markPrivateClass(tx, registry, row, Object.values(merged.entries));
     return {
       version: toVersionSummary(commit),
       fastForward: false,
-      changedEntryIds: changedEntryIds(merged.tree, mainTree),
+      changedEntryIds: mergedChanges,
       provenance: commit.provenance,
     };
   },

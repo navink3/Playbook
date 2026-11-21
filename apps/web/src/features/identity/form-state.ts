@@ -42,6 +42,17 @@ export function shownBesideFields(state: FormState, fields: readonly string[]): 
 /** Only a path inside the app may follow sign-in, never another site. */
 export function safeNext(value: unknown, fallback = '/'): string {
   if (typeof value !== 'string' || !value.startsWith('/')) return fallback;
-  if (value.startsWith('//') || value.startsWith('/\\')) return fallback;
-  return value;
+  // Browsers drop tabs and line breaks and read a backslash as a slash, so "/\t/site" and
+  // "/\\site" become "//site", another site. Refuse them, then check where it really leads.
+  // eslint-disable-next-line no-control-regex
+  if (/[\u0000-\u001f\u007f\\]/.test(value) || value.startsWith('//')) return fallback;
+  const base = 'http://hub.invalid';
+  let url: URL;
+  try {
+    url = new URL(value, base);
+  } catch {
+    return fallback;
+  }
+  if (url.origin !== base) return fallback;
+  return `${url.pathname}${url.search}${url.hash}`;
 }

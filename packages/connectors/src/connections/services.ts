@@ -5,6 +5,7 @@
  * it is validated, authorised, run as the actor under row-level security and audited.
  * Credentials are accepted as input, encrypted at once and never returned.
  */
+import { randomUUID } from 'node:crypto';
 import { and, eq, lt } from 'drizzle-orm';
 import {
   CONNECTOR_CATEGORIES,
@@ -18,7 +19,7 @@ import {
   type HubErrorShape,
   type ValidationIssue,
 } from '@hub/contracts';
-import { defineService, type AccessResource, type Service } from '@hub/core';
+import { defineService, type AccessResource, type Service, type ServiceOptions } from '@hub/core';
 import { schema, type Database, type Transaction } from '@hub/db';
 import { getDefinition, listDefinitions } from '../catalogue/catalogue.js';
 import { seal, unseal } from '../credentials/keyring.js';
@@ -173,6 +174,37 @@ function apiKeyValues(
   return Object.fromEntries(auth.fields.map((f) => [f.key, given[f.key]!.trim()]));
 }
 
+/**
+ * The API key credentials a connect call carries, checked against the definition: undefined
+ * when the app does not sign in with a key. VALIDATION_FAILED when the key fields are missing.
+ */
+function keyCredentials(
+  definition: ConnectorDefinition,
+  given: Record<string, string> | undefined,
+): Credentials | undefined {
+  const auth = definition.auth;
+  if (auth?.kind !== 'api-key') return undefined;
+  if (!given)
+    throw validationError([
+      { field: '/credentials', code: 'required', message: 'Access details: This is required.' },
+    ]);
+  return { kind: 'api-key', values: apiKeyValues(auth, given) };
+}
+
+/** What happened when the app was asked, outside any database transaction. */
+interface CheckOutcome {
+  tested?: Credentials;
+  failure?: { code: HubError['code']; message: string };
+}
+
+/** A service made of several steps, presented as one (action recorded for callers). */
+function composed<I, O>(
+  action: Service<I, O>['action'],
+  run: (db: Database, actor: Actor, input: unknown, options?: ServiceOptions) => Promise<O>,
+): Service<I, O> {
+  return Object.assign(run, { action, writesContent: false }) as Service<I, O>;
+}
+
 /** Creates the connection services over a connector environment. */
 export function createConnectionServices(
   env: ConnectorEnvironment = createConnectorEnvironment(),
@@ -220,32 +252,24 @@ export function createConnectionServices(
     return createCredentialStore(tx, env.keyring).get(record.orgId, record.id);
   }
 
-  /** Connects with the definition's sign-in method. */
+  /**
+   * Connects with the definition's sign-in method, inside the transaction. Never calls the app:
+   * API key credentials arrive already checked (tested), from a step outside the transaction.
+   */
   async function connectWith(
     tx: Transaction,
     record: ConnectionRecord,
     definition: ConnectorDefinition,
     credentialInput: Record<string, string> | undefined,
     redirectTo: string | undefined,
+    tested?: Credentials,
   ): Promise<ConnectionCreated> {
     if (definition.status !== 'available') throw notConnectable();
     const auth = definition.auth ?? { kind: 'none' as const };
 
     if (auth.kind === 'api-key') {
-      if (!credentialInput)
-        throw validationError([
-          { field: '/credentials', code: 'required', message: 'Access details: This is required.' },
-        ]);
-      const credentials: Credentials = {
-        kind: 'api-key',
-        values: apiKeyValues(auth, credentialInput),
-      };
-      try {
-        await testCredentials(definition, credentials, env, record.orgId, toConnection(record));
-      } catch (error) {
-        throw safeError(error, secretsOf(credentials));
-      }
-      await createCredentialStore(tx, env.keyring).put(record.orgId, record.id, credentials);
+      if (!tested) throw new HubError('INTERNAL', { message: 'The access key was not checked.' });
+      await createCredentialStore(tx, env.keyring).put(record.orgId, record.id, tested);
       return {
         connection: await setState(tx, record, {
           status: 'connected',
@@ -314,6 +338,22 @@ export function createConnectionServices(
     };
   }
 
+  /** Asks the app whether the credentials work. Holds no database connection while it waits. */
+  async function checkOutside(
+    definition: ConnectorDefinition,
+    credentials: Credentials | undefined,
+    connection: Connection,
+  ): Promise<CheckOutcome> {
+    if (!credentials) return {};
+    try {
+      await testCredentials(definition, credentials, env, connection.orgId, connection);
+      return { tested: credentials };
+    } catch (thrown) {
+      const error = safeError(thrown, secretsOf(credentials));
+      return { failure: { code: error.code, message: error.message } };
+    }
+  }
+
   const loadConnection = async (tx: Transaction, input: { connectionId: string }) => {
     const record = await loadConnectionRecord(tx, input.connectionId);
     return record ? connectionResource(record) : null;
@@ -364,32 +404,64 @@ export function createConnectionServices(
     act: async ({ resource }) => toConnection(resource.record),
   });
 
-  const createConnection = defineService<
-    CreateConnectionInput,
-    OrganisationResource,
-    ConnectionCreated
-  >({
-    action: 'connection.manage',
-    input: {
-      type: 'object',
-      additionalProperties: false,
-      required: ['connectorId', 'name'],
-      properties: {
-        connectorId: { type: 'string', pattern: '^[a-z][a-z0-9-]*$', maxLength: 64 },
-        name: NAME_SCHEMA,
-        credentials: CREDENTIALS_SCHEMA,
-        redirectTo: REDIRECT_SCHEMA,
-      },
+  const CREATE_INPUT = {
+    type: 'object',
+    additionalProperties: false,
+    required: ['connectorId', 'name'],
+    properties: {
+      connectorId: { type: 'string', pattern: '^[a-z][a-z0-9-]*$', maxLength: 64 },
+      name: NAME_SCHEMA,
+      credentials: CREDENTIALS_SCHEMA,
+      redirectTo: REDIRECT_SCHEMA,
     },
+  } as const;
+
+  interface PreparedCreate {
+    input: CreateConnectionInput;
+    definition: ConnectorDefinition;
+    credentials?: Credentials;
+  }
+
+  /** Step 1 of createConnection: checks the input and the app. Writes nothing. */
+  const prepareCreate = defineService<CreateConnectionInput, OrganisationResource, PreparedCreate>({
+    action: 'connection.manage',
+    input: CREATE_INPUT,
     resourceKind: 'connection',
     load: loadOrganisation,
-    act: async ({ tx, actor, input }) => {
+    act: async ({ tx, input }) => {
+      const definition = await getDefinition(tx, input.connectorId);
+      if (!definition) throw new HubError('NOT_FOUND');
+      if (definition.status !== 'available') throw notConnectable();
+      const credentials = input.credentials
+        ? keyCredentials(definition, input.credentials)
+        : undefined;
+      return { input, definition, ...(credentials ? { credentials } : {}) };
+    },
+    auditDetails: () => ({ step: 'prepare' }),
+  });
+
+  interface CreateStep extends CheckOutcome {
+    input: CreateConnectionInput;
+    connectionId: string;
+  }
+
+  /** Step 3 of createConnection: stores the connection, or records why the key was refused. */
+  const insertConnection = defineService<CreateStep, OrganisationResource, ConnectionCreated>({
+    action: 'connection.manage',
+    input: (raw: unknown) => raw as CreateStep,
+    resourceKind: 'connection',
+    load: loadOrganisation,
+    act: async ({ tx, actor, input: step }) => {
+      // A refused key creates nothing; the failure is audited.
+      if (step.failure) throw new HubError(step.failure.code, { message: step.failure.message });
+      const input = step.input;
       const definition = await getDefinition(tx, input.connectorId);
       if (!definition) throw new HubError('NOT_FOUND');
       if (definition.status !== 'available') throw notConnectable();
       const [row] = await tx
         .insert(schema.connections)
         .values({
+          id: step.connectionId,
           orgId: actor.orgId,
           connectorId: definition.id,
           connectorVersion: definition.version,
@@ -401,7 +473,7 @@ export function createConnectionServices(
       const record = row!;
       const auth = definition.auth?.kind ?? 'none';
       if (auth === 'api-key' && !input.credentials) return { connection: toConnection(record) };
-      return connectWith(tx, record, definition, input.credentials, input.redirectTo);
+      return connectWith(tx, record, definition, input.credentials, input.redirectTo, step.tested);
     },
     auditDetails: (out) => ({
       connectionId: out.connection.id,
@@ -409,68 +481,185 @@ export function createConnectionServices(
     }),
   });
 
-  const connectConnection = defineService<
-    ConnectConnectionInput,
-    ConnectionResource,
-    ConnectionCreated
-  >({
-    action: 'connection.manage',
-    input: {
-      type: 'object',
-      additionalProperties: false,
-      required: ['connectionId'],
-      properties: {
-        connectionId: UUID_SCHEMA,
-        credentials: CREDENTIALS_SCHEMA,
-        redirectTo: REDIRECT_SCHEMA,
-      },
+  /** Creates a connection; an access key is checked with the app outside any transaction. */
+  const createConnection = composed<CreateConnectionInput, ConnectionCreated>(
+    'connection.manage',
+    async (db, actor, raw, options) => {
+      const prepared = await prepareCreate(db, actor, raw, options);
+      const connectionId = randomUUID();
+      const outcome = await checkOutside(prepared.definition, prepared.credentials, {
+        id: connectionId,
+        orgId: actor.orgId,
+        connectorId: prepared.definition.id,
+        connectorVersion: prepared.definition.version,
+        name: prepared.input.name.trim(),
+        status: 'pending',
+        grantedToolIds: [],
+        createdBy: actor.id,
+        createdAt: now(),
+      });
+      return insertConnection(
+        db,
+        actor,
+        { input: prepared.input, connectionId, ...outcome },
+        options,
+      );
     },
-    load: loadConnection,
-    act: async ({ tx, input, resource }) => {
+  );
+
+  interface PreparedConnect {
+    input: ConnectConnectionInput;
+    record: ConnectionRecord;
+    definition: ConnectorDefinition;
+    credentials?: Credentials;
+  }
+
+  const CONNECT_INPUT = {
+    type: 'object',
+    additionalProperties: false,
+    required: ['connectionId'],
+    properties: {
+      connectionId: UUID_SCHEMA,
+      credentials: CREDENTIALS_SCHEMA,
+      redirectTo: REDIRECT_SCHEMA,
+    },
+  } as const;
+
+  /** Step 1 of connectConnection: checks the input and the app. Writes nothing. */
+  const prepareConnect = defineService<ConnectConnectionInput, ConnectionResource, PreparedConnect>(
+    {
+      action: 'connection.manage',
+      input: CONNECT_INPUT,
+      load: loadConnection,
+      act: async ({ tx, input, resource }) => {
+        const definition = await definitionOf(tx, resource.record);
+        if (definition.status !== 'available') throw notConnectable();
+        const credentials = keyCredentials(definition, input.credentials);
+        return {
+          input,
+          record: resource.record,
+          definition,
+          ...(credentials ? { credentials } : {}),
+        };
+      },
+      auditDetails: () => ({ step: 'prepare' }),
+    },
+  );
+
+  interface ConnectStep extends CheckOutcome {
+    input: ConnectConnectionInput;
+  }
+
+  /** Step 3 of connectConnection: stores the checked key, or starts OAuth. */
+  const finishConnect = defineService<ConnectStep, ConnectionResource, ConnectionCreated>({
+    action: 'connection.manage',
+    input: (raw: unknown) => raw as ConnectStep,
+    load: (tx, step) => loadConnection(tx, step.input),
+    act: async ({ tx, input: step, resource }) => {
+      // A refused key changes nothing on the connection; the failure is audited.
+      if (step.failure) throw new HubError(step.failure.code, { message: step.failure.message });
       const definition = await definitionOf(tx, resource.record);
-      return connectWith(tx, resource.record, definition, input.credentials, input.redirectTo);
+      return connectWith(
+        tx,
+        resource.record,
+        definition,
+        step.input.credentials,
+        step.input.redirectTo,
+        step.tested,
+      );
     },
   });
 
-  const testConnection = defineService<
-    { connectionId: string },
-    ConnectionResource,
-    ConnectionTestResult
-  >({
+  /** Connects (or reconnects); an access key is checked with the app outside any transaction. */
+  const connectConnection = composed<ConnectConnectionInput, ConnectionCreated>(
+    'connection.manage',
+    async (db, actor, raw, options) => {
+      const prepared = await prepareConnect(db, actor, raw, options);
+      const outcome = await checkOutside(
+        prepared.definition,
+        prepared.credentials,
+        toConnection(prepared.record),
+      );
+      return finishConnect(db, actor, { input: prepared.input, ...outcome }, options);
+    },
+  );
+
+  interface PreparedTest {
+    record: ConnectionRecord;
+    definition?: ConnectorDefinition;
+    credentials?: Credentials;
+  }
+
+  /** Step 1 of testConnection: reads the connection and its stored sign-in. Writes nothing. */
+  const prepareTest = defineService<{ connectionId: string }, ConnectionResource, PreparedTest>({
     action: 'connection.manage',
     input: CONNECTION_ID_INPUT,
     load: loadConnection,
     act: async ({ tx, resource }) => {
       const record = resource.record;
-      const notConnected = {
-        ok: false,
-        error: { code: 'CONNECTION_FAILED' as const, message: 'This app is not connected yet.' },
-        connection: toConnection(record),
-      };
-      if (record.status === 'pending' || record.status === 'disconnected') return notConnected;
+      if (record.status === 'pending' || record.status === 'disconnected') return { record };
       const definition = await definitionOf(tx, record);
       const credentials = await storedCredentials(tx, record, definition);
-      if (!credentials) return notConnected;
-      try {
-        await testCredentials(definition, credentials, env, record.orgId, toConnection(record));
-        const connection = await setState(tx, record, {
-          status: 'connected',
-          lastTestedAt: now(),
-          lastError: null,
-        });
-        return { ok: true, connection };
-      } catch (thrown) {
-        const error = safeError(thrown, secretsOf(credentials));
-        const connection = await setState(tx, record, {
+      return { record, definition, ...(credentials ? { credentials } : {}) };
+    },
+    auditDetails: () => ({ step: 'prepare' }),
+  });
+
+  interface TestStep extends CheckOutcome {
+    connectionId: string;
+  }
+
+  /** Step 3 of testConnection: records the result on the connection. */
+  const recordTest = defineService<TestStep, ConnectionResource, ConnectionTestResult>({
+    action: 'connection.manage',
+    input: (raw: unknown) => raw as TestStep,
+    load: (tx, step) => loadConnection(tx, step),
+    act: async ({ tx, input: step, resource }) => {
+      const status = resource.record.status;
+      // Disconnected while the app was being asked: the result no longer applies.
+      if (status === 'pending' || status === 'disconnected')
+        return {
+          ok: false,
+          error: { code: 'CONNECTION_FAILED', message: 'This app is not connected yet.' },
+          connection: toConnection(resource.record),
+        };
+      if (step.failure) {
+        const connection = await setState(tx, resource.record, {
           status: 'error',
           lastTestedAt: now(),
-          lastError: { code: error.code, message: error.message },
+          lastError: step.failure,
         });
-        return { ok: false, error: { code: error.code, message: error.message }, connection };
+        return { ok: false, error: step.failure, connection };
       }
+      const connection = await setState(tx, resource.record, {
+        status: 'connected',
+        lastTestedAt: now(),
+        lastError: null,
+      });
+      return { ok: true, connection };
     },
     auditDetails: (out) => ({ ok: out.ok }),
   });
+
+  /** Checks the stored sign-in still works, asking the app outside any transaction. */
+  const testConnection = composed<{ connectionId: string }, ConnectionTestResult>(
+    'connection.manage',
+    async (db, actor, raw, options) => {
+      const prepared = await prepareTest(db, actor, raw, options);
+      if (!prepared.definition || !prepared.credentials)
+        return {
+          ok: false,
+          error: { code: 'CONNECTION_FAILED', message: 'This app is not connected yet.' },
+          connection: toConnection(prepared.record),
+        };
+      const outcome = await checkOutside(
+        prepared.definition,
+        prepared.credentials,
+        toConnection(prepared.record),
+      );
+      return recordTest(db, actor, { connectionId: prepared.record.id, ...outcome }, options);
+    },
+  );
 
   const disconnectConnection = defineService<
     { connectionId: string },

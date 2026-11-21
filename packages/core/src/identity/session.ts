@@ -14,6 +14,13 @@ import { inputSchema } from '../service/index.js';
 import { identity } from './auth.js';
 import { appDatabase } from './database.js';
 import type { SignedInPerson } from './types.js';
+import {
+  allowResetEmail,
+  clientAddress,
+  recordSignInFailure,
+  recordSignInSuccess,
+  signInBlocked,
+} from './attempts.js';
 
 /** Anything a request's headers can be read from: a Request, Headers, or Next.js headers(). */
 export type HeaderSource = Request | { get(name: string): string | null };
@@ -192,15 +199,25 @@ export async function signIn(
   source: HeaderSource = new Headers(),
 ): Promise<{ userId: string; sessionToken: string }> {
   const input = parseSignIn(raw);
+  const email = input.email.toLowerCase();
+  const headers = toHeaders(source);
+  const address = clientAddress(headers);
+  if (signInBlocked(email, address))
+    throw new HubError('RATE_LIMITED', {
+      message: 'Too many sign-in attempts. Wait 15 minutes, or reset your password.',
+    });
   try {
     const result = await identity().auth.api.signInEmail({
-      body: { email: input.email.toLowerCase(), password: input.password },
-      headers: toHeaders(source),
+      body: { email, password: input.password },
+      headers,
     });
+    recordSignInSuccess(email);
     await startInFirstOrganisation(result.user.id, result.token);
     return { userId: result.user.id, sessionToken: result.token };
   } catch (error) {
-    throw fromAuthError(error);
+    const mapped = fromAuthError(error);
+    if (mapped.code === 'UNAUTHENTICATED') recordSignInFailure(email, address);
+    throw mapped;
   }
 }
 
@@ -219,9 +236,13 @@ export async function signOut(source: HeaderSource): Promise<void> {
  */
 export async function requestPasswordReset(raw: unknown): Promise<void> {
   const input = parseResetRequest(raw);
+  const email = input.email.toLowerCase();
+  // Over the hourly limit, send nothing but answer as usual, so the reply does not reveal
+  // whether the address has an account and an inbox cannot be flooded.
+  if (!allowResetEmail(email)) return;
   try {
     await identity().auth.api.requestPasswordReset({
-      body: { email: input.email.toLowerCase(), redirectTo: '/reset-password' },
+      body: { email, redirectTo: '/reset-password' },
     });
   } catch (error) {
     throw fromAuthError(error);

@@ -217,7 +217,7 @@ export const createRepository = defineService<
     },
   },
   load: async (_tx, input, actor) => organisationResource(actor, input.orgId),
-  act: async ({ tx, actor, input, decision }) => {
+  act: async ({ tx, actor, input, decision, resource }) => {
     const kind = input.kind ?? 'knowledge';
     const rules = REPOSITORY_KIND_RULES[kind];
     if (rules.operatorOwned && !decision.principal?.isOperator)
@@ -234,6 +234,10 @@ export const createRepository = defineService<
           ? 'A Company Brain is always private.'
           : 'This kind of repository cannot have that visibility.',
       );
+    // Starting outside private is the same decision as changing visibility later, so it needs
+    // the same right (owners and admins; never an agent). Kinds with one visibility have no choice.
+    if (visibility !== 'private' && rules.visibilities.includes('private'))
+      await authorize(tx, actor, 'repo.change-visibility', resource);
     if (rules.perOrganisation !== null) {
       // Serialise creators in this organisation so two cannot both pass the count.
       await tx.execute(

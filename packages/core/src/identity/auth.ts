@@ -105,6 +105,10 @@ function buildAuth(options: IdentityOptions, pool: pg.Pool) {
     secret: options.secret,
     database: pool,
     telemetry: { enabled: false },
+    // Limits direct requests to /api/auth (its defaults: 3 sign-in or sign-up attempts per 10
+    // seconds, 3 reset emails a minute). On by default only in production; the Hub wants it
+    // everywhere. Attempts through core's own functions are limited in attempts.ts.
+    rateLimit: { enabled: true },
     trustedOrigins: [options.appUrl],
     disabledPaths: organizationPaths(),
     advanced: { database: { generateId: () => randomUUID() } },

@@ -103,6 +103,8 @@ export {
   configureFileStorage,
   /** The storage in use: the configured one, or local disk at STORAGE_LOCAL_ROOT. */
   fileStorage,
+  /** STORAGE_LOCAL_ROOT as an absolute path; a relative one is taken from the Hub's own folder. */
+  resolveStorageRoot,
   /** A new storage key: a random id, never derived from a file name. */
   newStorageKey,
   /** Throws VALIDATION_FAILED unless a key has the storage key form. */
@@ -326,6 +328,14 @@ export {
 } from './repositories/index.js';
 // ------------------------------------------------------------ identity and organisations (WP-07)
 export {
+  /** Wrong passwords allowed for one email address before sign-in must wait (5 in 15 minutes). */
+  SIGN_IN_FAILURES_PER_EMAIL,
+  /** Wrong passwords allowed from one network address, across every email (30 in 15 minutes). */
+  SIGN_IN_FAILURES_PER_ADDRESS,
+  /** Password reset emails allowed to one address (3 an hour). */
+  RESET_EMAILS_PER_EMAIL,
+  /** Forgets every sign-in and reset count. For tests only. */
+  resetAttemptLimits,
   /** The Better Auth instance, for the web route that serves /api/auth. */
   getAuth,
   /** Better Auth, its sign-in connection and settings (created on first use from the environment). */

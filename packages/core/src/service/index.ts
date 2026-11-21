@@ -1,5 +1,6 @@
 export {
   defineService,
+  type CrossOrgPlan,
   type ContentChanges,
   type Service,
   type ServiceContext,
