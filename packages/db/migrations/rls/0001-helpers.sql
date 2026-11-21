@@ -1,0 +1,296 @@
+-- WP-01 row-level security helpers. Idempotent: applied on every migration run, after grants.sql.
+--
+-- Every function is owned by hub_rls (which bypasses row-level security, so policies can read
+-- membership without recursion), is SECURITY DEFINER with a fixed search_path, and qualifies every
+-- name. Policies call them as hub_app.
+--
+-- The session settings come from withActor, withCrossOrg and withTokenResolution
+-- (packages/db/src/client). hub.org_id is never trusted on its own: rls_org_id() returns it only
+-- after checking membership (users), the agent account and the person it acts for (agents), or
+-- that the organisation exists (system actors, which only platform code creates).
+
+SET ROLE hub_rls;
+
+-- ------------------------------------------------------------------ session settings
+
+-- A session setting, or null when it is unset or empty.
+CREATE OR REPLACE FUNCTION public.rls_setting(setting_name text) RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $$ SELECT nullif(current_setting(setting_name, true), '') $$;
+
+CREATE OR REPLACE FUNCTION public.rls_actor_kind() RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $$ SELECT public.rls_setting('hub.actor_kind') $$;
+
+CREATE OR REPLACE FUNCTION public.rls_actor_id() RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $$ SELECT public.rls_setting('hub.actor_id') $$;
+
+CREATE OR REPLACE FUNCTION public.rls_cross_org_operation() RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $$ SELECT public.rls_setting('hub.cross_org_op') $$;
+
+CREATE OR REPLACE FUNCTION public.rls_cross_org_target() RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $$ SELECT public.rls_setting('hub.cross_org_target') $$;
+
+-- ------------------------------------------------------------------ who is acting
+
+-- Whether a person belongs to an organisation.
+CREATE OR REPLACE FUNCTION public.rls_user_is_member(target_org text, person text) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $$
+  SELECT target_org IS NOT NULL AND person IS NOT NULL AND EXISTS (
+    SELECT 1 FROM public.member m WHERE m.organization_id = target_org AND m.user_id = person
+  )
+$$;
+
+-- The organisation the actor is verifiably acting in, or null. Every policy starts here.
+CREATE OR REPLACE FUNCTION public.rls_org_id() RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $$
+  SELECT CASE public.rls_actor_kind()
+    WHEN 'user' THEN
+      CASE WHEN public.rls_user_is_member(public.rls_setting('hub.org_id'), public.rls_actor_id())
+        THEN public.rls_setting('hub.org_id') END
+    WHEN 'agent' THEN
+      CASE WHEN EXISTS (
+          SELECT 1 FROM public.agent_accounts a
+          WHERE a.id = public.rls_actor_id()
+            AND a.org_id = public.rls_setting('hub.org_id')
+            AND a.disabled_at IS NULL
+        )
+        AND public.rls_user_is_member(public.rls_setting('hub.org_id'), public.rls_setting('hub.on_behalf_of'))
+        THEN public.rls_setting('hub.org_id') END
+    WHEN 'system' THEN
+      (SELECT o.id FROM public.organization o WHERE o.id = public.rls_setting('hub.org_id'))
+  END
+$$;
+
+-- The person behind the actor: the user, or the person an agent acts for. Null for system actors.
+CREATE OR REPLACE FUNCTION public.rls_person_id() RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $$
+  SELECT CASE WHEN public.rls_org_id() IS NULL THEN NULL
+    WHEN public.rls_actor_kind() = 'user' THEN public.rls_actor_id()
+    WHEN public.rls_actor_kind() = 'agent' THEN public.rls_setting('hub.on_behalf_of')
+  END
+$$;
+
+-- Whether the actor is verifiably a member of this organisation (acting in it).
+CREATE OR REPLACE FUNCTION public.rls_is_member(target_org text) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $$ SELECT target_org IS NOT NULL AND target_org = public.rls_org_id() $$;
+
+-- Whether the actor's (verified) organisation is an operator.
+CREATE OR REPLACE FUNCTION public.rls_is_operator() RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.organization_platform p
+    WHERE p.org_id = public.rls_org_id() AND p.is_operator
+  )
+$$;
+
+-- ------------------------------------------------------------------ groups
+
+CREATE OR REPLACE FUNCTION public.rls_group_owner(target_group text) RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $$ SELECT g.owner_org_id FROM public.groups g WHERE g.id = target_group $$;
+
+-- An organisation with a group_members row in any status but removed.
+CREATE OR REPLACE FUNCTION public.rls_is_group_member(target_group text, target_org text) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.group_members m
+    WHERE m.group_id = target_group AND m.org_id = target_org AND m.status <> 'removed'
+  )
+$$;
+
+CREATE OR REPLACE FUNCTION public.rls_is_active_group_member(target_group text, target_org text) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.group_members m
+    WHERE m.group_id = target_group AND m.org_id = target_org AND m.status = 'active'
+  )
+$$;
+
+-- ------------------------------------------------------------------ repositories
+
+CREATE OR REPLACE FUNCTION public.rls_repository_org(target_repository text) RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $$ SELECT r.org_id FROM public.repositories r WHERE r.id = target_repository $$;
+
+-- C7 visibility: the owning organisation always; outside it, a public repository for every
+-- verified actor, a shared one for the organisations and active group members it is shared with.
+-- The Company Brain and repositories that have held company-private entries never leave the
+-- organisation, whatever their visibility column says.
+CREATE OR REPLACE FUNCTION public.rls_can_see_repository(target_repository text) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $$
+  WITH me AS (SELECT public.rls_org_id() AS org)
+  SELECT EXISTS (
+    SELECT 1 FROM public.repositories r, me
+    WHERE r.id = target_repository AND me.org IS NOT NULL AND (
+      r.org_id = me.org
+      OR (
+        r.kind <> 'brain' AND NOT r.contains_private_class AND (
+          r.visibility = 'public'
+          OR (r.visibility = 'shared' AND EXISTS (
+            SELECT 1 FROM public.repository_shares s
+            WHERE s.repository_id = r.id AND (
+              (s.grantee_kind = 'organisation' AND s.grantee_id = me.org)
+              OR (s.grantee_kind = 'group'
+                  AND public.rls_is_active_group_member(s.grantee_id, me.org))
+            )
+          ))
+        )
+      )
+    )
+  )
+$$;
+
+-- Whether the actor can read the published (released) content of a repository: it can see the
+-- repository and the repository has at least one release.
+CREATE OR REPLACE FUNCTION public.rls_can_read_published(target_repository text) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $$
+  SELECT public.rls_can_see_repository(target_repository) AND EXISTS (
+    SELECT 1 FROM public.releases rel WHERE rel.repository_id = target_repository
+  )
+$$;
+
+-- ------------------------------------------------------------------ directory
+
+-- C7 rule 10: an organisation is visible to its own members, to organisations in a group with it
+-- (owner or member, any status but removed), and to anyone who can read one of its releases.
+CREATE OR REPLACE FUNCTION public.rls_can_see_organization(target_org text) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $$
+  WITH me AS (SELECT public.rls_org_id() AS org)
+  SELECT me.org IS NOT NULL AND target_org IS NOT NULL AND (
+    target_org = me.org
+    OR EXISTS (
+      SELECT 1 FROM public.groups g
+      WHERE (g.owner_org_id = me.org OR public.rls_is_group_member(g.id, me.org))
+        AND (g.owner_org_id = target_org OR public.rls_is_group_member(g.id, target_org))
+    )
+    OR EXISTS (
+      SELECT 1 FROM public.repositories r
+      WHERE r.org_id = target_org AND public.rls_can_read_published(r.id)
+    )
+  )
+  FROM me
+$$;
+
+-- ------------------------------------------------------------------ files
+
+-- Whether a file is readable: inside its organisation, or outside once a release of the repository
+-- it was published in is readable.
+CREATE OR REPLACE FUNCTION public.rls_can_read_file(target_file text) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.files f
+    WHERE f.id = target_file AND (
+      public.rls_is_member(f.org_id)
+      OR (f.published_in_repository_id IS NOT NULL
+          AND public.rls_can_read_published(f.published_in_repository_id))
+    )
+  )
+$$;
+
+CREATE OR REPLACE FUNCTION public.rls_file_org(target_file text) RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $$ SELECT f.org_id FROM public.files f WHERE f.id = target_file $$;
+
+-- ------------------------------------------------------------------ change requests
+
+CREATE OR REPLACE FUNCTION public.rls_change_request_org(target_change_request text) RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $$ SELECT c.org_id FROM public.change_requests c WHERE c.id = target_change_request $$;
+
+CREATE OR REPLACE FUNCTION public.rls_change_request_contributor(target_change_request text) RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $$ SELECT c.contributor_org_id FROM public.change_requests c WHERE c.id = target_change_request $$;
+
+-- Whether a ref is the contribution/<id> ref of a contribution the actor's organisation made into
+-- the given organisation.
+CREATE OR REPLACE FUNCTION public.rls_is_own_contribution_ref(target_org text, ref_name text) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.change_requests c
+    WHERE ref_name = 'contribution/' || c.id
+      AND c.org_id = target_org
+      AND c.kind = 'contribution'
+      AND c.contributor_org_id = public.rls_org_id()
+  )
+$$;
+
+-- ------------------------------------------------------------------ shared metrics
+
+CREATE OR REPLACE FUNCTION public.rls_shared_metric_org(target_metric text) RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $$ SELECT m.org_id FROM public.shared_metrics m WHERE m.id = target_metric $$;
+
+CREATE OR REPLACE FUNCTION public.rls_shared_metric_owner(target_metric text) RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $$ SELECT m.owner_org_id FROM public.shared_metrics m WHERE m.id = target_metric $$;
+
+CREATE OR REPLACE FUNCTION public.rls_shared_metric_active(target_metric text) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.shared_metrics m WHERE m.id = target_metric AND m.revoked_at IS NULL
+  )
+$$;
+
+-- ------------------------------------------------------------------ cross-organisation writes
+
+-- Whether the named CROSS_ORG_OPERATIONS operation is in progress for a verified actor and the row's
+-- organisation is its one target. Which tables and kinds of write each operation may make is decided
+-- by which policies call this (0002-policies.sql), mirroring CROSS_ORG_OPERATIONS.
+CREATE OR REPLACE FUNCTION public.rls_cross_org_allows(operation text, target_org text) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $$
+  SELECT operation <> 'token.resolve'
+    AND public.rls_cross_org_operation() = operation
+    AND target_org IS NOT NULL
+    AND target_org = public.rls_cross_org_target()
+    AND public.rls_org_id() IS NOT NULL
+    AND target_org <> public.rls_org_id()
+$$;
+
+-- Whether this transaction is withTokenResolution: a system actor with no organisation and the
+-- token.resolve operation.
+CREATE OR REPLACE FUNCTION public.rls_token_resolution() RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $$
+  SELECT coalesce(
+    public.rls_cross_org_operation() = 'token.resolve'
+      AND public.rls_actor_kind() = 'system'
+      AND public.rls_setting('hub.org_id') IS NULL
+      AND public.rls_cross_org_target() IS NULL,
+    false)
+$$;
+
+RESET ROLE;
+
+-- Only the roles that evaluate policies may call the helpers.
+DO $$
+DECLARE f regprocedure;
+BEGIN
+  FOR f IN
+    SELECT p.oid::regprocedure FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public' AND p.proname LIKE 'rls\_%'
+  LOOP
+    EXECUTE format('ALTER FUNCTION %s OWNER TO hub_rls', f);
+    EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC', f);
+    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO hub_app, hub_owner', f);
+  END LOOP;
+END
+$$;
