@@ -102,3 +102,61 @@ export {
   type HistoryStart,
   type Version,
 } from './history/index.js';
+
+// ------------------------------------------------------------ compare and merge (WP-05)
+export {
+  /** The change between two versions of one entry, field by field; null when the same. */
+  compareEntries,
+  /** Top-level field changes between two versions of one entry. */
+  compareFields,
+  /** Pure compare of two trees: every entry added, removed or changed, per top-level field. */
+  compareTrees,
+  /** Compare two versions of a repository, with a plain-language summary (C3 Comparison). */
+  compareVersions,
+  /** The title used when no registry is at hand: the entry's name or title text. */
+  defaultTitleOf,
+  /** A lookup of entry objects by identity, built from versions (tree and entries). */
+  entryObjectsOf,
+  /** Splits text into words, spaces and punctuation. */
+  tokenizeWords,
+  /** Word-level differences between two texts, as unchanged, removed and added runs. */
+  wordDiff,
+  type CompareOptions,
+  type CompareVersionsOptions,
+  type EntryObjects,
+  type TitleOf,
+  type WordChange,
+} from './diff/index.js';
+export {
+  /** Plain-language sentences for entry changes, using type labels, titles and field labels. */
+  describeChanges,
+  /** An entry's title, from its type's title field. */
+  entryTitle,
+} from './describe/index.js';
+export {
+  /** The state a merge agrees on, with every conflict left absent: a virtual merge base. */
+  agreedState,
+  /** Apply one resolution per conflict and validate every resulting entry; nothing on failure. */
+  applyResolutions,
+  /** Store a resolved merge, commit it with both parents and provenance, and move the ref. */
+  commitMerge,
+  /** Lowest common ancestor of two versions; several are merged into a virtual base. */
+  findMergeBase,
+  /** Whether a conflict is about a whole entry (delete-modify, type-version, add-add). */
+  isEntryConflict,
+  /** Lowest common ancestors of two sets of commits in a parent graph. */
+  lowestCommonAncestors,
+  /** Commit kinds a two-parent commit may have. */
+  MERGE_COMMIT_KINDS,
+  /** Pure three-way merge of trees, per top-level field; every overlap is a conflict. */
+  mergeTrees,
+  /** The conflicts that the given resolutions leave unresolved. */
+  unresolvedConflicts,
+  type CommitMergeInput,
+  type CommitMergeOutput,
+  type MergeBase,
+  type MergeCommitKind,
+  type MergeTreesInput,
+  type ResolvedMerge,
+  type TreeMergeResult,
+} from './merge/index.js';

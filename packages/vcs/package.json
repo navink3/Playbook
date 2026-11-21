@@ -13,6 +13,7 @@
   "dependencies": {
     "@hub/contracts": "1.0.0",
     "@hub/db": "1.0.0",
+    "@hub/ontology": "1.0.0",
     "drizzle-orm": "0.45.4"
   }
 }
