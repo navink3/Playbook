@@ -60,7 +60,19 @@ export async function createTestDatabase(): Promise<TestDatabase> {
       const c = new pg.Client({ connectionString: base });
       await c.connect();
       try {
-        await c.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
+        // A connection that is still closing belongs to another role (hub_app or hub_auth), and
+        // FORCE cannot terminate it ("permission denied to terminate process"). Wait and retry.
+        for (let attempt = 1; ; attempt++) {
+          try {
+            await c.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
+            return;
+          } catch (error) {
+            const code = (error as { code?: string }).code;
+            const retryable = code === '42501' || code === '55006';
+            if (!retryable || attempt >= 20) throw error;
+            await new Promise((resolve) => setTimeout(resolve, 250 * attempt));
+          }
+        }
       } finally {
         await c.end();
       }
