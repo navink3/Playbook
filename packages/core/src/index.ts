@@ -302,6 +302,7 @@ export {
   type GetEntryInput,
   type HistoryIndex,
   type ListEntriesInput,
+  type ListedEntry,
   type ListRepositoriesInput,
   type ListVersionsInput,
   type PendingChange,
@@ -673,3 +674,15 @@ export {
   type ReviewView,
   type UpdateChangeRequestInput,
 } from './change-requests/index.js';
+// ------------------------------------------------------------ entry types and units as stored (C1, CR 008)
+export {
+  /** The latest version of every active entry type, optionally only those allowed in a kind of repository. */
+  listEntryTypes,
+  /** One entry type at a version (default: the latest), as stored; NOT_FOUND when unknown. */
+  getEntryType,
+  /** The units registry as stored: every dimension and its units. */
+  listUnits,
+  type GetEntryTypeInput,
+  type ListEntryTypesInput,
+  type ListUnitsInput,
+} from './types/index.js';
