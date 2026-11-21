@@ -16,7 +16,18 @@ export const EMPTY_FORM_STATE: FormState = {};
 export function issuesFor(state: FormState, field: string): string[] {
   const issues = state.error?.details?.issues ?? [];
   const direct = state.error?.field === field && issues.length === 0 ? [state.error.message] : [];
-  return [...direct, ...issues.filter((i) => i.field === field).map((i) => issueMessage(i))];
+  return [
+    ...direct,
+    ...issues.filter((i) => i.field === field).map((i) => besideField(issueMessage(i))),
+  ];
+}
+
+/**
+ * A problem shown beside its field does not need the field's name in front: service input
+ * problems read like '"slug": This is not in the right format.'
+ */
+function besideField(message: string): string {
+  return message.replace(/^"[^"]*":\s*/, '');
 }
 
 /** Whether an error is fully explained by problems shown beside the listed fields. */

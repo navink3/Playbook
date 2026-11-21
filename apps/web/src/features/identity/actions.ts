@@ -26,6 +26,7 @@ import {
   signIn,
   signOut,
   signUp,
+  suggestSlug,
   switchOrganization,
   updateOrganization,
 } from '@hub/core';
@@ -123,7 +124,7 @@ export async function createOrganisationAction(
       { kind: 'user', id: person.userId },
       {
         name: text(form, 'name'),
-        slug: text(form, 'slug').trim().toLowerCase(),
+        slug: text(form, 'slug').trim().toLowerCase() || suggestSlug(text(form, 'name')),
         ...(industryCode ? { industryCode } : {}),
       },
     );

@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useActionState, useRef } from 'react';
 import { Button, Field, Input, Panel, Select, Textarea, describedBy } from '../../ui';
 import {
   createOrganisationAction,
@@ -71,9 +71,9 @@ function IndustrySelect({
 /** Create an organisation: its name, address and industry. */
 export function NewOrganisationForm({ industries }: { industries: readonly IndustryOption[] }) {
   const [state, action, pending] = useActionState(createOrganisationAction, EMPTY_FORM_STATE);
-  const [name, setName] = useState('');
-  const [slug, setSlug] = useState('');
-  const [slugEdited, setSlugEdited] = useState(false);
+  // Uncontrolled, so anything typed before the page finishes loading is kept. The address is
+  // suggested from the name until the person edits it; the server suggests one if it is empty.
+  const slugEdited = useRef(false);
   const nameIssues = issuesFor(state, '/name');
   const slugIssues = issuesFor(state, '/slug');
   return (
@@ -85,35 +85,31 @@ export function NewOrganisationForm({ industries }: { industries: readonly Indus
             name="name"
             required
             autoComplete="organization"
-            value={name}
             invalid={nameIssues.length > 0}
             aria-describedby={describedBy('organisation-name', { issues: nameIssues.length > 0 })}
             onChange={(e) => {
-              setName(e.target.value);
-              if (!slugEdited) setSlug(addressFrom(e.target.value));
+              const slug = e.currentTarget.form?.elements.namedItem('slug');
+              if (!slugEdited.current && slug instanceof HTMLInputElement)
+                slug.value = addressFrom(e.target.value);
             }}
           />
         </Field>
         <Field
           id="organisation-slug"
           label="Address"
-          required
-          hint="Lower-case letters, numbers and hyphens. Portfolio owners use it to invite your organisation."
+          hint="Lower-case letters, numbers and hyphens. Portfolio owners use it to invite your organisation. Left empty, it is made from the name."
           issues={slugIssues}
         >
           <Input
             id="organisation-slug"
             name="slug"
-            required
-            value={slug}
             invalid={slugIssues.length > 0}
             aria-describedby={describedBy('organisation-slug', {
               hint: true,
               issues: slugIssues.length > 0,
             })}
-            onChange={(e) => {
-              setSlug(e.target.value);
-              setSlugEdited(true);
+            onChange={() => {
+              slugEdited.current = true;
             }}
           />
         </Field>

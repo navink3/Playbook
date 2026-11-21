@@ -34,8 +34,24 @@ async function invitationPath(request: APIRequestContext, to: string): Promise<s
   return new URL(link!).pathname;
 }
 
+/**
+ * Opens a screen. The development server compiles screens on first visit and can reload the page
+ * while it does (other browser tests run alongside), which aborts a navigation; try again then.
+ */
+async function visit(page: Page, path: string) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      await page.waitForLoadState('networkidle');
+      await page.goto(path);
+      return;
+    } catch (error) {
+      if (attempt >= 3 || !String(error).includes('ERR_ABORTED')) throw error;
+    }
+  }
+}
+
 async function signUp(page: Page, name: string, email: string, path = '/sign-up') {
-  await page.goto(path);
+  await visit(page, path);
   await page.getByLabel('Your name').fill(name);
   await page.getByLabel('Work email address').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
@@ -44,7 +60,11 @@ async function signUp(page: Page, name: string, email: string, path = '/sign-up'
 
 async function createOrganisation(page: Page, name: string) {
   await expect(page).toHaveURL(/\/organisations\/new$/);
+  // Sign-up goes on through /settings, so wait until the screen has settled before typing.
+  await expect(page.getByRole('heading', { level: 1, name: 'New organisation' })).toBeVisible();
+  await page.waitForLoadState('networkidle');
   await page.getByLabel('Organisation name').fill(name);
+  await expect(page.getByLabel('Organisation name')).toHaveValue(name);
   await page.getByRole('button', { name: 'Create organisation' }).click();
   await expect(page).toHaveURL(/\/settings$/);
   await expect(page.getByLabel('Organisation name')).toHaveValue(name);
@@ -61,7 +81,7 @@ test('browser test: sign up, create organisation, invite, accept from the email,
   const inviteeEmail = address('invitee');
 
   // A signed-out visit to /settings goes to /sign-in, and comes back after signing in.
-  await page.goto('/settings');
+  await visit(page, '/settings');
   await expect(page).toHaveURL(/\/sign-in\?next=%2Fsettings$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Sign in to The Hub' })).toBeVisible();
 
@@ -89,7 +109,7 @@ test('browser test: sign up, create organisation, invite, accept from the email,
 
   // They accept from the link in the email.
   const path = await invitationPath(request, inviteeEmail);
-  await inviteePage.goto(path);
+  await visit(inviteePage, path);
   await expect(
     inviteePage.getByRole('heading', { level: 1, name: `Join ${ownerOrg}` }),
   ).toBeVisible();
@@ -100,7 +120,7 @@ test('browser test: sign up, create organisation, invite, accept from the email,
   await expect(switcher).toContainText(ownerOrg);
 
   // They joined with the invited role.
-  await inviteePage.goto('/settings/members');
+  await visit(inviteePage, '/settings/members');
   const own = inviteePage.getByRole('row', { name: /Ivan Invitee/ });
   await expect(own).toContainText('Editor');
   await expect(own).toContainText('(you)');
@@ -110,7 +130,7 @@ test('browser test: sign up, create organisation, invite, accept from the email,
   await inviteePage.getByRole('menuitem', { name: inviteeOrg }).click();
   await expect(switcher).toContainText(inviteeOrg);
   await expect(inviteePage.getByRole('row', { name: /Ivan Invitee/ })).toContainText('Owner');
-  await inviteePage.goto('/settings');
+  await visit(inviteePage, '/settings');
   await expect(inviteePage.getByLabel('Organisation name')).toHaveValue(inviteeOrg);
 
   // The owner sees the new member; the invitation is no longer waiting.
@@ -121,7 +141,7 @@ test('browser test: sign up, create organisation, invite, accept from the email,
   // Signing out ends access to /settings.
   await inviteePage.getByRole('button', { name: 'Sign out' }).click();
   await expect(inviteePage).toHaveURL(/\/sign-in$/);
-  await inviteePage.goto('/settings');
+  await visit(inviteePage, '/settings');
   await expect(inviteePage).toHaveURL(/\/sign-in\?next=%2Fsettings$/);
   await invitee.close();
 });
