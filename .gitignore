@@ -10,3 +10,4 @@ test-results/
 playwright-report/
 storage/
 .DS_Store
+.claude/worktrees/
