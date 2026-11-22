@@ -9,4 +9,9 @@ export const SHIPPED_PACKAGES: readonly `WP-${string}`[] = [
   'WP-07',
   'WP-12',
   'WP-13',
+  'WP-18',
+  'WP-19',
+  'WP-20',
+  'WP-21',
+  'WP-22',
 ];
