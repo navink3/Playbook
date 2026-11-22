@@ -22,6 +22,7 @@ import type { TypeRegistry } from '@hub/ontology';
 import { registryFor } from './registry.js';
 import { listHistory, readRef, readVersion } from '@hub/vcs';
 import { defineService } from '../service/index.js';
+import { indexRepository } from '../discovery/indexing.js';
 import { authorshipOf, entryProvenanceOf, loadHistoryIndex } from './authorship.js';
 import { fileIdsOf } from './entries.js';
 import {
@@ -222,6 +223,8 @@ export const createRelease = defineService<CreateReleaseInput, RepositoryResourc
         throw new HubError('RELEASE_VERSION_NOT_HIGHER', { field: '/version', cause: error });
       throw error;
     }
+    // The library lists the repository at this release (WP-19).
+    await indexRepository(tx, row.id);
     // C9: delivered after commit, to every fork's maintainers and the repository's watchers.
     emit({
       name: 'release.published',

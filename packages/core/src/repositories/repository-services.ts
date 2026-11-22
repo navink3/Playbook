@@ -22,6 +22,7 @@ import { createCommit, createObjectStore, createRef, openRepository } from '@hub
 import { authorize } from '../access/index.js';
 import { recordCommitProvenance } from '../provenance/index.js';
 import { defineService } from '../service/index.js';
+import { indexRepository } from '../discovery/indexing.js';
 import {
   latestReleaseRow,
   loadRepository,
@@ -366,6 +367,17 @@ export const listRepositories = defineService<
 
 // ------------------------------------------------------------ settings
 
+/** Settings the library card shows, or that take a repository in or out of the library. */
+const CARD_SETTINGS = [
+  'name',
+  'summary',
+  'objective',
+  'industryCodes',
+  'functions',
+  'useCases',
+  'status',
+] as const;
+
 export interface UpdateRepositoryInput extends Metadata {
   repositoryId: string;
   status?: 'active' | 'archived';
@@ -420,6 +432,8 @@ export const updateRepository = defineService<
       .set({ ...patch, updatedAt: sql`now()` })
       .where(eq(schema.repositories.id, row.id))
       .returning();
+    // The library card shows these settings (WP-19); archiving takes the repository out of it.
+    if (CARD_SETTINGS.some((key) => key in patch)) await indexRepository(tx, row.id);
     return toRepository(updated!, await latestReleaseRow(tx, row.id));
   },
   auditDetails: (_out, { input }) => ({
@@ -455,6 +469,7 @@ export const setVisibility = defineService<
         .set({ visibility: input.visibility, updatedAt: sql`now()` })
         .where(eq(schema.repositories.id, row.id))
         .returning();
+      await indexRepository(tx, row.id);
       return toRepository(updated!, await latestReleaseRow(tx, row.id));
     }
     return toRepository(row, await latestReleaseRow(tx, row.id));
