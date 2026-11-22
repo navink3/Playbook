@@ -14,6 +14,7 @@ import {
   type TreeObject,
 } from '@hub/contracts';
 import { compareVersions, entryHistory, listHistory, readCommit, readVersion } from '@hub/vcs';
+import { resolveSources } from '../provenance/index.js';
 import { defineService } from '../service/index.js';
 import {
   authorshipOf,
@@ -30,6 +31,7 @@ import {
   type Contributor,
   type EntryDetails,
   type EntryView,
+  type ListedEntry,
   type ReleaseRow,
   type ReleaseSummary,
   type VersionSummary,
@@ -47,7 +49,7 @@ function releaseVersionsByCommit(releases: readonly ReleaseRow[]): Map<string, s
   return out;
 }
 
-function sortEntries(entries: EntryView[]): EntryView[] {
+function sortEntries<E extends EntryView>(entries: E[]): E[] {
   return entries.sort(
     (a, b) =>
       a.typeId.localeCompare(b.typeId) ||
@@ -63,31 +65,48 @@ export interface ListEntriesInput {
   /** "main" (default), a version id, a release number such as 1.2, or draft:<draftId>. */
   at?: string;
   typeId?: string;
+  /**
+   * Give each entry its C4 authorship, worked out from one history read (outside the
+   * organisation: from the release snapshot).
+   */
+  withAuthorship?: boolean;
 }
 
 export interface EntriesAtVersion {
   versionId: string;
   release: ReleaseSummary | null;
-  entries: EntryView[];
+  /** With withAuthorship, every entry carries authorship (null when nothing records it). */
+  entries: ListedEntry[];
 }
 
-/** Every entry of a repository at a version, by type and title. */
+/** Every entry of a repository at a version, by type and title, optionally with authorship. */
 export const listEntries = defineService<ListEntriesInput, RepositoryResource, EntriesAtVersion>({
   action: 'repo.view',
   input: {
     type: 'object',
     required: ['repositoryId'],
     additionalProperties: false,
-    properties: { repositoryId: UUID, at: AT, typeId: { type: 'string', minLength: 1 } },
+    properties: {
+      repositoryId: UUID,
+      at: AT,
+      typeId: { type: 'string', minLength: 1 },
+      withAuthorship: { type: 'boolean' },
+    },
   },
   load: (tx, input) => loadRepository(tx, input.repositoryId),
   act: async ({ tx, actor, input, resource }) => {
     const resolved = await resolveVersion(tx, actor, resource.row, input.at);
     const version = await readVersion(tx, resource.id, resolved.commitId);
     const registry = await registryFor(tx);
-    const entries = Object.values(version.entries)
+    let entries: ListedEntry[] = Object.values(version.entries)
       .filter((e) => !input.typeId || e.typeId === input.typeId)
       .map((e) => entryView(registry, e as Entry));
+    if (input.withAuthorship) {
+      const authorship: Record<string, Authorship> = isOutsider(actor, resource.row)
+        ? (resolved.release?.authorship ?? {})
+        : authorshipOf(await loadHistoryIndex(tx, resource.id, resolved.commitId));
+      entries = entries.map((e) => ({ ...e, authorship: authorship[e.id] ?? null }));
+    }
     return {
       versionId: resolved.commitId,
       release: resolved.release ? toReleaseSummary(resolved.release) : null,
@@ -102,7 +121,11 @@ export interface GetEntryInput {
   at?: string;
 }
 
-/** One entry at a version, with who created and changed it and the provenance behind it. */
+/**
+ * One entry at a version, with who created and changed it, the provenance behind it, and its
+ * sources resolved for the reader (resolveSources: company sources the reader may not open are
+ * INACCESSIBLE_SOURCE_LABEL).
+ */
 export const getEntry = defineService<GetEntryInput, RepositoryResource, EntryDetails>({
   action: 'repo.view',
   input: {
@@ -128,11 +151,15 @@ export const getEntry = defineService<GetEntryInput, RepositoryResource, EntryDe
       authorship = authorshipOf(index)[input.entryId] ?? null;
       provenance = entryProvenanceOf(index, resource.row.kind)[input.entryId] ?? null;
     }
+    const sources = await resolveSources(tx, actor, provenance?.sources ?? [], {
+      ownerOrgId: resource.row.orgId,
+    });
     return {
       ...entryView(registry, entry as Entry),
       versionId: resolved.commitId,
       authorship,
       provenance,
+      sources,
     };
   },
 });

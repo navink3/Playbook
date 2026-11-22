@@ -84,6 +84,7 @@ export {
   type DraftDetails,
   type EntryDetails,
   type EntryView,
+  type ListedEntry,
   type PendingChange,
   type ReleaseSummary,
   type RepositoryDetails,

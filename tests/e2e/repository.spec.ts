@@ -235,8 +235,8 @@ test('browser test 2: validation errors appear beside the field and block saving
     'true',
   );
   await expect(form.getByRole('alert')).toContainText('Some information is missing or not valid.');
-  // What was typed is kept.
-  await expect(form.getByRole('textbox', { name: statement, exact: true })).toHaveValue(
+  // What was typed is kept (the statement is rich text, edited in the rich-text editor).
+  await expect(form.getByRole('textbox', { name: statement, exact: true })).toHaveText(
     'Price on value, not on cost.',
   );
 

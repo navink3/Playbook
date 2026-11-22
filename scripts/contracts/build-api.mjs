@@ -266,6 +266,10 @@ const schemas = {
     companyPrivate: bool,
     basis: BASIS,
     authorship: $('Authorship'),
+    sources: arr($('ResolvedSource'), {
+      description:
+        'getEntry: the entry\'s sources (C4), resolved for the reader. Company sources the reader may not open show only "The author\'s own material".',
+    }),
   }),
   EntryInput: obj(['typeId', 'typeVersion', 'data'], {
     typeId: str(),
@@ -277,6 +281,13 @@ const schemas = {
   SourceRef: anyObj(
     'A source reference (C4, packages/contracts/src/provenance.ts). Discriminated by kind.',
   ),
+  ResolvedSource: obj(['source', 'label', 'accessible'], {
+    source: $('SourceRef'),
+    label: str(),
+    accessible: bool,
+    excerpt: str({ description: 'Up to 2,000 characters, for accessible sources only.' }),
+    href: str({ description: 'In-product link, for accessible sources only.' }),
+  }),
   Authorship: obj(['createdBy', 'createdAt', 'contributors'], {
     createdBy: $('Actor'),
     createdAt: dt,
@@ -1273,14 +1284,27 @@ const ops = [
     'listEntries',
     'Repositories',
     'List entries at a version',
-    { res: 'EntryPage', query: [Q.at, q('typeId', str()), Q.cursor, Q.limit] },
+    {
+      res: 'EntryPage',
+      query: [
+        Q.at,
+        q('typeId', str()),
+        q(
+          'withAuthorship',
+          bool,
+          "Give each entry its authorship (C4), from the version's history.",
+        ),
+        Q.cursor,
+        Q.limit,
+      ],
+    },
   ],
   [
     'get',
     '/repositories/{repositoryId}/entries/{entryId}',
     'getEntry',
     'Repositories',
-    'Get an entry at a version, with its author',
+    'Get an entry at a version, with its author and sources',
     { res: 'Entry', query: [Q.at] },
   ],
   [
@@ -2336,7 +2360,7 @@ const doc = {
   openapi: '3.1.0',
   info: {
     title: 'The Hub API',
-    version: '1.2.0',
+    version: '1.3.0',
     description:
       'C9. Every operation calls the same core service as the screens, with the same permission and review rules. People sign in with a session cookie; programs and AI agents use an access token. Reading something you cannot see returns 404, not 403. Errors always use the Error shape with a code from C10.',
     license: { name: 'Proprietary', url: 'https://hub.local/terms' },

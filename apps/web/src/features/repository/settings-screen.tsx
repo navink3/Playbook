@@ -35,7 +35,7 @@ export async function SettingsScreen({ id }: { id: string }) {
       () => [] as GroupForOrganisation[],
     ),
   ]);
-  const { industries } = catalogue();
+  const { industries } = await catalogue(actor);
   const industryOptions = industries.industries
     .map((i) => ({ value: i.code, label: i.label }))
     .sort((a, b) => a.label.localeCompare(b.label, 'en-GB'));

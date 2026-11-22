@@ -8,6 +8,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type ComponentType,
   type FormEvent,
   type ReactNode,
 } from 'react';
@@ -84,6 +85,19 @@ export interface SchemaFormLabels {
   dataSource?: (value: DataSourceValue, field: DataSourceField) => string | undefined;
 }
 
+/** What SchemaForm gives the rich-text editor a screen supplies. Storage stays Markdown. */
+export interface RichTextEditorProps {
+  id: string;
+  /** Markdown. */
+  value: string;
+  onChange: (markdown: string) => void;
+  invalid: boolean;
+  disabled: boolean;
+  'aria-describedby'?: string;
+  /** Inside lists, where the label is hidden. */
+  'aria-label'?: string;
+}
+
 export interface SchemaFormProps {
   type: EntryTypeDefinition;
   units: UnitsRegistry;
@@ -100,6 +114,8 @@ export interface SchemaFormProps {
   issues?: readonly ValidationIssue[];
   pickers?: SchemaFormPickers;
   labels?: SchemaFormLabels;
+  /** Edits rich-text fields; without it they are a Markdown text area, as now. */
+  richTextEditor?: ComponentType<RichTextEditorProps>;
   submitLabel?: string;
   /** Extra buttons next to submit, such as Cancel. */
   secondaryActions?: ReactNode;
@@ -113,6 +129,7 @@ interface FormContext {
   industries: IndustryList;
   pickers: SchemaFormPickers;
   labels: SchemaFormLabels;
+  richTextEditor: ComponentType<RichTextEditorProps> | undefined;
   disabled: boolean;
   update: (path: readonly PathSegment[], value: unknown) => void;
 }
@@ -161,6 +178,7 @@ export function SchemaForm({
   issues: extraIssues,
   pickers = {},
   labels = {},
+  richTextEditor,
   submitLabel = 'Save',
   secondaryActions,
   disabled = false,
@@ -189,8 +207,8 @@ export function SchemaForm({
   );
 
   const ctx = useMemo<FormContext>(
-    () => ({ idFor, units, industries, pickers, labels, disabled, update }),
-    [idFor, units, industries, pickers, labels, disabled, update],
+    () => ({ idFor, units, industries, pickers, labels, richTextEditor, disabled, update }),
+    [idFor, units, industries, pickers, labels, richTextEditor, disabled, update],
   );
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -399,8 +417,23 @@ function TextControl(
     'aria-describedby':
       describedBy(id, { hint: !!fieldHint, issues: issueMessages.length > 0 }) || undefined,
   };
+  const RichTextEditor = ctx.richTextEditor;
   let control: ReactNode;
-  if (field.kind === 'text' && !field.multiline)
+  if (field.kind === 'richText' && RichTextEditor)
+    control = (
+      <RichTextEditor
+        id={id}
+        value={value}
+        onChange={set}
+        invalid={invalid}
+        disabled={ctx.disabled}
+        {...(ariaWithHint['aria-describedby']
+          ? { 'aria-describedby': ariaWithHint['aria-describedby'] }
+          : {})}
+        {...(props.labelHidden ? { 'aria-label': props.label } : {})}
+      />
+    );
+  else if (field.kind === 'text' && !field.multiline)
     control = (
       <Input
         {...ariaWithHint}

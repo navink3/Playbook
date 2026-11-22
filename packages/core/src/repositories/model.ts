@@ -11,6 +11,7 @@ import {
   type EntryProvenance,
   type Release,
   type Repository,
+  type ResolvedSource,
   type ReviewPolicy,
 } from '@hub/contracts';
 import type { schema } from '@hub/db';
@@ -59,12 +60,19 @@ export interface EntryView {
   companyPrivate: boolean;
 }
 
+/** An entry in a list; with listEntries withAuthorship, who wrote it (C4). */
+export interface ListedEntry extends EntryView {
+  authorship?: Authorship | null;
+}
+
 /** An entry with who wrote it and what it rests on (C4). */
 export interface EntryDetails extends EntryView {
   /** The version it was read at. */
   versionId: string;
   authorship: Authorship | null;
   provenance: EntryProvenance | null;
+  /** provenance.sources resolved for the reader, in the same order. */
+  sources: ResolvedSource[];
 }
 
 export interface PendingChange {
