@@ -13,7 +13,12 @@ import {
   rowProblems,
   splitIssues,
 } from './labels';
-import { CATEGORY_LABELS, RISK_LABELS, catalogueOrder, credentialsFrom } from '../connections/labels';
+import {
+  CATEGORY_LABELS,
+  RISK_LABELS,
+  catalogueOrder,
+  credentialsFrom,
+} from '../connections/labels';
 
 describe('Company Brain screen rules', () => {
   it('offers every basis but "from the author", and starts a new fact as an assumption', () => {
@@ -101,7 +106,7 @@ describe('Company Brain screen rules', () => {
             message: 'Row 2 (spreadsheet row 3), Revenue (GBP): This is not a number.',
           },
           { field: '/rows/3/orders', code: 'wrong-type', message: 'Orders: Not a number.' },
-          { field: '/rows', code: 'too-many', message: 'And 12 more problems.' },
+          { field: '/rows', code: 'invalid', message: 'And 12 more problems.' },
         ],
         columns,
       ),

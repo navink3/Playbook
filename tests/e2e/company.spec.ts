@@ -208,13 +208,11 @@ test('browser test 2: a bad spreadsheet shows its errors; the corrected file is 
   await expect(page.getByText('No accepted version')).toBeVisible();
   const problems = page.getByRole('table', { name: 'Problems by row and column' });
   const row = (n: number, column: string) =>
-    problems.getByRole('row').filter({
-      has: page.getByRole('cell', { name: String(n), exact: true }),
-      hasText: column,
-    });
+    problems.locator(`tr[data-problem-row="${n}"]`).filter({ hasText: column });
   await expect(problems.getByRole('row')).toHaveCount(4);
-  await expect(row(2, 'Revenue (GBP)')).toContainText('3');
-  await expect(row(2, 'Revenue (GBP)')).toContainText(/not a/i);
+  // Row 2 of the data is row 3 of the spreadsheet, under its header.
+  await expect(row(2, 'Revenue (GBP)').getByRole('cell').nth(1)).toHaveText('3');
+  await expect(row(2, 'Revenue (GBP)')).toContainText('found "lots"');
   await expect(row(3, 'Revenue (GBP)')).toContainText(/unit/i);
   await expect(row(3, 'Orders')).toContainText(/number/i);
   expect(await axeViolations(page)).toEqual([]);
@@ -271,6 +269,7 @@ test('browser test 3: every fact shows a basis and a working source link', async
   await page.getByRole('button', { name: 'Add to the Company Brain' }).click();
   await expect(page).toHaveURL(/\/company\/entries\/[0-9a-f-]{36}\?saved=changed$/);
   await expect(page.getByText('Saved in the Company Brain.')).toBeVisible();
+  const objectivePage = new URL(page.url()).pathname;
 
   // A constraint resting on a document, left as an assumption.
   await visit(page, `/company?add=hub.company.constraint`);
@@ -349,7 +348,46 @@ test('browser test 3: every fact shows a basis and a working source link', async
   await visit(page, '/company');
   const confirmed = page.locator('[data-fact]').filter({ hasText: 'Cash is tight' });
   await expect(confirmed.getByText('Verified', { exact: true })).toBeVisible();
+
+  // A relationship between the two, started from the objective, shows on both sides.
+  await visit(page, objectivePage);
+  await page.getByRole('link', { name: 'Add a relationship' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'New relationship' })).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  await page
+    .getByRole('textbox', { name: 'Description', exact: true })
+    .fill('Growth waits for cash');
+  await expect(page.getByRole('group', { name: 'From', exact: true })).toContainText(
+    `Grow revenue ${run}`,
+  );
+  await page.getByRole('combobox', { name: 'Relationship' }).selectOption('depends-on');
+  await page
+    .getByRole('group', { name: 'To', exact: true })
+    .getByRole('button', { name: 'Choose entry' })
+    .click();
+  await page
+    .getByRole('dialog')
+    .getByRole('listitem')
+    .filter({ hasText: `Cash is tight ${run}` })
+    .getByRole('button', { name: 'Choose' })
+    .click();
+  await page.getByRole('button', { name: 'Add to the Company Brain' }).click();
+  await expect(page).toHaveURL(/\/company\/entries\/[0-9a-f-]{36}\?saved=changed$/);
+  await visit(page, '/company');
+  const connections = page
+    .locator('section')
+    .filter({ has: page.getByRole('heading', { name: 'How things connect' }) });
+  const relationship = connections.getByRole('listitem').filter({ hasText: 'depends on' });
+  await expect(relationship.getByRole('link', { name: `Grow revenue ${run}` })).toBeVisible();
+  await expect(relationship.getByRole('link', { name: `Cash is tight ${run}` })).toBeVisible();
+  await expect(connections.getByText('Assumption', { exact: true })).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
+  await visit(page, objectivePage);
+  await expect(
+    page.getByRole('complementary', { name: 'About this fact' }).getByRole('link', {
+      name: `Cash is tight ${run}`,
+    }),
+  ).toBeVisible();
 });
 
 test('browser test 4: the test connector connects; unavailable apps cannot be connected', async ({

@@ -232,7 +232,7 @@ export async function saveBrainEntryAction(form: FormData): Promise<BrainEntryRe
  * changing what it says. Its other sources are kept.
  */
 export async function confirmBrainEntryAction(
-  previous: FormState,
+  _previous: FormState,
   form: FormData,
 ): Promise<FormState> {
   const entryId = text(form, 'entryId');
@@ -265,7 +265,7 @@ export async function confirmBrainEntryAction(
     return failed(error);
   }
   revalidatePath('/company', 'layout');
-  return { done: 'Confirmed. This is now a verified fact.', version: (previous.version ?? 0) + 1 };
+  redirect(`/company/entries/${encodeURIComponent(entryId)}?saved=confirmed`);
 }
 
 /** Removes a fact from the Company Brain. A relationship that still points at it stops this. */

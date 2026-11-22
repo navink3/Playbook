@@ -193,10 +193,14 @@ function MissingList({ items, canEdit }: { items: readonly MissingItem[]; canEdi
 function RelationshipList({
   items,
   type,
+  facts,
 }: {
   items: readonly Relationship[];
   type: EntryTypeDefinition | undefined;
+  /** The facts, for each relationship's own basis. */
+  facts: readonly EntryDetails[];
 }) {
+  const basisOf = (id: string) => facts.find((f) => f.id === id)?.provenance?.basis;
   if (items.length === 0)
     return <p className="text-sm text-ink-muted">No relationships recorded yet.</p>;
   return (
@@ -212,9 +216,12 @@ function RelationshipList({
               <span data-user-content>{r.toTitle ?? 'A fact'}</span>
             </Link>
           </div>
-          <Link href={factHref(r.id)} className="text-ink-muted underline underline-offset-2">
-            <span data-user-content>{r.name}</span>
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            {basisOf(r.id) ? <BasisBadge basis={basisOf(r.id)!} /> : null}
+            <Link href={factHref(r.id)} className="text-ink-muted underline underline-offset-2">
+              <span data-user-content>{r.name}</span>
+            </Link>
+          </div>
         </li>
       ))}
     </ul>
@@ -583,7 +590,7 @@ export async function BrainScreen({ searchParams }: { searchParams: SearchParams
             }
           >
             <Panel>
-              <RelationshipList items={relationships} type={relationshipType} />
+              <RelationshipList items={relationships} type={relationshipType} facts={facts} />
             </Panel>
           </Section>
         </div>
@@ -688,9 +695,8 @@ export async function BrainEntryScreen({
     );
   }
 
-  const titles = Object.fromEntries(
-    (await brainFacts(actor, brainId)).map((f) => [f.id, f.title || 'Untitled fact']),
-  );
+  const allFacts = await brainFacts(actor, brainId);
+  const titles = Object.fromEntries(allFacts.map((f) => [f.id, f.title || 'Untitled fact']));
   const relationshipType = types.find((t) => t.id === BRAIN_RELATIONSHIP_TYPE);
   const saved = param(params, 'saved');
   const assumption = entry.provenance?.basis === 'assumption';
@@ -713,6 +719,9 @@ export async function BrainEntryScreen({
         }
       />
       {saved === 'changed' ? <Confirmation>Saved in the Company Brain.</Confirmation> : null}
+      {saved === 'confirmed' ? (
+        <Confirmation>Confirmed. This is now a verified fact.</Confirmation>
+      ) : null}
       {saved === 'unchanged' ? (
         <Confirmation>No changes: the fact is exactly as it was.</Confirmation>
       ) : null}
@@ -777,7 +786,7 @@ export async function BrainEntryScreen({
                 ) : null
               }
             >
-              <RelationshipList items={related} type={relationshipType} />
+              <RelationshipList items={related} type={relationshipType} facts={allFacts} />
             </Section>
           ) : null}
           <Section title="History">
