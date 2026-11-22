@@ -120,7 +120,7 @@ async function axeViolations(page: Page) {
 test("A release reaches the fork's inbox and, by email with a working link, a watcher", async ({
   browser,
 }) => {
-  test.setTimeout(420_000);
+  test.setTimeout(600_000);
   const db = appDatabase();
   const name = `Pricing playbook ${run}`;
 
@@ -145,6 +145,22 @@ test("A release reaches the fork's inbox and, by email with a working link, a wa
   });
   await publishDraft(db, owner, { repositoryId: repository.id, draftId: draft.id });
   const r10 = await createRelease(db, owner, { repositoryId: repository.id, version: '1.0' });
+  // A change since 1.0, for release 1.1 to carry.
+  const second = await createDraft(db, owner, { repositoryId: repository.id, title: 'Second' });
+  await putDraftEntry(db, owner, {
+    repositoryId: repository.id,
+    draftId: second.id,
+    entry: {
+      typeId: 'hub.principle',
+      data: { name: 'Review prices quarterly', statement: 'Look at every price each quarter.' },
+    },
+  });
+  await saveVersion(db, owner, {
+    repositoryId: repository.id,
+    draftId: second.id,
+    message: 'Second',
+  });
+  await publishDraft(db, owner, { repositoryId: repository.id, draftId: second.id });
 
   // A colleague of the publisher joins as a viewer.
   const watcherEmail = address('watcher');
