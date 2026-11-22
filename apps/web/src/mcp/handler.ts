@@ -49,7 +49,6 @@ function sdkHandler(): McpHttpHandler {
   handler ??= createMcpHandler(
     (context) => createHubMcpServer(context.authInfo!.extra!.session as McpSession),
     {
-      responseMode: 'json',
       onerror: (error) => console.error('MCP:', error.message),
     },
   );
