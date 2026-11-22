@@ -912,6 +912,7 @@ const SCENARIOS: Scenario[] = [
 
   // ------------------------------------------------------------ library (WP-23 mapping)
   { operationId: 'searchLibrary', as: 'bViewer', query: () => ({ q: 'working capital' }) },
+  { operationId: 'listLibraryFilters', as: 'bViewer' },
   { operationId: 'getCreator', as: 'bViewer', path: (w) => ({ orgSlug: w.a.slug }) },
 
   // ------------------------------------------------------------ notifications (WP-23 mapping)

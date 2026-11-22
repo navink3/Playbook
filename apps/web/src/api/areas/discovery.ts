@@ -1,9 +1,8 @@
 /**
  * The library (C9 Library) to core/discovery (WP-19): released playbooks the caller may see, and
  * an author's page. Row-level security decides what appears; nothing is filtered here.
- * listLibraryFilters has no C9 operation yet (change request 025), so it is not mapped.
  */
-import { getCreator, searchLibrary, type LibraryResult } from '@hub/core';
+import { getCreator, listLibraryFilters, searchLibrary, type LibraryResult } from '@hub/core';
 import { operations } from '../types';
 import { wireRepository } from './convert';
 
@@ -32,6 +31,10 @@ export const discoveryOperations = operations({
       const page = await searchLibrary(db, actor, input, options);
       return { ...page, items: page.items.map(wireResult) };
     },
+  },
+
+  listLibraryFilters: {
+    handle: ({ db, actor, options }) => listLibraryFilters(db, actor, {}, options),
   },
 
   getCreator: {

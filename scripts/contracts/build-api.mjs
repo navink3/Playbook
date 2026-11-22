@@ -526,6 +526,20 @@ const schemas = {
     forkCount: int(),
     matched: arr(str()),
   }),
+  LibraryFilterOption: obj(['value', 'label', 'count'], {
+    value: str({ description: 'What to pass to searchLibrary for this filter.' }),
+    label: str(),
+    count: int({ description: 'Repositories in the library the caller can see with this value.' }),
+  }),
+  LibraryFilters: obj(['industries', 'functions', 'useCases', 'creators', 'total'], {
+    industries: arr($('LibraryFilterOption')),
+    functions: arr($('LibraryFilterOption')),
+    useCases: arr($('LibraryFilterOption')),
+    creators: arr($('LibraryFilterOption'), {
+      description: "Each value is the organisation's web address.",
+    }),
+    total: int({ description: 'Repositories in the library the caller can see.' }),
+  }),
   Creator: obj(['organisation', 'repositories'], {
     organisation: $('Organisation'),
     repositories: arr($('Repository')),
@@ -1748,6 +1762,14 @@ const ops = [
   ],
   [
     'get',
+    '/library/filters',
+    'listLibraryFilters',
+    'Library',
+    'The choices for each library filter, each with how many repositories the caller can see',
+    { res: 'LibraryFilters' },
+  ],
+  [
+    'get',
     '/creators/{orgSlug}',
     'getCreator',
     'Library',
@@ -2558,7 +2580,7 @@ const doc = {
   openapi: '3.1.0',
   info: {
     title: 'The Hub API',
-    version: '1.5.0',
+    version: '1.6.0',
     description:
       'C9. Every operation calls the same core service as the screens, with the same permission and review rules. People sign in with a session cookie; programs and AI agents use an access token. Reading something you cannot see returns 404, not 403. Errors always use the Error shape with a code from C10.',
     license: { name: 'Proprietary', url: 'https://hub.local/terms' },
