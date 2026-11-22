@@ -36,7 +36,9 @@ export async function proposalView(
     items.push({
       ...item,
       title: itemTitle(registry.getType({ id: item.typeId, version: item.typeVersion }), item),
-      resolvedSources: await resolveSources(tx, actor, item.sources, { ownerOrgId: resource.orgId }),
+      resolvedSources: await resolveSources(tx, actor, item.sources, {
+        ownerOrgId: resource.orgId,
+      }),
     });
   return {
     id: row.id,

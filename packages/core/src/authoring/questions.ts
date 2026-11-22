@@ -40,7 +40,8 @@ export const CAPTURE_QUESTIONS: readonly CaptureQuestionDefinition[] = [
   },
   {
     key: 'applicability',
-    question: 'Where does your approach work well, where does it fail, and when should someone take care?',
+    question:
+      'Where does your approach work well, where does it fail, and when should someone take care?',
     help: 'The kinds of company, size, market or moment where it applies, and the warning signs that it will not.',
     typeIds: ['hub.applicability-condition'],
   },

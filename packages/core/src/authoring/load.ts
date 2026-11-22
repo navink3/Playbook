@@ -30,10 +30,7 @@ export async function loadSession(
     .select()
     .from(schema.captureSessions)
     .where(
-      and(
-        eq(schema.captureSessions.id, sessionId),
-        eq(schema.captureSessions.orgId, actor.orgId),
-      ),
+      and(eq(schema.captureSessions.id, sessionId), eq(schema.captureSessions.orgId, actor.orgId)),
     )
     .limit(1);
   const [row] = options.forUpdate ? await query.for('update') : await query;

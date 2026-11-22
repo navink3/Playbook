@@ -7,7 +7,12 @@ import { and, count, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { validationError, type Actor } from '@hub/contracts';
 import { schema, type Transaction } from '@hub/db';
 import { defineService } from '../service/index.js';
-import { assertActive, loadRepository, personOf, type RepositoryResource } from '../repositories/load.js';
+import {
+  assertActive,
+  loadRepository,
+  personOf,
+  type RepositoryResource,
+} from '../repositories/load.js';
 import { registryFor } from '../repositories/registry.js';
 import {
   assertInterviewer,
