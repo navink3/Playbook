@@ -13,12 +13,16 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { ConnectorDefinition } from '@hub/contracts';
 import { seedCatalogue } from '@hub/connectors';
+import { ScriptedProvider, createAiGateway } from '@hub/ai';
 import {
+  EXTRACTION_PURPOSE,
   createDraft,
   createRelease,
+  createRepository,
   publishDraft,
   putDraftEntry,
   saveVersion,
+  setAiGateway,
   updateRepository,
 } from '@hub/core';
 import { createDatabase } from '@hub/db';
@@ -118,6 +122,33 @@ async function savedDraft(
 }
 
 const CSV = 'Region,Revenue\nNorth,1200\nSouth,900\n';
+
+const DECISION_ANSWER =
+  'When a customer asks for a discount above 10%, the sales director must approve it. Otherwise the account manager decides.';
+
+/** What the scripted model proposes from the interview: two entries citing the answer. */
+const EXTRACTED = {
+  items: [
+    {
+      typeId: 'hub.decision-rule',
+      data: {
+        name: 'Approve large discounts',
+        when: 'A customer asks for a discount above 10%.',
+        then: 'The sales director approves it.',
+      },
+      citations: [{ sourceId: 'source-1', quote: 'the sales director must approve it.' }],
+    },
+    {
+      typeId: 'hub.decision-rule',
+      data: {
+        name: 'Small discounts',
+        when: 'A discount of 10% or less.',
+        then: 'The account manager decides.',
+      },
+      citations: [{ sourceId: 'source-1', quote: 'Otherwise the account manager decides.' }],
+    },
+  ],
+};
 const csv = (name = 'sales.csv') => textUpload(name, CSV);
 
 const SCENARIOS: Scenario[] = [
@@ -713,6 +744,170 @@ const SCENARIOS: Scenario[] = [
     cookie: true,
     query: (w) => ({ state: w.ids.oauthState!, error: 'access_denied' }),
   },
+
+  // ------------------------------------------------------------ authoring (change request 022)
+  {
+    operationId: 'createCaptureSession',
+    as: 'aEditor',
+    before: async (w, h) => {
+      w.ids.playbook = (
+        await createRepository(h.db, w.a.owner, { name: 'Discount approvals', kind: 'knowledge' })
+      ).id;
+    },
+    path: (w) => ({ repositoryId: w.ids.playbook! }),
+    then: (body, w) => {
+      w.ids.session = body.id as string;
+      expect(body.createdBy).toBe(w.a.editor.id);
+      expect(
+        (body.questions as { key: string; typeIds: string[] }[]).find((q) => q.key === 'decisions')
+          ?.typeIds,
+      ).toEqual(['hub.decision-rule']);
+    },
+  },
+  {
+    operationId: 'answerCaptureQuestion',
+    as: 'aEditor',
+    path: (w) => ({ sessionId: w.ids.session! }),
+    body: () => ({ questionKey: 'decisions', answer: DECISION_ANSWER }),
+    then: (body, w) => {
+      const [answer] = body.answers as { id: string; question: string; answeredBy: string }[];
+      w.ids.answer = answer!.id;
+      expect(answer!.answeredBy).toBe(w.a.editor.id);
+      expect(answer!.question).toContain('decisions');
+    },
+  },
+  {
+    operationId: 'addCaptureMaterial',
+    as: 'aEditor',
+    path: (w) => ({ sessionId: w.ids.session! }),
+    body: (w) => ({ fileId: w.ids.file! }),
+    then: (body, w) => {
+      expect((body.materials as { id: string }[]).map((m) => m.id)).toEqual([w.ids.file]);
+    },
+  },
+  {
+    operationId: 'listCaptureSessions',
+    as: 'aViewer',
+    path: (w) => ({ repositoryId: w.ids.playbook! }),
+    then: (body, w) => {
+      expect(body.items).toEqual([
+        expect.objectContaining({ id: w.ids.session, answerCount: 1, materialCount: 1 }),
+      ]);
+    },
+  },
+  {
+    operationId: 'getCaptureSession',
+    as: 'aViewer',
+    path: (w) => ({ sessionId: w.ids.session! }),
+  },
+  {
+    operationId: 'extractProposals',
+    as: 'aEditor',
+    // The model is the scripted one, reached through the AI gateway as the server would.
+    before: async () => {
+      setAiGateway(
+        createAiGateway({
+          provider: new ScriptedProvider().queue(EXTRACTION_PURPOSE, { output: EXTRACTED }),
+        }),
+      );
+    },
+    path: (w) => ({ sessionId: w.ids.session! }),
+    then: (body, w) => {
+      setAiGateway(undefined);
+      const items = body.items as { id: string; cited: boolean; title: string }[];
+      expect(items.map((i) => [i.title, i.cited])).toEqual([
+        ['Approve large discounts', true],
+        ['Small discounts', true],
+      ]);
+      expect(body.manual).toBe(false);
+      expect(body.aiCallId).toEqual(expect.any(String));
+      w.ids.proposal = body.id as string;
+      w.ids.proposalItem = items[0]!.id;
+    },
+  },
+  {
+    operationId: 'listProposals',
+    as: 'aViewer',
+    path: (w) => ({ sessionId: w.ids.session! }),
+    then: (body, w) => {
+      expect(body.items).toEqual([
+        expect.objectContaining({ id: w.ids.proposal, itemCount: 2, citedCount: 2 }),
+      ]);
+    },
+  },
+  {
+    operationId: 'getProposal',
+    as: 'aViewer',
+    path: (w) => ({ sessionId: w.ids.session!, proposalId: w.ids.proposal! }),
+    then: (body) => {
+      const [item] = body.items as { resolvedSources: { excerpt?: string }[] }[];
+      expect(item!.resolvedSources[0]!.excerpt).toBe('the sales director must approve it.');
+    },
+  },
+  {
+    operationId: 'decideProposalItem',
+    as: 'aEditor',
+    path: (w) => ({
+      sessionId: w.ids.session!,
+      proposalId: w.ids.proposal!,
+      itemId: w.ids.proposalItem!,
+    }),
+    body: () => ({
+      decision: 'edited',
+      data: {
+        name: 'Approve discounts above 10%',
+        when: 'A customer asks for a discount above 10%.',
+        then: 'The sales director approves it.',
+      },
+    }),
+    then: (body) => {
+      const [item] = body.items as { decision: string; editedData?: { name: string } }[];
+      expect(item!.decision).toBe('edited');
+      expect(item!.editedData?.name).toBe('Approve discounts above 10%');
+    },
+  },
+  {
+    operationId: 'acceptCitedItems',
+    as: 'aEditor',
+    path: (w) => ({ sessionId: w.ids.session!, proposalId: w.ids.proposal! }),
+    then: (body) => {
+      expect((body.items as { decision: string }[]).map((i) => i.decision)).toEqual([
+        'edited',
+        'accepted',
+      ]);
+    },
+  },
+  {
+    operationId: 'createDraftFromProposal',
+    as: 'aEditor',
+    path: (w) => ({ sessionId: w.ids.session!, proposalId: w.ids.proposal! }),
+    then: (body, w) => {
+      w.ids.captureDraft = body.id as string;
+      expect((body.entries as { title: string }[]).map((e) => e.title).sort()).toEqual([
+        'Approve discounts above 10%',
+        'Small discounts',
+      ]);
+    },
+  },
+  {
+    operationId: 'writeProposalItem',
+    as: 'aEditor',
+    path: (w) => ({ sessionId: w.ids.session! }),
+    body: (w) => ({
+      typeId: 'hub.decision-rule',
+      data: {
+        name: 'Discounts for new customers',
+        when: 'A new customer asks for a discount.',
+        then: 'The account manager decides.',
+      },
+      answerIds: [w.ids.answer!],
+    }),
+    then: (body) => {
+      expect(body.manual).toBe(true);
+      expect(body.aiCallId).toBeUndefined();
+      expect((body.items as { decision: string }[]).map((i) => i.decision)).toEqual(['accepted']);
+    },
+  },
 ];
 
 let h: ApiHarness;
@@ -749,6 +944,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  setAiGateway(undefined);
   delete process.env.API_TEST_OAUTH_CLIENT_ID;
   delete process.env.API_TEST_OAUTH_CLIENT_SECRET;
   await h.close();

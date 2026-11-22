@@ -15,7 +15,7 @@ import {
 } from '@hub/contracts';
 import { schema, type Database, type Transaction } from '@hub/db';
 import { validateEntry } from '@hub/ontology';
-import { defineService } from '../service/index.js';
+import { defineService, type ServiceOptions } from '../service/index.js';
 import {
   createDraft,
   getDraft,
@@ -442,32 +442,45 @@ export function provenanceForItem(
  * Puts the accepted entries of a proposal into a draft (C9 createDraftFromProposal): the
  * interview's draft when it still exists, otherwise a new one. Pending and rejected items are
  * never put in. Each entry keeps the item's id, so doing this again adds only what was accepted
- * since. The draft is the person's own: they save and publish it like any other.
+ * since. The draft is the person's own: they save and publish it like any other. A token's scopes
+ * (options.tokenScopes) apply to every step.
  */
 export async function createDraftFromProposal(
   db: Database,
   actor: Actor,
   input: unknown,
+  options: ServiceOptions = {},
 ): Promise<DraftWithEntries> {
-  const plan = await planDraft(db, actor, input);
+  const scopes = options.tokenScopes ? { tokenScopes: options.tokenScopes } : {};
+  const plan = await planDraft(db, actor, input, scopes);
   const ids = input as ProposalInput;
   let draftId = plan.draftId;
   if (!draftId) {
     draftId = (
-      await createDraft(db, actor, { repositoryId: plan.repositoryId, title: CAPTURE_DRAFT_TITLE })
+      await createDraft(
+        db,
+        actor,
+        { repositoryId: plan.repositoryId, title: CAPTURE_DRAFT_TITLE },
+        scopes,
+      )
     ).id;
-    await recordDraft(db, actor, { ...ids, draftId, drafted: false });
+    await recordDraft(db, actor, { ...ids, draftId, drafted: false }, scopes);
   }
   const acceptedBy = personOf(actor);
   for (const item of plan.items) {
     try {
-      await putDraftEntry(db, actor, {
-        repositoryId: plan.repositoryId,
-        draftId,
-        entryId: item.id,
-        entry: { typeId: item.typeId, typeVersion: item.typeVersion, data: acceptedData(item) },
-        provenance: provenanceForItem(item, plan.aiCallId, acceptedBy),
-      });
+      await putDraftEntry(
+        db,
+        actor,
+        {
+          repositoryId: plan.repositoryId,
+          draftId,
+          entryId: item.id,
+          entry: { typeId: item.typeId, typeVersion: item.typeVersion, data: acceptedData(item) },
+          provenance: provenanceForItem(item, plan.aiCallId, acceptedBy),
+        },
+        scopes,
+      );
     } catch (error) {
       if (!(error instanceof HubError)) throw error;
       throw new HubError(error.code, {
@@ -478,6 +491,6 @@ export async function createDraftFromProposal(
       });
     }
   }
-  await recordDraft(db, actor, { ...ids, draftId, drafted: true });
-  return getDraft(db, actor, { repositoryId: plan.repositoryId, draftId });
+  await recordDraft(db, actor, { ...ids, draftId, drafted: true }, scopes);
+  return getDraft(db, actor, { repositoryId: plan.repositoryId, draftId }, scopes);
 }

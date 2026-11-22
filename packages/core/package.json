@@ -26,5 +26,8 @@
     "pg": "8.23.1",
     "read-excel-file": "9.3.14",
     "unpdf": "2.1.0"
+  },
+  "devDependencies": {
+    "@hub/ai": "1.0.0"
   }
 }

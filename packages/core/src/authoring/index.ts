@@ -41,7 +41,7 @@ export {
   isAuthoringAiConnected,
   proposedDataSchema,
   readCaptureAnswerSource,
-  registerAuthoringSourceReaders,
+  AUTHORING_SOURCE_READERS,
   type ExtractProposalsOptions,
 } from './extract.js';
 export {

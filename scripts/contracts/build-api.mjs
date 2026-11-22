@@ -47,6 +47,22 @@ const ROLE = en('owner', 'admin', 'approver', 'editor', 'viewer');
 const VIS = en('private', 'shared', 'public');
 const BASIS = en('verified-fact', 'industry-knowledge', 'assumption', 'expert-knowledge');
 
+const DRAFT_PROPERTIES = {
+  id: uuid,
+  title: str(),
+  ownerUserId: str(),
+  baseVersionId: str(),
+  headVersionId: str(),
+  pendingChanges: arr(
+    obj(['entryId', 'change'], {
+      entryId: uuid,
+      change: en('added', 'changed', 'removed'),
+      title: str(),
+    }),
+  ),
+  updatedAt: dt,
+};
+
 const schemas = {
   Error: obj(['code', 'message'], {
     code: str({ description: 'Stable error code from C10 (packages/contracts/src/errors.ts).' }),
@@ -297,20 +313,12 @@ const schemas = {
     createdAt: dt,
     contributors: arr(obj(['actor', 'lastChangedAt'], { actor: $('Actor'), lastChangedAt: dt })),
   }),
-  Draft: obj(['id', 'title', 'baseVersionId', 'headVersionId'], {
-    id: uuid,
-    title: str(),
-    ownerUserId: str(),
-    baseVersionId: str(),
-    headVersionId: str(),
-    pendingChanges: arr(
-      obj(['entryId', 'change'], {
-        entryId: uuid,
-        change: en('added', 'changed', 'removed'),
-        title: str(),
-      }),
-    ),
-    updatedAt: dt,
+  Draft: obj(['id', 'title', 'baseVersionId', 'headVersionId'], DRAFT_PROPERTIES),
+  DraftWithEntries: obj(['id', 'title', 'baseVersionId', 'headVersionId', 'entries'], {
+    ...DRAFT_PROPERTIES,
+    entries: arr($('Entry'), {
+      description: 'Every entry as it stands in the draft, unsaved changes included.',
+    }),
   }),
   DraftCreate: obj([], {
     title: str({ maxLength: 200 }),
@@ -697,18 +705,42 @@ const schemas = {
     id: uuid,
     repositoryId: uuid,
     status: str(),
+    createdBy: str({ description: 'The person who started the interview.' }),
+    createdAt: dt,
+    updatedAt: dt,
     questions: arr(
-      obj(['key', 'question'], { key: str(), question: str(), help: str(), answered: bool }),
+      obj(['key', 'question'], {
+        key: str(),
+        question: str(),
+        help: str(),
+        answered: bool,
+        typeIds: arr(str(), {
+          description: 'The entry types an answer to this question can become in this repository.',
+        }),
+      }),
     ),
     answers: arr(
       obj(['id', 'questionKey', 'answer'], {
         id: uuid,
         questionKey: str(),
+        question: str({ description: 'The question as it was asked.' }),
         answer: str(),
+        answeredBy: str(),
         createdAt: dt,
       }),
+      { description: 'Every answer, oldest first. Kept as given: answering again adds an answer.' },
     ),
     materials: arr($('File')),
+  }),
+  CaptureSessionSummary: obj(['id', 'repositoryId', 'status', 'answerCount', 'materialCount'], {
+    id: uuid,
+    repositoryId: uuid,
+    status: str(),
+    createdBy: str(),
+    createdAt: dt,
+    updatedAt: dt,
+    answerCount: int({ minimum: 0 }),
+    materialCount: int({ minimum: 0 }),
   }),
   CaptureAnswer: obj(['questionKey', 'answer'], {
     questionKey: str(),
@@ -717,18 +749,49 @@ const schemas = {
   CaptureMaterial: obj(['fileId'], { fileId: uuid }),
   Proposal: obj(['id', 'items', 'status'], {
     id: uuid,
+    sessionId: uuid,
+    repositoryId: uuid,
     status: str(),
+    manual: { ...bool, description: 'Entries written by hand beside the answers, with no AI.' },
+    aiCallId: str({ description: 'The AI call that proposed the items. Absent when manual.' }),
+    draftId: str({ description: 'The draft accepted items were put into, once they were.' }),
+    createdAt: dt,
+    updatedAt: dt,
     items: arr(
       obj(['id', 'typeId', 'data', 'sources', 'cited', 'decision'], {
         id: str(),
         typeId: str(),
         typeVersion: int(),
+        title: str(),
         data: anyObj(),
+        editedData: anyObj('The entry as the person edited it, when the decision is edited.'),
         sources: arr($('SourceRef')),
+        resolvedSources: arr($('ResolvedSource'), {
+          description:
+            'Each source resolved for the reader at read time, with its excerpt (C4 sources are pointers).',
+        }),
         cited: bool,
         decision: en('pending', 'accepted', 'edited', 'rejected'),
       }),
     ),
+  }),
+  ProposalSummary: obj(['id', 'status', 'manual', 'itemCount'], {
+    id: uuid,
+    status: str(),
+    manual: bool,
+    draftId: str(),
+    createdAt: dt,
+    itemCount: int({ minimum: 0 }),
+    citedCount: int({ minimum: 0 }),
+    acceptedCount: int({ minimum: 0 }),
+  }),
+  WrittenEntry: obj(['typeId', 'data'], {
+    typeId: str({ description: 'An entry type one of the interview questions leads to.' }),
+    data: anyObj('Validated against the entry type (C1).'),
+    answerIds: arr(uuid, {
+      maxItems: 50,
+      description: 'The answers the entry was written from; they become its sources.',
+    }),
   }),
   ProposalItemDecision: obj(['decision'], {
     decision: en('accepted', 'edited', 'rejected'),
@@ -978,12 +1041,15 @@ for (const n of [
   'Unit',
   'Industry',
   'Invitation',
+  'CaptureSessionSummary',
+  'ProposalSummary',
 ]) {
   schemas[`${n}Page`] = page(n);
 }
 
 // ---------------------------------------------------------------- operations
-// [method, path, operationId, tag, summary, { body, res, status, query, security, media, description }]
+// [method, path, operationId, tag, summary, { body, res, status, query, security, media, description, ai }]
+// ai: the operation asks a model, so it can also answer 502 AI_OUTPUT_INVALID and 503 AI_NOT_CONNECTED.
 const Q = {
   cursor: {
     name: 'cursor',
@@ -1931,6 +1997,19 @@ const ops = [
   ],
 
   [
+    'get',
+    '/repositories/{repositoryId}/capture-sessions',
+    'listCaptureSessions',
+    'Authoring',
+    'List the capture interviews of a playbook',
+    {
+      res: 'CaptureSessionSummaryPage',
+      query: [Q.cursor, Q.limit],
+      description:
+        'Newest first, with answer and document counts. Source material stays in its organisation, so readers outside it get none.',
+    },
+  ],
+  [
     'post',
     '/repositories/{repositoryId}/capture-sessions',
     'createCaptureSession',
@@ -1968,7 +2047,25 @@ const ops = [
     'extractProposals',
     'Authoring',
     'Organise answers and documents into proposed entries',
-    { res: 'Proposal', status: 201 },
+    {
+      res: 'Proposal',
+      status: 201,
+      ai: true,
+      description:
+        'Every proposed entry cites the answer or document it came from; entries that cite nothing are marked as suggestions and left out unless accepted. Nothing reaches the repository until the person accepts entries and publishes the draft. Without AI this is AI_NOT_CONNECTED (503): write the entries by hand with writeProposalItem.',
+    },
+  ],
+  [
+    'get',
+    '/capture-sessions/{sessionId}/proposals',
+    'listProposals',
+    'Authoring',
+    'List the proposals of an interview',
+    {
+      res: 'ProposalSummaryPage',
+      query: [Q.cursor, Q.limit],
+      description: 'Newest first, entries written by hand included, with counts.',
+    },
   ],
   [
     'get',
@@ -1988,11 +2085,42 @@ const ops = [
   ],
   [
     'post',
+    '/capture-sessions/{sessionId}/proposals/{proposalId}/accept-cited',
+    'acceptCitedItems',
+    'Authoring',
+    'Accept every proposed entry that cites the material',
+    {
+      res: 'Proposal',
+      description:
+        'Accepts every pending item that cites the material. Suggestions that cite nothing, and items that need editing first, stay pending.',
+    },
+  ],
+  [
+    'post',
+    '/capture-sessions/{sessionId}/written-entries',
+    'writeProposalItem',
+    'Authoring',
+    'Add an entry written by hand beside the answers',
+    {
+      body: 'WrittenEntry',
+      res: 'Proposal',
+      status: 201,
+      description:
+        "The path that works with no AI. The entry is checked against its type and kept as accepted in the interview's hand-written list; createDraftFromProposal puts it into the draft.",
+    },
+  ],
+  [
+    'post',
     '/capture-sessions/{sessionId}/proposals/{proposalId}/draft',
     'createDraftFromProposal',
     'Authoring',
     'Put accepted entries into a draft',
-    { res: 'Draft', status: 201 },
+    {
+      res: 'DraftWithEntries',
+      status: 201,
+      description:
+        "Only accepted and edited entries go in, never pending or rejected ones. Uses the interview's draft while it exists, otherwise a new one; the draft reaches the repository only when the person saves and publishes it.",
+    },
   ],
 
   [
@@ -2410,6 +2538,10 @@ for (const [method, path, operationId, tag, summary, o = {}] of ops) {
   }
   if (o.body || o.upload) responses['422'] = { $ref: '#/components/responses/E422' };
   responses['429'] = { $ref: '#/components/responses/E429' };
+  if (o.ai) {
+    responses['502'] = { $ref: '#/components/responses/E502' };
+    responses['503'] = { $ref: '#/components/responses/E503' };
+  }
   op.responses = responses;
   if (o.security) op.security = o.security;
   paths[path] ??= {};
@@ -2426,7 +2558,7 @@ const doc = {
   openapi: '3.1.0',
   info: {
     title: 'The Hub API',
-    version: '1.4.0',
+    version: '1.5.0',
     description:
       'C9. Every operation calls the same core service as the screens, with the same permission and review rules. People sign in with a session cookie; programs and AI agents use an access token. Reading something you cannot see returns 404, not 403. Errors always use the Error shape with a code from C10.',
     license: { name: 'Proprietary', url: 'https://hub.local/terms' },
@@ -2459,6 +2591,10 @@ const doc = {
         'Rate or usage limit reached (RATE_LIMITED, LIMIT_REACHED, AI_LIMIT_REACHED).',
       ),
       E500: errorResponse('Unexpected error (INTERNAL).'),
+      E502: errorResponse(
+        'The AI did not give a usable answer, after one retry (AI_OUTPUT_INVALID). Nothing was changed.',
+      ),
+      E503: errorResponse('AI is not connected (AI_NOT_CONNECTED). Use the manual path.'),
     },
     schemas,
   },
