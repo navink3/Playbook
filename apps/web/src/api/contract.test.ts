@@ -15,6 +15,7 @@ import type { ConnectorDefinition } from '@hub/contracts';
 import { seedCatalogue } from '@hub/connectors';
 import { ScriptedProvider, createAiGateway } from '@hub/ai';
 import {
+  ADAPTATION_PURPOSE,
   EXTRACTION_PURPOSE,
   createDraft,
   createRelease,
@@ -970,6 +971,119 @@ const SCENARIOS: Scenario[] = [
         'principle.md',
         '---\ntype: hub.principle\ndata:\n  name: Imported by hand\n  statement: Written in a text editor.\n---\n',
       ),
+  },
+
+  // ------------------------------------------------------------ adaptation (WP-25)
+  {
+    operationId: 'getAdaptation',
+    as: 'bViewer',
+    // B's fork gains a data requirement and a parameter of its own, and B uploads its sales.
+    before: async (w, h) => {
+      const repositoryId = w.ids.fork!;
+      const draft = await createDraft(h.db, w.b.editor, { repositoryId, title: 'Needs' });
+      const put = async (typeId: string, data: Record<string, unknown>) =>
+        (
+          await putDraftEntry(h.db, w.b.editor, {
+            repositoryId,
+            draftId: draft.id,
+            entry: { typeId, data },
+          })
+        ).entryId;
+      w.ids.requirement = await put('hub.data-requirement', {
+        name: 'Monthly revenue',
+        description: 'Revenue each month.',
+        dataKind: 'number',
+        essential: true,
+      });
+      w.ids.parameter = await put('hub.parameter', {
+        name: 'Target margin',
+        description: 'The margin to aim for.',
+        valueKind: 'number',
+        defaultNumber: 30,
+      });
+      await saveVersion(h.db, w.b.editor, { repositoryId, draftId: draft.id, message: 'Needs' });
+      await publishDraft(h.db, w.b.editor, { repositoryId, draftId: draft.id });
+      const form = csv();
+      form.set('name', 'Monthly revenue');
+      const dataset = await h.call('POST', `/organisations/${w.b.id}/datasets`, {
+        token: w.tokens.bEditor!,
+        form,
+      });
+      w.ids.bDataset = (dataset.body as { dataset: { id: string } }).dataset.id;
+    },
+    path: (w) => ({ repositoryId: w.ids.fork! }),
+    then: (body, w) => {
+      expect(body.requirements).toEqual([
+        expect.objectContaining({ entryId: w.ids.requirement, essential: true, linked: false }),
+      ]);
+      expect(body.gaps).toEqual([expect.objectContaining({ entryId: w.ids.requirement })]);
+      expect(body.parameters).toEqual([
+        expect.objectContaining({ entryId: w.ids.parameter, set: false }),
+      ]);
+    },
+  },
+  {
+    operationId: 'linkRequirement',
+    as: 'bEditor',
+    path: (w) => ({ repositoryId: w.ids.fork!, requirementId: w.ids.requirement! }),
+    body: (w) => ({
+      source: { kind: 'dataset-column', datasetId: w.ids.bDataset, column: 'revenue' },
+      note: 'From the monthly sales export.',
+    }),
+    then: (body) => {
+      expect(body).toMatchObject({
+        typeId: 'hub.data-link',
+        companyPrivate: true,
+        basis: 'verified-fact',
+      });
+    },
+  },
+  {
+    operationId: 'proposeCustomisations',
+    as: 'bEditor',
+    // The model is the scripted one, reached through the AI gateway as the server would. Its one
+    // customisation cites the first source, an entry of the playbook.
+    before: async (w) => {
+      setAiGateway(
+        createAiGateway({
+          provider: new ScriptedProvider().queue(ADAPTATION_PURPOSE, {
+            output: {
+              customisations: [
+                {
+                  entryId: w.ids.parameter,
+                  data: { number: 25 },
+                  reason: 'Revenue is linked; a lower margin target suits the first year.',
+                  citations: ['source-1'],
+                },
+              ],
+            },
+          }),
+        }),
+      );
+    },
+    path: (w) => ({ repositoryId: w.ids.fork! }),
+    body: () => ({ scope: 'parameters' }),
+    then: (body, w) => {
+      setAiGateway(undefined);
+      expect(body).toMatchObject({
+        status: 'open',
+        aiProposed: true,
+        targetRepositoryId: w.ids.fork,
+      });
+      expect(body.customisations).toEqual([
+        expect.objectContaining({
+          targetEntryId: w.ids.parameter,
+          typeId: 'hub.parameter-value',
+          basis: 'assumption',
+          sources: [expect.objectContaining({ kind: 'entry', repositoryId: w.ids.fork })],
+        }),
+      ]);
+    },
+  },
+  {
+    operationId: 'unlinkRequirement',
+    as: 'bEditor',
+    path: (w) => ({ repositoryId: w.ids.fork!, requirementId: w.ids.requirement! }),
   },
 ];
 

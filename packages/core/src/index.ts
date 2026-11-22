@@ -999,3 +999,66 @@ export {
   type TextPiece,
   type WriteProposalItemInput,
 } from './authoring/index.js';
+
+// ------------------------------------------------------------ adaptation (WP-25)
+export {
+  /** C2 types adaptation reads and writes: data requirements, parameters, conditions, recipes, data links, settings. */
+  ADAPTATION_TYPES,
+  /** What AI proposals may cover (C9 ProposalRequest scope) and the entry types of each. */
+  PROPOSAL_SCOPES,
+  /** What proposal calls are logged as in the AI call log. */
+  ADAPTATION_PURPOSE,
+  /** Statuses of an adaptation: in progress, or complete when nothing is missing. */
+  ADAPTATION_STATUSES,
+  /** A fork's requirements, links, gaps, parameters, warnings and automation opportunities (C9 getAdaptation). */
+  getAdaptation,
+  /** Works out a fork's adaptation inside a transaction another core service holds. */
+  buildAdaptation,
+  /** Requirements, gaps, parameters, warnings and opportunities of a version's entries (pure). */
+  analyseAdaptation,
+  /** The counts kept in the adaptations row. */
+  summaryOf,
+  /** The weakest of some bases: what a conclusion drawn from all of them rests on. */
+  weakestBasis,
+  /** Links a data requirement to company data as a company-private data link in the fork (C9 linkRequirement). */
+  linkRequirement,
+  /** Removes a requirement's data links from the fork (C9 unlinkRequirement). */
+  unlinkRequirement,
+  /** Records a fork's adaptation status and counts in the adaptations table. */
+  recordAdaptation,
+  /** The title of drafts started to apply a person's data links to the main version. */
+  DATA_LINKS_DRAFT_TITLE,
+  /** Asks AI for customisations of a fork, proposed as a change request with basis and sources (C9 proposeCustomisations). */
+  proposeCustomisations,
+  /** The output format proposal calls ask the model for. */
+  proposalOutputSchema,
+  /** The title of the draft and change request AI proposals go into. */
+  CUSTOMISATIONS_TITLE,
+  /** Most customisations one proposal call may give. */
+  MAX_CUSTOMISATIONS,
+  /** Most sources one proposal call may use. */
+  MAX_PROPOSAL_SOURCES,
+  type Adaptation,
+  type AdaptationGap,
+  type AdaptationParameter,
+  type AdaptationRequirement,
+  type AdaptationStatus,
+  type AdaptationSummary,
+  type Analysis,
+  type AnalysisInput,
+  type ApplicabilityWarning,
+  type AutomationOpportunity,
+  type GetAdaptationInput,
+  type IndustryFit,
+  type LastProposal,
+  type LinkCheck,
+  type LinkRequirementInput,
+  type LinkRequirementOutput,
+  type ProposalScope,
+  type ProposeCustomisationsInput,
+  type ProposeCustomisationsOutput,
+  type ProposedCustomisation,
+  type RequirementStatus,
+  type UnlinkRequirementInput,
+  type WarningKind,
+} from './adaptation/index.js';

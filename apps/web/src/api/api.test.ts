@@ -4,13 +4,19 @@
  * real PostgreSQL database as hub_app. Acceptance test 1 is contract.test.ts.
  */
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createAiGateway } from '@hub/ai';
+import { API_FILES } from '@hub/contracts/data';
 import {
   API_REQUESTS_PER_TOKEN,
   FAILED_TOKEN_SIGN_INS_PER_ADDRESS,
   createDraft,
+  createRelease,
+  createRepository,
   createToken,
+  forkRepository,
+  publishDraft,
   putDraftEntry,
   resetApiRateLimits,
   resolveAccessToken,
@@ -18,6 +24,7 @@ import {
   setAiGateway,
   takeTokenRequest,
 } from '@hub/core';
+import { ADAPTATION_MCP_TOOLS, adaptationOperations } from './areas/adaptation';
 import { apiDocument, operationById } from './openapi';
 import {
   createApiHarness,
@@ -1010,5 +1017,178 @@ describe('change request 022: capturing expertise through the API', () => {
     // No draft was made for the read token.
     const drafts = await h.call('GET', `/repositories/${repositoryId}/drafts`, { token: aEditor });
     expect((drafts.body as { items: unknown[] }).items).toEqual([]);
+  });
+});
+
+describe('WP-25: adapting a fork through the API', () => {
+  /** A public playbook of A with an essential data requirement, released, and B's fork of it. */
+  async function forkOfPlaybook() {
+    const repository = await createRepository(h.db, a.owner, {
+      name: 'Cash playbook',
+      slug: `cash-${randomUUID().slice(0, 8)}`,
+      visibility: 'public',
+    });
+    const draft = await createDraft(h.db, a.editor, {
+      repositoryId: repository.id,
+      title: 'Needs',
+    });
+    const requirement = await putDraftEntry(h.db, a.editor, {
+      repositoryId: repository.id,
+      draftId: draft.id,
+      entry: {
+        typeId: 'hub.data-requirement',
+        data: {
+          name: 'Monthly revenue',
+          description: 'Revenue each month.',
+          dataKind: 'number',
+          essential: true,
+        },
+      },
+    });
+    await putDraftEntry(h.db, a.editor, {
+      repositoryId: repository.id,
+      draftId: draft.id,
+      entry: {
+        typeId: 'hub.parameter',
+        data: { name: 'Target margin', description: 'The margin to aim for.', valueKind: 'number' },
+      },
+    });
+    await saveVersion(h.db, a.editor, {
+      repositoryId: repository.id,
+      draftId: draft.id,
+      message: 'Needs',
+    });
+    await publishDraft(h.db, a.editor, { repositoryId: repository.id, draftId: draft.id });
+    const release = await createRelease(h.db, a.owner, {
+      repositoryId: repository.id,
+      version: '1.0',
+    });
+    const fork = await forkRepository(h.db, b.editor, {
+      repositoryId: repository.id,
+      releaseId: release.id,
+      acceptLicence: true,
+    });
+    return { forkId: fork.id, requirementId: requirement.entryId };
+  }
+
+  /** A dataset of B with a revenue column, uploaded through the API. */
+  async function datasetOfB() {
+    const form = textUpload('revenue.csv', 'Month,Revenue\n2026-10,1200\n');
+    form.set('name', 'Revenue');
+    const created = await h.call('POST', `/organisations/${b.id}/datasets`, {
+      token: await h.token(b.editor),
+      form,
+    });
+    expect(created.status).toBe(201);
+    return (created.body as { dataset: { id: string } }).dataset.id;
+  }
+
+  it('another organisation gets NOT_FOUND from every adaptation operation, and learns nothing', async () => {
+    const { forkId, requirementId } = await forkOfPlaybook();
+    const calls: [string, string, unknown?][] = [
+      ['GET', `/repositories/${forkId}/adaptation`],
+      [
+        'PUT',
+        `/repositories/${forkId}/adaptation/links/${requirementId}`,
+        { source: { kind: 'dataset-column', datasetId: randomUUID(), column: 'revenue' } },
+      ],
+      ['DELETE', `/repositories/${forkId}/adaptation/links/${requirementId}`],
+      ['POST', `/repositories/${forkId}/adaptation/proposals`, { scope: 'all' }],
+    ];
+    for (const token of [aOwner, aEditor])
+      for (const [method, path, body] of calls) {
+        const result = await h.call(method, path, {
+          token,
+          ...(body !== undefined ? { body } : {}),
+        });
+        expect({ path, status: result.status, body: result.body }).toEqual({
+          path,
+          status: 404,
+          body: { code: 'NOT_FOUND', message: 'We could not find that.' },
+        });
+      }
+  });
+
+  it('without AI, proposing is 503 AI_NOT_CONNECTED and the fork is adapted by hand; tokens and agents keep their limits', async () => {
+    const { forkId, requirementId } = await forkOfPlaybook();
+    const datasetId = await datasetOfB();
+    const bEditor = await h.token(b.editor);
+    const offline = await h.call('POST', `/repositories/${forkId}/adaptation/proposals`, {
+      token: bEditor,
+      body: { scope: 'parameters' },
+    });
+    expect(offline).toMatchObject({ status: 503, body: { code: 'AI_NOT_CONNECTED' } });
+
+    const link = { source: { kind: 'dataset-column', datasetId, column: 'revenue' } };
+    const path = `/repositories/${forkId}/adaptation/links/${requirementId}`;
+    // A read token reads the adaptation but cannot link; a viewer cannot link at all.
+    const readOnly = await h.token(b.editor, ['read']);
+    const read = await h.call('GET', `/repositories/${forkId}/adaptation`, { token: readOnly });
+    expect(read.status).toBe(200);
+    expect(responseIssues(operationById('getAdaptation'), 200, read.body)).toEqual([]);
+    expect((await h.call('PUT', path, { token: readOnly, body: link })).status).toBe(403);
+    const viewer = await h.token(b.viewer);
+    expect((await h.call('PUT', path, { token: viewer, body: link })).status).toBe(403);
+    // A column the dataset does not have is refused at its field.
+    const wrong = await h.call('PUT', path, {
+      token: bEditor,
+      body: { source: { kind: 'dataset-column', datasetId, column: 'margin' } },
+    });
+    expect(wrong).toMatchObject({
+      status: 422,
+      body: { code: 'VALIDATION_FAILED', field: '/source' },
+    });
+    // An agent must name a draft it owns; there, its link waits for a person.
+    const agentId = await h.agent(b);
+    const agentToken = await h.token(b.owner, ['read', 'write'], agentId);
+    const refused = await h.call('PUT', path, { token: agentToken, body: link });
+    expect(refused).toMatchObject({ status: 403, body: { code: 'AGENT_NOT_ALLOWED' } });
+    const draft = await h.call('POST', `/repositories/${forkId}/drafts`, {
+      token: agentToken,
+      body: { title: 'Agent links' },
+    });
+    const draftId = (draft.body as { id: string }).id;
+    const drafted = await h.call('PUT', `${path}?draftId=${draftId}`, {
+      token: agentToken,
+      body: link,
+    });
+    expect(drafted).toMatchObject({ status: 200, body: { basis: 'assumption' } });
+
+    // A person links to the main version: the gap closes.
+    const linked = await h.call('PUT', path, { token: bEditor, body: link });
+    expect(linked).toMatchObject({
+      status: 200,
+      body: { typeId: 'hub.data-link', basis: 'verified-fact' },
+    });
+    expect(responseIssues(operationById('linkRequirement'), 200, linked.body)).toEqual([]);
+    const adaptation = await h.call('GET', `/repositories/${forkId}/adaptation`, {
+      token: viewer,
+    });
+    expect(adaptation.body).toMatchObject({
+      requirements: [{ entryId: requirementId, linked: true }],
+      gaps: [],
+    });
+    const removed = await h.call('DELETE', path, { token: bEditor });
+    expect(removed.status).toBe(204);
+    const again = await h.call('GET', `/repositories/${forkId}/adaptation`, { token: viewer });
+    expect((again.body as { gaps: { entryId: string }[] }).gaps).toEqual([
+      expect.objectContaining({ entryId: requirementId, essential: true }),
+    ]);
+  });
+
+  it('the MCP tools C9 lists for adaptation each call one mapped adaptation operation', () => {
+    const { tools } = JSON.parse(readFileSync(API_FILES.mcpTools, 'utf8')) as {
+      tools: { name: string; operationId: string; access: string }[];
+    };
+    const operations = new Set(Object.keys(adaptationOperations));
+    const listed = tools.filter((t) => operations.has(t.operationId));
+    expect(Object.fromEntries(listed.map((t) => [t.name, t.operationId]))).toEqual(
+      ADAPTATION_MCP_TOOLS,
+    );
+    expect(listed.map((t) => [t.name, t.access])).toEqual([
+      ['get_adaptation', 'read'],
+      ['link_requirement', 'write'],
+      ['propose_customisations', 'write'],
+    ]);
   });
 });
