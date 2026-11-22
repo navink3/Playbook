@@ -63,7 +63,18 @@ export async function signUpWithOrganisation(
   await page.getByLabel('Organisation name').fill(organisation);
   await expect(page.getByLabel('Organisation name')).toHaveValue(organisation);
   await page.getByRole('button', { name: 'Create organisation' }).click();
-  await expect(page).toHaveURL(/\/settings$/);
+  // The form stays put when it refuses something (an address already taken, for example): say what.
+  const refusal = page.getByRole('main').locator('[role="alert"], [id$="-error"], [id$="-issues"]');
+  await expect
+    .poll(
+      async () => {
+        if (/\/settings$/.test(page.url())) return 'done';
+        if (await refusal.count()) return `refused: ${(await refusal.allInnerTexts()).join(' ')}`;
+        return 'waiting';
+      },
+      { timeout: 60_000 },
+    )
+    .toBe('done');
 }
 
 /** The actor for the person signed in in a browser context, from its session cookie. */

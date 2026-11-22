@@ -56,7 +56,7 @@ async function signedIn(page: Page) {
   await expect(page).toHaveURL(/\/settings$/);
 }
 
-test('browser test: the shell renders, navigation shows only shipped areas, and the gallery loads', async ({
+test('browser test: the shell renders and navigation shows only shipped areas', async ({
   page,
 }) => {
   await signedIn(page);
@@ -95,40 +95,48 @@ test('browser test: the shell renders, navigation shows only shipped areas, and 
   await page.getByRole('button', { name: /Switch organisation/ }).click();
   await expect(page.getByRole('menuitem', { name: /Your organisation/ })).toBeVisible();
   await page.keyboard.press('Escape');
-
-  // The gallery loads, with its components working.
-  await page.goto('/dev/components');
-  await expect(page.getByRole('heading', { level: 1, name: 'Components' })).toBeVisible();
-  for (const section of [
-    'Badges',
-    'Form controls',
-    'Table',
-    'Timeline',
-    'Form for every field kind',
-    'Entry with its author and sources',
-  ])
-    await expect(page.getByRole('heading', { level: 2, name: section })).toBeVisible();
-  await page.getByRole('button', { name: 'Open dialog' }).click();
-  await expect(page.getByRole('dialog', { name: 'Publish a release' })).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Show notification' }).click();
-  // The words also appear in the announcement for screen readers; check the visible notification.
-  await expect(page.getByText('Draft saved', { exact: true })).toBeVisible();
 });
 
-test('the shell and the gallery have no accessibility problems in a real browser', async ({
-  page,
-}) => {
+test('the shell has no accessibility problems in a real browser', async ({ page }) => {
   await page.goto('/sign-in');
   expect(await axeViolations(page)).toEqual([]);
   await signedIn(page);
   await page.goto('/');
   expect(await axeViolations(page)).toEqual([]);
-  await page.goto('/dev/components');
-  await page.getByLabel('Show problems from a failed save').check();
-  expect(await axeViolations(page)).toEqual([]);
-  await page.getByRole('button', { name: 'Open side panel' }).click();
-  await expect(page.getByRole('dialog', { name: 'Sources' })).toBeVisible();
-  expect(await axeViolations(page)).toEqual([]);
+});
+
+test.describe('component gallery', () => {
+  // The gallery is a development-only page: the production build answers "not found".
+  test.skip(process.env.E2E_SERVER !== 'dev', 'Run with E2E_SERVER=dev to check the gallery.');
+
+  test('the gallery loads, with its components working', async ({ page }) => {
+    // The gallery loads, with its components working.
+    await page.goto('/dev/components');
+    await expect(page.getByRole('heading', { level: 1, name: 'Components' })).toBeVisible();
+    for (const section of [
+      'Badges',
+      'Form controls',
+      'Table',
+      'Timeline',
+      'Form for every field kind',
+      'Entry with its author and sources',
+    ])
+      await expect(page.getByRole('heading', { level: 2, name: section })).toBeVisible();
+    await page.getByRole('button', { name: 'Open dialog' }).click();
+    await expect(page.getByRole('dialog', { name: 'Publish a release' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Show notification' }).click();
+    // The words also appear in the announcement for screen readers; check the visible notification.
+    await expect(page.getByText('Draft saved', { exact: true })).toBeVisible();
+  });
+
+  test('the gallery has no accessibility problems in a real browser', async ({ page }) => {
+    await page.goto('/dev/components');
+    await page.getByLabel('Show problems from a failed save').check();
+    expect(await axeViolations(page)).toEqual([]);
+    await page.getByRole('button', { name: 'Open side panel' }).click();
+    await expect(page.getByRole('dialog', { name: 'Sources' })).toBeVisible();
+    expect(await axeViolations(page)).toEqual([]);
+  });
 });

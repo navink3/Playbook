@@ -310,7 +310,12 @@ test('an entry shows its sources as the reader may see them', async ({ browser, 
   // Outside it, the company's own file is only "The author's own material".
   const other = await browser.newContext();
   const outsider = await other.newPage();
-  await signUpWithOrganisation(outsider, 'Otto Outside', address('outsider'), `Elsewhere ${run}`);
+  await signUpWithOrganisation(
+    outsider,
+    'Otto Outside',
+    address('outsider'),
+    `Outside readers ${run}`,
+  );
   await visit(outsider, entryPath);
   const seen = outsider.getByRole('region', { name: 'Sources' });
   await expect(seen.getByRole('link', { name: 'Pricing survey 2026' })).toBeVisible();

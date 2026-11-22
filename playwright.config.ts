@@ -4,6 +4,10 @@ import { defineConfig, devices } from '@playwright/test';
 // own development server. Default 3000.
 const port = process.env.E2E_PORT ?? '3000';
 const appUrl = `http://localhost:${port}`;
+// E2E_SERVER=dev runs the tests against the development server instead of a production build.
+// The development server builds each screen on first visit and reloads open pages while it does,
+// which can interrupt a test mid-step, so the default is a production build.
+const useDevServer = process.env.E2E_SERVER === 'dev';
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -18,10 +22,12 @@ export default defineConfig({
   use: { baseURL: appUrl, trace: 'retain-on-failure' },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
-    command: 'npm run dev',
+    command: useDevServer
+      ? 'npm run dev'
+      : 'npm run build -w @hub/web && npm run start -w @hub/web',
     url: `${appUrl}/api/health`,
     env: { PORT: port, APP_URL: appUrl },
     reuseExistingServer: true,
-    timeout: 120_000,
+    timeout: useDevServer ? 120_000 : 300_000,
   },
 });
