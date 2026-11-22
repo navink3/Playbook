@@ -196,11 +196,11 @@ export const markNotificationRead = defineService<
     const [row] = await tx
       .select()
       .from(n)
-      .where(
-        and(eq(n.id, input.notificationId), eq(n.orgId, actor.orgId), eq(n.userId, person)),
-      )
+      .where(and(eq(n.id, input.notificationId), eq(n.orgId, actor.orgId), eq(n.userId, person)))
       .limit(1);
-    return row ? { kind: 'notification', id: row.id, orgId: row.orgId, ownedBy: person, row } : null;
+    return row
+      ? { kind: 'notification', id: row.id, orgId: row.orgId, ownedBy: person, row }
+      : null;
   },
   act: async ({ tx, resource }) => {
     if (resource.row.readAt) return toNotification(resource.row);

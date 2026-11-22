@@ -49,7 +49,7 @@ function summary(rows: NotificationRow[]) {
 }
 
 describe('notifications', () => {
-  it('1. A release notifies the right members of every fork\'s organisation and no one else', async () => {
+  it("1. A release notifies the right members of every fork's organisation and no one else", async () => {
     const { repository, releaseId } = await source();
     const forkA = await h.forkInto(h.outside.editor, repository, releaseId);
     const forkB = await h.forkInto(h.third.owner, repository, releaseId);
@@ -108,7 +108,7 @@ describe('notifications', () => {
     });
   });
 
-  it('2. A notification never contains another organisation\'s data', async () => {
+  it("2. A notification never contains another organisation's data", async () => {
     const { repository, releaseId } = await source();
     const forkId = await h.forkInto(h.outside.editor, repository, releaseId);
     const change = await h.draft(h.outside.editor, forkId, [principle('Review prices quarterly')]);
@@ -259,7 +259,9 @@ describe('notifications', () => {
       new RegExp(`^${s.path.replace(/\[[^\]]+\]/g, '[^/]+')}$`).test(path),
     );
     expect(screen?.id).toBe('updates');
-    await expect(getRepository(h.db, h.outside.owner, { repositoryId: forkId })).resolves.toMatchObject({
+    await expect(
+      getRepository(h.db, h.outside.owner, { repositoryId: forkId }),
+    ).resolves.toMatchObject({
       id: forkId,
     });
     // The notification records that it was emailed.

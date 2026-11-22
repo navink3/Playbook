@@ -199,18 +199,18 @@ export function renderTitle(name: EventName, payload: Payload): string {
 
 function text(payload: Payload, field: string): string | null {
   const value = payload[field];
-  return typeof value === 'string' && value ? value : typeof value === 'number' ? String(value) : null;
+  return typeof value === 'string' && value
+    ? value
+    : typeof value === 'number'
+      ? String(value)
+      : null;
 }
 
 /**
  * The screen a notification opens (C10 routes), as a path. Built from the subject and payload
  * the recipient holds, so it only ever names things they can open.
  */
-export function linkFor(
-  name: EventName,
-  subject: HubEvent['subject'],
-  payload: Payload,
-): string {
+export function linkFor(name: EventName, subject: HubEvent['subject'], payload: Payload): string {
   const repositoryId = text(payload, 'repositoryId');
   const number = text(payload, 'number');
   switch (name) {

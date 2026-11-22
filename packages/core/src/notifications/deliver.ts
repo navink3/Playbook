@@ -160,10 +160,7 @@ async function deliverTo(db: Database, actor: Actor, delivery: Delivery): Promis
   if (emailed.length > 0) {
     const n = schema.notifications;
     await inOrganisation(db, delivery.orgId, (tx) =>
-      tx
-        .update(n)
-        .set({ emailedAt: new Date().toISOString() })
-        .where(inArray(n.id, emailed)),
+      tx.update(n).set({ emailedAt: new Date().toISOString() }).where(inArray(n.id, emailed)),
     );
   }
 }
