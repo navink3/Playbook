@@ -5,9 +5,11 @@
  */
 import { test, type Browser, type Page } from '@playwright/test';
 import {
+  acceptInvitation,
   appDatabase,
   createDraft,
   createRepository,
+  getSignedInPerson,
   inviteMember,
   listEntries,
   putDraftEntry,
@@ -25,6 +27,11 @@ import {
   run,
 } from './collaboration-fixtures.js';
 import { actorOf, expect, signUpWithOrganisation, visit } from './history-fixtures.js';
+
+/** The session cookie a page's browser holds. */
+async function cookieOf(page: Page): Promise<string> {
+  return (await page.context().cookies()).map((c) => `${c.name}=${c.value}`).join('; ');
+}
 
 /** A second person, in their own browser, with their own organisation. */
 async function secondPerson(browser: Browser, name: string, email: string, organisation: string) {
@@ -308,7 +315,8 @@ test('4. A reviewer approves and merges; the author cannot', async ({ page, brow
     message: 'Added the cash principle',
   });
 
-  // An approver joins the organisation through the invitation screen.
+  // An approver joins the organisation by accepting an invitation (the invitation screens are
+  // WP-07's, tested there); their session then works in the author's organisation.
   const reviewerEmail = address('reviewer-4');
   const invitation = await inviteMember(db, author, {
     organizationId: author.orgId,
@@ -316,9 +324,13 @@ test('4. A reviewer approves and merges; the author cannot', async ({ page, brow
     role: 'approver',
   });
   const reviewer = await secondPerson(browser, 'Rhea Reviewer', reviewerEmail, `Rhea's own ${run}`);
-  await visit(reviewer.page, `/invitations/${invitation.id}`);
-  await reviewer.page.getByRole('button', { name: 'Accept and join' }).click();
-  await expect(reviewer.page).toHaveURL(/\/$/);
+  const signedIn = await getSignedInPerson(new Headers({ cookie: await cookieOf(reviewer.page) }));
+  await acceptInvitation(
+    db,
+    { kind: 'user', id: signedIn!.userId, sessionToken: signedIn!.sessionToken },
+    { invitationId: invitation.id },
+  );
+  expect((await actorOf(reviewer.context)).orgId).toBe(author.orgId);
 
   // The author asks for a review from the draft.
   await warmUp(page);
