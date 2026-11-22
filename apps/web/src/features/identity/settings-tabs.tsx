@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { SCREENS } from '@hub/contracts';
 import { cn } from '../../ui';
 
-const TABS = ['organisation-settings', 'members', 'groups'] as const;
+const TABS = ['organisation-settings', 'members', 'groups', 'tokens'] as const;
 
 /** Links between the organisation's settings screens, named as in the screen map. */
 export function SettingsTabs({ current }: { current: (typeof TABS)[number] }) {
