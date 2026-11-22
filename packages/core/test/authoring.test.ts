@@ -1,12 +1,15 @@
 /**
  * AI-assisted authoring (WP-24) against real PostgreSQL as hub_app, with the scripted provider.
  * Acceptance tests 1 to 5. Storage is a temporary folder, never ./storage.
+ *
+ * Core reaches AI through its gateway (change request 022 C): each test that needs a model
+ * registers one backed by the scripted provider, and the gateway is removed after each test.
  */
 import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { INACCESSIBLE_SOURCE_LABEL, type Actor, type SourceRef } from '@hub/contracts';
 import { withActor, schema } from '@hub/db';
-import { ScriptedProvider, generateStructured, listAiCalls } from '@hub/ai';
+import { ScriptedProvider, createAiGateway, generateStructured, listAiCalls } from '@hub/ai';
 import {
   CAPTURE_QUESTIONS,
   EXTRACTION_PURPOSE,
@@ -31,6 +34,7 @@ import {
   publishDraft,
   readCaptureAnswerSource,
   saveVersion,
+  setAiGateway,
   setVisibility,
   splitText,
   uploadFile,
@@ -74,6 +78,8 @@ beforeAll(async () => {
   outsider = h.outside.owner;
   repositoryId = (await h.newRepository(h.org.owner, { name: 'Pricing for distributors' })).id;
 });
+
+afterEach(() => setAiGateway(undefined));
 
 afterAll(async () => {
   configureFileStorage(null);
@@ -191,7 +197,8 @@ const SCRIPTED = {
 
 async function extracted(session: CaptureSession, output: unknown = SCRIPTED) {
   const provider = new ScriptedProvider().queue(EXTRACTION_PURPOSE, { output });
-  const proposal = await extractProposals(h.db, expert, { sessionId: session.id }, { provider });
+  setAiGateway(createAiGateway({ provider }));
+  const proposal = await extractProposals(h.db, expert, { sessionId: session.id });
   return { proposal, provider };
 }
 
@@ -526,10 +533,8 @@ describe('extraction', () => {
         'NOT_FOUND',
       );
       const provider = new ScriptedProvider().queue(EXTRACTION_PURPOSE, { output: SCRIPTED });
-      await expectHubError(
-        extractProposals(h.db, actor, { sessionId: session.id }, { provider }),
-        'NOT_FOUND',
-      );
+      setAiGateway(createAiGateway({ provider }));
+      await expectHubError(extractProposals(h.db, actor, { sessionId: session.id }), 'NOT_FOUND');
       expect(provider.requests).toHaveLength(0);
       await expectHubError(
         decideProposalItem(h.db, actor, { ...ids, itemId: item.id, decision: 'accepted' }),
@@ -611,11 +616,13 @@ describe('extraction', () => {
     const session = await interview();
     // No key: extraction refuses, the call is logged, nothing is proposed.
     const offline = new ScriptedProvider({ connected: false });
+    setAiGateway(createAiGateway({ provider: offline }));
     await expectHubError(
-      extractProposals(h.db, expert, { sessionId: session.id }, { provider: offline }),
+      extractProposals(h.db, expert, { sessionId: session.id }),
       'AI_NOT_CONNECTED',
     );
     // The environment has no key either, so the default provider refuses the same way.
+    setAiGateway(createAiGateway());
     await expectHubError(
       extractProposals(h.db, expert, { sessionId: session.id }),
       'AI_NOT_CONNECTED',

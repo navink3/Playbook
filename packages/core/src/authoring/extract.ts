@@ -5,15 +5,16 @@
  * 1. Prepare, as a service (authoring.use, the interviewer only): every answer is one source and
  *    every document is offered in pieces of at most an excerpt's length, each its own source with
  *    its position. The output format allows only the entry types the questions lead to.
- * 2. Ask the model through generateStructured, which reads every source again as the actor,
- *    logs the call and refuses with AI_NOT_CONNECTED when there is no key.
+ * 2. Ask the model through the AI gateway (@hub/ai generateStructured, registered at start-up),
+ *    which reads every source again as the actor, logs the call and refuses with
+ *    AI_NOT_CONNECTED when there is no key or no gateway.
  * 3. Check every citation: the quote must be found in the source it names. Found quotes become
  *    source pointers with a position (never text); an item left with none is a suggestion, not
  *    from the material, and is left out unless the person accepts it.
  * 4. Record the proposal (authoring.use). Nothing is written to the repository: accepting items
  *    and putting them into a draft are separate steps a person takes.
  *
- * @hub/ai depends on @hub/core, so it is loaded when first needed rather than imported here.
+ * @hub/ai depends on @hub/core, so core never imports it: it calls the gateway (change request 022).
  */
 import { randomUUID } from 'node:crypto';
 import { and, eq, inArray, isNotNull } from 'drizzle-orm';
@@ -27,11 +28,11 @@ import {
 } from '@hub/contracts';
 import { schema, type Database, type Transaction } from '@hub/db';
 import { readRef, readVersion } from '@hub/vcs';
-import type * as HubAi from '@hub/ai';
+import { aiGateway, type AiSourceReaderMap } from '../ai-gateway/index.js';
 import { excerptAt } from '../provenance/index.js';
 import { assertActive } from '../repositories/load.js';
 import { registryFor } from '../repositories/registry.js';
-import { defineService } from '../service/index.js';
+import { defineService, type ServiceOptions } from '../service/index.js';
 import { locateQuote, shiftLocation, splitText } from './citations.js';
 import {
   assertInterviewer,
@@ -57,30 +58,9 @@ export const MAX_PROPOSED_ITEMS = 60;
 /** Longest quote the model may give for one citation. */
 const MAX_QUOTE_LENGTH = 2000;
 
-type AiModule = typeof HubAi;
-let aiModule: Promise<AiModule> | undefined;
-
-/** @hub/ai, loaded once, with the guided-capture answer reader registered. */
-async function hubAi(): Promise<AiModule> {
-  aiModule ??= import('@hub/ai').then((ai) => {
-    ai.registerSourceReader('capture-answer', readCaptureAnswerSource);
-    return ai;
-  });
-  return aiModule;
-}
-
-/**
- * Registers the authoring source readers in @hub/ai's shared registry: guided-capture answers are
- * read in full (resolveSources gives an excerpt only). Extraction does this itself; call it at
- * start-up when another feature builds prompts from capture answers.
- */
-export async function registerAuthoringSourceReaders(): Promise<void> {
-  await hubAi();
-}
-
-/** Whether an AI provider is connected (an Anthropic key is set), so extraction can be offered. */
+/** Whether an AI model is connected (a gateway with an Anthropic key), so extraction can be offered. */
 export async function isAuthoringAiConnected(): Promise<boolean> {
-  return (await hubAi()).isAiConnected();
+  return aiGateway().isConnected();
 }
 
 /**
@@ -120,6 +100,15 @@ export async function readCaptureAnswerSource(
       : row.answer,
   };
 }
+
+/**
+ * The readers authoring passes with its AI calls: guided-capture answers are read in full (the
+ * gateway's default gives an excerpt only). Another feature that builds prompts from capture
+ * answers passes these too.
+ */
+export const AUTHORING_SOURCE_READERS: AiSourceReaderMap = Object.freeze({
+  'capture-answer': readCaptureAnswerSource,
+});
 
 // ------------------------------------------------------------ the output format
 
@@ -463,7 +452,7 @@ const recordProposal = defineService<RecordInput, SessionResource, Proposal>({
   }),
 });
 
-export type ExtractProposalsOptions = HubAi.GenerateStructuredOptions;
+export type ExtractProposalsOptions = ServiceOptions;
 
 /**
  * Organises an interview's answers and documents into proposed entries (C9 extractProposals).
@@ -479,8 +468,7 @@ export async function extractProposals(
 ): Promise<Proposal> {
   const scopes = options.tokenScopes ? { tokenScopes: options.tokenScopes } : {};
   const prepared = await prepareExtraction(db, actor, input, scopes);
-  const ai = await hubAi();
-  const result = await ai.generateStructured<ExtractionOutput>(
+  const result = await aiGateway().generateStructured<ExtractionOutput>(
     db,
     actor,
     {
@@ -490,8 +478,9 @@ export async function extractProposals(
       sources: prepared.sources,
       outputSchema: extractionOutputSchema(prepared.types),
       modelTier: 'complex',
+      readers: AUTHORING_SOURCE_READERS,
     },
-    options,
+    scopes,
   );
   const texts = new Map(prepared.texts.map((t) => [keyOf(t.source), t]));
   const versions = new Map(prepared.types.map((t) => [t.id, t.version]));

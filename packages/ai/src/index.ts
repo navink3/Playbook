@@ -16,6 +16,13 @@ export {
   type GenerateStructuredInput,
 } from './generate/input.js';
 
+// ------------------------------------------------------------ the gateway for @hub/core (change request 022 C)
+export {
+  /** The AI gateway @hub/core calls, built on generateStructured; register it with setAiGateway at start-up. */
+  createAiGateway,
+  type AiGatewayOptions,
+} from './gateway/create-gateway.js';
+
 // ------------------------------------------------------------ providers
 export type {
   AiProvider,

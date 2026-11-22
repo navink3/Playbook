@@ -5,7 +5,7 @@
  */
 import { createRequire } from 'node:module';
 import { test, type Page } from '@playwright/test';
-import { ScriptedProvider } from '@hub/ai';
+import { ScriptedProvider, createAiGateway } from '@hub/ai';
 import {
   EXTRACTION_PURPOSE,
   answerCaptureQuestion,
@@ -13,6 +13,7 @@ import {
   createCaptureSession,
   createRepository,
   extractProposals,
+  setAiGateway,
 } from '@hub/core';
 import { actorOf, expect, run, signUpWithOrganisation, visit } from './history-fixtures.js';
 
@@ -183,7 +184,11 @@ test('an AI proposal is reviewed item by item: cited entries show their excerpt,
       ],
     },
   });
-  const proposal = await extractProposals(db, expert, { sessionId: session.id }, { provider });
+  // Core reaches AI through its gateway (change request 022 C): register one for this process.
+  setAiGateway(createAiGateway({ provider }));
+  const proposal = await extractProposals(db, expert, { sessionId: session.id }).finally(() =>
+    setAiGateway(undefined),
+  );
   expect(proposal.items.filter((i) => i.cited)).toHaveLength(3);
 
   await visit(page, `/repositories/${repository.id}/capture/${session.id}`);

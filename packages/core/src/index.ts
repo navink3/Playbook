@@ -71,6 +71,26 @@ export {
   type ServiceOptions,
 } from './service/index.js';
 
+// ------------------------------------------------------------ AI gateway (change request 022 C)
+export {
+  /** The model tiers an AI call can ask for: routine, standard, complex. */
+  AI_MODEL_TIERS,
+  /** The AI gateway core services call: the registered one, or the not-connected one. */
+  aiGateway,
+  /** Registers the AI gateway (from @hub/ai createAiGateway) once at start-up; undefined removes it. */
+  setAiGateway,
+  /** The gateway used until one is registered: every call is AI_NOT_CONNECTED. */
+  notConnectedAiGateway,
+  type AiCitedSource,
+  type AiGateway,
+  type AiModelTier,
+  type AiSourceKind,
+  type AiSourceReader,
+  type AiSourceReaderMap,
+  type AiStructuredRequest,
+  type AiStructuredResult,
+} from './ai-gateway/index.js';
+
 // ------------------------------------------------------------ files (WP-09)
 export {
   /** Uploads a document (PDF, Word, plain text, Markdown), stores it and extracts its text. */
@@ -886,7 +906,7 @@ export {
   MAX_EXTRACTION_SOURCES,
   /** Most entries one extraction may propose. */
   MAX_PROPOSED_ITEMS,
-  /** Organises an interview's material into proposed entries, each citing it, through @hub/ai (C9 extractProposals). */
+  /** Organises an interview's material into proposed entries, each citing it, through the AI gateway (C9 extractProposals). */
   extractProposals,
   /** The citations of a proposed entry whose quotes are found in the sources they name, as pointers. */
   checkCitations,
@@ -898,8 +918,8 @@ export {
   isAuthoringAiConnected,
   /** Reads a guided-capture answer in full for a prompt, inside its organisation only. */
   readCaptureAnswerSource,
-  /** Registers the guided-capture answer reader in @hub/ai's shared registry. */
-  registerAuthoringSourceReaders,
+  /** The source readers authoring's AI calls pass: guided-capture answers in full. */
+  AUTHORING_SOURCE_READERS,
   /** The proposals of an interview, newest first. */
   listProposals,
   /** Proposed entries with their sources resolved and excerpts read for the reader (C9 getProposal). */
