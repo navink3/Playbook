@@ -206,9 +206,9 @@ export async function LibraryScreen({ searchParams }: { searchParams: Params }) 
       />
       <LibraryTabs query={query} />
       <div className="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
-        <aside>
+        <div>
           <SearchForm query={query} filters={filters} />
-        </aside>
+        </div>
         <Section
           title={query.shared ? 'Shared with you' : 'Results'}
           description={
