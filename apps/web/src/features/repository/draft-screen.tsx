@@ -5,7 +5,7 @@
  */
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { TERMS } from '@hub/contracts';
+import { TERMS, type EntryTypeDefinition } from '@hub/contracts';
 import {
   appDatabase,
   getDraft,
@@ -42,7 +42,9 @@ import {
   peopleNames,
   repositoryContext,
   requireUuid,
+  typesFor,
   writableTypes,
+  type Catalogue,
   type RepositoryContext,
 } from './server';
 
@@ -54,11 +56,14 @@ const SAVED_MESSAGES: Record<string, string> = {
   unchanged: 'No changes: the entry is the same as in the last saved version.',
 };
 
-function referenceOptions(draft: DraftWithEntries): ReferenceOption[] {
+function referenceOptions(
+  draft: DraftWithEntries,
+  types: readonly EntryTypeDefinition[],
+): ReferenceOption[] {
   return draft.entries.map((e) => ({
     id: e.id,
     typeId: e.typeId,
-    typeLabel: entryType(e.typeId)?.label ?? 'Entry',
+    typeLabel: entryType(types, e.typeId)?.label ?? 'Entry',
     title: entryTitle(e),
   }));
 }
@@ -66,23 +71,27 @@ function referenceOptions(draft: DraftWithEntries): ReferenceOption[] {
 /** Writing one entry: a new one of a chosen type, or an existing one. */
 function EditorView({
   context,
+  catalogue: { units, industries, types: offered },
+  types,
   draft,
   entryId,
   addTypeId,
 }: {
   context: RepositoryContext;
+  catalogue: Catalogue;
+  /** Every type the draft's entries use, offered or not. */
+  types: readonly EntryTypeDefinition[];
   draft: DraftWithEntries;
   entryId: string;
   addTypeId: string;
 }) {
-  const { units, industries } = catalogue();
   const repositoryId = context.repository.id;
   const draftHref = repositoryHref(repositoryId, `/drafts/${draft.id}`);
   const existing = entryId ? draft.entries.find((e) => e.id === entryId) : undefined;
   if (entryId && !existing) notFound();
   const typeId = existing?.typeId ?? addTypeId;
-  const allowed = writableTypes(context.repository.kind, context.repository.visibility);
-  const type = entryType(typeId);
+  const allowed = writableTypes(offered, context.repository.kind, context.repository.visibility);
+  const type = entryType(types, typeId);
   if (!type || (!existing && !allowed.some((t) => t.id === typeId)))
     return (
       <Panel className="space-y-3">
@@ -107,7 +116,7 @@ function EditorView({
           type={type}
           units={units}
           industries={industries}
-          references={referenceOptions(draft)}
+          references={referenceOptions(draft, types)}
           draftHref={draftHref}
         />
       </Panel>
@@ -115,11 +124,21 @@ function EditorView({
   );
 }
 
-function AddEntry({ context, draft }: { context: RepositoryContext; draft: DraftWithEntries }) {
+function AddEntry({
+  context,
+  offered,
+  draft,
+}: {
+  context: RepositoryContext;
+  offered: readonly EntryTypeDefinition[];
+  draft: DraftWithEntries;
+}) {
   const present = new Set(draft.entries.map((e) => e.typeId));
-  const types = writableTypes(context.repository.kind, context.repository.visibility).filter(
-    (t) => !(t.singleton && present.has(t.id)),
-  );
+  const types = writableTypes(
+    offered,
+    context.repository.kind,
+    context.repository.visibility,
+  ).filter((t) => !(t.singleton && present.has(t.id)));
   const knowledge = types.filter((t) => !t.companyPrivate);
   const company = types.filter((t) => t.companyPrivate);
   return (
@@ -155,13 +174,17 @@ function AddEntry({ context, draft }: { context: RepositoryContext; draft: Draft
   );
 }
 
-function overlapsOf(preview: DraftPreview, draft: DraftWithEntries): OverlapChoice[] {
+function overlapsOf(
+  preview: DraftPreview,
+  draft: DraftWithEntries,
+  types: readonly EntryTypeDefinition[],
+): OverlapChoice[] {
   return preview.conflicts.map((c) => {
     const entry = draft.entries.find((e) => e.id === c.entryId);
     const title = entry ? entryTitle(entry) : 'An entry';
     return {
       id: c.id,
-      where: overlapPlace(c, title, entry ? entryType(entry.typeId) : undefined),
+      where: overlapPlace(c, title, entry ? entryType(types, entry.typeId) : undefined),
       repositoryValue: describeValue(c.ours),
       draftValue: describeValue(c.theirs),
     };
@@ -171,11 +194,13 @@ function overlapsOf(preview: DraftPreview, draft: DraftWithEntries): OverlapChoi
 function Publish({
   context,
   draft,
+  types,
   preview,
   canPublish,
 }: {
   context: RepositoryContext;
   draft: DraftWithEntries;
+  types: readonly EntryTypeDefinition[];
   preview: DraftPreview;
   canPublish: boolean;
 }) {
@@ -213,7 +238,7 @@ function Publish({
           repositoryId={context.repository.id}
           draftId={draft.id}
           expectedMainVersionId={preview.mainVersionId}
-          overlaps={overlapsOf(preview, draft)}
+          overlaps={overlapsOf(preview, draft, types)}
         />
       ) : (
         <p className="text-sm text-ink-muted">Ask an editor, approver or admin to publish it.</p>
@@ -242,6 +267,13 @@ export async function DraftScreen({
     orNotFound(previewPublishDraft(db, actor, input)),
     peopleNames(actor),
   ]);
+  const [offered, types] = await Promise.all([
+    catalogue(actor),
+    typesFor(
+      actor,
+      draft.entries.map((e) => e.typeId),
+    ),
+  ]);
   const own = draft.ownerUserId === person.userId;
   const active = repository.status === 'active';
   const canEdit = active && (own ? roleAllows(role, 'draftEdit') : editsAnyDraft(role));
@@ -250,7 +282,16 @@ export async function DraftScreen({
   const addTypeId = param(params, 'add');
 
   if (canEdit && (entryId || addTypeId))
-    return <EditorView context={context} draft={draft} entryId={entryId} addTypeId={addTypeId} />;
+    return (
+      <EditorView
+        context={context}
+        catalogue={offered}
+        types={types}
+        draft={draft}
+        entryId={entryId}
+        addTypeId={addTypeId}
+      />
+    );
 
   const pendingById = new Map(draft.pendingChanges.map((p) => [p.entryId, p]));
   const removed = draft.pendingChanges.filter((p) => p.change === 'removed');
@@ -293,7 +334,7 @@ export async function DraftScreen({
         >
           {canEdit ? (
             <Panel>
-              <AddEntry context={context} draft={draft} />
+              <AddEntry context={context} offered={offered.types} draft={draft} />
             </Panel>
           ) : null}
           {draft.entries.length === 0 && removed.length === 0 ? (
@@ -302,7 +343,7 @@ export async function DraftScreen({
               explanation="Choose a kind of entry above and write it. Each one is checked against its kind before it is kept."
             />
           ) : null}
-          {groupByType(draft.entries).map((group) => (
+          {groupByType(draft.entries, types).map((group) => (
             <section
               key={group.typeId}
               aria-labelledby={`draft-type-${group.typeId}`}
@@ -424,6 +465,7 @@ export async function DraftScreen({
               <Publish
                 context={context}
                 draft={draft}
+                types={types}
                 preview={preview}
                 canPublish={active && roleAllows(role, 'versionSaveToMain')}
               />

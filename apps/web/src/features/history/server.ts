@@ -4,10 +4,10 @@
  * Everything is read through @hub/core with the request's actor.
  */
 import { notFound } from 'next/navigation';
-import type { Actor, EntryTypeDefinition } from '@hub/contracts';
-import { loadBaseTypes, loadIndustries, loadUnits } from '@hub/contracts/data';
+import type { Actor, IndustryList, UnitsRegistry } from '@hub/contracts';
 import { appDatabase, getRepository, listMembers, type RepositoryDetails } from '@hub/core';
 import { requireOrganisation, type OrganisationContext } from '../identity/server';
+import { catalogue, typesFor } from '../repository/server';
 import { actorNamer, typeIndex, type TypeIndex } from './labels';
 import { isNotFound } from './not-found';
 
@@ -33,22 +33,21 @@ export interface RepositoryContext extends OrganisationContext {
   personName: (userId: string) => string;
 }
 
-let baseTypes: TypeIndex | undefined;
-
-/** The entry types screens show entries with, by id. */
-export function entryTypes(): TypeIndex {
-  baseTypes ??= typeIndex(loadBaseTypes());
-  return baseTypes;
+/**
+ * The entry types screens show entries with, by id, as stored (listEntryTypes), plus any type
+ * among `typeIds` that is no longer offered (getEntryType). Read once per request.
+ */
+export async function entryTypes(actor: Actor, typeIds: Iterable<string> = []): Promise<TypeIndex> {
+  return typeIndex(await typesFor(actor, typeIds));
 }
 
-/** Units and industries, for showing quantities and industry codes in words. */
-export function valueContext() {
-  return { units: loadUnits(), industries: loadIndustries() };
-}
-
-/** Every entry type as a list, for components that take one. */
-export function entryTypeList(): EntryTypeDefinition[] {
-  return [...entryTypes().values()];
+/** Units and industries as stored, for showing quantities and industry codes in words. */
+export async function valueContext(actor: Actor): Promise<{
+  units: UnitsRegistry;
+  industries: IndustryList;
+}> {
+  const { units, industries } = await catalogue(actor);
+  return { units, industries };
 }
 
 /**

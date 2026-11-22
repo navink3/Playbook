@@ -9,7 +9,7 @@ import {
   type HubErrorShape,
 } from '@hub/contracts';
 import { loadBaseTypes, loadIndustries, loadTypeExamples, loadUnits } from '@hub/contracts/data';
-import { SchemaForm } from './schema-form';
+import { SchemaForm, type RichTextEditorProps } from './schema-form';
 import { locateField, tidyData } from './values';
 import {
   EVERY_KIND_ERROR,
@@ -256,5 +256,91 @@ describe('SchemaForm', () => {
         extra: 'kept',
       }),
     ).toEqual({ tags: ['a'], headcount: 0, critical: false, extra: 'kept' });
+  });
+});
+
+describe('SchemaForm rich-text editor slot', () => {
+  const NOTE: EntryTypeDefinition = {
+    id: 'test.note',
+    version: 1,
+    label: 'Note',
+    pluralLabel: 'Notes',
+    description: 'A note.',
+    category: 'knowledge',
+    sharingClass: 'knowledge',
+    allowedIn: ['knowledge'],
+    titleField: 'title',
+    fields: [
+      { key: 'title', label: 'Title', kind: 'text', required: true },
+      { key: 'body', label: 'Body', kind: 'richText', description: 'What it says.' },
+      { key: 'points', label: 'Points', kind: 'richText', many: true },
+    ],
+  };
+  const issues = [{ field: '/body', code: 'invalid', message: 'Say more.' }];
+
+  it('without the slot, rich-text fields are a Markdown text area with the formatting hint', () => {
+    render(
+      <SchemaForm
+        type={NOTE}
+        units={units}
+        industries={industries}
+        defaultValue={{ body: '**Hello**' }}
+        issues={issues}
+      />,
+    );
+    const body = screen.getByRole('textbox', { name: 'Body' });
+    expect(body.tagName).toBe('TEXTAREA');
+    expect((body as HTMLTextAreaElement).value).toBe('**Hello**');
+    expect(body.getAttribute('aria-invalid')).toBe('true');
+    expect(descriptionOf(body)).toContain('What it says.');
+    expect(descriptionOf(body)).toContain('Say more.');
+  });
+
+  it('with the slot, the editor gets the field id, Markdown, description, state and list label, and its changes are saved', async () => {
+    const seen: RichTextEditorProps[] = [];
+    function FakeEditor(props: RichTextEditorProps) {
+      seen.push(props);
+      return (
+        <input
+          id={props.id}
+          data-fake-editor
+          value={props.value}
+          onChange={(e) => props.onChange(e.target.value)}
+          disabled={props.disabled}
+          aria-invalid={props.invalid || undefined}
+          aria-describedby={props['aria-describedby']}
+          aria-label={props['aria-label']}
+        />
+      );
+    }
+    const onSubmit = vi.fn();
+    const { container } = render(
+      <SchemaForm
+        type={NOTE}
+        units={units}
+        industries={industries}
+        defaultValue={{ title: 'A', body: 'Old', points: ['One'] }}
+        issues={issues}
+        onSubmit={onSubmit}
+        richTextEditor={FakeEditor}
+      />,
+    );
+    expect(container.querySelectorAll('textarea')).toHaveLength(0);
+    expect(container.querySelectorAll('[data-fake-editor]')).toHaveLength(2);
+    const body = screen.getByRole('textbox', { name: 'Body' });
+    expect(body.hasAttribute('data-fake-editor')).toBe(true);
+    const bodyProps = seen.findLast((p) => p.id === body.id)!;
+    expect(bodyProps).toMatchObject({ value: 'Old', invalid: true, disabled: false });
+    expect(bodyProps['aria-label']).toBeUndefined();
+    expect(descriptionOf(body)).toContain('What it says.');
+    expect(descriptionOf(body)).toContain('Say more.');
+    const item = seen.findLast((p) => p.id !== body.id)!;
+    expect(item['aria-label']).toBe('Points, item 1');
+    expect(item.invalid).toBe(false);
+
+    await userEvent.clear(body);
+    await userEvent.type(body, 'New text');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onSubmit).toHaveBeenCalledWith({ title: 'A', body: 'New text', points: ['One'] });
   });
 });

@@ -43,6 +43,7 @@ import { FieldValue } from './field-value';
 import {
   CHANGE_LABELS,
   VERSION_KIND_LABELS,
+  type TypeIndex,
   byFieldOrder,
   fieldKeyOf,
   fieldLabel,
@@ -260,21 +261,26 @@ export async function HistoryScreen({
 
 // ------------------------------------------------------------ one version
 
-function titleOf(entry: { title: string; typeId: string }): string {
-  return entry.title || `Untitled ${typeLabel(entryTypes(), entry.typeId).toLowerCase()}`;
+function titleOf(types: TypeIndex, entry: { title: string; typeId: string }): string {
+  return entry.title || `Untitled ${typeLabel(types, entry.typeId).toLowerCase()}`;
 }
+
+type ValueContext = Awaited<ReturnType<typeof valueContext>>;
 
 function EntryAtVersion({
   ctx,
+  types,
+  values,
   entry,
   titles,
 }: {
   ctx: RepositoryContext;
+  types: TypeIndex;
+  values: ValueContext;
   entry: EntryRecord;
   titles: ReadonlyMap<string, string>;
 }) {
-  const type = entryTypes().get(entry.typeId);
-  const values = valueContext();
+  const type = types.get(entry.typeId);
   return (
     <Panel className="space-y-3">
       <div id={`entry-${entry.id}`} className="scroll-mt-4">
@@ -293,7 +299,7 @@ function EntryAtVersion({
                 {TERMS.entry.label}
               </span>
               <h2 className="text-xl font-semibold text-ink" data-user-content="">
-                {titleOf(entry)}
+                {titleOf(types, entry)}
               </h2>
             </header>
             <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-[12rem_1fr]">
@@ -333,9 +339,16 @@ export async function VersionScreen({
   const [latest] = await orNotFound(
     listVersions(db, ctx.actor, { repositoryId: ctx.repository.id, limit: 1 }),
   );
+  const [types, values] = await Promise.all([
+    entryTypes(
+      ctx.actor,
+      details.entries.map((e) => e.typeId),
+    ),
+    valueContext(ctx.actor),
+  ]);
   const version = details.version;
   const current = latest?.id === version.id;
-  const titles = new Map(details.entries.map((e) => [e.id, titleOf(e)]));
+  const titles = new Map(details.entries.map((e) => [e.id, titleOf(types, e)]));
   const groups = new Map<string, EntryRecord[]>();
   for (const entry of details.entries)
     groups.set(entry.typeId, [...(groups.get(entry.typeId) ?? []), entry]);
@@ -422,14 +435,21 @@ export async function VersionScreen({
               {[...groups].map(([typeId, entries]) => (
                 <section
                   key={typeId}
-                  aria-label={typePluralLabel(entryTypes(), typeId)}
+                  aria-label={typePluralLabel(types, typeId)}
                   className="space-y-3"
                 >
                   <h3 className="text-base font-semibold text-ink">
-                    {typePluralLabel(entryTypes(), typeId)} ({entries.length})
+                    {typePluralLabel(types, typeId)} ({entries.length})
                   </h3>
                   {entries.map((entry) => (
-                    <EntryAtVersion key={entry.id} ctx={ctx} entry={entry} titles={titles} />
+                    <EntryAtVersion
+                      key={entry.id}
+                      ctx={ctx}
+                      types={types}
+                      values={values}
+                      entry={entry}
+                      titles={titles}
+                    />
                   ))}
                 </section>
               ))}
@@ -534,6 +554,10 @@ export async function CompareScreen({
     ...extra(from, 'The chosen earlier version'),
   ];
   const sameVersion = comparison !== null && comparison.from === comparison.to;
+  const [types, values] = await Promise.all([
+    entryTypes(ctx.actor, comparison?.changes.map((c) => c.typeId) ?? []),
+    valueContext(ctx.actor),
+  ]);
 
   return (
     <>
@@ -580,10 +604,10 @@ export async function CompareScreen({
         ) : comparison ? (
           <ComparisonView
             comparison={comparison}
-            types={entryTypes()}
+            types={types}
             fromEntries={fromEntries}
             toEntries={toEntries}
-            ctx={valueContext()}
+            ctx={values}
             entryHistoryHref={(entryId) => paths.entryHistory(repositoryId, entryId)}
           />
         ) : null}
@@ -708,6 +732,7 @@ const DETAILED_ITEMS = 25;
 
 async function changedFieldLabels(
   ctx: RepositoryContext,
+  types: TypeIndex,
   entryId: string,
   item: EntryHistoryItem,
   before: EntryHistoryItem | undefined,
@@ -721,7 +746,7 @@ async function changedFieldLabels(
     });
     const change = comparison.changes.find((c) => c.entryId === entryId);
     if (!change) return null;
-    const type = entryTypes().get(change.typeId);
+    const type = types.get(change.typeId);
     return byFieldOrder(type, change.fields).map((f) => fieldLabel(type, fieldKeyOf(f.path)));
   } catch (error) {
     if (isNotFound(error)) return null;
@@ -749,12 +774,13 @@ export async function EntryHistoryScreen({
     ? await orNotFound(getEntry(db, ctx.actor, { repositoryId, entryId, at: lastHeld.version.id }))
     : null;
   const removed = history[0]!.change === 'removed';
-  const label = entry ? typeLabel(entryTypes(), entry.typeId) : TERMS.entry.label;
-  const title = entry ? titleOf(entry) : 'An entry';
+  const types = await entryTypes(ctx.actor, entry ? [entry.typeId] : []);
+  const label = entry ? typeLabel(types, entry.typeId) : TERMS.entry.label;
+  const title = entry ? titleOf(types, entry) : 'An entry';
 
   const fieldLabels = await Promise.all(
     history.map((item, i) =>
-      i < DETAILED_ITEMS ? changedFieldLabels(ctx, entryId, item, history[i + 1]) : null,
+      i < DETAILED_ITEMS ? changedFieldLabels(ctx, types, entryId, item, history[i + 1]) : null,
     ),
   );
 

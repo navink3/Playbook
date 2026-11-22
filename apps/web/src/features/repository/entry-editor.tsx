@@ -19,6 +19,7 @@ import {
   type SchemaFormPickers,
 } from '../../ui';
 import { putEntryAction } from './actions';
+import { MarkdownEditor } from './rich-text-editor';
 
 /** Another entry in the draft, which a reference field can point at. */
 export interface ReferenceOption {
@@ -173,6 +174,7 @@ export function EntryEditor({
         error={error}
         pickers={pickers}
         labels={labels}
+        richTextEditor={MarkdownEditor}
         submitLabel={entryId ? 'Save changes to the draft' : 'Add to the draft'}
         disabled={navigating}
         secondaryActions={

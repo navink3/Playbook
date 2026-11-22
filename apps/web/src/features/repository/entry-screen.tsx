@@ -1,38 +1,23 @@
 /**
- * One entry, read only: its content, who wrote it and who changed it since, what it rests on,
- * and where to edit it.
+ * One entry, read only: its content, who wrote it and who changed it since, what it rests on
+ * (its sources, resolved for the reader by getEntry), and where to edit it.
  */
 import Link from 'next/link';
-import type { ResolvedSource } from '@hub/contracts';
-import { appDatabase, getEntry, listDrafts, listEntries, type EntryDetails } from '@hub/core';
+import { appDatabase, getEntry, listDrafts, listEntries } from '@hub/core';
 import { AuthorLine, ButtonLink, EntryView, Panel, Section } from '../../ui';
 import { roleAllows } from './labels';
 import { StartDraftForm } from './repository-forms';
 import { entryTitle, param, repositoryHref } from './screens';
-import { catalogue, entryType, nameOf, orNotFound, peopleNames, repositoryContext } from './server';
+import {
+  catalogue,
+  nameOf,
+  orNotFound,
+  peopleNames,
+  repositoryContext,
+  storedEntryType,
+} from './server';
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
-
-/**
- * Sources this screen can show without looking anything up: outside material, as written. Other
- * sources are shown on the screens that resolve them for the reader.
- */
-function outsideSources(entry: EntryDetails): ResolvedSource[] | undefined {
-  const sources = entry.provenance?.sources ?? [];
-  if (sources.some((s) => s.kind !== 'external')) return undefined;
-  return sources.flatMap((s) =>
-    s.kind === 'external'
-      ? [
-          {
-            source: s,
-            label: s.title,
-            accessible: true,
-            ...(s.url && /^https?:\/\//i.test(s.url) ? { href: s.url } : {}),
-          },
-        ]
-      : [],
-  );
-}
 
 /** The entry's fields when its kind is not known to this screen. */
 function PlainFields({ data }: { data: Record<string, unknown> }) {
@@ -71,8 +56,11 @@ export async function EntryScreen({
     outsider ? Promise.resolve([]) : listDrafts(db, actor, { repositoryId: repository.id }),
     outsider ? Promise.resolve({}) : peopleNames(actor),
   ]);
-  const { units, industries } = catalogue();
-  const type = entryType(entry.typeId);
+  // The entry is shown with the version of its type it was written against, as stored.
+  const [{ units, industries }, type] = await Promise.all([
+    catalogue(actor),
+    storedEntryType(actor, entry.typeId, entry.typeVersion),
+  ]);
   const base = repositoryHref(repository.id);
   const titles = Object.fromEntries(listing.entries.map((e) => [e.id, entryTitle(e)]));
   const actorName = (a: Parameters<typeof nameOf>[1]) => nameOf(names, a, outsider);
@@ -82,7 +70,6 @@ export async function EntryScreen({
     roleAllows(role, 'draftCreate') &&
     roleAllows(role, 'draftEdit');
   const ownDrafts = drafts.filter((d) => d.ownerUserId === person.userId);
-  const sources = outsideSources(entry);
 
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
@@ -106,7 +93,7 @@ export async function EntryScreen({
               {...(entry.provenance
                 ? { basis: entry.provenance.basis, ai: entry.provenance.ai }
                 : {})}
-              {...(sources ? { sources } : {})}
+              sources={entry.sources}
               actorName={actorName}
               referenceLabel={(v) => titles[v.entryId]}
               referenceHref={(v) =>

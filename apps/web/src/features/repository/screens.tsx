@@ -11,14 +11,11 @@ import {
   HubError,
   REPOSITORY_KIND_RULES,
   TERMS,
-  type Actor,
-  type Authorship,
   type EntryTypeDefinition,
+  type IndustryList,
 } from '@hub/contracts';
 import {
   appDatabase,
-  getEntry,
-  getRelease,
   listContributors,
   listDrafts,
   listEntries,
@@ -48,6 +45,7 @@ import { RepositoryTabs, type RepositoryTab } from './repository-tabs';
 import {
   catalogue,
   entryType,
+  typesFor,
   nameOf,
   peopleNames,
   repositoryContext,
@@ -217,44 +215,16 @@ export async function RepositoryFrame({ id, children }: { id: string; children: 
   );
 }
 
-// ------------------------------------------------------------ authorship
-
-/**
- * Who wrote each entry. When the version read is a release, its snapshot answers at once;
- * otherwise each entry is read with its authorship.
- */
-async function authorshipOf(
-  actor: Actor,
-  repositoryId: string,
-  listing: EntriesAtVersion,
-): Promise<Record<string, Authorship | null>> {
-  const db = appDatabase();
-  if (listing.release) {
-    const release = await getRelease(db, actor, { repositoryId, release: listing.release.id });
-    return Object.fromEntries(listing.entries.map((e) => [e.id, release.authorship[e.id] ?? null]));
-  }
-  const pairs = await Promise.all(
-    listing.entries.map(async (e) => {
-      const details = await getEntry(db, actor, {
-        repositoryId,
-        entryId: e.id,
-        at: listing.versionId,
-      });
-      return [e.id, details.authorship] as const;
-    }),
-  );
-  return Object.fromEntries(pairs);
-}
-
 /** Entries grouped by type, in the order of the type labels. */
-export function groupByType(
-  entries: readonly EntryRecord[],
-): { typeId: string; type: EntryTypeDefinition | undefined; entries: EntryRecord[] }[] {
-  const groups = new Map<string, EntryRecord[]>();
+export function groupByType<E extends EntryRecord>(
+  entries: readonly E[],
+  types: readonly EntryTypeDefinition[],
+): { typeId: string; type: EntryTypeDefinition | undefined; entries: E[] }[] {
+  const groups = new Map<string, E[]>();
   for (const entry of entries)
     groups.set(entry.typeId, [...(groups.get(entry.typeId) ?? []), entry]);
   return [...groups.entries()]
-    .map(([typeId, list]) => ({ typeId, type: entryType(typeId), entries: list }))
+    .map(([typeId, list]) => ({ typeId, type: entryType(types, typeId), entries: list }))
     .sort((a, b) =>
       (a.type?.pluralLabel ?? a.typeId).localeCompare(b.type?.pluralLabel ?? b.typeId, 'en-GB'),
     );
@@ -270,6 +240,7 @@ async function readContents(context: RepositoryContext): Promise<EntriesAtVersio
   try {
     return await listEntries(appDatabase(), context.actor, {
       repositoryId: context.repository.id,
+      withAuthorship: true,
     });
   } catch (error) {
     // Outside the organisation, a repository with no release has no content to read.
@@ -281,13 +252,13 @@ async function readContents(context: RepositoryContext): Promise<EntriesAtVersio
 function Contents({
   context,
   listing,
-  authorship,
+  types,
   names,
   startDraft,
 }: {
   context: RepositoryContext;
   listing: EntriesAtVersion | null;
-  authorship: Record<string, Authorship | null>;
+  types: readonly EntryTypeDefinition[];
   names: Record<string, string>;
   startDraft: ReactNode;
 }) {
@@ -310,7 +281,7 @@ function Contents({
     );
   return (
     <div className="space-y-5">
-      {groupByType(listing.entries).map((group) => (
+      {groupByType(listing.entries, types).map((group) => (
         <section key={group.typeId} aria-labelledby={`type-${group.typeId}`} className="space-y-2">
           <h3 id={`type-${group.typeId}`} className="text-base font-semibold text-ink">
             {group.type?.pluralLabel ?? 'Other entries'}{' '}
@@ -318,7 +289,7 @@ function Contents({
           </h3>
           <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
             {group.entries.map((entry) => {
-              const written = authorship[entry.id];
+              const written = entry.authorship;
               return (
                 <li key={entry.id} className="space-y-0.5 px-4 py-2.5">
                   <Link
@@ -343,8 +314,13 @@ function Contents({
   );
 }
 
-function About({ repository }: { repository: RepositoryDetails }) {
-  const { industries } = catalogue();
+function About({
+  repository,
+  industries,
+}: {
+  repository: RepositoryDetails;
+  industries: IndustryList;
+}) {
   const rows: [string, ReactNode][] = [];
   if (repository.objective)
     rows.push(['Objective', <span data-user-content>{repository.objective}</span>]);
@@ -401,7 +377,10 @@ export async function RepositoryHomeScreen({
     }),
     outsider ? Promise.resolve({}) : peopleNames(actor),
   ]);
-  const authorship = listing ? await authorshipOf(actor, repository.id, listing) : {};
+  const [{ industries }, types] = await Promise.all([
+    catalogue(actor),
+    typesFor(actor, listing?.entries.map((e) => e.typeId) ?? []),
+  ]);
 
   const canDraft = !outsider && active && roleAllows(role, 'draftCreate');
   const canRelease = !outsider && active && releasesAllowed && roleAllows(role, 'releaseCreate');
@@ -439,7 +418,7 @@ export async function RepositoryHomeScreen({
             <Contents
               context={context}
               listing={listing}
-              authorship={authorship}
+              types={types}
               names={names}
               startDraft={startDraft}
             />
@@ -481,7 +460,7 @@ export async function RepositoryHomeScreen({
         </div>
         <aside className="space-y-8" aria-label="About this repository">
           <Section title="About">
-            <About repository={repository} />
+            <About repository={repository} industries={industries} />
           </Section>
           {releasesAllowed ? (
             <Section
