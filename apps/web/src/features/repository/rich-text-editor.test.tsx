@@ -18,7 +18,7 @@ beforeAll(() => {
   const emptyRect = () => new DOMRect(0, 0, 0, 0);
   Range.prototype.getClientRects = noRects;
   Range.prototype.getBoundingClientRect = emptyRect;
-  if (!Text.prototype.getClientRects)
+  if (!('getClientRects' in Text.prototype))
     Object.assign(Text.prototype, { getClientRects: noRects, getBoundingClientRect: emptyRect });
   document.elementFromPoint ??= () => null;
 });

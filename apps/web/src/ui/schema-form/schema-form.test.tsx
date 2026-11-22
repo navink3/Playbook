@@ -7,6 +7,7 @@ import {
   type EntryTypeDefinition,
   type FieldDefinition,
   type HubErrorShape,
+  type ValidationIssue,
 } from '@hub/contracts';
 import { loadBaseTypes, loadIndustries, loadTypeExamples, loadUnits } from '@hub/contracts/data';
 import { SchemaForm, type RichTextEditorProps } from './schema-form';
@@ -276,7 +277,7 @@ describe('SchemaForm rich-text editor slot', () => {
       { key: 'points', label: 'Points', kind: 'richText', many: true },
     ],
   };
-  const issues = [{ field: '/body', code: 'invalid', message: 'Say more.' }];
+  const issues: ValidationIssue[] = [{ field: '/body', code: 'invalid', message: 'Say more.' }];
 
   it('without the slot, rich-text fields are a Markdown text area with the formatting hint', () => {
     render(
