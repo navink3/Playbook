@@ -60,9 +60,15 @@ export interface EntryView {
   companyPrivate: boolean;
 }
 
-/** An entry in a list; with listEntries withAuthorship, who wrote it (C4). */
+/**
+ * An entry in a list; with listEntries withAuthorship, who wrote it, and with withProvenance,
+ * what it rests on and its sources resolved for the reader (C4).
+ */
 export interface ListedEntry extends EntryView {
   authorship?: Authorship | null;
+  provenance?: EntryProvenance | null;
+  /** provenance.sources resolved for the reader, in the same order. */
+  sources?: ResolvedSource[];
 }
 
 /** An entry with who wrote it and what it rests on (C4). */

@@ -308,7 +308,11 @@ const SCENARIOS: Scenario[] = [
     operationId: 'listEntries',
     as: 'aViewer',
     path: (w) => ({ repositoryId: w.ids.repository! }),
-    query: () => ({ withAuthorship: 'true' }),
+    query: () => ({ withAuthorship: 'true', withProvenance: 'true' }),
+    then: (body) => {
+      for (const item of body.items as Record<string, unknown>[])
+        expect(item).toMatchObject({ basis: expect.any(String), sources: expect.any(Array) });
+    },
   },
   {
     operationId: 'getEntry',
@@ -565,12 +569,20 @@ const SCENARIOS: Scenario[] = [
     },
     path: (w) => ({ repositoryId: w.ids.fork! }),
     body: (w) => ({ entryIds: [w.ids.entry] }),
+    then: (body, w) => {
+      expect(body.contentId).toMatch(/^[0-9a-f]{64}$/);
+      w.ids.contributionContent = body.contentId as string;
+    },
   },
   {
     operationId: 'createContribution',
     as: 'bEditor',
     path: (w) => ({ repositoryId: w.ids.fork! }),
-    body: (w) => ({ entryIds: [w.ids.entry], title: 'Sharper wording on cash' }),
+    body: (w) => ({
+      entryIds: [w.ids.entry],
+      title: 'Sharper wording on cash',
+      expectedContentId: w.ids.contributionContent,
+    }),
   },
 
   // ------------------------------------------------------------ Company Brain and industry
@@ -598,6 +610,14 @@ const SCENARIOS: Scenario[] = [
     form: () => textUpload('Margin review.txt', 'Gross margin fell two points in May.'),
     then: (body, w) => {
       w.ids.file = body.id as string;
+    },
+  },
+  {
+    operationId: 'listFiles',
+    as: 'aViewer',
+    path: (w) => ({ orgId: w.a.id }),
+    then: (body, w) => {
+      expect((body.items as { id: string }[]).map((f) => f.id)).toContain(w.ids.file);
     },
   },
   { operationId: 'getFile', as: 'aViewer', path: (w) => ({ fileId: w.ids.file! }) },

@@ -71,13 +71,8 @@ export function checkParameters(
   operation: ApiOperation,
   pathParameters: Record<string, string>,
   query: URLSearchParams,
-  formatNotApplied: readonly string[] = [],
 ): { path: Record<string, unknown>; query: Record<string, unknown> } {
-  const schemaOf = (p: { name: string; schema?: Schema }): Schema => {
-    if (!formatNotApplied.includes(p.name) || !p.schema) return p.schema ?? {};
-    const { format: _format, ...rest } = p.schema;
-    return rest;
-  };
+  const schemaOf = (p: { schema?: Schema }): Schema => p.schema ?? {};
   const issues: ValidationIssue[] = [];
   const out = { path: {} as Record<string, unknown>, query: {} as Record<string, unknown> };
   for (const where of ['path', 'query'] as const) {

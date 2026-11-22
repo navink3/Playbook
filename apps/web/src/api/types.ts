@@ -65,11 +65,6 @@ export interface OperationHandler {
    * validation issue: [['/entry/', '/']] turns /entry/data/name into /data/name.
    */
   fields?: readonly (readonly [string, string])[];
-  /**
-   * Path or query parameters whose documented `format` is wrong and is not applied (the value is
-   * still checked by the service). Each use names its change request.
-   */
-  formatNotApplied?: readonly string[];
   handle(context: ApiContext): Promise<HandlerResult>;
 }
 

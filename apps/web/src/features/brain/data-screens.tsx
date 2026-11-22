@@ -4,8 +4,14 @@
  * Route files under app/data only render these.
  */
 import Link from 'next/link';
-import { Database } from 'lucide-react';
-import type { DatasetColumn, DatasetRecord, DatasetRowRecord, DatasetValue } from '@hub/core';
+import { Database, FileText } from 'lucide-react';
+import type {
+  DatasetColumn,
+  DatasetRecord,
+  DatasetRowRecord,
+  DatasetValue,
+  FileRecord,
+} from '@hub/core';
 import { HubError, type QuantityValue, type UnitsRegistry } from '@hub/contracts';
 import {
   appDatabase,
@@ -39,8 +45,8 @@ import { Confirmation, param } from '../repository/screens';
 import { catalogue, nameOf, orNotFound, peopleNames, requireUuid } from '../repository/server';
 import { roleAllows } from '../repository/labels';
 import { NewDatasetForm, UploadVersionForm } from './data-forms';
-import { rowProblems } from './labels';
-import { allDatasets } from './server';
+import { formatBytes, rowProblems } from './labels';
+import { allDatasets, documentList } from './server';
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -49,6 +55,11 @@ const ROWS_PER_PAGE = 50;
 
 export function datasetHref(datasetId: string, rest = ''): string {
   return `${DATA_HOME}/${encodeURIComponent(datasetId)}${rest}`;
+}
+
+/** Where a document downloads: the same address core/provenance gives a file source. */
+function documentHref(fileId: string): string {
+  return `/api/v1/files/${encodeURIComponent(fileId)}/content`;
 }
 
 function VersionStatus({ status }: { status: DatasetVersionSummary['status'] }) {
@@ -82,67 +93,122 @@ function cellText(units: UnitsRegistry, column: DatasetColumn, value: DatasetVal
 
 export async function DataScreen() {
   const { actor, organisation } = await requireOrganisation(DATA_HOME);
-  const [datasets, { units }] = await Promise.all([allDatasets(actor), catalogue(actor)]);
+  const [datasets, documents, { units }, names] = await Promise.all([
+    allDatasets(actor),
+    documentList(actor),
+    catalogue(actor),
+    peopleNames(actor),
+  ]);
   const canUpload = roleAllows(organisation.role, 'datasetUpload');
   return (
     <>
       <PageHeader
         title="Data"
-        description={`Spreadsheets of ${organisation.name}'s own figures. Every row is checked against its columns and units, and every version is kept. Company data stays inside your organisation.`}
+        description={`Spreadsheets of ${organisation.name}'s own figures, and the documents its facts rest on. Every row is checked against its columns and units, and every version is kept. Company data stays inside your organisation.`}
       />
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
-        <Section title="Datasets">
-          <Panel className="p-0">
-            <DataTable<DatasetRecord>
-              caption={`Datasets in ${organisation.name}`}
-              captionHidden
-              rows={datasets}
-              rowKey={(d) => d.id}
-              empty={
-                <EmptyState
-                  icon={<Database />}
-                  title="No datasets yet"
-                  explanation="Upload a spreadsheet of your own figures, such as monthly sales or stock levels, so facts and playbooks can rest on them."
-                />
-              }
-              columns={[
-                {
-                  key: 'name',
-                  header: 'Name',
-                  cell: (d) => (
-                    <div>
-                      <Link href={datasetHref(d.id)} className="font-medium text-accent">
-                        <span data-user-content>{d.name}</span>
-                      </Link>
-                      {d.description ? (
-                        <div className="text-sm text-ink-muted" data-user-content>
-                          {d.description}
-                        </div>
-                      ) : null}
-                    </div>
-                  ),
-                },
-                {
-                  key: 'version',
-                  header: 'In use',
-                  width: 'w-36',
-                  cell: (d) =>
-                    d.currentVersion === null ? (
-                      <Badge tone="caution">No accepted version</Badge>
-                    ) : (
-                      `Version ${d.currentVersion}`
+        <div className="min-w-0 space-y-8">
+          <Section title="Datasets">
+            <Panel className="p-0">
+              <DataTable<DatasetRecord>
+                caption={`Datasets in ${organisation.name}`}
+                captionHidden
+                rows={datasets}
+                rowKey={(d) => d.id}
+                empty={
+                  <EmptyState
+                    icon={<Database />}
+                    title="No datasets yet"
+                    explanation="Upload a spreadsheet of your own figures, such as monthly sales or stock levels, so facts and playbooks can rest on them."
+                  />
+                }
+                columns={[
+                  {
+                    key: 'name',
+                    header: 'Name',
+                    cell: (d) => (
+                      <div>
+                        <Link href={datasetHref(d.id)} className="font-medium text-accent">
+                          <span data-user-content>{d.name}</span>
+                        </Link>
+                        {d.description ? (
+                          <div className="text-sm text-ink-muted" data-user-content>
+                            {d.description}
+                          </div>
+                        ) : null}
+                      </div>
                     ),
-                },
-                {
-                  key: 'updated',
-                  header: 'Last changed',
-                  width: 'w-40',
-                  cell: (d) => formatDate(d.updatedAt),
-                },
-              ]}
-            />
-          </Panel>
-        </Section>
+                  },
+                  {
+                    key: 'version',
+                    header: 'In use',
+                    width: 'w-36',
+                    cell: (d) =>
+                      d.currentVersion === null ? (
+                        <Badge tone="caution">No accepted version</Badge>
+                      ) : (
+                        `Version ${d.currentVersion}`
+                      ),
+                  },
+                  {
+                    key: 'updated',
+                    header: 'Last changed',
+                    width: 'w-40',
+                    cell: (d) => formatDate(d.updatedAt),
+                  },
+                ]}
+              />
+            </Panel>
+          </Section>
+          <Section
+            title="Documents"
+            description="Documents uploaded as the source of a fact, newest first. Each downloads as it was uploaded."
+          >
+            <Panel className="p-0">
+              <DataTable<FileRecord>
+                caption={`Documents in ${organisation.name}`}
+                captionHidden
+                rows={documents}
+                rowKey={(f) => f.id}
+                empty={
+                  <EmptyState
+                    icon={<FileText />}
+                    title="No documents yet"
+                    explanation="Documents you upload as the source of a fact in the Company Brain appear here."
+                  />
+                }
+                columns={[
+                  {
+                    key: 'name',
+                    header: 'Name',
+                    cell: (f) => (
+                      <a href={documentHref(f.id)} className="font-medium text-accent">
+                        <span data-user-content>{f.name}</span>
+                      </a>
+                    ),
+                  },
+                  {
+                    key: 'size',
+                    header: 'Size',
+                    width: 'w-28',
+                    cell: (f) => formatBytes(f.sizeBytes),
+                  },
+                  {
+                    key: 'uploaded',
+                    header: 'Uploaded',
+                    width: 'w-56',
+                    cell: (f) =>
+                      `${formatDate(f.createdAt)} by ${nameOf(
+                        names,
+                        { kind: 'user', id: f.uploadedBy, orgId: actor.orgId },
+                        false,
+                      )}`,
+                  },
+                ]}
+              />
+            </Panel>
+          </Section>
+        </div>
         {canUpload ? (
           <Section
             title="Add a dataset"

@@ -18,6 +18,7 @@ import {
   extractFileText,
   getFile,
   getFileText,
+  listFiles,
   readFileContent,
   readFileExcerpt,
   uploadFile,
@@ -380,5 +381,43 @@ describe('text extraction', () => {
     });
     expect(Date.parse(content.file.createdAt)).not.toBeNaN();
     expect(content).not.toHaveProperty('file.storageKey');
+  });
+});
+
+describe('listing documents (change request 020)', () => {
+  it("lists the organisation's documents newest first, a page at a time, without spreadsheets or removed files, and nothing to anyone else", async () => {
+    const org = await h.createOrganisation({ name: 'Charlie' });
+    const editor = await h.createMember(org, 'editor');
+    const viewer = await h.createMember(org, 'viewer');
+    const uploaded: string[] = [];
+    for (const name of ['Board notes.txt', 'Pricing memo.md', 'Supplier terms.txt'])
+      uploaded.push(
+        (await uploadFile(h.db, editor, { fileName: name, bytes: bytesOf(`${name} in brief.`) }))
+          .id,
+      );
+    // A dataset's spreadsheet is stored as a file, but is reached through the dataset.
+    await createDataset(h.db, editor, {
+      fileName: 'orders.csv',
+      bytes: bytesOf('Region,Orders\nNorth,12\n'),
+    });
+    // A removed file is not listed.
+    await h.owner.query(`update files set deleted_at = now() where id = $1`, [uploaded[0]]);
+
+    const all = await listFiles(h.db, viewer, {});
+    expect(all.items.map((f) => f.name)).toEqual(['Supplier terms.txt', 'Pricing memo.md']);
+    expect(all).not.toHaveProperty('nextCursor');
+    expect(all.items[0]).toMatchObject({ id: uploaded[2], orgId: org, uploadedBy: editor.id });
+
+    const first = await listFiles(h.db, viewer, { orgId: org, limit: 1 });
+    expect(first.items.map((f) => f.id)).toEqual([uploaded[2]]);
+    const second = await listFiles(h.db, viewer, { limit: 1, cursor: first.nextCursor! });
+    expect(second.items.map((f) => f.id)).toEqual([uploaded[1]]);
+    expect(second).not.toHaveProperty('nextCursor');
+
+    await expectHubError(listFiles(h.db, editorA, { orgId: org }), 'NOT_FOUND');
+    expect((await listFiles(h.db, editorA, {})).items.map((f) => f.orgId)).not.toContain(org);
+    await expectHubError(listFiles(h.db, viewer, { cursor: 'nonsense' }), 'VALIDATION_FAILED');
+    const [audit] = await h.auditRows({ action: 'file.view', actorId: viewer.id });
+    expect(audit).toMatchObject({ result: 'allowed' });
   });
 });

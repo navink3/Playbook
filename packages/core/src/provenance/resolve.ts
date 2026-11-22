@@ -28,6 +28,19 @@ export interface ResolveSourcesOptions {
    * INACCESSIBLE_SOURCE_LABEL, whatever else the reader can see.
    */
   ownerOrgId?: string;
+  /**
+   * The entry these sources are attached to. A person's statement has no page of its own, so it
+   * links to this entry's history, which records who stated it and when (C4: every source can be
+   * turned into a link). Without it, a person's statement has no link.
+   */
+  entry?: { repositoryId: string; entryId: string };
+}
+
+/** The history of an entry: where a person's statement about it is recorded (C10 entry-history). */
+function entryHistoryHref(entry: { repositoryId: string; entryId: string }): string {
+  return `/repositories/${encodeURIComponent(entry.repositoryId)}/entries/${encodeURIComponent(
+    entry.entryId,
+  )}/history`;
 }
 
 const inaccessible = (source: SourceRef): ResolvedSource => ({
@@ -114,9 +127,10 @@ async function resolveEntry(
     href:
       repository.kind === 'brain'
         ? `/company/entries/${encodeURIComponent(source.entryId)}`
-        : `/repositories/${encodeURIComponent(source.repositoryId)}/entries/${encodeURIComponent(
+        : // The entry screen reads ?at= (a version id or release number): the entry as cited.
+          `/repositories/${encodeURIComponent(source.repositoryId)}/entries/${encodeURIComponent(
             source.entryId,
-          )}?version=${encodeURIComponent(source.commitId)}`,
+          )}?at=${encodeURIComponent(source.commitId)}`,
   };
 }
 
@@ -133,6 +147,7 @@ async function resolveCompanySource(
   tx: Transaction,
   actor: Actor,
   source: SourceRef,
+  options: ResolveSourcesOptions,
 ): Promise<ResolvedSource> {
   const own = (orgId: string | undefined) => orgId !== undefined && orgId === actor.orgId;
   switch (source.kind) {
@@ -207,7 +222,12 @@ async function resolveCompanySource(
         .from(schema.user)
         .where(eq(schema.user.id, source.userId))
         .limit(1);
-      return { source, label: `Stated by ${person?.name ?? 'a colleague'}`, accessible: true };
+      return {
+        source,
+        label: `Stated by ${person?.name ?? 'a colleague'}`,
+        accessible: true,
+        ...(options.entry ? { href: entryHistoryHref(options.entry) } : {}),
+      };
     }
     case 'capture-answer': {
       const [answer] = await tx
@@ -287,7 +307,7 @@ export async function resolveSources(
     if (source.kind === 'external') resolved.push(resolveExternal(source));
     else if (source.kind === 'entry') resolved.push(await resolveEntry(tx, source));
     else if (COMPANY_SOURCE_KINDS.includes(source.kind) && !outsider)
-      resolved.push(await resolveCompanySource(tx, actor, source));
+      resolved.push(await resolveCompanySource(tx, actor, source, options));
     else resolved.push(inaccessible(source));
   }
   return resolved;

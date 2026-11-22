@@ -105,6 +105,12 @@ export function connectorSourceFrom(value: string, retrievedAt: string): SourceR
   };
 }
 
+/** A document already uploaded, chosen by its id; undefined when none was chosen. */
+export function documentSourceFrom(fileId: string): SourceRef | undefined {
+  const id = fileId.trim();
+  return /^[0-9a-f-]{36}$/i.test(id) ? { kind: 'file', fileId: id } : undefined;
+}
+
 /** An outside publication, when a title was typed; its address only when it is a web address. */
 export function externalSourceFrom(title: string, url: string): SourceRef | undefined {
   const name = title.trim();

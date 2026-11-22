@@ -77,6 +77,8 @@ export {
   uploadFile,
   /** A file's details; NOT_FOUND outside its organisation. */
   getFile,
+  /** The organisation's documents, newest first, a page at a time (change request 020). */
+  listFiles,
   /** A file's details and its bytes, for download. */
   readFileContent,
   /** A document's extracted text, its text status and PDF page ranges. */
@@ -137,10 +139,12 @@ export {
   type DocumentFormat,
   type ExtractedText,
   type FileFormat,
+  type FilePage,
   type FileRecord,
   type FileStorage,
   type FileText,
   type FileTextStatus,
+  type ListFilesInput,
   type PageRange,
   type SpreadsheetFormat,
   type UploadPurpose,

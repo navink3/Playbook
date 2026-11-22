@@ -3,7 +3,7 @@
  * excerpt at a source location. Files are company material: only the owning organisation can read
  * them (C7 brain-private), and anyone else gets NOT_FOUND.
  */
-import { and, eq } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, lt, or } from 'drizzle-orm';
 import { validationError, type Actor, type SourceLocation } from '@hub/contracts';
 import { schema, type Transaction } from '@hub/db';
 import type { AccessResource } from '../access/index.js';
@@ -172,6 +172,111 @@ export const getFile = defineService<{ fileId: string }, FileResource, FileRecor
   input: fileIdInput,
   load: (tx, input, actor) => loadFile(tx, actor, input.fileId),
   act: async ({ resource }) => toFileRecord(resource.row),
+});
+
+export interface ListFilesInput {
+  /** Defaults to the actor's organisation; any other organisation is NOT_FOUND. */
+  orgId?: string;
+  cursor?: string;
+  /** 1 to 200; 50 by default. */
+  limit?: number;
+}
+
+export interface FilePage {
+  items: FileRecord[];
+  /** Pass as cursor for the next page; absent on the last page. */
+  nextCursor?: string;
+}
+
+interface FileCursor {
+  createdAt: string;
+  id: string;
+}
+
+/** A timestamp as PostgreSQL writes it, so a cursor can never make the query fail. */
+const TIMESTAMP = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(\.\d{1,6})?([+-]\d{2}(:?\d{2})?|Z)$/;
+const ID = /^[0-9a-f-]{36}$/;
+
+const isFileCursor = (value: unknown): value is FileCursor =>
+  typeof value === 'object' &&
+  value !== null &&
+  typeof (value as FileCursor).createdAt === 'string' &&
+  TIMESTAMP.test((value as FileCursor).createdAt) &&
+  typeof (value as FileCursor).id === 'string' &&
+  ID.test((value as FileCursor).id);
+
+function decodeFileCursor(cursor: string | undefined): FileCursor | undefined {
+  if (cursor === undefined) return undefined;
+  try {
+    const value: unknown = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8'));
+    if (isFileCursor(value)) return value;
+  } catch {
+    // Not a cursor this service made.
+  }
+  throw validationError([
+    {
+      field: '/cursor',
+      code: 'invalid',
+      message: 'This is not valid. Start again from the first page.',
+    },
+  ]);
+}
+
+/** The media types of documents (uploadFile); a dataset's spreadsheets are not listed. */
+const DOCUMENT_MEDIA_TYPES = [...new Set(Object.values(DOCUMENT_FORMATS))];
+
+/**
+ * The organisation's documents, newest first (change request 020). Only documents uploaded with
+ * uploadFile are listed: a dataset's spreadsheets are reached through the dataset. Removed files
+ * are left out. NOT_FOUND for any other organisation.
+ */
+export const listFiles = defineService<ListFilesInput, OrganisationResource, FilePage>({
+  action: 'file.view',
+  resourceKind: 'file',
+  input: inputSchema<ListFilesInput>({
+    type: 'object',
+    additionalProperties: false,
+    properties: {
+      orgId: UUID,
+      cursor: { type: 'string', maxLength: 2000 },
+      limit: { type: 'integer', minimum: 1, maximum: 200 },
+    },
+  }),
+  load: async (_tx, input, actor) => ownOrganisation(actor, input.orgId),
+  act: async ({ tx, input, resource }) => {
+    const limit = input.limit ?? 50;
+    const after = decodeFileCursor(input.cursor);
+    const f = schema.files;
+    const rows = await tx
+      .select()
+      .from(f)
+      .where(
+        and(
+          eq(f.orgId, resource.orgId),
+          isNull(f.deletedAt),
+          inArray(f.mediaType, DOCUMENT_MEDIA_TYPES),
+          after
+            ? or(
+                lt(f.createdAt, after.createdAt),
+                and(eq(f.createdAt, after.createdAt), lt(f.id, after.id)),
+              )
+            : undefined,
+        ),
+      )
+      .orderBy(desc(f.createdAt), desc(f.id))
+      .limit(limit + 1);
+    const items = rows.slice(0, limit).map(toFileRecord);
+    const last = rows.length > limit ? rows[limit - 1] : undefined;
+    return last
+      ? {
+          items,
+          nextCursor: Buffer.from(
+            JSON.stringify({ createdAt: last.createdAt, id: last.id }),
+          ).toString('base64url'),
+        }
+      : { items };
+  },
+  auditDetails: (out) => ({ count: out.items.length }),
 });
 
 /** A file's details and its bytes, for download. */

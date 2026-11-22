@@ -7,6 +7,7 @@ import {
   connectorSourceFrom,
   datasetSourceFrom,
   datasetSourceValue,
+  documentSourceFrom,
   externalSourceFrom,
   formatBytes,
   isBrainBasis,
@@ -90,6 +91,11 @@ describe('Company Brain screen rules', () => {
       url: 'https://example.com',
     });
     expect(externalSourceFrom(' ', 'https://example.com')).toBeUndefined();
+    // A document already uploaded (change request 020 D).
+    const fileId = '0b6d2f8e-5c1a-4d3e-9f7a-2b8c4d6e8f10';
+    expect(documentSourceFrom(fileId)).toEqual({ kind: 'file', fileId });
+    expect(documentSourceFrom('')).toBeUndefined();
+    expect(documentSourceFrom('../etc/passwd')).toBeUndefined();
   });
 
   it('shows the problems of a spreadsheet by row and column', () => {

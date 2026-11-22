@@ -92,6 +92,8 @@ export interface BrainEntryFormProps {
   datasetSources: readonly ChoiceGroup[];
   /** Connected apps' tools a fact can rest on. */
   connectionSources: readonly Choice[];
+  /** Documents already uploaded, newest first, which a fact can rest on. */
+  documentSources?: readonly Choice[];
   data: DataChoices;
   /** The organisation's industry is set from the profile too (onboarding). */
   setup?: boolean;
@@ -301,6 +303,7 @@ export function BrainEntryForm({
   facts,
   datasetSources,
   connectionSources,
+  documentSources = [],
   data: dataChoices,
   setup,
   submitLabel,
@@ -505,6 +508,23 @@ export function BrainEntryForm({
                 disabled={saving}
               />
             </Field>
+            {documentSources.length > 0 ? (
+              <Field id={`${id}-uploaded-document`} label="A document you have already uploaded">
+                <Select
+                  id={`${id}-uploaded-document`}
+                  name="uploadedDocument"
+                  defaultValue=""
+                  disabled={saving}
+                >
+                  <option value="">None</option>
+                  {documentSources.map((c) => (
+                    <option key={c.value} value={c.value}>
+                      {c.label}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            ) : null}
             {datasetSources.length > 0 ? (
               <Field id={`${id}-dataset`} label="A dataset it comes from">
                 <Select id={`${id}-dataset`} name="dataset" defaultValue="" disabled={saving}>

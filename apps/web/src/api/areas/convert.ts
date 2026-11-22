@@ -46,9 +46,10 @@ export function wireVersion(version: VersionSummary, summary?: string[]) {
   return { ...version, ...(summary ? { summary } : {}) };
 }
 
-/** C9 Entry from a listed entry. */
+/** C9 Entry from a listed entry: with withProvenance, its basis and its resolved sources. */
 export function wireListedEntry(entry: ListedEntry) {
-  return entry;
+  const { provenance, ...rest } = entry;
+  return { ...rest, ...(provenance ? { basis: provenance.basis } : {}) };
 }
 
 /** C9 Entry from getEntry: its basis and its sources resolved for the reader. */

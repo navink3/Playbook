@@ -91,6 +91,14 @@ const config = sql.raw(`'${SEARCH_CONFIGURATION}'`);
 const d = schema.searchDocuments;
 const r = schema.repositories;
 
+/**
+ * The repository's forks, counted when read (change request 019): a fork made by another
+ * organisation counts at once. rls_fork_count reveals the count only, never who forked.
+ */
+function forkCount(): SQL<number> {
+  return sql<number>`public.rls_fork_count(${r.id})`.mapWith(Number);
+}
+
 function query(words: string): SQL {
   return sql`websearch_to_tsquery(${config}, ${words})`;
 }
@@ -317,7 +325,7 @@ export const searchLibrary = defineService<
     const rows = await tx
       .select({
         repository: r,
-        forkCount: d.forkCount,
+        forkCount: forkCount(),
         matched: sql<string[]>`${matchedParts(q)}`,
       })
       .from(d)
@@ -469,7 +477,7 @@ export const getCreator = defineService<{ orgSlug: string }, OrganisationResourc
     const organisation = await readOrganisation(tx, found.id);
     if (!organisation) throw new HubError('NOT_FOUND');
     const rows = await tx
-      .select({ repository: r, forkCount: d.forkCount })
+      .select({ repository: r, forkCount: forkCount() })
       .from(d)
       .innerJoin(r, eq(r.id, d.repositoryId))
       .where(and(...listedConditions(), eq(d.creatorOrgId, found.id)))

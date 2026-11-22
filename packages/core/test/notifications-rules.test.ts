@@ -19,6 +19,7 @@ import {
   markAllNotificationsRead,
   markNotificationRead,
   notify,
+  setVisibility,
   unwatchRepository,
   updateNotificationPreferences,
   watchRepository,
@@ -216,6 +217,41 @@ describe('notification rules', () => {
       watchRepository(h.db, agent, { repositoryId: secret.id }),
       'AGENT_NOT_ALLOWED',
     );
+  });
+
+  it('change request 017: a reader elsewhere who watches without forking hears of each release while they can see it', async () => {
+    const { repository } = await h.source([principle('Watched from afar')]);
+    await watchRepository(h.db, h.bystander.viewer, { repositoryId: repository.id });
+    let before = await h.notifications();
+
+    const release = await createRelease(h.db, h.org.approver, {
+      repositoryId: repository.id,
+      version: '1.1',
+    });
+    const rows = await newRows(before);
+    // The watcher, and nobody else in their organisation (they neither watch nor fork).
+    expect(
+      rows
+        .filter((r) => r.org_id === h.bystander.id)
+        .map((r) => [r.user_id, r.event, r.subject_id]),
+    ).toEqual([[h.bystander.viewer.id, 'release.published', release.id]]);
+    const inbox = await listNotifications(h.db, h.bystander.viewer, {});
+    expect(inbox.items[0]).toMatchObject({
+      event: 'release.published',
+      title: `${repository.name} 1.1 published`,
+      link: `/repositories/${repository.id}/releases`,
+    });
+    // Only the fields an outsider may see travel, and they say nothing the release does not.
+    const stored = rows.find((r) => r.org_id === h.bystander.id)!;
+    expect(Object.keys(stored.payload).sort()).toEqual(
+      ['releaseId', 'repositoryId', 'repositoryName', 'version'].sort(),
+    );
+
+    // Once the repository is private, the watcher can no longer see it and is told nothing.
+    await setVisibility(h.db, h.org.owner, { repositoryId: repository.id, visibility: 'private' });
+    before = await h.notifications();
+    await createRelease(h.db, h.org.approver, { repositoryId: repository.id, version: '1.2' });
+    expect((await newRows(before)).filter((r) => r.org_id === h.bystander.id)).toEqual([]);
   });
 
   it('a delivery whose email cannot be sent is audited and keeps the inbox item', async () => {

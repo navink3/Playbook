@@ -60,6 +60,7 @@ import {
   brainFacts,
   connectionChoices,
   datasetChoices,
+  documentList,
   type BrainContext,
 } from './server';
 
@@ -79,28 +80,11 @@ async function brainTypes(actor: Actor): Promise<EntryTypeDefinition[]> {
     .sort((a, b) => a.label.localeCompare(b.label, 'en-GB'));
 }
 
-/**
- * A fact's sources as this reader may open them. A person's statement has no page of its own,
- * so it opens the fact's history, which records who stated it and when.
- */
-function openableSources(
-  brainId: string,
-  entryId: string,
-  sources: readonly ResolvedSource[],
-): ResolvedSource[] {
-  return sources.map((s) =>
-    s.accessible && !s.href && s.source.kind === 'person'
-      ? {
-          ...s,
-          href: `/repositories/${encodeURIComponent(brainId)}/entries/${encodeURIComponent(entryId)}/history`,
-        }
-      : s,
-  );
-}
-
 /** A fact's basis and sources, compactly, for lists. */
-function FactProvenance({ brainId, fact }: { brainId: string; fact: EntryDetails }) {
-  const sources = openableSources(brainId, fact.id, fact.sources);
+function FactProvenance({ fact }: { fact: EntryDetails }) {
+  // core/provenance gives every source the reader may open a link, a person's statement
+  // included: it opens the fact's history (change request 020 A).
+  const sources = fact.sources;
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
       {fact.provenance ? <BasisBadge basis={fact.provenance.basis} /> : null}
@@ -319,6 +303,8 @@ interface EditorChoices {
   facts: { id: string; typeId: string; typeLabel: string; title: string }[];
   datasetSources: ChoiceGroup[];
   connectionSources: Choice[];
+  /** Documents already uploaded, which a fact can rest on (change request 020 D). */
+  documentSources: Choice[];
   data: DataChoices;
 }
 
@@ -328,10 +314,11 @@ async function editorChoices(
   brain: BrainRecord,
   types: readonly EntryTypeDefinition[],
 ): Promise<EditorChoices> {
-  const [facts, datasets, connections] = await Promise.all([
+  const [facts, datasets, connections, documents] = await Promise.all([
     brainFacts(context.actor, brain.repository.id),
     datasetChoices(context.actor),
     connectionChoices(context.actor),
+    documentList(context.actor),
   ]);
   const connectorTools: DataChoices['connectorTools'] = [];
   for (const { connection, definition } of connections)
@@ -363,6 +350,7 @@ async function editorChoices(
       ],
     })),
     connectionSources: connectorTools.map(({ value, label }) => ({ value, label })),
+    documentSources: documents.map((d) => ({ value: d.id, label: d.name })),
     data: {
       datasetColumns: datasets.flatMap(({ dataset, columns }) =>
         columns.map((c) => ({
@@ -433,6 +421,7 @@ async function AddFactScreen({
           facts={choices.facts}
           datasetSources={choices.datasetSources}
           connectionSources={choices.connectionSources}
+          documentSources={choices.documentSources}
           data={choices.data}
           {...(typeId === BRAIN_PROFILE_TYPE ? { setup: true } : {})}
           submitLabel="Add to the Company Brain"
@@ -514,7 +503,7 @@ export async function BrainScreen({ searchParams }: { searchParams: SearchParams
                   {...(profile.provenance
                     ? { basis: profile.provenance.basis, ai: profile.provenance.ai }
                     : {})}
-                  sources={openableSources(brain.repository.id, profile.id, profile.sources)}
+                  sources={profile.sources}
                   actorName={actorName}
                 />
                 <p className="mt-3 text-sm">
@@ -563,7 +552,7 @@ export async function BrainScreen({ searchParams }: { searchParams: SearchParams
                           <Link href={factHref(fact.id)} className="font-medium text-accent">
                             <span data-user-content>{fact.title || 'Untitled fact'}</span>
                           </Link>
-                          <FactProvenance brainId={brain.repository.id} fact={fact} />
+                          <FactProvenance fact={fact} />
                           {fact.authorship ? (
                             <AuthorLine authorship={fact.authorship} actorName={actorName} />
                           ) : null}
@@ -659,7 +648,7 @@ export async function BrainEntryScreen({
       }),
     ),
   ]);
-  const sources = openableSources(brainId, entry.id, entry.sources);
+  const sources = entry.sources;
   const title = entry.title || 'Untitled fact';
   const breadcrumbs = [{ label: TERMS.brain.label, href: BRAIN_HOME }];
 
@@ -685,6 +674,7 @@ export async function BrainEntryScreen({
             facts={choices.facts}
             datasetSources={choices.datasetSources}
             connectionSources={choices.connectionSources}
+            documentSources={choices.documentSources}
             data={choices.data}
             {...(entry.typeId === BRAIN_PROFILE_TYPE ? { setup: true } : {})}
             submitLabel="Save changes"
@@ -873,6 +863,7 @@ export async function OnboardingScreen() {
           facts={choices.facts}
           datasetSources={choices.datasetSources}
           connectionSources={choices.connectionSources}
+          documentSources={choices.documentSources}
           data={choices.data}
           setup
           submitLabel={profile ? 'Save the profile' : 'Save and continue'}

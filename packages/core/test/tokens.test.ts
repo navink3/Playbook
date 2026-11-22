@@ -2,8 +2,11 @@
  * core/tokens (WP-21): access tokens and AI agent accounts, against real PostgreSQL as hub_app.
  * The REST API's acceptance tests are in apps/web/src/api.
  */
+import { randomBytes } from 'node:crypto';
+import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Actor } from '@hub/contracts';
+import { withActor } from '@hub/db';
 import {
   createAgent,
   createToken,
@@ -116,6 +119,45 @@ describe('core/tokens', () => {
       }),
       expect.objectContaining({ result: 'denied', details: { reason: 'revoked' } }),
     ]);
+  });
+
+  it('change request 018: a secret that matches no token is recorded in the platform audit log, which only operators read', async () => {
+    const secret = `hub_${randomBytes(32).toString('base64url')}`;
+    expect(await resolveAccessToken(h.db, secret)).toEqual({ ok: false, reason: 'unknown' });
+    const prefix = secret.slice(0, 12);
+    const rows = (await h.auditRows({ action: 'token.use' })).filter(
+      (r) => (r.details as { prefix?: string }).prefix === prefix,
+    );
+    expect(rows).toEqual([
+      expect.objectContaining({
+        org_id: null,
+        actor_kind: 'system',
+        actor_id: TOKEN_RESOLVER_ACTOR_ID,
+        resource_id: null,
+        result: 'denied',
+        details: { reason: 'unknown', prefix },
+      }),
+    ]);
+    // Nothing of the secret beyond its prefix is kept.
+    expect(JSON.stringify(rows)).not.toContain(secret.slice(12));
+    // A malformed secret names no token and is not recorded.
+    const count = (await h.auditRows({ action: 'token.use' })).length;
+    await resolveAccessToken(h.db, 'hub_short');
+    expect((await h.auditRows({ action: 'token.use' })).length).toBe(count);
+
+    // Operators read the row; a company's owner does not.
+    const operatorOrg = await h.createOrganisation({ operator: true });
+    const operator = await h.createMember(operatorOrg, 'owner');
+    const platform = (actor: Actor) =>
+      withActor(h.db, actor, async (tx) =>
+        (
+          await tx.execute<{ prefix: string }>(
+            sql`select details->>'prefix' as prefix from audit_log where org_id is null`,
+          )
+        ).rows.map((r) => r.prefix),
+      );
+    expect(await platform(operator)).toContain(prefix);
+    expect(await platform(owner)).toEqual([]);
   });
 
   it('refuses an expiry in the past and an unknown agent, listing every problem', async () => {
