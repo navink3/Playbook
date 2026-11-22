@@ -39,6 +39,7 @@ import {
   industryLabel,
 } from '../../ui';
 import { requireOrganisation } from '../identity/server';
+import { WatchButton } from '../notifications/screens';
 import { NewRepositoryForm, StartDraftForm } from './repository-forms';
 import { kindLabel, licenceLabel, roleAllows } from './labels';
 import { RepositoryTabs, type RepositoryTab } from './repository-tabs';
@@ -176,7 +177,7 @@ export async function NewRepositoryScreen() {
  * Contents, History, Releases and Settings. Settings is offered only inside the organisation.
  */
 export async function RepositoryFrame({ id, children }: { id: string; children: ReactNode }) {
-  const { repository, outsider } = await repositoryContext(id);
+  const { repository, outsider, actor } = await repositoryContext(id);
   const base = repositoryHref(repository.id);
   const tabs: RepositoryTab[] = [
     { id: 'contents', label: 'Contents', href: base },
@@ -207,6 +208,7 @@ export async function RepositoryFrame({ id, children }: { id: string; children: 
         {...(repository.summary
           ? { description: <span data-user-content>{repository.summary}</span> }
           : {})}
+        actions={<WatchButton actor={actor} repositoryId={repository.id} />}
         className="mb-0 border-b-0 pb-3"
       />
       <RepositoryTabs base={base} tabs={tabs} />

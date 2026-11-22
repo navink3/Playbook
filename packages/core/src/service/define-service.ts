@@ -4,13 +4,20 @@
  * security, authorises with can(), acts, checks provenance for content writes, and appends an
  * audit row in the same transaction. A denial or failure rolls everything back and is then
  * audited in a separate transaction, so the record survives.
+ *
+ * Events (C9) emitted during act are held until the transaction commits, then handed to the
+ * delivery handler that core/notifications registers. A rolled-back call delivers nothing, and a
+ * failed delivery never undoes the action or reaches the caller.
  */
+import { randomUUID } from 'node:crypto';
 import {
   HubError,
   validationError,
   type Action,
   type Actor,
   type EntryProvenance,
+  type EventName,
+  type HubEvent,
   type RepositoryKind,
 } from '@hub/contracts';
 import {
@@ -38,6 +45,60 @@ export interface ServiceContext<I, R extends AccessResource> {
   /** The resource load returned, already authorised. */
   resource: R;
   decision: AccessDecision;
+  /**
+   * Emits a C9 event. It is delivered only after the transaction commits; nothing is delivered if
+   * the call fails. Returns the event as it will be delivered.
+   */
+  emit<N extends EventName>(event: EmittedEvent<N>): HubEvent<N>;
+}
+
+/** An event as a service emits it: id and time are filled in, the organisation defaults. */
+export interface EmittedEvent<N extends EventName = EventName> {
+  name: N;
+  subject: HubEvent['subject'];
+  payload?: HubEvent['payload'];
+  /** The organisation the event belongs to. Defaults to the resource's, else the actor's. */
+  orgId?: string;
+}
+
+/**
+ * Delivers events after the action that emitted them committed. Registered once by
+ * core/notifications. It must not throw: a failed delivery is audited by the handler.
+ */
+export type EventDelivery = (db: Database, actor: Actor, events: HubEvent[]) => Promise<void>;
+
+let eventDelivery: EventDelivery | null = null;
+
+/** Registers the handler that delivers committed events (core/notifications), or clears it. */
+export function setEventDelivery(handler: EventDelivery | null): void {
+  eventDelivery = handler;
+}
+
+/** Hands committed events to the registered handler. Never throws; an escape is audited. */
+async function deliverCommitted(db: Database, actor: Actor, events: HubEvent[]): Promise<void> {
+  if (events.length === 0 || !eventDelivery) return;
+  try {
+    await eventDelivery(db, actor, events);
+  } catch (error) {
+    // The handler audits its own failures; this records anything that escaped it.
+    try {
+      await withActor(db, actor, (tx) =>
+        recordAudit(tx, {
+          actor,
+          action: 'notification.deliver',
+          resourceKind: events[0]!.subject.kind,
+          resourceId: events[0]!.subject.id,
+          result: 'failed',
+          details: {
+            code: error instanceof HubError ? error.code : 'INTERNAL',
+            events: events.map((e) => e.name),
+          },
+        }),
+      );
+    } catch {
+      // Nothing more can be recorded; the action itself has already been saved.
+    }
+  }
 }
 
 /** What a content write changed, and the provenance it carries for each change. */
@@ -132,18 +193,33 @@ export function defineService<I, R extends AccessResource, O>(
     options: ServiceOptions = {},
   ): Promise<O> => {
     let audited: { kind: string; id: string | null } = { kind: defaultKind, id: null };
+    let pending: HubEvent[] = [];
+    let output: O;
     try {
       const input = parseInput(parse, raw);
       const plan = definition.crossOrg ? await definition.crossOrg(input, actor, db) : null;
       const run = <T>(fn: (tx: Transaction) => Promise<T>): Promise<T> =>
         plan ? withCrossOrg(db, actor, plan.operation, plan.target, fn) : withActor(db, actor, fn);
-      return await run(async (tx) => {
+      output = await run(async (tx) => {
+        pending = [];
         const resource = await definition.load(tx, input, actor);
         if (resource) audited = { kind: resource.kind, id: resource.id };
         const decision = await can(tx, actor, definition.action, resource, options);
         if (!decision.allowed || !resource) throw accessError(decision);
 
-        const context: ServiceContext<I, R> = { tx, actor, input, resource, decision };
+        const emit = <N extends EventName>(event: EmittedEvent<N>): HubEvent<N> => {
+          const full: HubEvent<N> = {
+            id: randomUUID(),
+            name: event.name,
+            orgId: event.orgId ?? resource.orgId ?? actor.orgId,
+            occurredAt: new Date().toISOString(),
+            subject: { ...event.subject },
+            payload: { ...(event.payload ?? {}) },
+          };
+          pending.push(full);
+          return full;
+        };
+        const context: ServiceContext<I, R> = { tx, actor, input, resource, decision, emit };
         const output = await definition.act(context);
 
         if (definition.provenance) {
@@ -203,6 +279,9 @@ export function defineService<I, R extends AccessResource, O>(
       }
       throw error;
     }
+    // Committed: deliver what the call emitted. Delivery never fails the call.
+    await deliverCommitted(db, actor, pending);
+    return output;
   };
 
   return Object.assign(service, {

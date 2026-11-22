@@ -43,7 +43,7 @@ import {
   type DraftResource,
   type RepositoryResource,
 } from '../repositories/index.js';
-import { defineService, type CrossOrgPlan } from '../service/index.js';
+import { defineService, type CrossOrgPlan, type EmittedEvent } from '../service/index.js';
 import { assertTextSendable } from './contribution.js';
 import {
   approvalStateOf,
@@ -101,6 +101,22 @@ export function contributorPlan(operation: Exclude<CrossOrgOperationName, 'token
   };
 }
 
+/** A C9 change request event: ids and labels the request's author and reviewers can see. */
+function changeRequestEvent<
+  N extends 'change-request.opened' | 'change-request.merged' | 'change-request.closed',
+>(name: N, repositoryName: string, request: ChangeRequestDetails): EmittedEvent<N> {
+  return {
+    name,
+    subject: { kind: 'change-request', id: request.id },
+    payload: {
+      repositoryId: request.targetRepositoryId,
+      repositoryName,
+      number: request.number,
+      title: request.title,
+    },
+  };
+}
+
 // ---------------------------------------------------------------- create
 
 export interface CreateChangeRequestInput {
@@ -137,7 +153,7 @@ export const createChangeRequest = defineService<
     },
   },
   load: (tx, input) => loadDraft(tx, input.repositoryId, input.draftId),
-  act: async ({ tx, actor, input, resource }) => {
+  act: async ({ tx, actor, input, resource, emit }) => {
     const row = resource.row;
     assertActive(row);
     await authorize(tx, actor, 'draft.edit', resource);
@@ -200,7 +216,9 @@ export const createChangeRequest = defineService<
       aiProposed: actor.kind === 'agent' || input.aiProposed === true || aiInvolved,
     });
     const created = await loadChangeRequest(tx, actor, row.id, number);
-    return detailsOf(tx, created!);
+    const details = await detailsOf(tx, created!);
+    emit(changeRequestEvent('change-request.opened', row.name, details));
+    return details;
   },
   auditDetails: (out) => ({
     changeRequestId: out.id,
@@ -409,7 +427,7 @@ export const closeChangeRequest = defineService<
   crossOrg: contributorPlan('contribution.deliver'),
   load: (tx, input, actor) =>
     loadChangeRequest(tx, actor, input.repositoryId, input.number, { forUpdate: true }),
-  act: async ({ tx, resource }) => {
+  act: async ({ tx, resource, emit }) => {
     assertOpen(resource.row);
     const now = new Date().toISOString();
     const c = schema.changeRequests;
@@ -418,7 +436,9 @@ export const closeChangeRequest = defineService<
       .set({ status: 'closed', closedAt: now, updatedAt: now, headCommitId: resource.head })
       .where(eq(c.id, resource.row.id))
       .returning();
-    return detailsOf(tx, { ...resource, row: row! });
+    const details = await detailsOf(tx, { ...resource, row: row! });
+    emit(changeRequestEvent('change-request.closed', resource.repository.name, details));
+    return details;
   },
   auditDetails: (out) => ({ changeRequestId: out.id, number: out.number }),
 });
@@ -476,7 +496,7 @@ export const acceptChangeRequest = defineService<
   },
   load: (tx, input, actor) =>
     loadChangeRequest(tx, actor, input.repositoryId, input.number, { forUpdate: true }),
-  act: async ({ tx, actor, input, resource }) => {
+  act: async ({ tx, actor, input, resource, emit }) => {
     const { row, repository } = resource;
     assertOpen(row);
     assertActive(repository);
@@ -557,6 +577,8 @@ export const acceptChangeRequest = defineService<
       })
       .where(eq(c.id, row.id))
       .returning();
+    const changeRequest = await detailsOf(tx, { ...resource, row: updated! });
+    emit(changeRequestEvent('change-request.merged', repository.name, changeRequest));
     return {
       version: {
         id: commit.id,
@@ -566,7 +588,7 @@ export const acceptChangeRequest = defineService<
         createdAt: commit.createdAt,
         kind: commit.kind,
       },
-      changeRequest: await detailsOf(tx, { ...resource, row: updated! }),
+      changeRequest,
       changedEntryIds: changed,
       provenance: commit.provenance,
     };
