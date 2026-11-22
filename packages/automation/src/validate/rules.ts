@@ -19,7 +19,7 @@ import { analyseFormula, type FormulaContext } from '../formulas/analyse.js';
 import { IssueList, type SpecIssue } from './issues.js';
 import { checkSchedule } from './schedule.js';
 import { indexSteps, stepName, stepsById, type StepInfo } from './steps.js';
-import { toolRiskOf, type ToolAccess, type ToolLookup } from './tools.js';
+import { toolRiskOf, type ToolAccess } from './tools.js';
 
 /** Checks whether an entry or dataset a binding names exists and may be used. */
 export type ResolveBinding = (binding: Binding) => Promise<boolean>;
@@ -559,6 +559,12 @@ export async function checkRules(spec: AutomationSpec, options: RuleOptions): Pr
         listedBy.set(id, [...(listedBy.get(id) ?? []), info]);
   for (const info of index) {
     if (risks.get(info) !== 'consequential') continue;
+    // A company automation's app action that cannot be found is already an error; its risk is
+    // checked once it names a real action.
+    if (options.mode === 'concrete' && info.step.kind === 'connector-tool') {
+      const found = options.tools?.find(info.step.config.connectionId, info.step.config.toolId);
+      if (!found || !('tool' in found) || !found.tool) continue;
+    }
     if (covered.get(info.step)?.has(info.step.id)) continue;
     const reason = consequenceOf(info.step, options.tools);
     const listed = (listedBy.get(info.step.id) ?? []).filter(

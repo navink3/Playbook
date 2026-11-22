@@ -45,7 +45,7 @@ export const PAYMENTS_APP: ConnectorDefinition = {
       description: 'Adds a tag to an invoice.',
       risk: 'write',
       input: { fields: [{ key: 'tag', label: 'Tag', kind: 'text', required: true }] },
-      output: { fields: [] },
+      output: { fields: [{ key: 'done', label: 'Done', kind: 'boolean' }] },
       operation: { kind: 'builtin', handler: 'wp26-payments.tag-invoice' },
     },
     {
@@ -59,7 +59,7 @@ export const PAYMENTS_APP: ConnectorDefinition = {
           { key: 'amount', label: 'Amount', kind: 'number', required: true },
         ],
       },
-      output: { fields: [] },
+      output: { fields: [{ key: 'done', label: 'Done', kind: 'boolean' }] },
       operation: { kind: 'builtin', handler: 'wp26-payments.pay-supplier' },
     },
   ],
@@ -234,11 +234,6 @@ export function everyKindSpec(): AutomationSpec {
     stepOf('for-each'),
     stepOf('branch'),
   ]);
-}
-
-/** A deep copy to change. */
-export function copy<T>(value: T): T {
-  return structuredClone(value);
 }
 
 /** The issues of a rule, as "rule stepId: message" lines, for readable failures. */

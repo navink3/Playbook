@@ -2,6 +2,8 @@
  * The formula sandbox: JSONata with time, depth and size limits and an allow-list of functions.
  * No database is needed.
  */
+import type * as ChildProcess from 'node:child_process';
+import type * as Fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HubError, findBannedTerms } from '@hub/contracts';
@@ -16,8 +18,8 @@ import {
 } from '../src/index.js';
 
 const require = createRequire(import.meta.url);
-const fs = require('node:fs') as typeof import('node:fs');
-const childProcess = require('node:child_process') as typeof import('node:child_process');
+const fs = require('node:fs') as typeof Fs;
+const childProcess = require('node:child_process') as typeof ChildProcess;
 
 async function failure(promise: Promise<unknown>): Promise<HubError> {
   const outcome = await promise.then(

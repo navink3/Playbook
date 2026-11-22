@@ -80,7 +80,7 @@ function plural(n: number, one: string, many = `${one}s`): string {
 function sentence(text: string): string {
   const trimmed = text.trim();
   if (!trimmed) return '';
-  return /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`;
+  return /[.!?]"?$/.test(trimmed) ? trimmed : `${trimmed}.`;
 }
 
 function join(...sentences: (string | undefined | false)[]): string {

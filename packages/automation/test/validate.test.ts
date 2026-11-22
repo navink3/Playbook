@@ -28,7 +28,6 @@ import {
   PAYMENTS_APP,
   PAYMENTS_CONNECTION,
   TOOLS,
-  copy,
   everyKindSpec,
   specWith,
   stepOf,
