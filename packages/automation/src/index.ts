@@ -37,3 +37,78 @@ export {
   type FormulaEvaluator,
   type FormulaStopReason,
 } from './formulas/evaluate.js';
+
+// ------------------------------------------------------------ validate (C5 rules)
+export {
+  /** Every problem with a spec against C5 and its safety rules, or the validated spec; never throws for a bad spec. */
+  validateSpec,
+  /** validateSpec as an actor: app actions checked against their organisation's connections and grants. */
+  validateSpecAsActor,
+  /** The validated spec, or AUTOMATION_INVALID listing every issue. */
+  requireValidSpec,
+  /** AUTOMATION_INVALID listing every issue. */
+  specInvalidError,
+  type SpecValidation,
+  type ValidateAsActorOptions,
+  type ValidateSpecOptions,
+  type ValidatedSpec,
+} from './validate/validate.js';
+export {
+  /** Whether a value is `{ expr }`, an expression to work out. */
+  isExpression,
+  /** For each step, the steps approved on every path that reaches it. */
+  coverage,
+  /** Every expression in a step, with where it is. */
+  expressionsOf,
+  type ResolveBinding,
+  type ValidatedStep,
+} from './validate/rules.js';
+export {
+  /** Every C5 rule id, in contract order. */
+  AUTOMATION_RULE_IDS,
+  type AutomationRuleId,
+  type SpecIssue,
+  type SpecRule,
+} from './validate/issues.js';
+export {
+  /** A ToolAccess over connections and the connector definition versions they were made with. */
+  createToolAccess,
+  /** The app actions the actor's organisation can use, read as the actor. */
+  loadToolAccess,
+  /** A ToolAccess with no connections. */
+  NO_TOOLS,
+  /** The risk of an app action, where it can be found; unknown ones count as consequential. */
+  toolRiskOf,
+  type ToolAccess,
+  type ToolLookup,
+} from './validate/tools.js';
+export {
+  /** Reads a five-field cron schedule, or says what is wrong with it. */
+  parseSchedule,
+  /** Problems with a schedule: unreadable, more often than allowed, or an unknown time zone. */
+  checkSchedule,
+  /** A schedule in plain language. */
+  describeSchedule,
+  /** The shortest time between two firings of a schedule, in minutes. */
+  shortestGapMinutes,
+  type Schedule,
+  type ScheduleProblem,
+} from './validate/schedule.js';
+export {
+  /** Every step in order, with its pointer, number on screen and parent for-each. */
+  indexSteps,
+  type StepInfo,
+} from './validate/steps.js';
+
+// ------------------------------------------------------------ explain
+export {
+  /** A plain-language explanation of an automation and each of its steps. */
+  explain,
+  /** When an automation runs, in plain language. */
+  describeTrigger,
+  /** Who a set of recipients is, in plain language. */
+  describeRecipients,
+  type ExplainOptions,
+  type SpecExplanation,
+  type StepExplanation,
+} from './explain/explain.js';
