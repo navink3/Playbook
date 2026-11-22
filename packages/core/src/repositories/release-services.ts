@@ -159,7 +159,7 @@ export const createRelease = defineService<CreateReleaseInput, RepositoryResourc
     },
   },
   load: (tx, input) => loadRepository(tx, input.repositoryId),
-  act: async ({ tx, actor, input, resource }) => {
+  act: async ({ tx, actor, input, resource, emit }) => {
     // Lock the repository so releases are numbered one at a time.
     const row = (await readRepositoryRow(tx, resource.id, { forUpdate: true }))!;
     assertActive(row);
@@ -222,6 +222,17 @@ export const createRelease = defineService<CreateReleaseInput, RepositoryResourc
         throw new HubError('RELEASE_VERSION_NOT_HIGHER', { field: '/version', cause: error });
       throw error;
     }
+    // C9: delivered after commit, to every fork's maintainers and the repository's watchers.
+    emit({
+      name: 'release.published',
+      subject: { kind: 'release', id: inserted!.id },
+      payload: {
+        repositoryId: row.id,
+        repositoryName: row.name,
+        version: inserted!.version,
+        releaseId: inserted!.id,
+      },
+    });
     return toRelease(inserted!);
   },
   auditDetails: (out) => ({ releaseId: out.id, version: out.version, versionId: out.commitId }),

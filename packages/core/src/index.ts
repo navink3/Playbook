@@ -695,3 +695,55 @@ export {
   type ListEntryTypesInput,
   type ListUnitsInput,
 } from './types/index.js';
+
+// ------------------------------------------------------------ notifications (C9 events, WP-20)
+export {
+  /** Delivers one C9 event now (inbox and email), for code outside defineService; never throws. */
+  notify,
+  /** Delivers committed events; registered with defineService, so services only call emit. */
+  deliverEvents,
+  /** Who an event reaches, by organisation, before their settings apply. */
+  planDeliveries,
+  /** Registers (or clears) the handler defineService hands committed events to. */
+  setEventDelivery,
+  /** The person's inbox in the organisation they act in, newest first. */
+  listNotifications,
+  /** How many unread notifications the person has in this organisation. */
+  countUnreadNotifications,
+  /** Marks one of the person's notifications as read. */
+  markNotificationRead,
+  /** Marks all the person's notifications in this organisation as read. */
+  markAllNotificationsRead,
+  /** The person's notification settings: every event they can receive, by channel. */
+  getNotificationPreferences,
+  /** Changes some of the person's notification settings. */
+  updateNotificationPreferences,
+  /** Watches a repository the person can see. */
+  watchRepository,
+  /** Stops watching a repository. */
+  unwatchRepository,
+  /** Whether the person watches a repository. */
+  getWatchStatus,
+  /** Whether an event reaches a person on a channel when they have not chosen. */
+  defaultEnabled,
+  /** The events a person can receive, in settings order. */
+  NOTIFIABLE_EVENTS,
+  /** Screen words for each event, for notification settings. */
+  EVENT_LABELS as NOTIFICATION_EVENT_LABELS,
+  /** The payload fields that may reach people outside the event's organisation. */
+  OUTSIDE_FIELDS,
+  /** The inbox line of an event, from its C9 title and payload. */
+  renderTitle,
+  /** The screen a notification opens, as a path. */
+  linkFor,
+  type Delivery,
+  type EmittedEvent,
+  type EventDelivery,
+  type ListNotificationsInput,
+  type Notification,
+  type NotificationChannel,
+  type NotificationPage,
+  type NotificationPreference,
+  type NotificationPreferences,
+  type WatchStatus,
+} from './notifications/index.js';

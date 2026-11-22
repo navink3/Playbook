@@ -1,6 +1,9 @@
 export {
   defineService,
+  setEventDelivery,
   type CrossOrgPlan,
+  type EmittedEvent,
+  type EventDelivery,
   type ContentChanges,
   type Service,
   type ServiceContext,
