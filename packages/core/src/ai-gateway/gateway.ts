@@ -8,10 +8,20 @@
  * backed by the scripted provider. Until one is registered every call answers AI_NOT_CONNECTED,
  * which is what every AI-assisted flow already handles with its manual path.
  *
- * The registered gateway is kept on `globalThis`, so a bundler that loads core twice (Next.js
- * compiles instrumentation and routes separately) still sees the one registration.
+ * The registered gateway is kept on `globalThis`, so a bundler that loads core twice still sees
+ * the one registration. Next.js does: instrumentation.ts and the routes are compiled separately,
+ * so the gateway's code (and its copy of @hub/contracts) is not the routes' copy. Errors are
+ * therefore rebuilt as this copy's HubError when they leave the gateway (asHubError), and
+ * @hub/ai does the same for errors thrown by the readers a call passes in.
  */
-import { HubError, type Actor, type SourceRef } from '@hub/contracts';
+import {
+  ERROR_CODES,
+  HubError,
+  type Actor,
+  type ErrorCode,
+  type HubErrorShape,
+  type SourceRef,
+} from '@hub/contracts';
 import type { Database, Transaction } from '@hub/db';
 import type { ServiceOptions } from '../service/index.js';
 
@@ -103,7 +113,42 @@ export function setAiGateway(gateway: AiGateway | undefined): void {
   else delete holder[REGISTRY];
 }
 
+/**
+ * A HubError thrown by another loaded copy of @hub/contracts, rebuilt as this copy's HubError
+ * (same code, message, field and details, the original as its cause), so `instanceof HubError`
+ * holds for the caller. Anything else is returned as it is.
+ */
+export function asHubError(error: unknown): unknown {
+  if (error instanceof HubError || !(error instanceof Error) || error.name !== 'HubError')
+    return error;
+  const foreign = error as Error & { code?: unknown; field?: unknown; details?: unknown };
+  if (typeof foreign.code !== 'string' || !Object.hasOwn(ERROR_CODES, foreign.code)) return error;
+  return new HubError(foreign.code as ErrorCode, {
+    message: foreign.message,
+    ...(typeof foreign.field === 'string' ? { field: foreign.field } : {}),
+    ...(foreign.details !== undefined
+      ? { details: foreign.details as HubErrorShape['details'] }
+      : {}),
+    cause: error,
+  });
+}
+
+/** The registered gateway, with its errors as this copy's HubError. */
+function boundary(gateway: AiGateway): AiGateway {
+  return {
+    isConnected: () => gateway.isConnected(),
+    async generateStructured(db, actor, request, options) {
+      try {
+        return await gateway.generateStructured(db, actor, request, options);
+      } catch (error) {
+        throw asHubError(error);
+      }
+    },
+  };
+}
+
 /** The registered gateway, or the not-connected one when none is registered. */
 export function aiGateway(): AiGateway {
-  return (globalThis as Registry)[REGISTRY] ?? notConnectedAiGateway;
+  const registered = (globalThis as Registry)[REGISTRY];
+  return registered ? boundary(registered) : notConnectedAiGateway;
 }

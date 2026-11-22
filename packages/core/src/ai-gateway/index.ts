@@ -1,6 +1,7 @@
 export {
   AI_MODEL_TIERS,
   aiGateway,
+  asHubError,
   notConnectedAiGateway,
   setAiGateway,
   type AiCitedSource,

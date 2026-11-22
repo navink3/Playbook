@@ -4,15 +4,20 @@
  * @hub/core defines the interface and never imports @hub/ai. The web app registers this
  * implementation once at server start (`setAiGateway(createAiGateway())` in instrumentation.ts),
  * the worker does the same, and tests register one with the scripted provider.
+ *
+ * The caller's code may be another loaded copy of the packages (Next.js compiles instrumentation
+ * and routes separately), so errors thrown by the readers a call passes in are rebuilt as this
+ * copy's HubError (asHubError); core does the same for errors leaving the gateway.
  */
 import type { Actor } from '@hub/contracts';
-import type {
-  AiGateway,
-  AiModelTier,
-  AiSourceReaderMap,
-  AiStructuredRequest,
-  AiStructuredResult,
-  ServiceOptions,
+import {
+  asHubError,
+  type AiGateway,
+  type AiModelTier,
+  type AiSourceReaderMap,
+  type AiStructuredRequest,
+  type AiStructuredResult,
+  type ServiceOptions,
 } from '@hub/core';
 import type { Database } from '@hub/db';
 import {
@@ -44,13 +49,28 @@ export interface AiGatewayOptions {
   defaultMonthlyLimitUsd?: number;
 }
 
+type Reader = NonNullable<ReturnType<SourceReaders['get']>>;
+
+/** The caller's reader, its errors rebuilt as this copy's HubError. */
+const guarded =
+  (reader: Reader): Reader =>
+  async (tx, actor, source) => {
+    try {
+      return await reader(tx, actor, source);
+    } catch (error) {
+      throw asHubError(error);
+    }
+  };
+
 /** A registry that reads with the call's readers first, then the base registry. */
 function layered(base: SourceReaders, own: AiSourceReaderMap | undefined): SourceReaders {
   if (!own || Object.keys(own).length === 0) return base;
-  const mine = new Map(Object.entries(own)) as Map<SourceKind, unknown>;
+  const mine = new Map(
+    Object.entries(own).map(([kind, reader]) => [kind as SourceKind, guarded(reader as Reader)]),
+  );
   return {
     register: (kind, reader) => base.register(kind, reader),
-    get: (kind) => (mine.get(kind) as ReturnType<SourceReaders['get']>) ?? base.get(kind),
+    get: (kind) => mine.get(kind) ?? base.get(kind),
   };
 }
 

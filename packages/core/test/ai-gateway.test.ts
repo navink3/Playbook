@@ -12,11 +12,12 @@ import { fileURLToPath } from 'node:url';
 import { ESLint } from 'eslint';
 import ts from 'typescript';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import type { Actor, SourceRef } from '@hub/contracts';
+import { HubError, type Actor, type SourceRef } from '@hub/contracts';
 import { withActor } from '@hub/db';
 import { ScriptedProvider, createAiGateway, listAiCalls } from '@hub/ai';
 import {
   aiGateway,
+  asHubError,
   isAuthoringAiConnected,
   notConnectedAiGateway,
   setAiGateway,
@@ -144,6 +145,55 @@ describe('the AI gateway', () => {
     expect((await callsFor('test.gateway-offline')).map((c) => c.status)).toEqual([
       'not-connected',
     ]);
+  });
+
+  it('errors crossing the gateway are HubErrors of the caller’s copy, though the gateway’s code is another copy', async () => {
+    // What another loaded copy of @hub/contracts throws (Next.js compiles instrumentation.ts and
+    // the routes separately): the same shape, a different class.
+    class ForeignHubError extends Error {
+      constructor(
+        readonly code: string,
+        readonly field?: string,
+      ) {
+        super(`foreign ${code}`);
+        this.name = 'HubError';
+      }
+    }
+    const rebuilt = asHubError(new ForeignHubError('NOT_FOUND', '/x'));
+    expect(rebuilt).toBeInstanceOf(HubError);
+    expect(rebuilt).toMatchObject({ code: 'NOT_FOUND', field: '/x', message: 'foreign NOT_FOUND' });
+    const plain = new Error('boom');
+    expect(asHubError(plain)).toBe(plain);
+    expect(asHubError(new ForeignHubError('NOT_A_CODE'))).toBeInstanceOf(ForeignHubError);
+
+    // Out of the gateway: the caller can tell AI_NOT_CONNECTED from a crash.
+    setAiGateway({
+      isConnected: () => false,
+      generateStructured: async () => {
+        throw new ForeignHubError('AI_NOT_CONNECTED');
+      },
+    });
+    const out = await aiGateway()
+      .generateStructured(h.db, editor, request('test.foreign'))
+      .catch((error: unknown) => error);
+    expect(out).toBeInstanceOf(HubError);
+    expect(out).toMatchObject({ code: 'AI_NOT_CONNECTED' });
+
+    // Into the gateway: a caller's reader refusing a source is NOT_FOUND, not an internal error.
+    const provider = new ScriptedProvider();
+    setAiGateway(createAiGateway({ provider }));
+    await expectHubError(
+      aiGateway().generateStructured(h.db, editor, {
+        ...request('test.foreign-reader'),
+        readers: {
+          external: async () => {
+            throw new ForeignHubError('NOT_FOUND');
+          },
+        },
+      }),
+      'NOT_FOUND',
+    );
+    expect(provider.requests).toHaveLength(0);
   });
 
   it('the lint rule refuses any import of @hub/ai in packages/core/src', async () => {

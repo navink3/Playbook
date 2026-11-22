@@ -81,6 +81,8 @@ export {
   setAiGateway,
   /** The gateway used until one is registered: every call is AI_NOT_CONNECTED. */
   notConnectedAiGateway,
+  /** A HubError thrown by another loaded copy of @hub/contracts, rebuilt as this copy's. */
+  asHubError,
   type AiCitedSource,
   type AiGateway,
   type AiModelTier,
