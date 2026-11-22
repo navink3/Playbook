@@ -82,10 +82,14 @@ function clientAddress(request: Request): string | null {
 function remapFields(error: HubError, fields: OperationHandler['fields']): HubError {
   if (!fields || fields.length === 0) return error;
   const map = (field: string): string => {
-    for (const [from, to] of fields) if (field.startsWith(from)) return to + field.slice(from.length);
+    for (const [from, to] of fields)
+      if (field.startsWith(from)) return to + field.slice(from.length);
     return field;
   };
-  const issues = error.details?.issues?.map((i: ValidationIssue) => ({ ...i, field: map(i.field) }));
+  const issues = error.details?.issues?.map((i: ValidationIssue) => ({
+    ...i,
+    field: map(i.field),
+  }));
   return new HubError(error.code, {
     message: error.message,
     ...(error.field !== undefined ? { field: map(error.field) } : {}),
@@ -98,8 +102,7 @@ function remapFields(error: HubError, fields: OperationHandler['fields']): HubEr
 
 /** The C10 error response for anything thrown. Unexpected failures are logged and shown plainly. */
 export function errorResponse(thrown: unknown): Response {
-  const error =
-    thrown instanceof HubError ? thrown : new HubError('INTERNAL', { cause: thrown });
+  const error = thrown instanceof HubError ? thrown : new HubError('INTERNAL', { cause: thrown });
   if (error.code === 'INTERNAL') console.error(thrown);
   const body: HubErrorShape = error.toJSON();
   const headers: Record<string, string> =
@@ -110,10 +113,14 @@ export function errorResponse(thrown: unknown): Response {
 /** The OpenAPI document itself, at /api/v1, /api/v1/openapi.yaml and /api/v1/openapi.json. */
 function documentResponse(path: string): Response {
   const { text, document } = apiDocument();
-  if (path === '/openapi.json') return json(200, document, { 'cache-control': 'public, max-age=300' });
+  if (path === '/openapi.json')
+    return json(200, document, { 'cache-control': 'public, max-age=300' });
   return new Response(text, {
     status: 200,
-    headers: { 'content-type': 'application/yaml; charset=utf-8', 'cache-control': 'public, max-age=300' },
+    headers: {
+      'content-type': 'application/yaml; charset=utf-8',
+      'cache-control': 'public, max-age=300',
+    },
   });
 }
 
@@ -163,7 +170,8 @@ function checkOrigin(request: Request, caller: ApiCaller): void {
   const origin = request.headers.get('origin');
   if (origin && origin !== new URL(request.url).origin)
     throw new HubError('FORBIDDEN', {
-      message: 'Requests signed in with a session must come from the Hub itself. Use an access token.',
+      message:
+        'Requests signed in with a session must come from the Hub itself. Use an access token.',
     });
 }
 
@@ -229,7 +237,8 @@ function acceptsEmpty(operation: ApiOperation): boolean {
 
 function successResponse(operation: ApiOperation, result: unknown): Response {
   if (result instanceof Response) return result;
-  if (operation.successStatus === 204) return new Response(null, { status: 204, headers: NO_STORE });
+  if (operation.successStatus === 204)
+    return new Response(null, { status: 204, headers: NO_STORE });
   return json(operation.successStatus, conform(result, operation.success?.schema) ?? {});
 }
 
@@ -239,7 +248,8 @@ export async function handleApiRequest(
   options: ApiOptions = {},
 ): Promise<Response> {
   const url = new URL(request.url);
-  const path = url.pathname.slice(url.pathname.indexOf(API_BASE_PATH) + API_BASE_PATH.length) || '/';
+  const path =
+    url.pathname.slice(url.pathname.indexOf(API_BASE_PATH) + API_BASE_PATH.length) || '/';
   if (request.method === 'GET' && ['/', '/openapi.yaml', '/openapi.json'].includes(path))
     return documentResponse(path);
 
@@ -261,13 +271,28 @@ export async function handleApiRequest(
     checkOrigin(request, caller);
 
     const actor =
-      caller.kind === 'token' ? caller.token.actor : caller.kind === 'session' ? caller.actor : null;
+      caller.kind === 'token'
+        ? caller.token.actor
+        : caller.kind === 'session'
+          ? caller.actor
+          : null;
     if (need === 'actor' && !actor) throw new HubError('NOT_FOUND', { message: NO_ORGANISATION });
     const tokenScopes = caller.kind === 'token' ? caller.token.scopes : undefined;
     if (handler.scope)
-      await requireTokenScope(db, actor, handler.scope, `api.${operation.operationId}`, tokenScopes);
+      await requireTokenScope(
+        db,
+        actor,
+        handler.scope,
+        `api.${operation.operationId}`,
+        tokenScopes,
+      );
 
-    const parameters = checkParameters(operation, pathParameters, url.searchParams);
+    const parameters = checkParameters(
+      operation,
+      pathParameters,
+      url.searchParams,
+      handler.formatNotApplied,
+    );
     const { body, file } = await readBody(request, operation);
     const context: ApiContext = {
       db,

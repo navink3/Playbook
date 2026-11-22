@@ -71,7 +71,13 @@ export function checkParameters(
   operation: ApiOperation,
   pathParameters: Record<string, string>,
   query: URLSearchParams,
+  formatNotApplied: readonly string[] = [],
 ): { path: Record<string, unknown>; query: Record<string, unknown> } {
+  const schemaOf = (p: { name: string; schema?: Schema }): Schema => {
+    if (!formatNotApplied.includes(p.name) || !p.schema) return p.schema ?? {};
+    const { format: _format, ...rest } = p.schema;
+    return rest;
+  };
   const issues: ValidationIssue[] = [];
   const out = { path: {} as Record<string, unknown>, query: {} as Record<string, unknown> };
   for (const where of ['path', 'query'] as const) {
@@ -84,7 +90,7 @@ export function checkParameters(
     }
     const schema: Schema = {
       type: 'object',
-      properties: Object.fromEntries(parameters.map((p) => [p.name, p.schema ?? {}])),
+      properties: Object.fromEntries(parameters.map((p) => [p.name, schemaOf(p)])),
       required: parameters.filter((p) => p.required).map((p) => p.name),
     };
     const fn = validator(`${operation.operationId}:${where}`, schema, true);

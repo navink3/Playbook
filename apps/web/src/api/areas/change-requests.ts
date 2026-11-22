@@ -115,7 +115,12 @@ export const changeRequestOperations = operations({
 
   listReviews: {
     handle: async (context) => {
-      const reviews = await listReviews(context.db, context.actor, request(context), context.options);
+      const reviews = await listReviews(
+        context.db,
+        context.actor,
+        request(context),
+        context.options,
+      );
       const orgId = await reviewerOrganisation(context);
       return paged(
         reviews.map((r) => wireReview(r, orgId)),

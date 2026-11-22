@@ -109,9 +109,7 @@ export function apiOperations(): ApiOperation[] {
       const responses = new Map<number, Schema | null>();
       let successStatus = 200;
       let success: ApiOperation['success'];
-      for (const [status, raw] of Object.entries(
-        operation.responses as Record<string, unknown>,
-      )) {
+      for (const [status, raw] of Object.entries(operation.responses as Record<string, unknown>)) {
         const response = deref<{ content?: unknown }>(raw);
         const content = firstContent(response?.content);
         const code = Number(status);
@@ -122,8 +120,7 @@ export function apiOperations(): ApiOperation[] {
         }
       }
       const requestBody = operation.requestBody as
-        | { required?: boolean; content?: unknown }
-        | undefined;
+        { required?: boolean; content?: unknown } | undefined;
       const bodyContent = firstContent(requestBody?.content);
       const { pattern, names } = compile(path);
       out.push({
@@ -146,7 +143,8 @@ export function apiOperations(): ApiOperation[] {
       });
     }
   }
-  const literalSegments = (o: ApiOperation) => o.path.split('/').length - o.pathParameterNames.length;
+  const literalSegments = (o: ApiOperation) =>
+    o.path.split('/').length - o.pathParameterNames.length;
   out.sort((a, b) => literalSegments(b) - literalSegments(a));
   operationsCache = out;
   return out;

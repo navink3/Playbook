@@ -157,12 +157,7 @@ export const datasetOperations = operations({
 
   getDatasetVersion: {
     handle: ({ db, actor, path, options }) =>
-      getDatasetVersion(
-        db,
-        actor,
-        { datasetId: path.datasetId, version: path.version },
-        options,
-      ),
+      getDatasetVersion(db, actor, { datasetId: path.datasetId, version: path.version }, options),
   },
 
   listDatasetRows: {

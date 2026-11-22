@@ -103,7 +103,10 @@ export function paged<T>(
   const page = items.slice(offset, offset + limit);
   const next = offset + limit;
   return next < items.length
-    ? { items: page, nextCursor: Buffer.from(JSON.stringify({ offset: next })).toString('base64url') }
+    ? {
+        items: page,
+        nextCursor: Buffer.from(JSON.stringify({ offset: next })).toString('base64url'),
+      }
     : { items: page };
 }
 

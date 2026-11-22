@@ -101,7 +101,11 @@ export const repositoryOperations = operations({
       addShare(
         db,
         actor,
-        { repositoryId: path.repositoryId, granteeKind: body.granteeKind, granteeId: body.granteeId },
+        {
+          repositoryId: path.repositoryId,
+          granteeKind: body.granteeKind,
+          granteeId: body.granteeId,
+        },
         options,
       ),
   },
@@ -111,7 +115,11 @@ export const repositoryOperations = operations({
       removeShare(
         db,
         actor,
-        { repositoryId: path.repositoryId, granteeKind: path.granteeKind, granteeId: path.granteeId },
+        {
+          repositoryId: path.repositoryId,
+          granteeKind: path.granteeKind,
+          granteeId: path.granteeId,
+        },
         options,
       ),
   },
@@ -183,6 +191,9 @@ export const repositoryOperations = operations({
   },
 
   getVersion: {
+    // C9 gives versionId the uuid format, but version ids are 64-character hashes and the
+    // service also takes main, a release number or draft:<id> (change request 018).
+    formatNotApplied: ['versionId'],
     handle: async ({ db, actor, path, options }) => {
       const details = await getVersion(
         db,
@@ -219,13 +230,20 @@ export const repositoryOperations = operations({
 
   createDraft: {
     handle: async ({ db, actor, path, body, options }) =>
-      wireDraft(await createDraft(db, actor, { ...body, repositoryId: path.repositoryId }, options)),
+      wireDraft(
+        await createDraft(db, actor, { ...body, repositoryId: path.repositoryId }, options),
+      ),
   },
 
   getDraft: {
     handle: async ({ db, actor, path, options }) =>
       wireDraft(
-        await getDraft(db, actor, { repositoryId: path.repositoryId, draftId: path.draftId }, options),
+        await getDraft(
+          db,
+          actor,
+          { repositoryId: path.repositoryId, draftId: path.draftId },
+          options,
+        ),
       ),
   },
 

@@ -1,0 +1,791 @@
+/**
+ * WP-21 acceptance test 1: every mapped operation passes its contract test.
+ *
+ * The tests are generated from the OpenAPI document: for each operation, its method, path
+ * template and documented responses come from packages/contracts/api/openapi.yaml. A scenario
+ * supplies the parameters and body that make sense in one shared world (two companies, an
+ * operator, a repository with releases, a fork, change requests, data and connections), sends the
+ * request through the same handler the route uses, and checks the status is the documented
+ * success and the body matches that response's schema. Every mapped operation must have a
+ * scenario; every operation not mapped yet must answer NOT_FOUND in the standard error shape.
+ */
+import { randomBytes, randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { ConnectorDefinition } from '@hub/contracts';
+import { seedCatalogue } from '@hub/connectors';
+import {
+  createDraft,
+  createRelease,
+  publishDraft,
+  putDraftEntry,
+  saveVersion,
+  updateRepository,
+} from '@hub/core';
+import { createDatabase } from '@hub/db';
+import { MAPPED_OPERATIONS } from './areas';
+import { apiOperations, operationById, type ApiOperation } from './openapi';
+import {
+  createApiHarness,
+  textUpload,
+  type ApiHarness,
+  type Organisation,
+} from './testing/harness';
+import { responseIssues } from './validation';
+
+const run = randomBytes(3).toString('hex');
+
+const OAUTH_DEFINITION: ConnectorDefinition = {
+  id: `api-test-oauth-${run}`,
+  version: 1,
+  name: 'API test OAuth app',
+  category: 'other',
+  description: 'An app used only in the API tests, signed in to with OAuth 2.',
+  status: 'available',
+  auth: {
+    kind: 'oauth2',
+    authorizeUrl: 'https://auth.api-test.example/authorize',
+    tokenUrl: 'https://auth.api-test.example/token',
+    scopes: ['profile.read'],
+    clientIdSetting: 'API_TEST_OAUTH_CLIENT_ID',
+    clientSecretSetting: 'API_TEST_OAUTH_CLIENT_SECRET',
+  },
+  baseUrl: 'https://api.api-test.example',
+  tools: [
+    {
+      id: 'who-am-i',
+      name: 'Who am I',
+      description: 'The signed-in person.',
+      risk: 'read',
+      input: { fields: [] },
+      output: { fields: [{ key: 'name', label: 'Name', kind: 'text', required: true }] },
+      operation: { kind: 'http', method: 'GET', path: '/me' },
+    },
+  ],
+};
+
+/** Everything scenarios create and later scenarios use. */
+interface World {
+  a: Organisation;
+  b: Organisation;
+  operator: Organisation;
+  tokens: Record<string, string>;
+  session: string;
+  spareMemberUserId: string;
+  ids: Record<string, string>;
+  numbers: Record<string, number>;
+  lists: Record<string, string[]>;
+}
+
+interface Scenario {
+  operationId: string;
+  /** Distinguishes a second scenario for the same operation. */
+  label?: string;
+  /** Token key in world.tokens; none for public calls. */
+  as?: string;
+  cookie?: boolean;
+  path?: (w: World) => Record<string, string | number>;
+  query?: (w: World) => Record<string, string>;
+  body?: (w: World) => unknown;
+  form?: (w: World) => FormData;
+  before?: (w: World, h: ApiHarness) => Promise<void>;
+  then?: (body: Record<string, unknown>, w: World) => void;
+}
+
+const principle = (name: string) => ({
+  typeId: 'hub.principle',
+  typeVersion: 1,
+  data: { name, statement: `${name}: why it matters.` },
+});
+
+/** Writes a draft with one principle and saves it, through core, for scenarios that need one. */
+async function savedDraft(
+  h: ApiHarness,
+  w: World,
+  key: string,
+  as: 'editor',
+  repositoryKey: string,
+) {
+  const actor = w.a[as];
+  const repositoryId = w.ids[repositoryKey]!;
+  const draft = await createDraft(h.db, actor, { repositoryId, title: key });
+  await putDraftEntry(h.db, actor, {
+    repositoryId,
+    draftId: draft.id,
+    entry: { typeId: 'hub.principle', data: { name: key, statement: `${key} in brief.` } },
+  });
+  await saveVersion(h.db, actor, { repositoryId, draftId: draft.id, message: key });
+  w.ids[key] = draft.id;
+}
+
+const CSV = 'Region,Revenue\nNorth,1200\nSouth,900\n';
+const csv = (name = 'sales.csv') => textUpload(name, CSV);
+
+const SCENARIOS: Scenario[] = [
+  // ------------------------------------------------------------ platform
+  { operationId: 'getHealth' },
+  { operationId: 'listEntryTypes', as: 'aEditor', query: () => ({ repositoryKind: 'knowledge' }) },
+  {
+    operationId: 'getEntryType',
+    as: 'aEditor',
+    path: () => ({ typeId: 'hub.principle', version: 1 }),
+  },
+  { operationId: 'listUnits', as: 'aEditor', query: () => ({ limit: '5' }) },
+  { operationId: 'listIndustries', as: 'aEditor', query: () => ({ limit: '10' }) },
+
+  // ------------------------------------------------------------ identity
+  { operationId: 'getMe', as: 'aOwner' },
+  { operationId: 'getMe', label: 'with a session', cookie: true },
+  { operationId: 'listMyOrganisations', as: 'aOwner' },
+  {
+    operationId: 'createOrganisation',
+    as: 'aOwner',
+    body: () => ({ name: 'Second company', slug: `second-${run}` }),
+  },
+  { operationId: 'getOrganisation', as: 'aViewer', path: (w) => ({ orgId: w.a.id }) },
+  {
+    operationId: 'updateOrganisation',
+    as: 'aOwner',
+    path: (w) => ({ orgId: w.a.id }),
+    body: () => ({ publisherBio: 'Finance playbooks for growing companies.' }),
+  },
+  {
+    operationId: 'listMembers',
+    as: 'aViewer',
+    path: (w) => ({ orgId: w.a.id }),
+    then: (body, w) => {
+      const items = body.items as { id: string; userId: string }[];
+      w.ids.spareMember = items.find((m) => m.userId === w.spareMemberUserId)!.id;
+    },
+  },
+  {
+    operationId: 'inviteMember',
+    as: 'aOwner',
+    path: (w) => ({ orgId: w.a.id }),
+    body: () => ({ email: `wp21-invite-${run}@example.test`, role: 'viewer' }),
+  },
+  { operationId: 'listInvitations', as: 'aOwner', path: (w) => ({ orgId: w.a.id }) },
+  {
+    operationId: 'changeMemberRole',
+    as: 'aOwner',
+    path: (w) => ({ orgId: w.a.id, memberId: w.ids.spareMember! }),
+    body: () => ({ role: 'viewer' }),
+  },
+  {
+    operationId: 'removeMember',
+    as: 'aOwner',
+    path: (w) => ({ orgId: w.a.id, memberId: w.ids.spareMember! }),
+  },
+
+  // ------------------------------------------------------------ portfolios
+  {
+    operationId: 'createGroup',
+    as: 'aOwner',
+    path: (w) => ({ orgId: w.a.id }),
+    body: () => ({ kind: 'portfolio', name: 'Fund I companies' }),
+    then: (body, w) => {
+      w.ids.group = body.id as string;
+    },
+  },
+  { operationId: 'listGroups', as: 'aOwner', path: (w) => ({ orgId: w.a.id }) },
+  { operationId: 'getGroup', as: 'aOwner', path: (w) => ({ groupId: w.ids.group! }) },
+  {
+    operationId: 'inviteGroupMember',
+    as: 'aOwner',
+    path: (w) => ({ groupId: w.ids.group! }),
+    body: (w) => ({ orgSlug: w.b.slug }),
+  },
+  {
+    operationId: 'respondToGroupInvitation',
+    as: 'bOwner',
+    path: (w) => ({ groupId: w.ids.group! }),
+    body: () => ({ accept: true }),
+  },
+  {
+    operationId: 'removeGroupMember',
+    as: 'aOwner',
+    path: (w) => ({ groupId: w.ids.group!, memberOrgId: w.b.id }),
+  },
+
+  // ------------------------------------------------------------ access
+  {
+    operationId: 'createAgent',
+    as: 'aOwner',
+    path: (w) => ({ orgId: w.a.id }),
+    body: () => ({ name: 'Claude Code', description: 'Drafts playbook changes' }),
+    then: (body, w) => {
+      w.ids.agent = body.id as string;
+    },
+  },
+  { operationId: 'listAgents', as: 'aViewer', path: (w) => ({ orgId: w.a.id }) },
+  {
+    operationId: 'createToken',
+    as: 'aOwner',
+    path: (w) => ({ orgId: w.a.id }),
+    body: (w) => ({
+      name: 'Claude Code on my laptop',
+      scopes: ['read', 'write'],
+      agentId: w.ids.agent,
+    }),
+    then: (body, w) => {
+      w.ids.token = (body.token as { id: string }).id;
+      expect(body.secret).toMatch(/^hub_/);
+    },
+  },
+  { operationId: 'listTokens', as: 'aOwner', path: (w) => ({ orgId: w.a.id }) },
+  {
+    operationId: 'revokeToken',
+    as: 'aOwner',
+    path: (w) => ({ orgId: w.a.id, tokenId: w.ids.token! }),
+  },
+  {
+    operationId: 'disableAgent',
+    as: 'aOwner',
+    path: (w) => ({ orgId: w.a.id, agentId: w.ids.agent! }),
+  },
+
+  // ------------------------------------------------------------ repositories
+  {
+    operationId: 'createRepository',
+    as: 'aEditor',
+    body: () => ({ name: 'Working capital in 90 days', slug: `working-capital-${run}` }),
+    then: (body, w) => {
+      w.ids.repository = body.id as string;
+    },
+  },
+  {
+    operationId: 'getRepository',
+    as: 'aViewer',
+    path: (w) => ({ repositoryId: w.ids.repository! }),
+  },
+  {
+    operationId: 'updateRepository',
+    as: 'aOwner',
+    path: (w) => ({ repositoryId: w.ids.repository! }),
+    body: () => ({ summary: 'Release cash tied up in stock and debtors.' }),
+  },
+  { operationId: 'listRepositories', as: 'aViewer', query: () => ({ kind: 'knowledge' }) },
+  {
+    operationId: 'createDraft',
+    as: 'aEditor',
+    path: (w) => ({ repositoryId: w.ids.repository! }),
+    body: () => ({ title: 'First principles' }),
+    then: (body, w) => {
+      w.ids.draft = body.id as string;
+      w.ids.entry = randomUUID();
+    },
+  },
+  {
+    operationId: 'putDraftEntry',
+    as: 'aEditor',
+    path: (w) => ({
+      repositoryId: w.ids.repository!,
+      draftId: w.ids.draft!,
+      entryId: w.ids.entry!,
+    }),
+    body: () => principle('Cash before profit'),
+  },
+  {
+    operationId: 'getDraft',
+    as: 'aEditor',
+    path: (w) => ({ repositoryId: w.ids.repository!, draftId: w.ids.draft! }),
+  },
+  { operationId: 'listDrafts', as: 'aEditor', path: (w) => ({ repositoryId: w.ids.repository! }) },
+  {
+    operationId: 'saveVersion',
+    as: 'aEditor',
+    path: (w) => ({ repositoryId: w.ids.repository!, draftId: w.ids.draft! }),
+    body: () => ({ message: 'Added the first principle' }),
+  },
+  {
+    operationId: 'publishDraft',
+    as: 'aEditor',
+    path: (w) => ({ repositoryId: w.ids.repository!, draftId: w.ids.draft! }),
+    then: (body, w) => {
+      w.ids.mainVersion = body.id as string;
+    },
+  },
+  {
+    operationId: 'listEntries',
+    as: 'aViewer',
+    path: (w) => ({ repositoryId: w.ids.repository! }),
+    query: () => ({ withAuthorship: 'true' }),
+  },
+  {
+    operationId: 'getEntry',
+    as: 'aViewer',
+    path: (w) => ({ repositoryId: w.ids.repository!, entryId: w.ids.entry! }),
+  },
+  {
+    operationId: 'getEntryHistory',
+    as: 'aViewer',
+    path: (w) => ({ repositoryId: w.ids.repository!, entryId: w.ids.entry! }),
+  },
+  {
+    operationId: 'listVersions',
+    as: 'aViewer',
+    path: (w) => ({ repositoryId: w.ids.repository! }),
+    then: (body, w) => {
+      const items = body.items as { id: string }[];
+      w.ids.firstVersion = items[items.length - 1]!.id;
+    },
+  },
+  {
+    operationId: 'getVersion',
+    as: 'aViewer',
+    path: (w) => ({ repositoryId: w.ids.repository!, versionId: w.ids.mainVersion! }),
+  },
+  {
+    operationId: 'compareVersions',
+    as: 'aViewer',
+    path: (w) => ({ repositoryId: w.ids.repository! }),
+    query: (w) => ({ from: w.ids.firstVersion!, to: w.ids.mainVersion! }),
+  },
+  {
+    operationId: 'listContributors',
+    as: 'aViewer',
+    path: (w) => ({ repositoryId: w.ids.repository! }),
+  },
+  {
+    operationId: 'createRelease',
+    as: 'aApprover',
+    path: (w) => ({ repositoryId: w.ids.repository! }),
+    body: () => ({ version: '1.0', notes: 'First release.' }),
+    then: (body, w) => {
+      w.ids.release10 = body.id as string;
+    },
+  },
+  {
+    operationId: 'listReleases',
+    as: 'aViewer',
+    path: (w) => ({ repositoryId: w.ids.repository! }),
+  },
+  {
+    operationId: 'getRelease',
+    as: 'aViewer',
+    path: (w) => ({ repositoryId: w.ids.repository!, releaseId: w.ids.release10! }),
+  },
+  {
+    operationId: 'setVisibility',
+    label: 'shared',
+    as: 'aOwner',
+    path: (w) => ({ repositoryId: w.ids.repository! }),
+    body: () => ({ visibility: 'shared' }),
+  },
+  {
+    operationId: 'addShare',
+    as: 'aOwner',
+    path: (w) => ({ repositoryId: w.ids.repository! }),
+    body: (w) => ({ granteeKind: 'organisation', granteeId: w.b.id }),
+  },
+  { operationId: 'listShares', as: 'aOwner', path: (w) => ({ repositoryId: w.ids.repository! }) },
+  {
+    operationId: 'removeShare',
+    as: 'aOwner',
+    path: (w) => ({
+      repositoryId: w.ids.repository!,
+      granteeKind: 'organisation',
+      granteeId: w.b.id,
+    }),
+  },
+  {
+    operationId: 'setVisibility',
+    label: 'public',
+    as: 'aOwner',
+    path: (w) => ({ repositoryId: w.ids.repository! }),
+    body: () => ({ visibility: 'public' }),
+  },
+  {
+    operationId: 'removeDraftEntry',
+    as: 'aEditor',
+    before: (w, h) => savedDraft(h, w, 'scratch', 'editor', 'repository'),
+    path: (w) => ({
+      repositoryId: w.ids.repository!,
+      draftId: w.ids.scratch!,
+      entryId: w.ids.entry!,
+    }),
+  },
+  {
+    operationId: 'deleteDraft',
+    as: 'aEditor',
+    path: (w) => ({ repositoryId: w.ids.repository!, draftId: w.ids.scratch! }),
+  },
+
+  // ------------------------------------------------------------ forks
+  {
+    operationId: 'forkRepository',
+    as: 'bEditor',
+    path: (w) => ({ repositoryId: w.ids.repository! }),
+    body: (w) => ({ releaseId: w.ids.release10, acceptLicence: true }),
+    then: (body, w) => {
+      w.ids.fork = body.id as string;
+    },
+  },
+  {
+    operationId: 'getForkSource',
+    as: 'bViewer',
+    path: (w) => ({ repositoryId: w.ids.fork! }),
+    before: async (w, h) => {
+      // The source publishes a second release for the fork to take.
+      await savedDraft(h, w, 'second', 'editor', 'repository');
+      await publishDraft(h.db, w.a.editor, {
+        repositoryId: w.ids.repository!,
+        draftId: w.ids.second!,
+      });
+      const release = await createRelease(h.db, w.a.approver, {
+        repositoryId: w.ids.repository!,
+        version: '1.1',
+      });
+      w.ids.release11 = release.id;
+    },
+  },
+  {
+    operationId: 'previewUpdate',
+    as: 'bEditor',
+    path: (w) => ({ repositoryId: w.ids.fork! }),
+    body: (w) => ({ toReleaseId: w.ids.release11 }),
+    then: (body, w) => {
+      w.ids.update = body.updateId as string;
+      w.lists.incoming = (body.incoming as { entryId: string }[]).map((c) => c.entryId);
+    },
+  },
+  {
+    operationId: 'applyUpdate',
+    as: 'bEditor',
+    path: (w) => ({ repositoryId: w.ids.fork! }),
+    body: (w) => ({
+      updateId: w.ids.update,
+      decisions: w.lists.incoming!.map((entryId) => ({ entryId, decision: 'accept' })),
+    }),
+  },
+
+  // ------------------------------------------------------------ change requests
+  {
+    operationId: 'createChangeRequest',
+    as: 'aEditor',
+    before: (w, h) => savedDraft(h, w, 'proposal', 'editor', 'repository'),
+    path: (w) => ({ repositoryId: w.ids.repository! }),
+    body: (w) => ({ draftId: w.ids.proposal, title: 'Add a principle on stock' }),
+    then: (body, w) => {
+      w.numbers.request = body.number as number;
+    },
+  },
+  {
+    operationId: 'listChangeRequests',
+    as: 'aViewer',
+    path: (w) => ({ repositoryId: w.ids.repository! }),
+    query: () => ({ status: 'open' }),
+  },
+  {
+    operationId: 'getChangeRequest',
+    as: 'aViewer',
+    path: (w) => ({ repositoryId: w.ids.repository!, number: w.numbers.request! }),
+  },
+  {
+    operationId: 'updateChangeRequest',
+    as: 'aEditor',
+    path: (w) => ({ repositoryId: w.ids.repository!, number: w.numbers.request! }),
+    body: () => ({ description: 'Stock ties up more cash than debtors here.' }),
+  },
+  {
+    operationId: 'getChangeRequestChanges',
+    as: 'aViewer',
+    path: (w) => ({ repositoryId: w.ids.repository!, number: w.numbers.request! }),
+  },
+  {
+    operationId: 'createReview',
+    as: 'aApprover',
+    path: (w) => ({ repositoryId: w.ids.repository!, number: w.numbers.request! }),
+    body: () => ({ decision: 'approve', body: 'Clear and correct.' }),
+  },
+  {
+    operationId: 'listReviews',
+    as: 'aViewer',
+    path: (w) => ({ repositoryId: w.ids.repository!, number: w.numbers.request! }),
+  },
+  {
+    operationId: 'createComment',
+    as: 'aViewer',
+    path: (w) => ({ repositoryId: w.ids.repository!, number: w.numbers.request! }),
+    body: () => ({ body: 'Worth adding an example.' }),
+  },
+  {
+    operationId: 'listComments',
+    as: 'aViewer',
+    path: (w) => ({ repositoryId: w.ids.repository!, number: w.numbers.request! }),
+  },
+  {
+    operationId: 'acceptChangeRequest',
+    as: 'aApprover',
+    path: (w) => ({ repositoryId: w.ids.repository!, number: w.numbers.request! }),
+    body: () => ({}),
+  },
+  {
+    operationId: 'closeChangeRequest',
+    as: 'aEditor',
+    before: async (w, h) => {
+      await savedDraft(h, w, 'withdrawn', 'editor', 'repository');
+      const response = await h.call('POST', `/repositories/${w.ids.repository}/change-requests`, {
+        token: w.tokens.aEditor!,
+        body: { draftId: w.ids.withdrawn, title: 'An idea for later' },
+      });
+      w.numbers.withdrawn = (response.body as { number: number }).number;
+    },
+    path: (w) => ({ repositoryId: w.ids.repository!, number: w.numbers.withdrawn! }),
+  },
+  {
+    operationId: 'previewContribution',
+    as: 'bEditor',
+    before: async (w, h) => {
+      await updateRepository(h.db, w.a.owner, {
+        repositoryId: w.ids.repository!,
+        acceptsContributions: true,
+      });
+      const draft = await createDraft(h.db, w.b.editor, {
+        repositoryId: w.ids.fork!,
+        title: 'Ours',
+      });
+      await putDraftEntry(h.db, w.b.editor, {
+        repositoryId: w.ids.fork!,
+        draftId: draft.id,
+        entryId: w.ids.entry!,
+        entry: {
+          typeId: 'hub.principle',
+          data: {
+            name: 'Cash before profit',
+            statement: 'Fix the cash cycle before chasing margin.',
+          },
+        },
+      });
+      await saveVersion(h.db, w.b.editor, {
+        repositoryId: w.ids.fork!,
+        draftId: draft.id,
+        message: 'Sharper wording',
+      });
+      await publishDraft(h.db, w.b.editor, { repositoryId: w.ids.fork!, draftId: draft.id });
+    },
+    path: (w) => ({ repositoryId: w.ids.fork! }),
+    body: (w) => ({ entryIds: [w.ids.entry] }),
+  },
+  {
+    operationId: 'createContribution',
+    as: 'bEditor',
+    path: (w) => ({ repositoryId: w.ids.fork! }),
+    body: (w) => ({ entryIds: [w.ids.entry], title: 'Sharper wording on cash' }),
+  },
+
+  // ------------------------------------------------------------ Company Brain and industry
+  { operationId: 'getBrain', as: 'aEditor', path: (w) => ({ orgId: w.a.id }) },
+  {
+    operationId: 'listMissingInformation',
+    as: 'aEditor',
+    path: (w) => ({ orgId: w.a.id }),
+    query: () => ({ limit: '5' }),
+  },
+  { operationId: 'listRelationships', as: 'aEditor', path: (w) => ({ orgId: w.a.id }) },
+  { operationId: 'listIndustryKnowledge', as: 'aEditor', path: (w) => ({ orgId: w.a.id }) },
+  {
+    operationId: 'upsertIndustry',
+    as: 'operatorOwner',
+    path: () => ({ code: `retail.api-test-${run}` }),
+    body: () => ({ label: 'API test retail', parent: 'retail' }),
+  },
+
+  // ------------------------------------------------------------ data
+  {
+    operationId: 'uploadFile',
+    as: 'aEditor',
+    path: (w) => ({ orgId: w.a.id }),
+    form: () => textUpload('Margin review.txt', 'Gross margin fell two points in May.'),
+    then: (body, w) => {
+      w.ids.file = body.id as string;
+    },
+  },
+  { operationId: 'getFile', as: 'aViewer', path: (w) => ({ fileId: w.ids.file! }) },
+  { operationId: 'downloadFile', as: 'aViewer', path: (w) => ({ fileId: w.ids.file! }) },
+  {
+    operationId: 'previewDataset',
+    as: 'aEditor',
+    path: (w) => ({ orgId: w.a.id }),
+    form: () => csv(),
+  },
+  {
+    operationId: 'createDataset',
+    as: 'aEditor',
+    path: (w) => ({ orgId: w.a.id }),
+    form: () => {
+      const form = csv();
+      form.set('name', 'Monthly sales');
+      return form;
+    },
+    then: (body, w) => {
+      w.ids.dataset = (body.dataset as { id: string }).id;
+    },
+  },
+  { operationId: 'listDatasets', as: 'aViewer', path: (w) => ({ orgId: w.a.id }) },
+  { operationId: 'getDataset', as: 'aViewer', path: (w) => ({ datasetId: w.ids.dataset! }) },
+  {
+    operationId: 'uploadDatasetVersion',
+    as: 'aEditor',
+    path: (w) => ({ datasetId: w.ids.dataset! }),
+    form: () => csv('sales-june.csv'),
+  },
+  {
+    operationId: 'getDatasetVersion',
+    as: 'aViewer',
+    path: (w) => ({ datasetId: w.ids.dataset!, version: 1 }),
+  },
+  {
+    operationId: 'listDatasetRows',
+    as: 'aViewer',
+    path: (w) => ({ datasetId: w.ids.dataset!, version: 2 }),
+  },
+
+  // ------------------------------------------------------------ connections
+  { operationId: 'listConnectors', as: 'aViewer' },
+  {
+    operationId: 'createConnection',
+    as: 'aOwner',
+    path: (w) => ({ orgId: w.a.id }),
+    body: () => ({
+      connectorId: 'hub-test',
+      name: 'Test app',
+      credentials: { apiKey: 'test-key-123' },
+    }),
+    then: (body, w) => {
+      w.ids.connection = (body.connection as { id: string }).id;
+      expect(JSON.stringify(body)).not.toContain('test-key-123');
+    },
+  },
+  { operationId: 'listConnections', as: 'aViewer', path: (w) => ({ orgId: w.a.id }) },
+  {
+    operationId: 'getConnection',
+    as: 'aViewer',
+    path: (w) => ({ connectionId: w.ids.connection! }),
+  },
+  {
+    operationId: 'updateConnection',
+    as: 'aOwner',
+    path: (w) => ({ connectionId: w.ids.connection! }),
+    body: () => ({ name: 'Test app (finance)', grantedToolIds: ['list-records'] }),
+  },
+  {
+    operationId: 'testConnection',
+    as: 'aOwner',
+    path: (w) => ({ connectionId: w.ids.connection! }),
+  },
+  {
+    operationId: 'disconnectConnection',
+    as: 'aOwner',
+    path: (w) => ({ connectionId: w.ids.connection! }),
+  },
+  {
+    operationId: 'createConnection',
+    label: 'with OAuth',
+    cookie: true,
+    path: (w) => ({ orgId: w.a.id }),
+    body: () => ({ connectorId: OAUTH_DEFINITION.id, name: 'OAuth app' }),
+    then: (body, w) => {
+      w.ids.oauthState = new URL(body.authorizeUrl as string).searchParams.get('state')!;
+    },
+  },
+  {
+    operationId: 'completeOAuth',
+    cookie: true,
+    query: (w) => ({ state: w.ids.oauthState!, error: 'access_denied' }),
+  },
+];
+
+let h: ApiHarness;
+const world = {} as World;
+
+beforeAll(async () => {
+  h = await createApiHarness();
+  process.env.API_TEST_OAUTH_CLIENT_ID = 'api-test-client';
+  process.env.API_TEST_OAUTH_CLIENT_SECRET = 'api-test-client-secret';
+  const seeder = createDatabase(h.tdb.ownerUrl, { max: 1 });
+  try {
+    await seedCatalogue(seeder.db, [OAUTH_DEFINITION]);
+  } finally {
+    await seeder.close();
+  }
+  world.a = await h.organisation({ name: 'Northwind Finance' });
+  world.b = await h.organisation({ name: 'Brightwater Foods' });
+  world.operator = await h.organisation({ operator: true, name: 'Hub operators' });
+  world.spareMemberUserId = (await h.member(world.a.id, 'editor', 'Spare Person')).id;
+  world.tokens = {
+    aOwner: await h.token(world.a.owner),
+    aApprover: await h.token(world.a.approver),
+    aEditor: await h.token(world.a.editor),
+    aViewer: await h.token(world.a.viewer),
+    bOwner: await h.token(world.b.owner),
+    bEditor: await h.token(world.b.editor),
+    bViewer: await h.token(world.b.viewer),
+    operatorOwner: await h.token(world.operator.owner),
+  };
+  world.session = (await h.sessionFor(world.a.id, 'owner')).cookie;
+  world.ids = {};
+  world.numbers = {};
+  world.lists = {};
+});
+
+afterAll(async () => {
+  delete process.env.API_TEST_OAUTH_CLIENT_ID;
+  delete process.env.API_TEST_OAUTH_CLIENT_SECRET;
+  await h.close();
+});
+
+/** The request path from the operation's template and the scenario's parameters. */
+function pathFor(operation: ApiOperation, values: Record<string, string | number>): string {
+  return operation.path.replace(/\{([^}]+)\}/g, (_m, name: string) => {
+    const value = values[name];
+    if (value === undefined) throw new Error(`${operation.operationId} needs ${name}`);
+    return encodeURIComponent(String(value));
+  });
+}
+
+describe('acceptance 1: every mapped operation passes its contract test', () => {
+  for (const scenario of SCENARIOS) {
+    const operation = operationById(scenario.operationId);
+    const name = `${operation.operationId}${scenario.label ? ` (${scenario.label})` : ''}: ${operation.method} ${operation.path} gives ${operation.successStatus} and its documented body`;
+    it(name, async () => {
+      await scenario.before?.(world, h);
+      const query = new URLSearchParams(scenario.query?.(world) ?? {}).toString();
+      const path = `${pathFor(operation, scenario.path?.(world) ?? {})}${query ? `?${query}` : ''}`;
+      const result = await h.call(operation.method, path, {
+        ...(scenario.as ? { token: world.tokens[scenario.as]! } : {}),
+        ...(scenario.cookie ? { cookie: world.session } : {}),
+        ...(scenario.body ? { body: scenario.body(world) } : {}),
+        ...(scenario.form ? { form: scenario.form(world) } : {}),
+      });
+      expect({ status: result.status, body: result.body }).toMatchObject({
+        status: operation.successStatus,
+      });
+      expect(responseIssues(operation, result.status, result.body)).toEqual([]);
+      scenario.then?.((result.body ?? {}) as Record<string, unknown>, world);
+    });
+  }
+
+  it('every mapped operation has a contract test, and every test is for a mapped operation', () => {
+    const tested = new Set(SCENARIOS.map((s) => s.operationId));
+    expect(Object.keys(MAPPED_OPERATIONS).filter((id) => !tested.has(id))).toEqual([]);
+    expect([...tested].filter((id) => !(id in MAPPED_OPERATIONS))).toEqual([]);
+  });
+
+  it('every operation not mapped yet answers NOT_FOUND in the standard error shape', async () => {
+    const unmapped = apiOperations().filter((o) => !(o.operationId in MAPPED_OPERATIONS));
+    expect(unmapped.length).toBeGreaterThan(0);
+    for (const operation of unmapped) {
+      const path = operation.path.replace(/\{[^}]+\}/g, '00000000-0000-4000-8000-000000000000');
+      const result = await h.call(operation.method, path, { token: world.tokens.aOwner! });
+      expect({ id: operation.operationId, status: result.status }).toEqual({
+        id: operation.operationId,
+        status: 404,
+      });
+      expect(result.body).toEqual({
+        code: 'NOT_FOUND',
+        message: 'This part of the API is not available yet.',
+      });
+      expect(responseIssues(operation, 404, result.body)).toEqual([]);
+    }
+  });
+});

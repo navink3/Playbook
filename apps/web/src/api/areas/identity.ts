@@ -39,9 +39,7 @@ function personId(context: ApiContext): string {
  */
 async function myOrganisations(context: ApiContext): Promise<MyOrganisation[]> {
   const all = await listMyOrganizations({ kind: 'user', id: personId(context) });
-  return context.caller.kind === 'token'
-    ? all.filter((o) => o.id === context.actor.orgId)
-    : all;
+  return context.caller.kind === 'token' ? all.filter((o) => o.id === context.actor.orgId) : all;
 }
 
 export const identityOperations = operations({
@@ -142,7 +140,8 @@ export const identityOperations = operations({
   },
 
   getGroup: {
-    handle: ({ db, actor, path, options }) => getGroup(db, actor, { groupId: path.groupId }, options),
+    handle: ({ db, actor, path, options }) =>
+      getGroup(db, actor, { groupId: path.groupId }, options),
   },
 
   inviteGroupMember: {

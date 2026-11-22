@@ -18,17 +18,37 @@ import { escapeHtml } from '@hub/core';
 import { operations } from '../types';
 import { paged, sameOrganisation } from '../wire';
 
-/** The page the browser lands on after signing in to an app: it moves straight on. */
-function returnPage(to: string): Response {
-  const href = escapeHtml(to);
+function htmlPage(title: string, body: string, refreshTo?: string): Response {
+  const refresh = refreshTo
+    ? `<meta http-equiv="refresh" content="0;url=${escapeHtml(refreshTo)}">`
+    : '';
   const html = `<!doctype html>
-<html lang="en-GB"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${href}">
-<title>Connected</title></head>
-<body><p>The app is connected. <a href="${href}">Continue</a></p></body></html>`;
+<html lang="en-GB"><head><meta charset="utf-8">${refresh}<title>${escapeHtml(title)}</title></head>
+<body>${body}</body></html>`;
   return new Response(html, {
     status: 200,
     headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' },
   });
+}
+
+/** The page the browser lands on after signing in to an app: it moves straight on. */
+function returnPage(to: string): Response {
+  return htmlPage(
+    'Connected',
+    `<p>The app is connected. <a href="${escapeHtml(to)}">Continue</a></p>`,
+    to,
+  );
+}
+
+/**
+ * The page shown when the sign-in could not be finished (cancelled, refused, expired or already
+ * used). The browser came here from the app, so the reason is shown as a page, not as data.
+ */
+function failurePage(error: HubError): Response {
+  return htmlPage(
+    'Not connected',
+    `<p>${escapeHtml(error.message)}</p><p><a href="/connections">Back to connected apps</a></p>`,
+  );
 }
 
 export const connectionOperations = operations({
@@ -82,14 +102,19 @@ export const connectionOperations = operations({
   completeOAuth: {
     caller: 'public',
     handle: async ({ db, caller, query }) => {
-      if (caller.kind !== 'session') throw new HubError('UNAUTHENTICATED');
-      if (!caller.actor) throw new HubError('NOT_FOUND');
-      const done = await completeAuthorisation(db, caller.actor, {
-        state: query.state as string,
-        ...(query.code !== undefined ? { code: query.code as string } : {}),
-        ...(query.error !== undefined ? { error: query.error as string } : {}),
-      });
-      return returnPage(done.redirectTo ?? `/connections/${done.connection.id}`);
+      if (caller.kind !== 'session') return failurePage(new HubError('UNAUTHENTICATED'));
+      if (!caller.actor) return failurePage(new HubError('NOT_FOUND'));
+      try {
+        const done = await completeAuthorisation(db, caller.actor, {
+          state: query.state as string,
+          ...(query.code !== undefined ? { code: query.code as string } : {}),
+          ...(query.error !== undefined ? { error: query.error as string } : {}),
+        });
+        return returnPage(done.redirectTo ?? `/connections/${done.connection.id}`);
+      } catch (error) {
+        if (error instanceof HubError && error.code !== 'INTERNAL') return failurePage(error);
+        throw error;
+      }
     },
   },
 });
