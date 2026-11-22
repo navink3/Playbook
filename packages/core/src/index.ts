@@ -747,3 +747,70 @@ export {
   type NotificationPreferences,
   type WatchStatus,
 } from './notifications/index.js';
+// ------------------------------------------------------------ access tokens and AI agents (C7, WP-21)
+export {
+  /** Creates an access token for the person, or for an AI agent working for them; the secret is shown once. */
+  createToken,
+  /** The organisation's unrevoked access tokens: the person's own, or everyone's for owners and admins. */
+  listTokens,
+  /** Revokes an access token at once: one's own, or anyone's for owners and admins. */
+  revokeToken,
+  /** Creates an AI agent account with a role ceiling of editor or viewer (agent.manage). */
+  createAgent,
+  /** The organisation's AI agents, including those turned off. */
+  listAgents,
+  /** Turns an AI agent off and revokes all its tokens (agent.manage). */
+  disableAgent,
+  /** The role ceilings an AI agent can be created with: editor and viewer. */
+  AGENT_ROLE_CEILINGS,
+  /** The longest name a token or AI agent may have. */
+  MAX_ACCESS_NAME_LENGTH,
+  /** Resolves a bearer token into its actor and scopes; refused tokens are audited in their organisation. */
+  resolveAccessToken,
+  /** How often a token's last use is written, at most. */
+  LAST_USED_PRECISION_MS,
+  /** Why a token can be refused: malformed, unknown, revoked, expired, not-a-member, agent-disabled. */
+  TOKEN_REFUSALS,
+  /** The system actor id that records refused tokens. */
+  TOKEN_RESOLVER_ACTOR_ID,
+  /** Throws unless a token holds a scope, for calls that are not a C7 action; the refusal is audited. */
+  requireTokenScope,
+  /** SHA-256 of a token secret, as stored. */
+  hashTokenSecret,
+  /** Whether a string has the form of a token secret. */
+  looksLikeTokenSecret,
+  /** A new random token secret. */
+  newTokenSecret,
+  /** The recognisable first characters of a token secret. */
+  tokenPrefixOf,
+  /** Characters of a secret kept as its prefix. */
+  TOKEN_PREFIX_LENGTH,
+  /** What every token secret starts with. */
+  TOKEN_SECRET_PREFIX,
+  /** Counts one API request by an access token (600 a minute). */
+  takeTokenRequest,
+  /** Counts one API request by a signed-in person (600 a minute). */
+  takePersonRequest,
+  /** Whether token sign-ins from a network address must wait after too many failures. */
+  tokenSignInsBlocked,
+  /** Counts one failed token sign-in from a network address. */
+  recordFailedTokenSignIn,
+  /** Forgets every API request count. For tests only. */
+  resetApiRateLimits,
+  /** API requests allowed per signed-in person. */
+  API_REQUESTS_PER_PERSON,
+  /** API requests allowed per access token. */
+  API_REQUESTS_PER_TOKEN,
+  /** Failed token sign-ins allowed per network address. */
+  FAILED_TOKEN_SIGN_INS_PER_ADDRESS,
+  type AccessToken,
+  type AgentAccount,
+  type CreateAgentInput,
+  type CreatedToken,
+  type CreateTokenInput,
+  type RateDecision,
+  type RateRule,
+  type TokenCaller,
+  type TokenRefusal,
+  type TokenResolution,
+} from './tokens/index.js';

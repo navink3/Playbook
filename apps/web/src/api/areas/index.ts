@@ -1,0 +1,30 @@
+/**
+ * Every mapped C9 operation, one mapping file per area. Operations of areas not listed here
+ * (discovery, notifications, export, adaptation, authoring, answers, automations, portfolio
+ * adoption and metrics, audit queries, and most operator tools) answer NOT_FOUND, "not available
+ * yet", until the package that builds their service adds its mapping (PLAN 8.10).
+ */
+import type { OperationMap } from '../types';
+import { accessOperations } from './access';
+import { brainOperations } from './brain';
+import { changeRequestOperations } from './change-requests';
+import { connectionOperations } from './connections';
+import { datasetOperations } from './datasets';
+import { forkOperations } from './forks';
+import { identityOperations } from './identity';
+import { industryOperations } from './industry';
+import { platformOperations } from './platform';
+import { repositoryOperations } from './repositories';
+
+export const MAPPED_OPERATIONS: OperationMap = {
+  ...platformOperations,
+  ...identityOperations,
+  ...accessOperations,
+  ...repositoryOperations,
+  ...forkOperations,
+  ...changeRequestOperations,
+  ...brainOperations,
+  ...industryOperations,
+  ...datasetOperations,
+  ...connectionOperations,
+};

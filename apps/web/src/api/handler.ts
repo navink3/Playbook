@@ -1,0 +1,319 @@
+/**
+ * The REST API (C9) under /api/v1: one handler for every operation. For each request it
+ *
+ * 1. finds the operation in the OpenAPI document (unknown paths are NOT_FOUND);
+ * 2. works out who is calling: a bearer access token (resolved by core/tokens), or the person's
+ *    session cookie; a token that is not valid is UNAUTHENTICATED;
+ * 3. applies the request limits per token and per person (RATE_LIMITED, with Retry-After);
+ * 4. checks the path, query and body against the document (VALIDATION_FAILED naming each field);
+ * 5. calls the operation's mapping in src/api/areas, which calls one core service with the
+ *    actor and, for tokens, the token's scopes;
+ * 6. returns the documented status and body, or the C10 error shape.
+ *
+ * Routes add nothing to this. Every rule lives in the core services.
+ */
+import {
+  ERROR_CODES,
+  HubError,
+  validationError,
+  type HubErrorShape,
+  type ValidationIssue,
+} from '@hub/contracts';
+import {
+  actorFor,
+  appDatabase,
+  getSignedInPerson,
+  recordFailedTokenSignIn,
+  requireTokenScope,
+  resolveAccessToken,
+  takePersonRequest,
+  takeTokenRequest,
+  tokenSignInsBlocked,
+} from '@hub/core';
+import { MAPPED_OPERATIONS } from './areas';
+import { apiDocument, matchOperation, type ApiOperation } from './openapi';
+import type {
+  ApiCaller,
+  ApiContext,
+  ApiDatabase,
+  OperationHandler,
+  OperationMap,
+  UploadedFile,
+} from './types';
+import { checkJsonBody, checkParameters } from './validation';
+import { conform } from './wire';
+
+/** Where the API is served. */
+export const API_BASE_PATH = '/api/v1';
+
+export interface ApiOptions {
+  /** The hub_app database. Defaults to appDatabase(); tests pass their own. */
+  db?: ApiDatabase;
+  /** The mappings to dispatch to. Defaults to every mapping file. */
+  handlers?: OperationMap;
+}
+
+const NO_STORE = { 'cache-control': 'no-store' };
+
+const TOKEN_REFUSED =
+  'This access token is not valid. It may have expired or been revoked. Create a new one in Settings, AI tools and access.';
+const NO_ORGANISATION = 'You are not working in an organisation yet. Create or join one first.';
+const NOT_MAPPED = 'This part of the API is not available yet.';
+
+class RateLimited extends HubError {
+  constructor(readonly retryAfterSeconds: number) {
+    super('RATE_LIMITED');
+  }
+}
+
+function json(status: number, body: unknown, headers: Record<string, string> = {}): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json; charset=utf-8', ...NO_STORE, ...headers },
+  });
+}
+
+/** The client's network address, from the proxy's forwarding header, or null. */
+function clientAddress(request: Request): string | null {
+  return request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || null;
+}
+
+/** Applies a mapping's service-to-request field paths to an error's issues. */
+function remapFields(error: HubError, fields: OperationHandler['fields']): HubError {
+  if (!fields || fields.length === 0) return error;
+  const map = (field: string): string => {
+    for (const [from, to] of fields)
+      if (field.startsWith(from)) return to + field.slice(from.length);
+    return field;
+  };
+  const issues = error.details?.issues?.map((i: ValidationIssue) => ({
+    ...i,
+    field: map(i.field),
+  }));
+  return new HubError(error.code, {
+    message: error.message,
+    ...(error.field !== undefined ? { field: map(error.field) } : {}),
+    ...(error.details !== undefined
+      ? { details: { ...error.details, ...(issues ? { issues } : {}) } }
+      : {}),
+    cause: error.cause,
+  });
+}
+
+/** The C10 error response for anything thrown. Unexpected failures are logged and shown plainly. */
+export function errorResponse(thrown: unknown): Response {
+  const error = thrown instanceof HubError ? thrown : new HubError('INTERNAL', { cause: thrown });
+  if (error.code === 'INTERNAL') console.error(thrown);
+  const body: HubErrorShape = error.toJSON();
+  const headers: Record<string, string> =
+    error instanceof RateLimited ? { 'retry-after': String(error.retryAfterSeconds) } : {};
+  return json(ERROR_CODES[error.code].status, body, headers);
+}
+
+/** The OpenAPI document itself, at /api/v1, /api/v1/openapi.yaml and /api/v1/openapi.json. */
+function documentResponse(path: string): Response {
+  const { text, document } = apiDocument();
+  if (path === '/openapi.json')
+    return json(200, document, { 'cache-control': 'public, max-age=300' });
+  return new Response(text, {
+    status: 200,
+    headers: {
+      'content-type': 'application/yaml; charset=utf-8',
+      'cache-control': 'public, max-age=300',
+    },
+  });
+}
+
+async function identify(
+  request: Request,
+  db: ApiDatabase,
+  operation: ApiOperation,
+  pathParameters: Record<string, string>,
+): Promise<ApiCaller> {
+  const authorization = request.headers.get('authorization');
+  if (authorization !== null && !operation.public) {
+    const address = clientAddress(request);
+    const blocked = tokenSignInsBlocked(address);
+    if (!blocked.allowed) throw new RateLimited(blocked.retryAfterSeconds);
+    const bearer = /^Bearer\s+(\S+)\s*$/i.exec(authorization);
+    const resolution = bearer ? await resolveAccessToken(db, bearer[1]!) : null;
+    if (!resolution?.ok) {
+      recordFailedTokenSignIn(address);
+      throw new HubError('UNAUTHENTICATED', { message: TOKEN_REFUSED });
+    }
+    return { kind: 'token', token: resolution.caller };
+  }
+  const person = await getSignedInPerson(request);
+  if (!person) return { kind: 'anonymous' };
+  // A person may act in any organisation they belong to that the path names; otherwise in the
+  // one their session is working in.
+  const named = pathParameters.orgId;
+  const actor =
+    (named ? await actorFor(db, { userId: person.userId, activeOrganizationId: named }) : null) ??
+    (await actorFor(db, person));
+  return { kind: 'session', person, actor };
+}
+
+function takeRequest(caller: ApiCaller): void {
+  const decision =
+    caller.kind === 'token'
+      ? takeTokenRequest(caller.token.tokenId)
+      : caller.kind === 'session'
+        ? takePersonRequest(caller.person.userId)
+        : { allowed: true, retryAfterSeconds: 0 };
+  if (!decision.allowed) throw new RateLimited(decision.retryAfterSeconds);
+}
+
+/** Session requests that change something must come from the Hub's own pages. */
+function checkOrigin(request: Request, caller: ApiCaller): void {
+  if (caller.kind !== 'session' || request.method === 'GET') return;
+  const origin = request.headers.get('origin');
+  if (origin && origin !== new URL(request.url).origin)
+    throw new HubError('FORBIDDEN', {
+      message:
+        'Requests signed in with a session must come from the Hub itself. Use an access token.',
+    });
+}
+
+async function readBody(
+  request: Request,
+  operation: ApiOperation,
+): Promise<{ body: Record<string, unknown>; file?: UploadedFile }> {
+  if (!operation.body) return { body: {} };
+  if (operation.body.contentType === 'multipart/form-data') {
+    let form: FormData;
+    try {
+      form = await request.formData();
+    } catch {
+      throw validationError([
+        { field: '/file', code: 'required', message: 'Send the file as multipart form data.' },
+      ]);
+    }
+    const body: Record<string, unknown> = {};
+    let file: UploadedFile | undefined;
+    for (const [key, value] of form.entries()) {
+      if (key === 'file' && typeof value !== 'string')
+        file = { name: value.name, bytes: new Uint8Array(await value.arrayBuffer()) };
+      else if (typeof value === 'string') body[key] = value;
+    }
+    if (!file)
+      throw validationError([
+        { field: '/file', code: 'required', message: 'This is required. Choose a file to upload.' },
+      ]);
+    return { body, file };
+  }
+  const text = await request.text();
+  if (text.trim() === '') {
+    if (operation.body.required && !acceptsEmpty(operation))
+      throw validationError([
+        { field: '', code: 'required', message: 'This request needs a body.' },
+      ]);
+    checkJsonBody(operation, {});
+    return { body: {} };
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw validationError([
+      { field: '', code: 'invalid-format', message: 'The request body could not be read.' },
+    ]);
+  }
+  checkJsonBody(operation, parsed);
+  return { body: (parsed ?? {}) as Record<string, unknown> };
+}
+
+/** A body whose schema requires nothing may be left out (acceptChangeRequest with no resolutions). */
+function acceptsEmpty(operation: ApiOperation): boolean {
+  const schema = operation.body?.schema as { $ref?: string; required?: unknown[] } | undefined;
+  if (!schema) return true;
+  const resolved = schema.$ref
+    ? (apiDocument().document.components.schemas[schema.$ref.split('/').pop()!] as {
+        required?: unknown[];
+      })
+    : schema;
+  return !resolved?.required || resolved.required.length === 0;
+}
+
+function successResponse(operation: ApiOperation, result: unknown): Response {
+  if (result instanceof Response) return result;
+  if (operation.successStatus === 204)
+    return new Response(null, { status: 204, headers: NO_STORE });
+  return json(operation.successStatus, conform(result, operation.success?.schema) ?? {});
+}
+
+/** Answers one request to /api/v1. */
+export async function handleApiRequest(
+  request: Request,
+  options: ApiOptions = {},
+): Promise<Response> {
+  const url = new URL(request.url);
+  const path =
+    url.pathname.slice(url.pathname.indexOf(API_BASE_PATH) + API_BASE_PATH.length) || '/';
+  if (request.method === 'GET' && ['/', '/openapi.yaml', '/openapi.json'].includes(path))
+    return documentResponse(path);
+
+  try {
+    const match = matchOperation(request.method, path.replace(/\/$/, '') || '/');
+    if (!match.operation)
+      throw new HubError('NOT_FOUND', {
+        ...(match.pathKnown ? { message: 'This address does not take that kind of request.' } : {}),
+      });
+    const { operation, pathParameters } = match;
+    const handler = (options.handlers ?? MAPPED_OPERATIONS)[operation.operationId];
+    const db = options.db ?? appDatabase();
+
+    const caller = await identify(request, db, operation, pathParameters);
+    takeRequest(caller);
+    const need = handler?.caller ?? (operation.public ? 'public' : 'actor');
+    if (need !== 'public' && caller.kind === 'anonymous') throw new HubError('UNAUTHENTICATED');
+    if (!handler) throw new HubError('NOT_FOUND', { message: NOT_MAPPED });
+    checkOrigin(request, caller);
+
+    const actor =
+      caller.kind === 'token'
+        ? caller.token.actor
+        : caller.kind === 'session'
+          ? caller.actor
+          : null;
+    if (need === 'actor' && !actor) throw new HubError('NOT_FOUND', { message: NO_ORGANISATION });
+    const tokenScopes = caller.kind === 'token' ? caller.token.scopes : undefined;
+    if (handler.scope)
+      await requireTokenScope(
+        db,
+        actor,
+        handler.scope,
+        `api.${operation.operationId}`,
+        tokenScopes,
+      );
+
+    const parameters = checkParameters(
+      operation,
+      pathParameters,
+      url.searchParams,
+      handler.formatNotApplied,
+    );
+    const { body, file } = await readBody(request, operation);
+    const context: ApiContext = {
+      db,
+      operation,
+      caller,
+      actor: actor ?? { kind: 'user', id: '', orgId: '' },
+      options: tokenScopes ? { tokenScopes } : {},
+      path: parameters.path,
+      query: parameters.query,
+      body,
+      ...(file ? { file } : {}),
+      request,
+    };
+    let result: unknown;
+    try {
+      result = await handler.handle(context);
+    } catch (error) {
+      throw error instanceof HubError ? remapFields(error, handler.fields) : error;
+    }
+    return successResponse(operation, result);
+  } catch (error) {
+    return errorResponse(error);
+  }
+}

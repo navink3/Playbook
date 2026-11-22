@@ -11,8 +11,10 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@hub/connectors": "1.0.0",
     "@hub/contracts": "1.0.0",
     "@hub/core": "1.0.0",
+    "@hub/ontology": "1.0.0",
     "@tailwindcss/postcss": "4.3.5",
     "@tiptap/core": "3.32.3",
     "@tiptap/extension-list": "3.32.3",
@@ -20,6 +22,8 @@
     "@tiptap/pm": "3.32.3",
     "@tiptap/react": "3.32.3",
     "@tiptap/starter-kit": "3.32.3",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "lucide-react": "1.77.0",
@@ -28,9 +32,11 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "tailwind-merge": "3.7.1",
-    "tailwindcss": "4.3.5"
+    "tailwindcss": "4.3.5",
+    "yaml": "2.9.1"
   },
   "devDependencies": {
+    "@hub/db": "1.0.0",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
     "@testing-library/user-event": "14.6.13",

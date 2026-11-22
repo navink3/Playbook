@@ -1,0 +1,653 @@
+/**
+ * WP-21 acceptance tests 2 to 5, and the API framework's own behaviour (sign-in, the document,
+ * limits, errors). Every request goes through handleApiRequest, as the route sends it, against a
+ * real PostgreSQL database as hub_app. Acceptance test 1 is contract.test.ts.
+ */
+import { randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+  API_REQUESTS_PER_TOKEN,
+  FAILED_TOKEN_SIGN_INS_PER_ADDRESS,
+  createDraft,
+  createToken,
+  putDraftEntry,
+  resetApiRateLimits,
+  resolveAccessToken,
+  saveVersion,
+  takeTokenRequest,
+} from '@hub/core';
+import { operationById } from './openapi';
+import {
+  createApiHarness,
+  textUpload,
+  type ApiHarness,
+  type Organisation,
+} from './testing/harness';
+import { responseIssues } from './validation';
+
+let h: ApiHarness;
+let a: Organisation;
+let b: Organisation;
+let aOwner: string;
+let aEditor: string;
+let bOwner: string;
+
+interface ErrorBody {
+  code: string;
+  message: string;
+  field?: string;
+  details?: { issues?: { field: string; code: string; message: string }[] };
+}
+
+beforeAll(async () => {
+  h = await createApiHarness();
+  a = await h.organisation({ name: 'Northwind Finance' });
+  b = await h.organisation({ name: 'Brightwater Foods' });
+  aOwner = await h.token(a.owner);
+  aEditor = await h.token(a.editor);
+  bOwner = await h.token(b.owner);
+});
+
+afterAll(async () => {
+  await h.close();
+});
+
+const principle = (name: string) => ({
+  typeId: 'hub.principle',
+  typeVersion: 1,
+  data: { name, statement: `${name}: why it matters.` },
+});
+
+/** Creates a repository with a saved and published entry, through the API. */
+async function repositoryWithEntry(token: string, opts: { reviewRequired?: boolean } = {}) {
+  const repository = await h.call('POST', '/repositories', {
+    token,
+    body: { name: 'Working capital', slug: `working-capital-${randomUUID().slice(0, 8)}` },
+  });
+  expect(repository.status).toBe(201);
+  const repositoryId = (repository.body as { id: string }).id;
+  const draft = await h.call('POST', `/repositories/${repositoryId}/drafts`, { token, body: {} });
+  const draftId = (draft.body as { id: string }).id;
+  const entryId = randomUUID();
+  await h.call('PUT', `/repositories/${repositoryId}/drafts/${draftId}/entries/${entryId}`, {
+    token,
+    body: principle('Cash before profit'),
+  });
+  await h.call('POST', `/repositories/${repositoryId}/drafts/${draftId}/versions`, {
+    token,
+    body: { message: 'First principle' },
+  });
+  const published = await h.call(
+    'POST',
+    `/repositories/${repositoryId}/drafts/${draftId}/publish`,
+    {
+      token,
+    },
+  );
+  expect(published.status).toBe(200);
+  if (opts.reviewRequired)
+    expect(
+      (
+        await h.call('PATCH', `/repositories/${repositoryId}`, {
+          token: aOwner,
+          body: { reviewRequired: true },
+        })
+      ).status,
+    ).toBe(200);
+  return { repositoryId, draftId, entryId };
+}
+
+describe('the API framework', () => {
+  it('serves the OpenAPI document at /api/v1, as YAML and as JSON, without signing in', async () => {
+    const root = await h.call('GET', '');
+    expect(root.status).toBe(200);
+    expect(root.headers.get('content-type')).toContain('application/yaml');
+    expect(root.text).toContain('openapi: 3.1.0');
+    const yaml = await h.call('GET', '/openapi.yaml');
+    expect(yaml.text).toBe(root.text);
+    const json = await h.call('GET', '/openapi.json');
+    expect(json.body).toMatchObject({ openapi: '3.1.0', info: { title: 'The Hub API' } });
+  });
+
+  it('answers unknown addresses with NOT_FOUND and unsigned requests with UNAUTHENTICATED', async () => {
+    const unknown = await h.call('GET', '/no-such-thing', { token: aOwner });
+    expect(unknown).toMatchObject({ status: 404, body: { code: 'NOT_FOUND' } });
+    const anonymous = await h.call('GET', '/repositories');
+    expect(anonymous).toMatchObject({
+      status: 401,
+      body: { code: 'UNAUTHENTICATED', message: 'Please sign in to continue.' },
+    });
+    expect(responseIssues(operationById('listRepositories'), 401, anonymous.body)).toEqual([]);
+  });
+
+  it('a person signed in with a session acts in the organisation the path names, if a member', async () => {
+    const { person, cookie } = await h.sessionFor(b.id, 'editor');
+    await h.owner.query(
+      `insert into member (organization_id, user_id, role) values ($1, $2, 'viewer')`,
+      [a.id, person.id],
+    );
+    const me = await h.call('GET', '/me', { cookie });
+    expect(me).toMatchObject({ status: 200, body: { id: person.id, email: person.email } });
+    expect((me.body as { organisations: unknown[] }).organisations).toHaveLength(2);
+    const members = await h.call('GET', `/organisations/${a.id}/members`, { cookie });
+    expect(members.status).toBe(200);
+    // As a viewer of A the person cannot invite there, though they could in B (as an editor, no).
+    const invite = await h.call('POST', `/organisations/${a.id}/invitations`, {
+      cookie,
+      body: { email: 'someone@example.test', role: 'viewer' },
+    });
+    expect(invite).toMatchObject({ status: 403, body: { code: 'FORBIDDEN' } });
+  });
+
+  it('refuses a session request that changes something from another site', async () => {
+    const { cookie } = await h.sessionFor(a.id, 'editor');
+    const result = await h.call('POST', '/repositories', {
+      cookie,
+      headers: { origin: 'https://elsewhere.example' },
+      body: { name: 'From elsewhere', slug: 'from-elsewhere' },
+    });
+    expect(result).toMatchObject({ status: 403, body: { code: 'FORBIDDEN' } });
+    const same = await h.call('POST', '/repositories', {
+      cookie,
+      headers: { origin: 'http://localhost:3000' },
+      body: { name: 'From here', slug: `from-here-${randomUUID().slice(0, 8)}` },
+    });
+    expect(same.status).toBe(201);
+  });
+
+  it('limits requests per token, with Retry-After, and failed token sign-ins per network address', async () => {
+    resetApiRateLimits();
+    const secret = await h.token(a.viewer, ['read']);
+    const resolved = await resolveAccessToken(h.db, secret);
+    if (!resolved.ok) throw new Error('token did not resolve');
+    for (let i = 0; i < API_REQUESTS_PER_TOKEN.max; i += 1)
+      takeTokenRequest(resolved.caller.tokenId);
+    const limited = await h.call('GET', '/repositories', { token: secret });
+    expect(limited).toMatchObject({ status: 429, body: { code: 'RATE_LIMITED' } });
+    expect(Number(limited.headers.get('retry-after'))).toBeGreaterThan(0);
+    expect(responseIssues(operationById('listRepositories'), 429, limited.body)).toEqual([]);
+    // Another token is not affected.
+    expect((await h.call('GET', '/repositories', { token: aEditor })).status).toBe(200);
+
+    const headers = { 'x-forwarded-for': '203.0.113.9' };
+    for (let i = 0; i < FAILED_TOKEN_SIGN_INS_PER_ADDRESS.max; i += 1)
+      expect(
+        (await h.call('GET', '/repositories', { token: `hub_${'x'.repeat(43)}`, headers })).status,
+      ).toBe(401);
+    const blocked = await h.call('GET', '/repositories', { token: aEditor, headers });
+    expect(blocked).toMatchObject({ status: 429, body: { code: 'RATE_LIMITED' } });
+    resetApiRateLimits();
+  });
+
+  it('a browser returning from an app sign-in that was not finished sees a page, not data', async () => {
+    const { cookie } = await h.sessionFor(a.id, 'owner');
+    const result = await h.call('GET', '/connections/oauth/callback?state=unknown&error=denied', {
+      cookie,
+    });
+    expect(result.status).toBe(200);
+    expect(result.headers.get('content-type')).toContain('text/html');
+    expect(result.text).toContain('Back to connected apps');
+    const signedOut = await h.call('GET', '/connections/oauth/callback?state=unknown');
+    expect(signedOut.text).toContain('Please sign in to continue.');
+  });
+});
+
+describe('acceptance 2: another organisation’s identifiers return "not found"', () => {
+  it('every read and write of A’s resources by B gives NOT_FOUND, exactly as a missing id does, and reveals nothing', async () => {
+    const { repositoryId, draftId, entryId } = await repositoryWithEntry(aEditor);
+    const release = await h.call('POST', `/repositories/${repositoryId}/releases`, {
+      token: await h.token(a.approver),
+      body: { version: '1.0' },
+    });
+    const releaseId = (release.body as { id: string }).id;
+    const file = await h.call('POST', `/organisations/${a.id}/files`, {
+      token: aEditor,
+      form: textUpload('Board notes.txt', 'Northwind secret plans'),
+    });
+    const fileId = (file.body as { id: string }).id;
+    const dataset = await h.call('POST', `/organisations/${a.id}/datasets`, {
+      token: aEditor,
+      form: textUpload('sales.csv', 'Region,Revenue\nNorth,1200\n'),
+    });
+    const datasetId = (dataset.body as { dataset: { id: string } }).dataset.id;
+    const connection = await h.call('POST', `/organisations/${a.id}/connections`, {
+      token: aOwner,
+      body: {
+        connectorId: 'hub-test',
+        name: 'Northwind app',
+        credentials: { apiKey: 'northwind-1' },
+      },
+    });
+    const connectionId = (connection.body as { connection: { id: string } }).connection.id;
+    const agent = await h.call('POST', `/organisations/${a.id}/agents`, {
+      token: aOwner,
+      body: { name: 'Northwind agent' },
+    });
+    const agentId = (agent.body as { id: string }).id;
+    const token = await createToken(h.db, a.editor, {
+      organizationId: a.id,
+      name: 'Northwind token',
+      scopes: ['read'],
+    });
+    const change = await createDraft(h.db, a.editor, { repositoryId, title: 'Proposal' });
+    await putDraftEntry(h.db, a.editor, {
+      repositoryId,
+      draftId: change.id,
+      entry: { typeId: 'hub.principle', data: { name: 'Stock', statement: 'Stock ties up cash.' } },
+    });
+    await saveVersion(h.db, a.editor, { repositoryId, draftId: change.id, message: 'Stock' });
+    const request = await h.call('POST', `/repositories/${repositoryId}/change-requests`, {
+      token: aEditor,
+      body: { draftId: change.id, title: 'Stock' },
+    });
+    const number = (request.body as { number: number }).number;
+
+    const attempts: [string, string, unknown?][] = [
+      ['GET', `/repositories/${repositoryId}`],
+      ['PATCH', `/repositories/${repositoryId}`, { summary: 'Taken over' }],
+      ['PUT', `/repositories/${repositoryId}/visibility`, { visibility: 'public' }],
+      ['GET', `/repositories/${repositoryId}/entries`],
+      ['GET', `/repositories/${repositoryId}/entries/${entryId}`],
+      ['GET', `/repositories/${repositoryId}/entries/${entryId}/history`],
+      ['GET', `/repositories/${repositoryId}/versions`],
+      ['GET', `/repositories/${repositoryId}/contributors`],
+      ['GET', `/repositories/${repositoryId}/drafts`],
+      ['GET', `/repositories/${repositoryId}/drafts/${draftId}`],
+      ['POST', `/repositories/${repositoryId}/drafts`, {}],
+      [
+        'PUT',
+        `/repositories/${repositoryId}/drafts/${draftId}/entries/${randomUUID()}`,
+        principle('Ours'),
+      ],
+      ['DELETE', `/repositories/${repositoryId}/drafts/${draftId}`],
+      ['GET', `/repositories/${repositoryId}/releases`],
+      ['GET', `/repositories/${repositoryId}/releases/${releaseId}`],
+      ['POST', `/repositories/${repositoryId}/releases`, { version: '9.0' }],
+      ['POST', `/repositories/${repositoryId}/forks`, { releaseId, acceptLicence: true }],
+      ['GET', `/repositories/${repositoryId}/change-requests/${number}`],
+      [
+        'POST',
+        `/repositories/${repositoryId}/change-requests/${number}/reviews`,
+        { decision: 'approve' },
+      ],
+      ['GET', `/organisations/${a.id}`],
+      ['GET', `/organisations/${a.id}/members`],
+      ['POST', `/organisations/${a.id}/invitations`, { email: 'x@example.test', role: 'owner' }],
+      ['GET', `/organisations/${a.id}/tokens`],
+      ['DELETE', `/organisations/${a.id}/tokens/${token.token.id}`],
+      ['GET', `/organisations/${a.id}/agents`],
+      ['DELETE', `/organisations/${a.id}/agents/${agentId}`],
+      ['GET', `/organisations/${a.id}/brain`],
+      ['GET', `/organisations/${a.id}/industry-knowledge`],
+      ['GET', `/organisations/${a.id}/datasets`],
+      ['GET', `/datasets/${datasetId}`],
+      ['GET', `/datasets/${datasetId}/versions/1/rows`],
+      ['GET', `/files/${fileId}`],
+      ['GET', `/files/${fileId}/content`],
+      ['GET', `/organisations/${a.id}/connections`],
+      ['GET', `/connections/${connectionId}`],
+      ['POST', `/connections/${connectionId}/test`],
+      ['DELETE', `/connections/${connectionId}`],
+    ];
+    const secrets = ['Northwind', 'secret plans', 'northwind-1', repositoryId.slice(0, 8)];
+    for (const [method, path, body] of attempts) {
+      const result = await h.call(method, path, {
+        token: bOwner,
+        ...(body !== undefined ? { body } : {}),
+      });
+      expect({
+        method,
+        path,
+        status: result.status,
+        code: (result.body as ErrorBody).code,
+      }).toEqual({
+        method,
+        path,
+        status: 404,
+        code: 'NOT_FOUND',
+      });
+      for (const secret of secrets) expect(result.text).not.toContain(secret);
+      // A missing id looks exactly the same.
+      const missing = await h.call(method, path.replaceAll(/[0-9a-f-]{36}/g, randomUUID()), {
+        token: bOwner,
+        ...(body !== undefined ? { body } : {}),
+      });
+      expect({ path, status: missing.status, body: missing.body }).toEqual({
+        path,
+        status: 404,
+        body: result.body,
+      });
+    }
+    const upload = await h.call('POST', `/organisations/${a.id}/files`, {
+      token: bOwner,
+      form: textUpload('Ours.txt', 'Brightwater notes'),
+    });
+    expect(upload).toMatchObject({ status: 404, body: { code: 'NOT_FOUND' } });
+
+    // Nothing changed in A: its repository, draft, token and agent are as they were.
+    const own = await h.call('GET', `/repositories/${repositoryId}`, { token: aEditor });
+    expect((own.body as { summary?: string }).summary).toBeUndefined();
+    expect(
+      (await h.call('GET', `/repositories/${repositoryId}/drafts/${draftId}`, { token: aEditor }))
+        .status,
+    ).toBe(200);
+    expect((await resolveAccessToken(h.db, token.secret)).ok).toBe(true);
+  });
+});
+
+describe('acceptance 3: an invalid payload returns the standard error naming the field', () => {
+  it('names every field at fault, in the request’s own terms, in the documented error shape', async () => {
+    const bad = await h.call('POST', '/repositories', {
+      token: aEditor,
+      body: { name: '', slug: 'Not A Slug' },
+    });
+    expect(bad.status).toBe(422);
+    const body = bad.body as ErrorBody;
+    expect(body.code).toBe('VALIDATION_FAILED');
+    expect(body.message).toBe('Some information is missing or not valid.');
+    expect(body.details?.issues?.map((i) => [i.field, i.code])).toEqual([
+      ['/name', 'too-short'],
+      ['/slug', 'invalid-format'],
+    ]);
+    for (const issue of body.details!.issues!) expect(issue.message.length).toBeGreaterThan(0);
+    expect(responseIssues(operationById('createRepository'), 422, bad.body)).toEqual([]);
+
+    const missing = await h.call('POST', '/repositories', {
+      token: aEditor,
+      body: { slug: 'abc' },
+    });
+    expect(missing.body).toMatchObject({
+      code: 'VALIDATION_FAILED',
+      field: '/name',
+      details: { issues: [{ field: '/name', code: 'required' }] },
+    });
+
+    // The entry's own fields, checked by the entry type, are named as the request sent them.
+    const { repositoryId } = await repositoryWithEntry(aEditor);
+    const draft = await h.call('POST', `/repositories/${repositoryId}/drafts`, {
+      token: aEditor,
+      body: {},
+    });
+    const draftId = (draft.body as { id: string }).id;
+    const entry = await h.call(
+      'PUT',
+      `/repositories/${repositoryId}/drafts/${draftId}/entries/${randomUUID()}`,
+      {
+        token: aEditor,
+        body: { typeId: 'hub.principle', typeVersion: 1, data: { name: 'No statement' } },
+      },
+    );
+    expect(entry.status).toBe(422);
+    expect((entry.body as ErrorBody).details?.issues).toEqual([
+      expect.objectContaining({ field: '/data/statement', code: 'required' }),
+    ]);
+    const basis = await h.call(
+      'PUT',
+      `/repositories/${repositoryId}/drafts/${draftId}/entries/${randomUUID()}`,
+      { token: aEditor, body: { ...principle('A'), basis: 'a guess' } },
+    );
+    expect((basis.body as ErrorBody).details?.issues?.[0]).toMatchObject({
+      field: '/basis',
+      code: 'not-an-option',
+    });
+
+    const query = await h.call('GET', '/repositories?limit=0', { token: aEditor });
+    expect(query.body).toMatchObject({
+      field: '/limit',
+      details: { issues: [{ field: '/limit' }] },
+    });
+    const cursor = await h.call('GET', `/organisations/${a.id}/members?cursor=nonsense`, {
+      token: aEditor,
+    });
+    expect(cursor.body).toMatchObject({ code: 'VALIDATION_FAILED', field: '/cursor' });
+    const unreadable = await h.call('POST', '/repositories', {
+      token: aEditor,
+      headers: { 'content-type': 'application/json' },
+      form: undefined,
+    });
+    expect(unreadable.body).toMatchObject({ code: 'VALIDATION_FAILED' });
+    const noFile = await h.call('POST', `/organisations/${a.id}/files`, {
+      token: aEditor,
+      form: new FormData(),
+    });
+    expect(noFile.body).toMatchObject({ code: 'VALIDATION_FAILED', field: '/file' });
+  });
+});
+
+describe('acceptance 4: a token cannot act beyond its scope; a revoked token is refused', () => {
+  it('a read token reads but cannot write or manage; a write token without read cannot read', async () => {
+    const { repositoryId } = await repositoryWithEntry(aEditor);
+    const readOnly = await h.token(a.editor, ['read']);
+    expect(
+      (await h.call('GET', `/repositories/${repositoryId}/entries`, { token: readOnly })).status,
+    ).toBe(200);
+    const write = await h.call('POST', `/repositories/${repositoryId}/drafts`, {
+      token: readOnly,
+      body: {},
+    });
+    expect(write).toMatchObject({ status: 403, body: { code: 'FORBIDDEN' } });
+    expect(
+      (
+        await h.call('POST', '/repositories', {
+          token: readOnly,
+          body: { name: 'X', slug: 'xx-x' },
+        })
+      ).status,
+    ).toBe(403);
+    const manage = await h.call('POST', `/organisations/${a.id}/tokens`, {
+      token: readOnly,
+      body: { name: 'More', scopes: ['admin'] },
+    });
+    expect(manage).toMatchObject({ status: 403, body: { code: 'FORBIDDEN' } });
+    const organisation = await h.call('POST', '/organisations', {
+      token: readOnly,
+      body: { name: 'New company', slug: `new-company-${randomUUID().slice(0, 8)}` },
+    });
+    expect(organisation).toMatchObject({ status: 403, body: { code: 'FORBIDDEN' } });
+
+    const writeOnly = await h.token(a.editor, ['write']);
+    const read = await h.call('GET', `/repositories/${repositoryId}`, { token: writeOnly });
+    expect(read).toMatchObject({ status: 404, body: { code: 'NOT_FOUND' } });
+    const me = await h.call('GET', '/me', { token: writeOnly });
+    expect(me).toMatchObject({ status: 404, body: { code: 'NOT_FOUND' } });
+
+    const denials = await h.owner.query(
+      `select action, result from audit_log where actor_id = $1 and result = 'denied' order by id`,
+      [a.editor.id],
+    );
+    expect(denials.rows.map((r) => r.action)).toEqual(
+      expect.arrayContaining([
+        'draft.create',
+        'repo.create',
+        'token.manage-own',
+        'api.createOrganisation',
+        'repo.view',
+        'api.getMe',
+      ]),
+    );
+  });
+
+  it('a token for an AI agent cannot be given the admin scope', async () => {
+    const agent = await h.agent(a);
+    const result = await h.call('POST', `/organisations/${a.id}/tokens`, {
+      token: aEditor,
+      body: { name: 'Agent', scopes: ['read', 'admin'], agentId: agent },
+    });
+    expect(result.body).toMatchObject({
+      code: 'VALIDATION_FAILED',
+      details: { issues: [{ field: '/scopes/1', code: 'not-an-option' }] },
+    });
+  });
+
+  it('a revoked, expired, unknown or malformed token, a removed person’s token and a disabled agent’s token are all refused', async () => {
+    const created = await h.call('POST', `/organisations/${a.id}/tokens`, {
+      token: aEditor,
+      body: { name: 'Soon revoked', scopes: ['read'] },
+    });
+    const { token, secret } = created.body as { token: { id: string }; secret: string };
+    expect((await h.call('GET', '/repositories', { token: secret })).status).toBe(200);
+    expect(
+      (await h.call('DELETE', `/organisations/${a.id}/tokens/${token.id}`, { token: aEditor }))
+        .status,
+    ).toBe(204);
+    const revoked = await h.call('GET', '/repositories', { token: secret });
+    expect(revoked).toMatchObject({ status: 401, body: { code: 'UNAUTHENTICATED' } });
+    expect((revoked.body as ErrorBody).message).toContain('revoked');
+
+    const expiring = await createToken(h.db, a.editor, {
+      organizationId: a.id,
+      name: 'Expiring',
+      scopes: ['read'],
+      expiresAt: new Date(Date.now() + 60_000).toISOString(),
+    });
+    await h.owner.query(
+      `update access_tokens set expires_at = now() - interval '1 second' where id = $1`,
+      [expiring.token.id],
+    );
+    expect((await h.call('GET', '/repositories', { token: expiring.secret })).status).toBe(401);
+
+    for (const header of [`Bearer hub_${'A'.repeat(43)}`, 'Bearer nonsense', 'Basic abc']) {
+      const result = await h.call('GET', '/repositories', { headers: { authorization: header } });
+      expect(result).toMatchObject({ status: 401, body: { code: 'UNAUTHENTICATED' } });
+    }
+
+    const leaver = await h.member(a.id, 'editor', 'Leaver');
+    const leaverToken = await h.token(leaver, ['read']);
+    await h.owner.query(`delete from member where user_id = $1`, [leaver.id]);
+    expect((await h.call('GET', '/repositories', { token: leaverToken })).status).toBe(401);
+
+    const agent = await h.agent(a);
+    const agentToken = await h.token(a.editor, ['read', 'write'], agent);
+    expect((await h.call('GET', '/repositories', { token: agentToken })).status).toBe(200);
+    expect(
+      (await h.call('DELETE', `/organisations/${a.id}/agents/${agent}`, { token: aOwner })).status,
+    ).toBe(204);
+    expect((await h.call('GET', '/repositories', { token: agentToken })).status).toBe(401);
+
+    const refusals = await h.owner.query(
+      `select details->>'reason' as reason from audit_log where action = 'token.use' and org_id = $1`,
+      [a.id],
+    );
+    expect(refusals.rows.map((r) => r.reason)).toEqual(
+      expect.arrayContaining(['revoked', 'expired', 'not-a-member']),
+    );
+  });
+});
+
+describe('acceptance 5: actions by an AI agent obey the same review rules as people', () => {
+  it('an agent drafts and proposes, but cannot apply, review, accept or release; its person cannot approve its work', async () => {
+    const { repositoryId } = await repositoryWithEntry(aEditor, { reviewRequired: true });
+    const agent = await h.agent(a);
+    const agentToken = await h.token(a.approver, ['read', 'write'], agent);
+    const approverToken = await h.token(a.approver);
+
+    const draft = await h.call('POST', `/repositories/${repositoryId}/drafts`, {
+      token: agentToken,
+      body: { title: 'Suggested by Claude Code' },
+    });
+    expect(draft.status).toBe(201);
+    const draftId = (draft.body as { id: string; ownerUserId: string }).id;
+    expect((draft.body as { ownerUserId: string }).ownerUserId).toBe(a.approver.id);
+    const put = await h.call(
+      'PUT',
+      `/repositories/${repositoryId}/drafts/${draftId}/entries/${randomUUID()}`,
+      { token: agentToken, body: principle('Review stock monthly') },
+    );
+    expect(put.status).toBe(200);
+    expect(
+      (
+        await h.call('POST', `/repositories/${repositoryId}/drafts/${draftId}/versions`, {
+          token: agentToken,
+          body: { message: 'Monthly stock review' },
+        })
+      ).status,
+    ).toBe(201);
+
+    // The review rule: nobody, person or agent, applies changes straight to the main version.
+    const agentPublish = await h.call(
+      'POST',
+      `/repositories/${repositoryId}/drafts/${draftId}/publish`,
+      {
+        token: agentToken,
+      },
+    );
+    expect(agentPublish).toMatchObject({ status: 409, body: { code: 'REVIEW_REQUIRED' } });
+    const personPublish = await h.call(
+      'POST',
+      `/repositories/${repositoryId}/drafts/${draftId}/publish`,
+      { token: approverToken },
+    );
+    expect(personPublish).toMatchObject({ status: 409, body: { code: 'REVIEW_REQUIRED' } });
+
+    // An agent may write only to drafts its person owns.
+    const editorsDraft = await h.call('POST', `/repositories/${repositoryId}/drafts`, {
+      token: aEditor,
+      body: {},
+    });
+    const intoOther = await h.call(
+      'PUT',
+      `/repositories/${repositoryId}/drafts/${(editorsDraft.body as { id: string }).id}/entries/${randomUUID()}`,
+      { token: agentToken, body: principle('Not mine') },
+    );
+    expect(intoOther).toMatchObject({ status: 403, body: { code: 'FORBIDDEN' } });
+
+    const proposed = await h.call('POST', `/repositories/${repositoryId}/change-requests`, {
+      token: agentToken,
+      body: { draftId, title: 'Review stock monthly' },
+    });
+    expect(proposed.status).toBe(201);
+    const request = proposed.body as {
+      number: number;
+      aiProposed: boolean;
+      createdBy: { kind: string };
+    };
+    expect(request).toMatchObject({ aiProposed: true, createdBy: { kind: 'agent' } });
+    const base = `/repositories/${repositoryId}/change-requests/${request.number}`;
+
+    const agentReview = await h.call('POST', `${base}/reviews`, {
+      token: agentToken,
+      body: { decision: 'approve' },
+    });
+    expect(agentReview).toMatchObject({ status: 403, body: { code: 'AGENT_NOT_ALLOWED' } });
+    const ownReview = await h.call('POST', `${base}/reviews`, {
+      token: approverToken,
+      body: { decision: 'approve' },
+    });
+    expect(ownReview).toMatchObject({ status: 403, body: { code: 'SELF_APPROVAL_NOT_ALLOWED' } });
+    const editorReview = await h.call('POST', `${base}/reviews`, {
+      token: aEditor,
+      body: { decision: 'approve' },
+    });
+    expect(editorReview).toMatchObject({ status: 403, body: { code: 'FORBIDDEN' } });
+
+    const early = await h.call('POST', `${base}/accept`, { token: aOwner, body: {} });
+    expect(early).toMatchObject({ status: 409, body: { code: 'APPROVALS_MISSING' } });
+    expect(
+      (await h.call('POST', `${base}/reviews`, { token: aOwner, body: { decision: 'approve' } }))
+        .status,
+    ).toBe(201);
+    const agentAccept = await h.call('POST', `${base}/accept`, { token: agentToken, body: {} });
+    expect(agentAccept).toMatchObject({ status: 403, body: { code: 'AGENT_NOT_ALLOWED' } });
+    const agentRelease = await h.call('POST', `/repositories/${repositoryId}/releases`, {
+      token: agentToken,
+      body: { version: '1.0' },
+    });
+    expect(agentRelease).toMatchObject({ status: 403, body: { code: 'AGENT_NOT_ALLOWED' } });
+
+    const accepted = await h.call('POST', `${base}/accept`, { token: aOwner, body: {} });
+    expect(accepted.status).toBe(200);
+    expect((await h.call('GET', base, { token: aOwner })).body).toMatchObject({ status: 'merged' });
+
+    const agentRows = await h.owner.query(
+      `select action, result, on_behalf_of from audit_log where actor_id = $1 order by id`,
+      [agent],
+    );
+    expect(agentRows.rows).toEqual(
+      expect.arrayContaining([
+        { action: 'cr.create', result: 'allowed', on_behalf_of: a.approver.id },
+        { action: 'cr.review', result: 'denied', on_behalf_of: a.approver.id },
+        { action: 'cr.merge', result: 'denied', on_behalf_of: a.approver.id },
+      ]),
+    );
+  });
+});
