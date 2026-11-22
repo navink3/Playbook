@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import { cn } from '../../ui';
 
 export interface RepositoryTab {
-  id: 'contents' | 'history' | 'releases' | 'settings';
+  id: 'contents' | 'history' | 'releases' | 'changes' | 'updates' | 'contribute' | 'settings';
   label: string;
   href: string;
 }
@@ -16,6 +16,9 @@ export function activeTab(base: string, pathname: string): RepositoryTab['id'] {
   if (/^\/(history|versions|compare)(\/|$)/.test(rest) || /^\/entries\/[^/]+\/history/.test(rest))
     return 'history';
   if (/^\/releases(\/|$)/.test(rest)) return 'releases';
+  if (/^\/changes(\/|$)/.test(rest)) return 'changes';
+  if (/^\/updates(\/|$)/.test(rest)) return 'updates';
+  if (/^\/contribute(\/|$)/.test(rest)) return 'contribute';
   if (/^\/settings(\/|$)/.test(rest)) return 'settings';
   return 'contents';
 }

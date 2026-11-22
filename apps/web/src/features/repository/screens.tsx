@@ -38,6 +38,7 @@ import {
   formatDate,
   industryLabel,
 } from '../../ui';
+import { collaborationFrame } from '../collaboration/frame';
 import { requireOrganisation } from '../identity/server';
 import { WatchButton } from '../notifications/screens';
 import { NewRepositoryForm, StartDraftForm } from './repository-forms';
@@ -185,6 +186,8 @@ export async function RepositoryFrame({ id, children }: { id: string; children: 
   ];
   if (REPOSITORY_KIND_RULES[repository.kind].releases)
     tabs.push({ id: 'releases', label: TERMS.release.plural, href: `${base}/releases` });
+  const collaboration = await collaborationFrame(id);
+  tabs.push(...collaboration.tabs);
   if (!outsider) tabs.push({ id: 'settings', label: 'Settings', href: `${base}/settings` });
   return (
     <>
@@ -208,9 +211,15 @@ export async function RepositoryFrame({ id, children }: { id: string; children: 
         {...(repository.summary
           ? { description: <span data-user-content>{repository.summary}</span> }
           : {})}
-        actions={<WatchButton actor={actor} repositoryId={repository.id} />}
+        actions={
+          <>
+            {collaboration.actions}
+            <WatchButton actor={actor} repositoryId={repository.id} />
+          </>
+        }
         className="mb-0 border-b-0 pb-3"
       />
+      {collaboration.notice}
       <RepositoryTabs base={base} tabs={tabs} />
       {children}
     </>
