@@ -32,6 +32,7 @@ import {
   SaveVersionForm,
   type OverlapChoice,
 } from './draft-forms';
+import { AskForReview } from '../collaboration/ask-for-review';
 import { EntryEditor, type ReferenceOption } from './entry-editor';
 import { Confirmation, entryTitle, groupByType, param, repositoryHref } from './screens';
 import {
@@ -197,12 +198,14 @@ function Publish({
   types,
   preview,
   canPublish,
+  canEdit,
 }: {
   context: RepositoryContext;
   draft: DraftWithEntries;
   types: readonly EntryTypeDefinition[];
   preview: DraftPreview;
   canPublish: boolean;
+  canEdit: boolean;
 }) {
   if (preview.hasUnsavedChanges)
     return (
@@ -227,12 +230,22 @@ function Publish({
         </ul>
       </div>
       {preview.reviewRequired ? (
-        <ErrorMessage
-          error={{
-            code: 'REVIEW_REQUIRED',
-            message: `Changes to this repository need a reviewed ${TERMS.changeRequest.label.toLowerCase()}. Ask for a review to publish this draft.`,
-          }}
-        />
+        <>
+          <ErrorMessage
+            error={{
+              code: 'REVIEW_REQUIRED',
+              message: `Changes to this repository need a reviewed ${TERMS.changeRequest.label.toLowerCase()}. Ask for a review to publish this draft.`,
+            }}
+          />
+          <AskForReview
+            actor={context.actor}
+            role={context.role}
+            repositoryId={context.repository.id}
+            draftId={draft.id}
+            draftTitle={draft.title || 'Untitled draft'}
+            canEdit={canEdit}
+          />
+        </>
       ) : canPublish ? (
         <PublishDraftForm
           repositoryId={context.repository.id}
@@ -468,6 +481,7 @@ export async function DraftScreen({
                 types={types}
                 preview={preview}
                 canPublish={active && roleAllows(role, 'versionSaveToMain')}
+                canEdit={canEdit}
               />
             </Panel>
           </Section>
