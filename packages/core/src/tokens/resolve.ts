@@ -5,15 +5,17 @@
  * agent that the agent is still enabled. The caller then acts through withActor with the actor
  * and scopes returned here, so every service still decides with C7 and row-level security.
  *
- * No audit row can be written inside withTokenResolution. A refused token whose organisation is
- * known is audited afterwards in that organisation, as the system actor `token-resolver`.
- * A secret that matches no token has no organisation to record it in (see change request 018).
+ * A refused token whose organisation is known is audited afterwards in that organisation, as the
+ * system actor `token-resolver`. A secret that matches no token has no organisation: it is
+ * recorded as one platform-level audit row (no organisation, readable by operators) through the
+ * database helper rls_audit_unknown_token, the only platform audit write hub_app can make
+ * (change request 018). A malformed secret is not recorded: it names no token at all.
  */
-import { and, eq, isNull, lt, or } from 'drizzle-orm';
+import { and, eq, isNull, lt, or, sql } from 'drizzle-orm';
 import { TOKEN_SCOPES, type Actor, type TokenScope } from '@hub/contracts';
 import { schema, withActor, withTokenResolution, type Database } from '@hub/db';
 import { recordAudit } from '../audit/index.js';
-import { hashTokenSecret, looksLikeTokenSecret } from './secret.js';
+import { hashTokenSecret, looksLikeTokenSecret, tokenPrefixOf } from './secret.js';
 
 /** The system actor that records refused tokens. */
 export const TOKEN_RESOLVER_ACTOR_ID = 'token-resolver';
@@ -114,7 +116,8 @@ async function lookUp(db: Database, secret: string, now: Date): Promise<Lookup> 
 
 /**
  * Resolves a bearer token's secret. Refused tokens whose organisation is known are written to
- * that organisation's audit log as denied `token.use`, in a separate transaction.
+ * that organisation's audit log as denied `token.use`, in a separate transaction; a secret that
+ * matches no token is written to the platform audit log (operators only).
  */
 export async function resolveAccessToken(
   db: Database,
@@ -123,6 +126,17 @@ export async function resolveAccessToken(
 ): Promise<TokenResolution> {
   if (!looksLikeTokenSecret(secret)) return { ok: false, reason: 'malformed' };
   const { resolution } = await lookUp(db, secret, options.now ?? new Date());
+  if (!resolution.ok && resolution.reason === 'unknown') {
+    try {
+      await withTokenResolution(db, (tx) =>
+        tx.execute(
+          sql`select public.rls_audit_unknown_token(${hashTokenSecret(secret)}, ${tokenPrefixOf(secret)})`,
+        ),
+      );
+    } catch {
+      // A token with this secret was made meanwhile; the refusal stands without a record.
+    }
+  }
   if (!resolution.ok && resolution.orgId && resolution.tokenId) {
     const actor: Actor = { kind: 'system', id: TOKEN_RESOLVER_ACTOR_ID, orgId: resolution.orgId };
     try {
