@@ -1062,3 +1062,57 @@ export {
   type UnlinkRequirementInput,
   type WarningKind,
 } from './adaptation/index.js';
+
+// ------------------------------------------------------------ cited answers (WP-28)
+export {
+  /** Asks a question of a repository or the Company Brain; every statement cites its entries (C9 askQuestion). */
+  askQuestion,
+  /** An answer the person asked earlier, with its sources resolved for them now. */
+  getAnswer,
+  /** Every problem with an answer: a statement with no source, or a source not retrieved for it. */
+  answerIssues,
+  /** Refuses an answer holding an unsourced statement, listing every problem (VALIDATION_FAILED). */
+  assertCitedAnswer,
+  /** The statements of a model's answer that cite retrieved entries; the rest are dropped. */
+  citedStatements,
+  /** A stable key for an entry at a version. */
+  entrySourceKey,
+  /** Where a cited entry opens: the entry screen at the version cited. */
+  entryAtVersionHref,
+  /** The entries that match a question, best first (pure). */
+  matchEntries,
+  /** The words of a text as retrieval compares them. */
+  termsOf,
+  /** Trims common English endings, as retrieval does. */
+  stem,
+  /** Every piece of text in an entry's data, without ids. */
+  textsOf,
+  /** The output format answer calls ask the model for. */
+  ANSWER_OUTPUT_SCHEMA,
+  /** What answer calls are logged as in the AI call log. */
+  ANSWER_PURPOSE,
+  /** What a question can be asked of: a repository or the Company Brain. */
+  ANSWER_SCOPE_KINDS,
+  /** Longest question. */
+  MAX_QUESTION_LENGTH,
+  /** Most entries retrieved for one question. */
+  MAX_RETRIEVED_ENTRIES,
+  /** Most statements one answer holds. */
+  MAX_STATEMENTS,
+  /** What a person is told when nothing they may read answers the question. */
+  NOT_ENOUGH_INFORMATION,
+  type AnswerScope,
+  type AnswerScopeKind,
+  type AnswerSourceLink,
+  type AnswerStatement,
+  type AnswerStatementView,
+  type AnswerView,
+  type AskQuestionInput,
+  type CitedAnswer,
+  type EntrySource,
+  type GetAnswerInput,
+  type Match,
+  type ModelAnswer,
+  type Retrievable,
+  type RetrievedEntry,
+} from './answers/index.js';
