@@ -16,6 +16,7 @@ import { seedCatalogue } from '@hub/connectors';
 import {
   createDraft,
   createRelease,
+  notify,
   publishDraft,
   putDraftEntry,
   saveVersion,
@@ -712,6 +713,67 @@ const SCENARIOS: Scenario[] = [
     operationId: 'completeOAuth',
     cookie: true,
     query: (w) => ({ state: w.ids.oauthState!, error: 'access_denied' }),
+  },
+
+  // ------------------------------------------------------------ library (WP-23 mapping)
+  { operationId: 'searchLibrary', as: 'bViewer', query: () => ({ q: 'working capital' }) },
+  { operationId: 'getCreator', as: 'bViewer', path: (w) => ({ orgSlug: w.a.slug }) },
+
+  // ------------------------------------------------------------ notifications (WP-23 mapping)
+  {
+    operationId: 'watchRepository',
+    as: 'bViewer',
+    path: (w) => ({ repositoryId: w.ids.repository! }),
+  },
+  {
+    operationId: 'unwatchRepository',
+    as: 'bViewer',
+    path: (w) => ({ repositoryId: w.ids.repository! }),
+  },
+  {
+    operationId: 'listNotifications',
+    as: 'aOwner',
+    before: async (w, h) => {
+      await notify(h.db, w.a.editor, {
+        name: 'ai.limit-near',
+        subject: { kind: 'organisation', id: w.a.id },
+        payload: { percent: 80 },
+      });
+    },
+    then: (body, w) => {
+      w.ids.notification = (body.items as { id: string }[])[0]!.id;
+    },
+  },
+  {
+    operationId: 'markNotificationRead',
+    as: 'aOwner',
+    path: (w) => ({ notificationId: w.ids.notification! }),
+  },
+  { operationId: 'getNotificationPreferences', as: 'aViewer' },
+  {
+    operationId: 'updateNotificationPreferences',
+    as: 'aViewer',
+    body: () => ({
+      preferences: [{ event: 'change-request.opened', channel: 'email', enabled: false }],
+    }),
+  },
+
+  // ------------------------------------------------------------ export and import (WP-23)
+  {
+    operationId: 'exportRepository',
+    as: 'bViewer',
+    path: (w) => ({ repositoryId: w.ids.repository! }),
+    query: () => ({ at: '1.0' }),
+  },
+  {
+    operationId: 'importRepository',
+    as: 'aEditor',
+    path: (w) => ({ repositoryId: w.ids.repository! }),
+    form: () =>
+      textUpload(
+        'principle.md',
+        '---\ntype: hub.principle\ndata:\n  name: Imported by hand\n  statement: Written in a text editor.\n---\n',
+      ),
   },
 ];
 
