@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: The Hub API
-  version: 1.4.0
+  version: 1.5.0
   description: C9. Every operation calls the same core service as the screens, with the same permission and review rules. People sign in with a session cookie; programs and AI agents use an access token. Reading something you cannot see returns 404, not 403. Errors always use the Error shape with a code from C10.
   license:
     name: Proprietary
@@ -4165,6 +4165,48 @@ paths:
         '500':
           $ref: '#/components/responses/E500'
   /repositories/{repositoryId}/capture-sessions:
+    get:
+      operationId: listCaptureSessions
+      tags:
+        - Authoring
+      summary: List the capture interviews of a playbook
+      description: Newest first, with answer and document counts. Source material stays in its organisation, so readers outside it get none.
+      parameters:
+        - name: repositoryId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: cursor
+          in: query
+          schema:
+            type: string
+          description: Cursor from the previous page.
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaptureSessionSummaryPage'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
     post:
       operationId: createCaptureSession
       tags:
@@ -4318,6 +4360,7 @@ paths:
       tags:
         - Authoring
       summary: Organise answers and documents into proposed entries
+      description: 'Every proposed entry cites the answer or document it came from; entries that cite nothing are marked as suggestions and left out unless accepted. Nothing reaches the repository until the person accepts entries and publishes the draft. Without AI this is AI_NOT_CONNECTED (503): write the entries by hand with writeProposalItem.'
       parameters:
         - name: sessionId
           in: path
@@ -4342,6 +4385,53 @@ paths:
           $ref: '#/components/responses/E404'
         '409':
           $ref: '#/components/responses/E409'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+        '502':
+          $ref: '#/components/responses/E502'
+        '503':
+          $ref: '#/components/responses/E503'
+  /capture-sessions/{sessionId}/proposals:
+    get:
+      operationId: listProposals
+      tags:
+        - Authoring
+      summary: List the proposals of an interview
+      description: Newest first, entries written by hand included, with counts.
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: cursor
+          in: query
+          schema:
+            type: string
+          description: Cursor from the previous page.
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProposalSummaryPage'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '404':
+          $ref: '#/components/responses/E404'
         '429':
           $ref: '#/components/responses/E429'
         '500':
@@ -4436,12 +4526,97 @@ paths:
           $ref: '#/components/responses/E429'
         '500':
           $ref: '#/components/responses/E500'
+  /capture-sessions/{sessionId}/proposals/{proposalId}/accept-cited:
+    post:
+      operationId: acceptCitedItems
+      tags:
+        - Authoring
+      summary: Accept every proposed entry that cites the material
+      description: Accepts every pending item that cites the material. Suggestions that cite nothing, and items that need editing first, stay pending.
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: proposalId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Proposal'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+  /capture-sessions/{sessionId}/written-entries:
+    post:
+      operationId: writeProposalItem
+      tags:
+        - Authoring
+      summary: Add an entry written by hand beside the answers
+      description: The path that works with no AI. The entry is checked against its type and kept as accepted in the interview's hand-written list; createDraftFromProposal puts it into the draft.
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WrittenEntry'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Proposal'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
   /capture-sessions/{sessionId}/proposals/{proposalId}/draft:
     post:
       operationId: createDraftFromProposal
       tags:
         - Authoring
       summary: Put accepted entries into a draft
+      description: Only accepted and edited entries go in, never pending or rejected ones. Uses the interview's draft while it exists, otherwise a new one; the draft reaches the repository only when the person saves and publishes it.
       parameters:
         - name: sessionId
           in: path
@@ -4461,7 +4636,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Draft'
+                $ref: '#/components/schemas/DraftWithEntries'
         '400':
           $ref: '#/components/responses/E400'
         '401':
@@ -6040,6 +6215,18 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
+    E502:
+      description: The AI did not give a usable answer, after one retry (AI_OUTPUT_INVALID). Nothing was changed.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E503:
+      description: AI is not connected (AI_NOT_CONNECTED). Use the manual path.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
   schemas:
     Error:
       type: object
@@ -6888,6 +7075,53 @@ components:
         updatedAt:
           type: string
           format: date-time
+    DraftWithEntries:
+      type: object
+      required:
+        - id
+        - title
+        - baseVersionId
+        - headVersionId
+        - entries
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        ownerUserId:
+          type: string
+        baseVersionId:
+          type: string
+        headVersionId:
+          type: string
+        pendingChanges:
+          type: array
+          items:
+            type: object
+            required:
+              - entryId
+              - change
+            properties:
+              entryId:
+                type: string
+                format: uuid
+              change:
+                type: string
+                enum:
+                  - added
+                  - changed
+                  - removed
+              title:
+                type: string
+        updatedAt:
+          type: string
+          format: date-time
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/Entry'
+          description: Every entry as it stands in the draft, unsaved changes included.
     DraftCreate:
       type: object
       properties:
@@ -8063,6 +8297,15 @@ components:
           format: uuid
         status:
           type: string
+        createdBy:
+          type: string
+          description: The person who started the interview.
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
         questions:
           type: array
           items:
@@ -8079,6 +8322,11 @@ components:
                 type: string
               answered:
                 type: boolean
+              typeIds:
+                type: array
+                items:
+                  type: string
+                description: The entry types an answer to this question can become in this repository.
         answers:
           type: array
           items:
@@ -8093,15 +8341,52 @@ components:
                 format: uuid
               questionKey:
                 type: string
+              question:
+                type: string
+                description: The question as it was asked.
               answer:
+                type: string
+              answeredBy:
                 type: string
               createdAt:
                 type: string
                 format: date-time
+          description: 'Every answer, oldest first. Kept as given: answering again adds an answer.'
         materials:
           type: array
           items:
             $ref: '#/components/schemas/File'
+    CaptureSessionSummary:
+      type: object
+      required:
+        - id
+        - repositoryId
+        - status
+        - answerCount
+        - materialCount
+      properties:
+        id:
+          type: string
+          format: uuid
+        repositoryId:
+          type: string
+          format: uuid
+        status:
+          type: string
+        createdBy:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        answerCount:
+          type: integer
+          minimum: 0
+        materialCount:
+          type: integer
+          minimum: 0
     CaptureAnswer:
       type: object
       required:
@@ -8132,8 +8417,29 @@ components:
         id:
           type: string
           format: uuid
+        sessionId:
+          type: string
+          format: uuid
+        repositoryId:
+          type: string
+          format: uuid
         status:
           type: string
+        manual:
+          type: boolean
+          description: Entries written by hand beside the answers, with no AI.
+        aiCallId:
+          type: string
+          description: The AI call that proposed the items. Absent when manual.
+        draftId:
+          type: string
+          description: The draft accepted items were put into, once they were.
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
         items:
           type: array
           items:
@@ -8152,13 +8458,24 @@ components:
                 type: string
               typeVersion:
                 type: integer
+              title:
+                type: string
               data:
                 type: object
                 additionalProperties: true
+              editedData:
+                type: object
+                additionalProperties: true
+                description: The entry as the person edited it, when the decision is edited.
               sources:
                 type: array
                 items:
                   $ref: '#/components/schemas/SourceRef'
+              resolvedSources:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ResolvedSource'
+                description: Each source resolved for the reader at read time, with its excerpt (C4 sources are pointers).
               cited:
                 type: boolean
               decision:
@@ -8168,6 +8485,55 @@ components:
                   - accepted
                   - edited
                   - rejected
+    ProposalSummary:
+      type: object
+      required:
+        - id
+        - status
+        - manual
+        - itemCount
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+        manual:
+          type: boolean
+        draftId:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        itemCount:
+          type: integer
+          minimum: 0
+        citedCount:
+          type: integer
+          minimum: 0
+        acceptedCount:
+          type: integer
+          minimum: 0
+    WrittenEntry:
+      type: object
+      required:
+        - typeId
+        - data
+      properties:
+        typeId:
+          type: string
+          description: An entry type one of the interview questions leads to.
+        data:
+          type: object
+          additionalProperties: true
+          description: Validated against the entry type (C1).
+        answerIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 50
+          description: The answers the entry was written from; they become its sources.
     ProposalItemDecision:
       type: object
       required:
@@ -9282,6 +9648,30 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Invitation'
+        nextCursor:
+          type: string
+          description: Pass as cursor to get the next page. Absent on the last page.
+    CaptureSessionSummaryPage:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CaptureSessionSummary'
+        nextCursor:
+          type: string
+          description: Pass as cursor to get the next page. Absent on the last page.
+    ProposalSummaryPage:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProposalSummary'
         nextCursor:
           type: string
           description: Pass as cursor to get the next page. Absent on the last page.

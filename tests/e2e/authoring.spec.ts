@@ -5,7 +5,8 @@
  */
 import { createRequire } from 'node:module';
 import { test, type Page } from '@playwright/test';
-import { ScriptedProvider, createAiGateway } from '@hub/ai';
+import { ScriptedProvider, createAiGateway, listAiCalls } from '@hub/ai';
+import { withActor } from '@hub/db';
 import {
   EXTRACTION_PURPOSE,
   answerCaptureQuestion,
@@ -267,4 +268,30 @@ test('interviews are private to the organisation: another company finds neither 
     await expect(other.getByRole('main')).not.toContainText('secret method');
   }
   await otherContext.close();
+});
+
+test('the server registers the AI gateway at start-up: organising through the API without a key is refused and logged', async ({
+  page,
+}) => {
+  test.setTimeout(600_000);
+  await signUpWithOrganisation(page, 'Gale Gateway', address('gateway'), `Capture gateway ${run}`);
+  const expert = await actorOf(page.context());
+  const db = appDatabase();
+  const repository = await createRepository(db, expert, { name: `Gateway playbook ${run}` });
+  const session = await createCaptureSession(db, expert, { repositoryId: repository.id });
+  await answerCaptureQuestion(db, expert, {
+    sessionId: session.id,
+    questionKey: 'decisions',
+    answer: DECISION_ANSWER,
+  });
+
+  // Through the REST API (change request 022 A), with the browser's session.
+  const response = await page.request.post(`/api/v1/capture-sessions/${session.id}/extract`);
+  expect(response.status()).toBe(503);
+  expect(await response.json()).toMatchObject({ code: 'AI_NOT_CONNECTED' });
+  // Only a registered gateway logs the call: without one, core answers without reaching @hub/ai.
+  const calls = await withActor(db, expert, (tx) => listAiCalls(tx, expert.orgId));
+  expect(calls.filter((c) => c.purpose === EXTRACTION_PURPOSE).map((c) => c.status)).toEqual([
+    'not-connected',
+  ]);
 });

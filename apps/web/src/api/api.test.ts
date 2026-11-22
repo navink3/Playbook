@@ -5,6 +5,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createAiGateway } from '@hub/ai';
 import {
   API_REQUESTS_PER_TOKEN,
   FAILED_TOKEN_SIGN_INS_PER_ADDRESS,
@@ -14,6 +15,7 @@ import {
   resetApiRateLimits,
   resolveAccessToken,
   saveVersion,
+  setAiGateway,
   takeTokenRequest,
 } from '@hub/core';
 import { apiDocument, operationById } from './openapi';
@@ -837,5 +839,176 @@ describe('change request 020: documents and entries with provenance', () => {
     expect((plain.body as { items: Record<string, unknown>[] }).items[0]).not.toHaveProperty(
       'basis',
     );
+  });
+});
+
+describe('change request 022: capturing expertise through the API', () => {
+  const ANSWER =
+    'When a customer asks for a discount above 10%, the sales director must approve it.';
+  const RULE = {
+    name: 'Approve large discounts',
+    when: 'A customer asks for a discount above 10%.',
+    then: 'The sales director approves it.',
+  };
+
+  /** A playbook of A with an interview the editor started and answered, through the API. */
+  async function interview(token = aEditor) {
+    const repository = await h.call('POST', '/repositories', {
+      token: aOwner,
+      body: { name: 'Discount approvals', slug: `discounts-${randomUUID().slice(0, 8)}` },
+    });
+    const repositoryId = (repository.body as { id: string }).id;
+    const session = await h.call('POST', `/repositories/${repositoryId}/capture-sessions`, {
+      token,
+    });
+    expect(session.status).toBe(201);
+    const sessionId = (session.body as { id: string }).id;
+    const answered = await h.call('POST', `/capture-sessions/${sessionId}/answers`, {
+      token,
+      body: { questionKey: 'decisions', answer: ANSWER },
+    });
+    expect(answered.status).toBe(201);
+    const answerId = (answered.body as { answers: { id: string }[] }).answers[0]!.id;
+    return { repositoryId, sessionId, answerId };
+  }
+
+  it('without AI, organising is 503 AI_NOT_CONNECTED as documented, and entries written by hand reach the draft', async () => {
+    const { sessionId, answerId } = await interview();
+    // No gateway registered in this process: refused, nothing logged.
+    const offline = await h.call('POST', `/capture-sessions/${sessionId}/extract`, {
+      token: aEditor,
+    });
+    expect(offline).toMatchObject({ status: 503, body: { code: 'AI_NOT_CONNECTED' } });
+    expect(responseIssues(operationById('extractProposals'), 503, offline.body)).toEqual([]);
+    const before = await h.owner.query(
+      `select status from ai_calls where actor_id = $1 and purpose = 'authoring.extract'`,
+      [a.editor.id],
+    );
+    // With the gateway the server registers at start-up and no key: refused the same way, logged.
+    setAiGateway(createAiGateway());
+    try {
+      const logged = await h.call('POST', `/capture-sessions/${sessionId}/extract`, {
+        token: aEditor,
+      });
+      expect(logged).toMatchObject({ status: 503, body: { code: 'AI_NOT_CONNECTED' } });
+    } finally {
+      setAiGateway(undefined);
+    }
+    const after = await h.owner.query(
+      `select status from ai_calls where actor_id = $1 and purpose = 'authoring.extract'`,
+      [a.editor.id],
+    );
+    expect(after.rows.length - before.rows.length).toBe(1);
+    expect(after.rows.map((r) => r.status)).toContain('not-connected');
+    const none = await h.call('GET', `/capture-sessions/${sessionId}/proposals`, {
+      token: aEditor,
+    });
+    expect(none.body).toEqual({ items: [] });
+
+    // Written by hand: checked against its type, field by field, in the request's terms.
+    const bad = await h.call('POST', `/capture-sessions/${sessionId}/written-entries`, {
+      token: aEditor,
+      body: { typeId: 'hub.decision-rule', data: { name: RULE.name }, answerIds: [answerId] },
+    });
+    expect(bad.status).toBe(422);
+    expect((bad.body as ErrorBody).details?.issues?.map((i) => i.field).sort()).toEqual([
+      '/data/then',
+      '/data/when',
+    ]);
+    const written = await h.call('POST', `/capture-sessions/${sessionId}/written-entries`, {
+      token: aEditor,
+      body: { typeId: 'hub.decision-rule', data: RULE, answerIds: [answerId] },
+    });
+    expect(written).toMatchObject({ status: 201, body: { manual: true } });
+    const proposalId = (written.body as { id: string }).id;
+    const draft = await h.call(
+      'POST',
+      `/capture-sessions/${sessionId}/proposals/${proposalId}/draft`,
+      { token: aEditor },
+    );
+    expect(draft.status).toBe(201);
+    expect(responseIssues(operationById('createDraftFromProposal'), 201, draft.body)).toEqual([]);
+    expect((draft.body as { entries: { title: string }[] }).entries.map((e) => e.title)).toEqual([
+      RULE.name,
+    ]);
+  });
+
+  it('another organisation gets NOT_FOUND from every authoring operation, and reveals nothing', async () => {
+    const { repositoryId, sessionId, answerId } = await interview();
+    const written = await h.call('POST', `/capture-sessions/${sessionId}/written-entries`, {
+      token: aEditor,
+      body: { typeId: 'hub.decision-rule', data: RULE, answerIds: [answerId] },
+    });
+    const proposalId = (written.body as { id: string }).id;
+    const itemId = (written.body as { items: { id: string }[] }).items[0]!.id;
+    const requests: [string, string, unknown?][] = [
+      ['GET', `/repositories/${repositoryId}/capture-sessions`],
+      ['POST', `/repositories/${repositoryId}/capture-sessions`],
+      ['GET', `/capture-sessions/${sessionId}`],
+      ['POST', `/capture-sessions/${sessionId}/answers`, { questionKey: 'steps', answer: 'x' }],
+      ['POST', `/capture-sessions/${sessionId}/materials`, { fileId: randomUUID() }],
+      ['POST', `/capture-sessions/${sessionId}/extract`],
+      ['GET', `/capture-sessions/${sessionId}/proposals`],
+      ['GET', `/capture-sessions/${sessionId}/proposals/${proposalId}`],
+      [
+        'PATCH',
+        `/capture-sessions/${sessionId}/proposals/${proposalId}/items/${itemId}`,
+        { decision: 'rejected' },
+      ],
+      ['POST', `/capture-sessions/${sessionId}/proposals/${proposalId}/accept-cited`],
+      [
+        'POST',
+        `/capture-sessions/${sessionId}/written-entries`,
+        { typeId: 'hub.decision-rule', data: RULE },
+      ],
+      ['POST', `/capture-sessions/${sessionId}/proposals/${proposalId}/draft`],
+    ];
+    for (const [method, path, body] of requests) {
+      const result = await h.call(method, path, {
+        token: bOwner,
+        ...(body !== undefined ? { body } : {}),
+      });
+      expect({ path, status: result.status, code: (result.body as ErrorBody).code }).toEqual({
+        path,
+        status: 404,
+        code: 'NOT_FOUND',
+      });
+      expect(JSON.stringify(result.body)).not.toContain('discount');
+    }
+    // A's interview is unchanged.
+    const session = await h.call('GET', `/capture-sessions/${sessionId}`, { token: aEditor });
+    expect((session.body as { answers: unknown[] }).answers).toHaveLength(1);
+  });
+
+  it('a read token reads an interview but cannot change it or put its entries into a draft', async () => {
+    const { repositoryId, sessionId, answerId } = await interview();
+    const written = await h.call('POST', `/capture-sessions/${sessionId}/written-entries`, {
+      token: aEditor,
+      body: { typeId: 'hub.decision-rule', data: RULE, answerIds: [answerId] },
+    });
+    const proposalId = (written.body as { id: string }).id;
+    const readOnly = await h.token(a.editor, ['read']);
+    const read = await h.call('GET', `/capture-sessions/${sessionId}`, { token: readOnly });
+    expect(read.status).toBe(200);
+    const writes: [string, string, unknown?][] = [
+      ['POST', `/capture-sessions/${sessionId}/answers`, { questionKey: 'steps', answer: 'x' }],
+      [
+        'POST',
+        `/capture-sessions/${sessionId}/written-entries`,
+        { typeId: 'hub.decision-rule', data: RULE },
+      ],
+      ['POST', `/capture-sessions/${sessionId}/proposals/${proposalId}/accept-cited`],
+      ['POST', `/capture-sessions/${sessionId}/proposals/${proposalId}/draft`],
+    ];
+    for (const [method, path, body] of writes) {
+      const result = await h.call(method, path, {
+        token: readOnly,
+        ...(body !== undefined ? { body } : {}),
+      });
+      expect({ path, status: result.status }).toEqual({ path, status: 403 });
+    }
+    // No draft was made for the read token.
+    const drafts = await h.call('GET', `/repositories/${repositoryId}/drafts`, { token: aEditor });
+    expect((drafts.body as { items: unknown[] }).items).toEqual([]);
   });
 });
