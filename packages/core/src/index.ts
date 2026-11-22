@@ -814,3 +814,28 @@ export {
   type TokenRefusal,
   type TokenResolution,
 } from './tokens/index.js';
+
+// ------------------------------------------------------------ discovery and the library (WP-19)
+export {
+  /** Searches released playbooks the actor may see, by text and the five library filters (C9 searchLibrary). */
+  searchLibrary,
+  /** The choices for each library filter, with counts of the repositories the actor can see. */
+  listLibraryFilters,
+  /** An author's page: the organisation and its released playbooks the actor can see (C9 getCreator). */
+  getCreator,
+  /** Builds, replaces or removes a repository's library document inside the owner's transaction. */
+  indexRepository,
+  /** The repository kinds the library lists. */
+  LIBRARY_KINDS,
+  /** The parts of a repository a text query can match, as reported on each result. */
+  MATCHED_PARTS,
+  /** The PostgreSQL text search configuration of the library. */
+  SEARCH_CONFIGURATION,
+  type Creator,
+  type LibraryFilterOption,
+  type LibraryFilters,
+  type LibraryResult,
+  type LibraryResultPage,
+  type MatchedPart,
+  type SearchLibraryInput,
+} from './discovery/index.js';
