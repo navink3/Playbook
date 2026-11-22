@@ -156,7 +156,8 @@ async function slugTaken(tx: Transaction, orgId: string, slug: string): Promise<
   return (row?.n ?? 0) > 0;
 }
 
-async function chooseSlug(
+/** A repository's web address: the one given (refused if taken), or one made from its name. */
+export async function chooseSlug(
   tx: Transaction,
   orgId: string,
   name: string,

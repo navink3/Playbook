@@ -48,12 +48,13 @@ import {
   readTreeAt,
   readVersion,
   removeDraftChange,
+  sameAttestation,
   saveDraft,
 } from '@hub/vcs';
 import { authorize, principalFor } from '../access/index.js';
 import { recordCommitProvenance } from '../provenance/index.js';
 import { defineService, type ContentChanges } from '../service/index.js';
-import { entryProvenanceOf, loadHistoryIndex } from './authorship.js';
+import { entryProvenanceOf, loadHistoryIndex, type HistoryIndex } from './authorship.js';
 import {
   checkEntries,
   entryView,
@@ -314,10 +315,29 @@ function provenanceFor(
 }
 
 /**
+ * Whether explicit provenance for an entry the draft already holds unchanged says something new:
+ * its basis, sources or AI involvement differ from the record behind the saved content.
+ */
+async function reattests(
+  tx: Transaction,
+  resource: DraftResource,
+  entryId: string,
+  given: ProvenanceInput | undefined,
+  record: EntryProvenance,
+): Promise<boolean> {
+  if (given === undefined) return false;
+  const index = await loadHistoryIndex(tx, resource.row.id, resource.ref.commitId);
+  const behind = entryProvenanceOf(index, resource.row.kind)[entryId];
+  return behind === undefined || !sameAttestation(behind, record);
+}
+
+/**
  * Adds or changes an entry in a draft. The entry is checked before it is stored: its type must be
  * allowed in the repository kind (TYPE_NOT_ALLOWED_HERE), company-private entries only in a private
  * repository (VISIBILITY_NOT_ALLOWED), singleton types once (SINGLETON_EXISTS), and its data must
- * pass its type (VALIDATION_FAILED, with the ontology's issues and fields).
+ * pass its type (VALIDATION_FAILED, with the ontology's issues and fields). Putting an entry back
+ * as saved is `unchanged` and leaves no unsaved change, unless the provenance given differs from
+ * the record behind it: then the provenance alone is the change, and saving re-attests the entry.
  */
 export const putDraftEntry = defineService<PutDraftEntryInput, DraftResource, PutDraftEntryOutput>({
   action: 'draft.edit',
@@ -371,12 +391,19 @@ export const putDraftEntry = defineService<PutDraftEntryInput, DraftResource, Pu
     const saved = draft.head.entries[entryId];
     const change = draft.state.has(entryId) ? 'changed' : 'added';
     draft.state.set(entryId, entry);
-    await checkEntries(tx, registry, resource.row, draft.state, [entryId]);
-
     const provenance = provenanceFor(actor, resource.row, entryId, input.provenance);
+    await checkEntries(tx, actor, registry, resource.row, draft.state, [entryId], {
+      provenanceOf: () => provenance,
+    });
     // Put back exactly as the draft's saved version holds it: there is nothing to save, so drop
-    // any unsaved change instead of keeping one that saving would skip.
-    if (saved && hashEntry(saved) === hashEntry(entry)) {
+    // any unsaved change instead of keeping one that saving would skip. Unless the caller gave
+    // provenance that differs from the record behind the saved content: that is a change of its
+    // own, and saving it re-attests the entry (confirming an assumption, change request 012).
+    if (
+      saved &&
+      hashEntry(saved) === hashEntry(entry) &&
+      !(await reattests(tx, resource, entryId, input.provenance, provenance))
+    ) {
       await removeDraftChange(tx, resource.row.id, resource.ref.name, entryId);
       return {
         draftId: resource.id,
@@ -496,6 +523,14 @@ async function markPrivateClass(
     }
 }
 
+/**
+ * The entries a version changes, for the provenance check: those whose content it adds or
+ * changes, and those it only re-attests (a record for an unchanged entry, change request 012).
+ */
+function withReattested(out: { changedEntryIds: string[]; provenance: EntryProvenance[] }) {
+  return [...new Set([...out.changedEntryIds, ...out.provenance.map((p) => p.entryId)])];
+}
+
 export interface SaveVersionInput extends DraftInput {
   message: string;
 }
@@ -534,8 +569,11 @@ export const saveVersion = defineService<SaveVersionInput, DraftResource, SavedV
     const toCheck = removes
       ? [...draft.state.keys()]
       : draft.changes.filter((c) => c.entry !== null).map((c) => c.entryId);
-    await checkEntries(tx, registry, row, draft.state, toCheck, {
+    const pending = new Map(draft.changes.map((c) => [c.entryId, c.provenance]));
+    await checkEntries(tx, actor, registry, row, draft.state, toCheck, {
       pathOf: (id, path, part) => `/entries/${id}${part === 'data' ? '/data' : ''}${path}`,
+      provenanceOf: (id) => pending.get(id),
+      provenancePathOf: (id) => `/changes/${id}/provenance`,
     });
     await markPrivateClass(tx, registry, row, draft.state.values());
 
@@ -556,7 +594,7 @@ export const saveVersion = defineService<SaveVersionInput, DraftResource, SavedV
   },
   provenance: (out, { resource }) => ({
     repositoryKind: resource.row.kind,
-    changedEntryIds: out.changedEntryIds,
+    changedEntryIds: withReattested(out),
     records: out.provenance,
   }),
   auditDetails: (out) => ({ versionId: out.version.id, changed: out.changedEntryIds.length }),
@@ -681,6 +719,38 @@ export interface PublishedDraft {
   provenance: EntryProvenance[];
 }
 
+/**
+ * Entries that versions after `since` (in the index, which starts at a descendant of it) only
+ * re-attest: a record for content the newest version still holds, other than `changed`.
+ */
+function reattestedSince(index: HistoryIndex, since: string, changed: readonly string[]): string[] {
+  const byId = new Map(index.commits.map((c) => [c.id, c]));
+  const before = new Set<string>();
+  const stack = [since];
+  while (stack.length > 0) {
+    const id = stack.pop()!;
+    if (before.has(id) || !byId.has(id)) continue;
+    before.add(id);
+    stack.push(...byId.get(id)!.parents);
+  }
+  const tip = index.commits[0];
+  const current = (tip && index.trees.get(tip.tree)?.entries) || {};
+  const skip = new Set(changed);
+  const out = new Set<string>();
+  for (const commit of index.commits) {
+    if (before.has(commit.id)) continue;
+    const tree = index.trees.get(commit.tree);
+    for (const p of commit.provenance)
+      if (
+        !skip.has(p.entryId) &&
+        Object.hasOwn(current, p.entryId) &&
+        tree?.entries[p.entryId] === current[p.entryId]
+      )
+        out.add(p.entryId);
+  }
+  return [...out].sort();
+}
+
 /** Refuses a direct change to the main version of a repository that requires review. */
 async function refuseWhenReviewed(
   tx: Transaction,
@@ -770,11 +840,12 @@ export const publishDraft = defineService<PublishDraftInput, RepositoryResource,
       const changed = changedEntryIds(draft.head.tree, mainTree);
       const index = await loadHistoryIndex(tx, row.id, draftRef.commitId);
       const records = entryProvenanceOf(index, row.kind);
+      const reattested = reattestedSince(index, main.commitId, changed);
       return {
         version: toVersionSummary(draft.head.commit),
         fastForward: true,
         changedEntryIds: changed,
-        provenance: changed.map((id) => records[id]!),
+        provenance: [...changed, ...reattested].map((id) => records[id]!),
       };
     }
 
@@ -796,7 +867,14 @@ export const publishDraft = defineService<PublishDraftInput, RepositoryResource,
     // entry of a singleton type, types allowed in this kind, attached files) apply to the merged
     // whole, so two drafts that each pass alone cannot together break them. Throwing here
     // rolls back the merge commit and the move of the main version.
-    await checkEntries(tx, registry, row, new Map(Object.entries(merged.entries)), mergedChanges);
+    await checkEntries(
+      tx,
+      actor,
+      registry,
+      row,
+      new Map(Object.entries(merged.entries)),
+      mergedChanges,
+    );
     await recordCommitProvenance(tx, scope, commit);
     await markPrivateClass(tx, registry, row, Object.values(merged.entries));
     return {
@@ -808,7 +886,7 @@ export const publishDraft = defineService<PublishDraftInput, RepositoryResource,
   },
   provenance: (out, { resource }) => ({
     repositoryKind: resource.row.kind,
-    changedEntryIds: out.changedEntryIds,
+    changedEntryIds: withReattested(out),
     records: out.provenance,
   }),
   auditDetails: (out, { input }) => ({

@@ -1,5 +1,7 @@
+import { sql } from 'drizzle-orm';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createDatabase, withActor, withCrossOrg, type Transaction } from '../src/client/index.js';
 import { RLS_HELPER_FUNCTIONS, findIsolationGaps, readTableSecurity } from '../src/rls/index.js';
 import { TABLE_ISOLATION } from '../src/schema/index.js';
 import { createTestDatabase, type TestDatabase } from '../src/testing.js';
@@ -69,5 +71,68 @@ describe('WP-01 row-level security helpers', () => {
         'not_a_table: table not found',
       ]),
     );
+  });
+
+  it('rls_next_change_request_number gives the next number to the target and to a contributor, and nothing to anyone else', async () => {
+    await owner.query(
+      `insert into "user" (id, name, email) values
+         ('cr-user-a', 'A', 'cr-a@example.test'), ('cr-user-b', 'B', 'cr-b@example.test'),
+         ('cr-user-c', 'C', 'cr-c@example.test');
+       insert into organization (id, name, slug) values
+         ('cr-org-a', 'A', 'cr-org-a'), ('cr-org-b', 'B', 'cr-org-b'), ('cr-org-c', 'C', 'cr-org-c');
+       insert into member (id, organization_id, user_id, role) values
+         ('cr-m-a', 'cr-org-a', 'cr-user-a', 'owner'), ('cr-m-b', 'cr-org-b', 'cr-user-b', 'owner'),
+         ('cr-m-c', 'cr-org-c', 'cr-user-c', 'owner');
+       insert into repositories (id, org_id, kind, slug, name, visibility, created_by) values
+         ('cr-repo-a', 'cr-org-a', 'knowledge', 'numbers', 'Numbers', 'public', 'cr-user-a');
+       insert into change_requests
+         (org_id, number, kind, target_repository_id, source_ref, base_commit_id, head_commit_id,
+          title, created_by_kind, created_by_id, contributor_org_id)
+       select 'cr-org-a', n, case when n = 2 then 'contribution' else 'internal' end::change_request_kind,
+              'cr-repo-a', 'draft/x', 'base', 'head', 'Request ' || n, 'user',
+              case when n = 2 then 'cr-user-b' else 'cr-user-a' end,
+              case when n = 2 then 'cr-org-b' end
+         from generate_series(1, 3) as n;`,
+    );
+    const conn = createDatabase(tdb.appUrl, { max: 1 });
+    const next = async (tx: Transaction, repository = 'cr-repo-a') =>
+      Number(
+        (
+          await tx.execute<{ next: number }>(
+            sql`select public.rls_next_change_request_number(${repository}) as next`,
+          )
+        ).rows[0]!.next,
+      );
+    const actor = (org: string) => ({
+      kind: 'user' as const,
+      id: `cr-user-${org}`,
+      orgId: `cr-org-${org}`,
+    });
+    try {
+      // The target organisation, and a contributor under contribution.deliver, get max + 1.
+      expect(await withActor(conn.db, actor('a'), (tx) => next(tx))).toBe(4);
+      expect(
+        await withCrossOrg(
+          conn.db,
+          actor('b'),
+          'contribution.deliver',
+          { orgId: 'cr-org-a', resourceKind: 'change-request' },
+          (tx) => next(tx),
+        ),
+      ).toBe(4);
+      // Without the operation, or for another organisation, or for an unknown repository: 1.
+      expect(await withActor(conn.db, actor('b'), (tx) => next(tx))).toBe(1);
+      expect(await withActor(conn.db, actor('c'), (tx) => next(tx))).toBe(1);
+      expect(await withActor(conn.db, actor('a'), (tx) => next(tx, 'no-such-repository'))).toBe(1);
+      // The contributor still cannot read the target's other requests.
+      const seen = await withActor(conn.db, actor('b'), (tx) =>
+        tx.execute<{ number: number }>(
+          sql`select number from change_requests where target_repository_id = 'cr-repo-a'`,
+        ),
+      );
+      expect(seen.rows.map((r) => r.number)).toEqual([2]);
+    } finally {
+      await conn.close();
+    }
   });
 });

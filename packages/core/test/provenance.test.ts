@@ -404,6 +404,24 @@ describe('checkProvenance', () => {
     );
   });
 
+  it('change request 013: an industry pack entry takes the industry-knowledge basis only', () => {
+    const record = (basis: string) => [{ entryId: id, basis, sources: [], ai: 'none' }];
+    expect(fields('industry', record('industry-knowledge'))).toEqual([]);
+    for (const basis of ['verified-fact', 'assumption', 'expert-knowledge'])
+      expect(fields('industry', record(basis)), basis).toEqual([
+        '/provenance/0/basis not-an-option',
+      ]);
+    expect(provenanceIssues('industry', record('assumption'))[0]?.message).toBe(
+      'Everything in an industry pack is industry knowledge.',
+    );
+    // An unknown basis is one issue, as in any repository; other kinds are unchanged.
+    expect(fields('industry', record('rumour'))).toEqual(['/provenance/0/basis not-an-option']);
+    expect(fields('knowledge', record('assumption'))).toEqual([]);
+    expect(() => checkProvenance('industry', record('expert-knowledge'))).toThrow(
+      expect.objectContaining({ code: 'VALIDATION_FAILED' }),
+    );
+  });
+
   it('needs exactly one record per changed entry, and sources that are pointers only', () => {
     const other = randomUUID();
     const authored = { entryId: id, basis: 'expert-knowledge', sources: [], ai: 'none' };

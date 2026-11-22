@@ -31,7 +31,7 @@ export const BRAIN_EXPECTED_TYPES = [
 export const BRAIN_PROFILE_TYPE = 'hub.company.profile';
 
 /** The type whose entries are the typed relationships between brain entries. */
-export const BRAIN_RELATIONSHIP_TYPE = 'hub.company.relationship';
+export { BRAIN_RELATIONSHIP_TYPE } from '../links/index.js';
 
 /** Why something is on the missing-information list. */
 export const MISSING_ITEM_KINDS = ['no-entries', 'required-field', 'assumption'] as const;

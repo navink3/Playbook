@@ -285,6 +285,10 @@ export {
   resolveVersion,
   /** A C3 Repository, with review rule and latest release, from its row. */
   toRepository,
+  /** The type registry as stored now, cached by a fingerprint of its rows. */
+  registryFor,
+  /** A repository's web address: the one given (refused if taken), or one made from its name. */
+  chooseSlug,
   type CheckOptions,
   type Contributor,
   type CreateDraftInput,
@@ -530,8 +534,12 @@ export {
   checkBrainEntry,
   /** Adds or changes a Company Brain fact in a draft, after checkBrainEntry. */
   putBrainEntry,
-  /** Every problem with what a brain entry links to: datasets, connected apps, entries, sources. */
+  /** Confirms a Company Brain fact with new provenance only (an assumption now verified), with no edit. */
+  confirmBrainEntry,
+  /** Every problem with what a company-private entry links to: datasets, connected apps, brain entries, sources. */
   brainLinkIssues,
+  /** The entries of the organisation's Company Brain at its main version; empty when it has none. */
+  orgBrainEntries,
   /** Loads the actor's own Company Brain as an access resource; null when it has none. */
   loadBrain,
   /** The missing-information items for a set of brain entries and their provenance, ranked. */
@@ -561,6 +569,7 @@ export {
   type Brain,
   type BrainEntryInput,
   type CheckedBrainEntry,
+  type ConfirmBrainEntryInput,
   type GetBrainInput,
   type LinkCheckOptions,
   type ListMissingInformationInput,

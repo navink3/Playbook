@@ -11,7 +11,7 @@ import { and, desc, eq } from 'drizzle-orm';
 import { HubError, validationError, type Actor } from '@hub/contracts';
 import { schema, withActor, type Database, type Transaction } from '@hub/db';
 import type { AccessResource } from '../access/index.js';
-import { loadRepository, type RepositoryResource } from '../repositories/index.js';
+import { loadRepository, registryFor, type RepositoryResource } from '../repositories/index.js';
 import { defineService, type CrossOrgPlan } from '../service/index.js';
 import {
   assertSendable,
@@ -27,8 +27,7 @@ import {
   type RepositoryRow,
 } from './load.js';
 import type { ChangeRequestDetails } from './model.js';
-import { insertContribution, insertInternal } from './numbers.js';
-import { registryIn } from './registry.js';
+import { insertChangeRequest } from './numbers.js';
 
 const UUID = { type: 'string', format: 'uuid' } as const;
 const HASH = { type: 'string', pattern: '^[0-9a-f]{64}$' } as const;
@@ -133,7 +132,7 @@ export const previewContribution = defineService<
   load: (tx, input, actor) => loadContribution(tx, actor, input.repositoryId),
   act: async ({ tx, actor, input, resource }) => {
     assertAccepts(resource.source);
-    const registry = await registryIn(tx);
+    const registry = await registryFor(tx);
     const built = await buildContribution(
       tx,
       actor,
@@ -197,7 +196,7 @@ export const createContribution = defineService<
   act: async ({ tx, actor, input, resource }) => {
     const { source, fork } = resource;
     assertAccepts(source);
-    const registry = await registryIn(tx);
+    const registry = await registryFor(tx);
     const built = await buildContribution(tx, actor, registry, fork, source, input);
     if (input.expectedContentId && input.expectedContentId !== built.treeHash)
       throw new HubError('CONFLICT_STALE');
@@ -228,10 +227,7 @@ export const createContribution = defineService<
       contributorForkId: fork.id,
       aiProposed: actor.kind === 'agent' || input.aiProposed === true || built.aiInvolved,
     };
-    const number =
-      source.orgId === actor.orgId
-        ? await insertInternal(tx, values)
-        : await insertContribution(tx, values);
+    const number = await insertChangeRequest(tx, values);
     await tx.insert(schema.refs).values({
       repositoryId: source.id,
       orgId: source.orgId,

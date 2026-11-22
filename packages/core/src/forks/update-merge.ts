@@ -10,13 +10,11 @@
  * resolution, and nothing is resolved automatically (MERGE_RULES never-auto-resolve).
  */
 import {
-  DEFAULT_BASIS,
   HubError,
   validationError,
   type Conflict,
   type EntryChange,
   type EntryObject,
-  type EntryProvenance,
   type Resolution,
   type TreeObject,
   type UpdateDecision,
@@ -25,7 +23,6 @@ import {
 import type { TypeRegistry } from '@hub/ontology';
 import {
   applyResolutions,
-  changedEntryIds,
   compareTrees,
   entryObjectsOf,
   entryTitle,
@@ -197,6 +194,8 @@ function remapResolutionIssues(error: unknown, positions: readonly number[]): un
 export interface UpdateResult {
   merge: TreeMergeResult;
   resolved: ResolvedMerge;
+  /** The resolutions that apply: those for overlaps on declined changes are left out. */
+  resolutions: Resolution[];
   accepted: Set<string>;
   declined: Set<string>;
 }
@@ -239,62 +238,7 @@ export async function buildUpdate(
   } catch (error) {
     throw remapResolutionIssues(error, positions);
   }
-  return { merge, resolved, accepted, declined };
-}
-
-/**
- * One provenance record per entry the update adds or changes in the fork (C4
- * every-change-has-provenance; C3 provenance travels with forks).
- * - Taken from the source without an overlap: the source release's own snapshot record for the
- *   entry, so the source's basis and sources travel with it.
- * - An overlap the company resolved: a new record, credited to the person applying the update
- *   (the commit's author), with the basis and sources of the side they chose.
- */
-export function updateProvenance(
-  sides: UpdateSides,
-  update: UpdateResult,
-  fromSource: Readonly<Record<string, EntryProvenance>>,
-  fromFork: Readonly<Record<string, EntryProvenance>>,
-): EntryProvenance[] {
-  const { resolved, merge } = update;
-  const choices = new Map<string, Resolution['choice'][]>();
-  for (const conflict of merge.conflicts) {
-    const list = choices.get(conflict.entryId) ?? [];
-    list.push(resolved.resolved[conflict.id]!.choice);
-    choices.set(conflict.entryId, list);
-  }
-  const fallback = (entryId: string): EntryProvenance => ({
-    entryId,
-    basis: DEFAULT_BASIS.knowledge,
-    sources: [],
-    ai: 'none',
-  });
-  const out: EntryProvenance[] = [];
-  for (const entryId of changedEntryIds(resolved.tree, sides.ours.tree)) {
-    const entryChoices = choices.get(entryId);
-    if (!entryChoices) {
-      const record = fromSource[entryId];
-      out.push(record ? { ...structuredClone(record), entryId } : fallback(entryId));
-      continue;
-    }
-    const oursHolds = sides.ours.tree.entries[entryId] !== undefined;
-    const side = entryChoices.every((c) => c === 'theirs')
-      ? 'theirs'
-      : entryChoices.every((c) => c === 'ours') || oursHolds
-        ? 'ours'
-        : 'theirs';
-    const record =
-      side === 'theirs'
-        ? (fromSource[entryId] ?? fromFork[entryId])
-        : (fromFork[entryId] ?? fromSource[entryId]);
-    out.push({
-      entryId,
-      basis: record?.basis ?? DEFAULT_BASIS.knowledge,
-      sources: record ? structuredClone(record.sources) : [],
-      ai: 'none',
-    });
-  }
-  return out;
+  return { merge, resolved, resolutions: kept, accepted, declined };
 }
 
 /** Plain-language changes from the fork's current version to the updated one. */

@@ -18,6 +18,7 @@ import {
 } from '@hub/contracts';
 import { schema, type Transaction } from '@hub/db';
 import { hashCommit, isHash } from '../hashing/index.js';
+import { currentProvenance, sameAttestation } from '../history/attestation.js';
 import { Issues, isPlainRecord, notFound } from '../objects/issues.js';
 import { checkStorableJson, readObjectRows } from '../objects/object-store.js';
 import type { RepositoryScope } from '../objects/repository-scope.js';
@@ -30,7 +31,11 @@ export interface CreateCommitInput {
   author: Actor;
   message: string;
   kind: CommitKind;
-  /** One record per entry added or changed relative to the first parent. Removals need none. */
+  /**
+   * One record per entry added or changed relative to the first parent. Removals need none. An
+   * entry kept unchanged may also have one when its basis, sources or AI involvement differ from
+   * the record behind its content: a re-attested record (change request 012).
+   */
   provenance: EntryProvenance[];
   related?: CommitBody['related'];
   /** ISO 8601 time. Defaults to now. */
@@ -150,7 +155,8 @@ export async function insertCommitRow(
 /**
  * Creates a commit from a stored tree. Refuses, listing every issue, a missing tree or parent,
  * an author without an id or organisation (or an agent without the person it acts for), and
- * provenance that is not exactly one record per entry added or changed.
+ * provenance that is not exactly one record per entry added or changed, plus any re-attested
+ * records for entries kept unchanged (a record the same as the one behind the content is refused).
  */
 export async function createCommit(
   tx: Transaction,
@@ -202,16 +208,29 @@ export async function createCommit(
     parentTree = parentTreeRow ? (parentTreeRow.body as TreeObject) : null;
   }
   const changed = new Set(changedEntryIds(tree, parentTree));
+  // A record for an entry this version keeps unchanged is re-attested (change request 012) when
+  // it differs from the record behind that content: the version then changes only provenance.
+  const kept = new Map<string, string>();
+  for (const p of body.provenance)
+    if (!changed.has(p.entryId) && Object.hasOwn(tree.entries, p.entryId))
+      kept.set(p.entryId, tree.entries[p.entryId]!);
+  const behind =
+    kept.size > 0 && firstParent
+      ? await currentProvenance(tx, scope.repositoryId, firstParent.id, kept)
+      : new Map<string, EntryProvenance>();
   const seen = new Set<string>();
   body.provenance.forEach((p, i) => {
     if (seen.has(p.entryId))
       issues.add(`/provenance/${i}/entryId`, 'not-unique', 'This entry has provenance twice.');
-    else if (!changed.has(p.entryId))
-      issues.add(
-        `/provenance/${i}/entryId`,
-        'invalid-reference',
-        'This entry is not added or changed in this version.',
-      );
+    else if (!changed.has(p.entryId)) {
+      const before = behind.get(p.entryId);
+      if (!kept.has(p.entryId) || (before !== undefined && sameAttestation(before, p)))
+        issues.add(
+          `/provenance/${i}/entryId`,
+          'invalid-reference',
+          'This entry is not added or changed in this version, and its provenance is the same.',
+        );
+    }
     seen.add(p.entryId);
   });
   for (const entryId of changed)

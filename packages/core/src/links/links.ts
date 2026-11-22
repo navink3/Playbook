@@ -1,9 +1,14 @@
 /**
- * What a Company Brain entry points at outside its own fields must exist in the same organisation:
- * data-source fields (C1 dataSource: a brain entry, a dataset column or a connected app's tool), a
- * system's connection, and the company sources in its provenance (C4: files, datasets, connected
- * apps and people). Anything missing, deleted or in another organisation is the same
- * invalid-reference issue, so nothing about another organisation is revealed.
+ * What a company-private entry points at outside its own fields must exist in the same
+ * organisation: data-source fields (C1 dataSource: a Company Brain entry, a dataset column or a
+ * connected app's tool), a system's connection, and the company sources in its provenance (C4:
+ * files, datasets, connected apps and people). Anything missing, deleted or in another
+ * organisation is the same invalid-reference issue, so nothing about another organisation is
+ * revealed.
+ *
+ * Used by the Company Brain (WP-16) and, for every company-private entry in any repository kind,
+ * by core/repositories checkEntries (change request 012). It imports no other core module, so
+ * both can use it without an import cycle.
  */
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import {
@@ -16,8 +21,11 @@ import {
 } from '@hub/contracts';
 import { schema, type Transaction } from '@hub/db';
 import type { TypeRegistry } from '@hub/ontology';
-import { collectValues, typeOf, type VersionState } from '../repositories/entries.js';
-import { BRAIN_RELATIONSHIP_TYPE } from './model.js';
+import { readRef, readVersion } from '@hub/vcs';
+import { collectValues, isRecord, typeOf, type EntryState } from './fields.js';
+
+/** The C2 type of a relationship between two Company Brain entries. */
+export const BRAIN_RELATIONSHIP_TYPE = 'hub.company.relationship';
 
 /**
  * Text fields that hold the id of one of the organisation's connections. C2 gives a system its
@@ -26,10 +34,6 @@ import { BRAIN_RELATIONSHIP_TYPE } from './model.js';
 export const CONNECTION_ID_FIELDS: Readonly<Record<string, readonly string[]>> = {
   'hub.company.system': ['connectionId'],
 };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
 
 function issue(field: string, detail: string): ValidationIssue {
   return {
@@ -223,29 +227,54 @@ async function readMembers(tx: Transaction, actor: Actor, ids: string[]): Promis
 export interface LinkCheckOptions {
   /** Where the entry's data sits, for issue paths. Defaults to the data paths themselves. */
   dataPath?: string;
+  /** The issue path for a path in the entry's data; overrides dataPath. */
+  dataPathOf?: (pointer: string) => string;
   /** Where the entry's provenance sits. Defaults to /provenance. */
   provenancePath?: string;
+  /**
+   * The Company Brain entries that brain-entry links resolve in. Defaults to `state`, which is
+   * right inside the brain; another repository (a data link in a fork) passes orgBrainEntries.
+   */
+  brainEntries?: () => Promise<EntryState>;
+}
+
+/**
+ * The entries of the actor's organisation's Company Brain at its main version, read through
+ * row-level security; empty when the organisation has no brain yet.
+ */
+export async function orgBrainEntries(tx: Transaction, actor: Actor): Promise<EntryState> {
+  const r = schema.repositories;
+  const [row] = await tx
+    .select({ id: r.id })
+    .from(r)
+    .where(and(eq(r.orgId, actor.orgId), eq(r.kind, 'brain')))
+    .limit(1);
+  if (!row) return new Map();
+  const main = await readRef(tx, row.id, 'main');
+  const version = await readVersion(tx, row.id, main.commitId);
+  return new Map(Object.entries(version.entries).map(([id, e]) => [id, e as Entry]));
 }
 
 /**
  * Every problem with what an entry links to, as validation issues: data-source fields, a system's
  * connection, a relationship from an entry to itself, and the company sources in its provenance.
- * `state` is the version the entry will be in, so brain-entry links resolve there.
+ * `state` is the version the entry will be in, so brain-entry links resolve there unless
+ * `options.brainEntries` says otherwise.
  */
 export async function brainLinkIssues(
   tx: Transaction,
   registry: TypeRegistry,
   actor: Actor,
   entry: Entry,
-  state: VersionState,
+  state: EntryState,
   provenance: EntryProvenance | null,
   options: LinkCheckOptions = {},
 ): Promise<ValidationIssue[]> {
-  const dataPath = options.dataPath ?? '';
+  const dataAt = options.dataPathOf ?? ((pointer: string) => `${options.dataPath ?? ''}${pointer}`);
   const issues: ValidationIssue[] = [];
   const needs = entryNeeds(registry, entry).map((n) => ({
     ...n,
-    pointer: `${dataPath}${n.pointer}`,
+    pointer: dataAt(n.pointer),
   }));
   if (provenance) needs.push(...sourceNeeds(provenance, options.provenancePath ?? '/provenance'));
 
@@ -254,7 +283,7 @@ export async function brainLinkIssues(
     const to = entry.data.to;
     if (isRecord(from) && isRecord(to) && from.entryId === to.entryId)
       issues.push({
-        field: `${dataPath}/to`,
+        field: dataAt('/to'),
         code: 'invalid',
         message: 'A relationship needs two different entries.',
       });
@@ -281,10 +310,15 @@ export async function brainLinkIssues(
     unique(needs.flatMap((n) => (n.kind === 'person' ? [n.userId] : []))),
   );
 
+  const brain =
+    options.brainEntries && needs.some((n) => n.kind === 'brain-entry')
+      ? await options.brainEntries()
+      : state;
+
   for (const need of needs) {
     switch (need.kind) {
       case 'brain-entry': {
-        const target = state.get(need.entryId);
+        const target = brain.get(need.entryId);
         if (!target || target.id === entry.id) {
           issues.push(
             issue(

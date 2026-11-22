@@ -1,5 +1,6 @@
 export {
   addShare,
+  chooseSlug,
   createRepository,
   getRepository,
   listRepositories,
@@ -76,6 +77,7 @@ export {
 } from './entries.js';
 export { loadDraft, loadRepository, type DraftResource, type RepositoryResource } from './load.js';
 export { resolveVersion, type ResolvedVersion } from './versions.js';
+export { registryFor } from './registry.js';
 export {
   toRepository,
   type Contributor,

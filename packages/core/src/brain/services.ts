@@ -19,6 +19,7 @@ import {
   type ValidationIssue,
 } from '@hub/contracts';
 import type { Database } from '@hub/db';
+import { sameAttestation } from '@hub/vcs';
 import { provenanceIssues } from '../provenance/index.js';
 import {
   checkEntries,
@@ -30,16 +31,15 @@ import {
   loadDraft,
   loadHistoryIndex,
   putDraftEntry,
+  registryFor,
   toRepository,
   type ProvenanceInput,
   type PutDraftEntryOutput,
   type RepositoryDetails,
   type RepositoryResource,
 } from '../repositories/index.js';
-import type { VersionState } from '../repositories/entries.js';
-import { registryFor } from '../repositories/registry.js';
+import { readDraftState, type VersionState } from '../repositories/entries.js';
 import { defineService, type ServiceOptions } from '../service/index.js';
-import { brainLinkIssues } from './links.js';
 import { entriesOf, loadBrain, readBrainDraft, readBrainMain } from './load.js';
 import { isProfileComplete, missingInformation, pageOf, relationshipsOf } from './missing.js';
 import { BRAIN_NAME, type Brain, type MissingItemPage, type RelationshipPage } from './model.js';
@@ -397,22 +397,19 @@ export const checkBrainEntry = defineService<
     state.set(entryId, entry);
 
     const issues: ValidationIssue[] = [];
+    const provenance = brainProvenanceIssues(entryId, input.provenance);
     try {
-      await checkEntries(tx, registry, resource.row, state, [entryId], {
+      // checkEntries also checks what the fact links to (core/links, change request 012).
+      await checkEntries(tx, actor, registry, resource.row, state, [entryId], {
         pathOf: (_id, path, part) => (part === 'data' ? `/entry/data${path}` : `/entry${path}`),
+        provenanceOf: () => provenance.record,
       });
     } catch (error) {
-      // Repository rules (type not allowed here, one profile) stand alone; data issues are
-      // listed with everything else.
+      // Repository rules (type not allowed here, one profile) stand alone; data and link issues
+      // are listed with everything else.
       if (!(error instanceof HubError) || error.code !== 'VALIDATION_FAILED') throw error;
       issues.push(...(error.details?.issues ?? []));
     }
-    const provenance = brainProvenanceIssues(entryId, input.provenance);
-    issues.push(
-      ...(await brainLinkIssues(tx, registry, actor, entry, state, provenance.record, {
-        dataPath: '/entry/data',
-      })),
-    );
     issues.push(...provenance.issues);
     if (issues.length > 0) throw validationError(issues);
     return {
@@ -477,4 +474,103 @@ export async function putBrainEntry(
       await deleteDraft(db, actor, { repositoryId, draftId }, options).catch(() => undefined);
     throw error;
   }
+}
+
+// ------------------------------------------------------------ confirming a fact
+
+export interface ConfirmBrainEntryInput {
+  /** The draft to confirm it in. Left out, putBrainEntry starts one. */
+  draftId?: string;
+  entryId: string;
+  /** What the fact now rests on: typically basis verified-fact and the source that confirms it. */
+  provenance: ProvenanceInput;
+}
+
+/** A brain fact as it stands (in the draft, or in the main version) and the record behind it. */
+const readBrainFact = defineService<
+  ConfirmBrainEntryInput,
+  RepositoryResource,
+  { entry: Entry; provenance: EntryProvenance }
+>({
+  action: 'brain.view',
+  input: {
+    type: 'object',
+    required: ['entryId', 'provenance'],
+    additionalProperties: false,
+    properties: {
+      draftId: UUID,
+      entryId: { type: 'string', pattern: PATTERNS.uuid },
+      provenance: ENTRY_INPUT.properties.provenance,
+    },
+  },
+  load: (tx, _input, actor) => loadBrain(tx, actor),
+  act: async ({ tx, input, resource }) => {
+    let head: string;
+    let entry: Entry | undefined;
+    let pending: EntryProvenance | undefined;
+    if (input.draftId) {
+      const draft = await loadDraft(tx, resource.id, input.draftId);
+      if (!draft) throw new HubError('NOT_FOUND');
+      const state = await readDraftState(tx, resource.id, draft.ref.name, draft.ref.commitId);
+      head = draft.ref.commitId;
+      entry = state.state.get(input.entryId);
+      pending = state.changes.find((c) => c.entryId === input.entryId)?.provenance;
+    } else {
+      const main = await readBrainMain(tx, resource.id);
+      head = main.versionId;
+      entry = main.state.get(input.entryId);
+    }
+    if (!entry) throw new HubError('NOT_FOUND', { field: '/entryId' });
+    const provenance =
+      pending ??
+      entryProvenanceOf(await loadHistoryIndex(tx, resource.id, head), 'brain')[input.entryId]!;
+    return { entry, provenance };
+  },
+});
+
+/**
+ * Confirms a Company Brain fact without editing it (change request 012): the fact as it stands is
+ * written into a draft with new provenance only, such as an assumption that is now a verified
+ * fact with its source. VALIDATION_FAILED when the provenance is the same as the record behind
+ * the fact. Saving the draft (saveVersion) records it, and applying it (publishDraft) takes the
+ * fact off the missing-information list. The checks are putBrainEntry's.
+ */
+export async function confirmBrainEntry(
+  db: Database,
+  actor: Actor,
+  input: unknown,
+  options: ServiceOptions = {},
+): Promise<PutBrainEntryOutput> {
+  const fact = await readBrainFact(db, actor, input, options);
+  const given = input as ConfirmBrainEntryInput;
+  const record: EntryProvenance = {
+    entryId: fact.entry.id,
+    basis: given.provenance.basis ?? fact.provenance.basis,
+    sources: given.provenance.sources ?? [],
+    ai: given.provenance.ai ?? 'none',
+  };
+  if (sameAttestation(fact.provenance, record))
+    throw validationError([
+      {
+        field: '/provenance',
+        code: 'invalid',
+        message:
+          'This fact already rests on this basis and these sources. Choose a new basis or add a source to confirm it.',
+      },
+    ]);
+  return putBrainEntry(
+    db,
+    actor,
+    {
+      ...(given.draftId ? { draftId: given.draftId } : {}),
+      entryId: fact.entry.id,
+      entry: {
+        typeId: fact.entry.typeId,
+        typeVersion: fact.entry.typeVersion,
+        data: fact.entry.data,
+      },
+      provenance: given.provenance,
+    },
+    options,
+  );
 }

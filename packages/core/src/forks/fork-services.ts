@@ -4,18 +4,18 @@
  * and the adoption (which release it is on) are recorded in the forking organisation's
  * transaction. The source's owner sees the adoption, never the fork.
  */
-import { and, count, eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import {
   HubError,
   REPOSITORY_KIND_RULES,
   compareReleaseVersions,
-  validationError,
   type Actor,
 } from '@hub/contracts';
 import { schema, type Transaction } from '@hub/db';
 import { copyRelease, createRef, openRepository } from '@hub/vcs';
 import { recordCommitProvenance } from '../provenance/index.js';
 import {
+  chooseSlug,
   loadRepository,
   toRepository,
   type RepositoryDetails,
@@ -50,53 +50,6 @@ export function personOf(actor: Actor): string {
       message: 'Only a person, or an agent for a person, can do this.',
     });
   return person;
-}
-
-// ------------------------------------------------------------ web address
-
-function slugFrom(name: string): string {
-  const base = name
-    .toLowerCase()
-    .normalize('NFKD')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 50)
-    .replace(/-+$/g, '');
-  return base.length >= 2 ? base : `repository${base ? `-${base}` : ''}`;
-}
-
-async function slugTaken(tx: Transaction, orgId: string, slug: string): Promise<boolean> {
-  const r = schema.repositories;
-  const [row] = await tx
-    .select({ n: count() })
-    .from(r)
-    .where(and(eq(r.orgId, orgId), eq(r.slug, slug)));
-  return (row?.n ?? 0) > 0;
-}
-
-/** The fork's web address: the one given (refused if taken), or one made from its name. */
-async function chooseSlug(
-  tx: Transaction,
-  orgId: string,
-  name: string,
-  given: string | undefined,
-): Promise<string> {
-  if (given !== undefined) {
-    if (await slugTaken(tx, orgId, given))
-      throw validationError([
-        {
-          field: '/slug',
-          code: 'not-unique',
-          message: 'Another repository in your organisation already uses this web address.',
-        },
-      ]);
-    return given;
-  }
-  const base = slugFrom(name);
-  for (let n = 1; ; n++) {
-    const candidate = n === 1 ? base : `${base}-${n}`;
-    if (!(await slugTaken(tx, orgId, candidate))) return candidate;
-  }
 }
 
 // ------------------------------------------------------------ fork

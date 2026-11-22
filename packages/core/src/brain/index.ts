@@ -1,5 +1,6 @@
 export {
   checkBrainEntry,
+  confirmBrainEntry,
   ensureBrain,
   getBrain,
   listMissingInformation,
@@ -8,12 +9,18 @@ export {
   BRAIN_DRAFT_TITLE,
   type BrainEntryInput,
   type CheckedBrainEntry,
+  type ConfirmBrainEntryInput,
   type GetBrainInput,
   type ListMissingInformationInput,
   type ListRelationshipsInput,
   type PutBrainEntryOutput,
 } from './services.js';
-export { brainLinkIssues, CONNECTION_ID_FIELDS, type LinkCheckOptions } from './links.js';
+export {
+  brainLinkIssues,
+  orgBrainEntries,
+  CONNECTION_ID_FIELDS,
+  type LinkCheckOptions,
+} from '../links/index.js';
 export { loadBrain } from './load.js';
 export {
   emptyRequiredFields,

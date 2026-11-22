@@ -39,6 +39,7 @@ import {
   loadDraft,
   loadHistoryIndex,
   loadRepository,
+  registryFor,
   type DraftResource,
   type RepositoryResource,
 } from '../repositories/index.js';
@@ -57,8 +58,7 @@ import {
   type ChangeRequestResource,
 } from './load.js';
 import type { AcceptedChangeRequest, ChangeRequestChanges, ChangeRequestDetails } from './model.js';
-import { insertInternal } from './numbers.js';
-import { registryIn } from './registry.js';
+import { insertChangeRequest } from './numbers.js';
 
 const UUID = { type: 'string', format: 'uuid' } as const;
 const HASH = { type: 'string', pattern: '^[0-9a-f]{64}$' } as const;
@@ -182,7 +182,7 @@ export const createChangeRequest = defineService<
     const records = entryProvenanceOf(await loadHistoryIndex(tx, row.id, head), row.kind);
     const aiInvolved = changed.some((id) => (records[id]?.ai ?? 'none') !== 'none');
 
-    const number = await insertInternal(tx, {
+    const number = await insertChangeRequest(tx, {
       id: randomUUID(),
       orgId: row.orgId,
       kind: 'internal',
@@ -302,7 +302,7 @@ export const getChangeRequestChanges = defineService<
   act: async ({ tx, resource }) => {
     if (!resource.inTarget) throw new HubError('NOT_FOUND');
     const repositoryId = resource.row.targetRepositoryId;
-    const registry = await registryIn(tx);
+    const registry = await registryFor(tx);
     const titleOf = (e: Parameters<typeof entryTitle>[1]) => entryTitle(registry, e);
     const main = (await refHead(tx, repositoryId, 'main'))!;
     // A merged request is shown against where it started; an open one against the main version.
@@ -515,7 +515,7 @@ export const acceptChangeRequest = defineService<
         },
       ]);
 
-    const registry = await registryIn(tx);
+    const registry = await registryFor(tx);
     const scope = await openRepository(tx, repository.id);
     const mainVersion = await readVersion(tx, repository.id, main);
     const { commit } = await commitMerge(tx, scope, {
@@ -533,7 +533,14 @@ export const acceptChangeRequest = defineService<
     const changed = changedEntryIds(merged.tree, mainVersion.tree);
     // The repository's own rules (one entry of a singleton type, types allowed in this kind,
     // attached files) apply to the merged whole. A breach rolls back the merge.
-    await checkEntries(tx, registry, repository, new Map(Object.entries(merged.entries)), changed);
+    await checkEntries(
+      tx,
+      actor,
+      registry,
+      repository,
+      new Map(Object.entries(merged.entries)),
+      changed,
+    );
     await recordCommitProvenance(tx, scope, commit);
 
     const now = new Date().toISOString();

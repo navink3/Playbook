@@ -86,7 +86,13 @@ describe('repository service', () => {
               id === entryId ? { typeId: example.typeId, typeVersion: example.typeVersion } : null,
           },
         );
-        expect(issues, invalid.description).toEqual(expected);
+        // Then, for a company-private entry only, what it links to that does not exist in the
+        // organisation (change request 012: link checks in every repository).
+        expect(issues.slice(0, expected.length), invalid.description).toEqual(expected);
+        for (const extra of issues.slice(expected.length)) {
+          expect(def.sharingClass, invalid.description).toBe('company-private');
+          expect(extra.code, invalid.description).toBe('invalid-reference');
+        }
         expect(issues, invalid.description).toContainEqual(
           expect.objectContaining({ field: invalid.expect.path, code: invalid.expect.code }),
         );

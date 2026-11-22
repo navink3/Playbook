@@ -85,6 +85,8 @@ export {
 
 // ------------------------------------------------------------ history
 export {
+  /** The newest provenance record behind each entry's content as of a commit. */
+  currentProvenance,
   /** Commits that added, changed or removed one entry, newest first. */
   entryHistory,
   /** History of a ref or commit, first-parent or full; stops at parents not held. */
@@ -95,6 +97,8 @@ export {
   readTreeAt,
   /** A whole version exactly as saved: commit, tree and every entry. */
   readVersion,
+  /** Whether two provenance records attest the same: basis, sources and AI involvement. */
+  sameAttestation,
   type EntryVersion,
   type History,
   type HistoryMode,

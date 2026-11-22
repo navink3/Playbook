@@ -104,9 +104,11 @@ export function authorshipOf(index: HistoryIndex): Record<string, Authorship> {
 }
 
 /**
- * The provenance behind the current content of every entry in the newest version: the record of
- * the newest commit that gave the entry this content. When no held commit has one (a fork's first
- * version), the repository kind's default basis with no sources.
+ * The provenance behind the current content of every entry in the newest version: the newest
+ * record, among the commits whose tree holds the entry with this content, so a re-attested
+ * record (an entry confirmed without being edited, change request 012) replaces the earlier one.
+ * When no held commit has one (a fork's first version), the repository kind's default basis with
+ * no sources.
  */
 export function entryProvenanceOf(
   index: HistoryIndex,
@@ -114,17 +116,29 @@ export function entryProvenanceOf(
 ): Record<string, EntryProvenance> {
   const tip = index.commits[0];
   if (!tip) return {};
-  const tipTree = index.trees.get(tip.tree);
-  const out: Record<string, EntryProvenance> = {};
-  for (const [entryId, hash] of Object.entries(tipTree?.entries ?? {})) {
-    let found: EntryProvenance | undefined;
-    for (const commit of index.commits) {
-      if (hashIn(index, commit, entryId) !== hash) continue;
-      found = commit.provenance.find((p) => p.entryId === entryId);
-      if (found) break;
+  const current = index.trees.get(tip.tree)?.entries ?? {};
+  const newest = new Map<string, { record: EntryProvenance; at: number }>();
+  // Commits come newest first (each before its parents); a later time wins over that order.
+  for (const commit of index.commits) {
+    if (commit.provenance.length === 0) continue;
+    const tree = index.trees.get(commit.tree);
+    if (!tree) continue;
+    const at = Date.parse(commit.createdAt);
+    for (const record of commit.provenance) {
+      const id = record.entryId;
+      if (!Object.hasOwn(current, id) || tree.entries[id] !== current[id]) continue;
+      const found = newest.get(id);
+      if (!found || at > found.at) newest.set(id, { record, at });
     }
-    out[entryId] = found ?? { entryId, basis: DEFAULT_BASIS[kind], sources: [], ai: 'none' };
   }
+  const out: Record<string, EntryProvenance> = {};
+  for (const entryId of Object.keys(current))
+    out[entryId] = newest.get(entryId)?.record ?? {
+      entryId,
+      basis: DEFAULT_BASIS[kind],
+      sources: [],
+      ai: 'none',
+    };
   return out;
 }
 

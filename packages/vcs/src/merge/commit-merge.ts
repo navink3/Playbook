@@ -48,6 +48,17 @@ export interface CommitMergeInput {
   base?: string;
   /** One resolution per conflict. */
   resolutions?: readonly Resolution[];
+  /**
+   * Entry ids whose change on the theirs side is not taken (C3 UPDATE_RULES decline-keeps-ours):
+   * theirs is put back to the base for those entries before merging, so the merge keeps ours and
+   * a declined change raises no conflict.
+   */
+  declined?: readonly string[];
+  /**
+   * The provenance record for a change taken from theirs, consulted before the history search
+   * (an update from source passes the release snapshot's records). Undefined falls back to it.
+   */
+  provenanceOf?: (entryId: string) => EntryProvenance | undefined;
   registry: TypeRegistry;
   /** Whether an entry is company-private. Defaults to its type's sharing class in `registry`. */
   isCompanyPrivate?: (entry: Entry) => boolean | Promise<boolean>;
@@ -94,6 +105,24 @@ function provenanceFinder(tx: Transaction, repositoryId: string, head: string) {
   };
 }
 
+/** The theirs tree with every declined entry put back as it was in the base. */
+function withoutDeclined(
+  base: TreeObject,
+  theirs: TreeObject,
+  declined: readonly string[],
+): TreeObject {
+  if (declined.length === 0) return theirs;
+  const hashes: Record<string, string> = { ...theirs.entries };
+  for (const entryId of declined) {
+    const before = hashIn(base, entryId);
+    if (before === undefined) delete hashes[entryId];
+    else hashes[entryId] = before;
+  }
+  const entries: Record<string, string> = {};
+  for (const id of Object.keys(hashes).sort()) entries[id] = hashes[id]!;
+  return { entries };
+}
+
 /**
  * Merges `theirs` into `ours` and moves the ref from ours to the merge commit. Throws
  * CONFLICT_STALE when the ref no longer points at ours, MERGE_CONFLICTS (with the conflicts in
@@ -123,10 +152,11 @@ export async function commitMerge(
   } else base = await findMergeBase(tx, repositoryId, input.ours, input.theirs);
 
   const entries = new Map([...base.entries, ...entryObjectsOf(ours, theirs)]);
+  const theirsTree = withoutDeclined(base.tree, theirs.tree, input.declined ?? []);
   const merge = mergeTrees({
     base: base.tree,
     ours: ours.tree,
-    theirs: theirs.tree,
+    theirs: theirsTree,
     entries,
     titleOf: (entry) => entryTitle(registry, entry),
   });
@@ -138,7 +168,9 @@ export async function commitMerge(
 
   // Provenance for every entry added or changed relative to the first parent (ours).
   const fromOurs = provenanceFinder(tx, repositoryId, input.ours);
-  const fromTheirs = provenanceFinder(tx, repositoryId, input.theirs);
+  const theirsHistory = provenanceFinder(tx, repositoryId, input.theirs);
+  const fromTheirs = async (entryId: string, hash: string) =>
+    input.provenanceOf?.(entryId) ?? (await theirsHistory(entryId, hash));
   const choices = new Map<string, Resolution['choice'][]>();
   for (const conflict of merge.conflicts) {
     const list = choices.get(conflict.entryId) ?? [];
@@ -149,7 +181,7 @@ export async function commitMerge(
   const provenance: EntryProvenance[] = [];
   for (const entryId of changedEntryIds(resolved.tree, ours.tree)) {
     const oursHash = hashIn(ours.tree, entryId);
-    const theirsHash = hashIn(theirs.tree, entryId);
+    const theirsHash = hashIn(theirsTree, entryId);
     const entryChoices = choices.get(entryId);
     if (!entryChoices) {
       // Taken without a conflict, so the change relative to ours came from theirs.

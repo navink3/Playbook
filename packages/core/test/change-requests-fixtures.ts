@@ -152,8 +152,22 @@ export async function createChangeHarness(): Promise<ChangeHarness> {
     async createDataset(orgId, createdBy) {
       const id = randomUUID();
       await h.owner.query(
-        `insert into datasets (id, org_id, name, created_by) values ($1, $2, 'Monthly sales', $3)`,
+        `insert into datasets (id, org_id, name, current_version, created_by)
+         values ($1, $2, 'Monthly sales', 1, $3)`,
         [id, orgId, createdBy],
+      );
+      // A version with the revenue column a data link names: since change request 012, a data
+      // link must point at a column that exists in the organisation's own data.
+      await h.owner.query(
+        `insert into dataset_versions (id, dataset_id, org_id, version, columns, row_count, status, created_by)
+         values ($1, $2, $3, 1, $4, 0, 'valid', $5)`,
+        [
+          randomUUID(),
+          id,
+          orgId,
+          JSON.stringify([{ key: 'revenue', label: 'Revenue', kind: 'number' }]),
+          createdBy,
+        ],
       );
       return id;
     },

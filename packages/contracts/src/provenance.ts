@@ -4,7 +4,7 @@
  * travels with forks. The `provenance` table indexes it for queries.
  */
 
-export const CONTRACT_VERSION_PROVENANCE = '1.0.0';
+export const CONTRACT_VERSION_PROVENANCE = '1.1.0';
 
 export const ACTOR_KINDS = ['user', 'agent', 'system'] as const;
 export type ActorKind = (typeof ACTOR_KINDS)[number];
@@ -37,7 +37,13 @@ export const BASES = [
 ] as const;
 export type Basis = (typeof BASES)[number];
 
-/** Basis required by repository kind when an entry is created or changed. */
+/**
+ * The basis an entry is given by repository kind when it is created or changed and none is
+ * stated. In an industry pack it is also required: every pack entry is industry knowledge
+ * (change request 013). In a Company Brain it is a default: any basis but expert-knowledge may be
+ * given (brain-needs-source). In a knowledge repository it is a default, and any basis may be
+ * given.
+ */
 export const DEFAULT_BASIS: Record<'knowledge' | 'brain' | 'industry', Basis> = {
   knowledge: 'expert-knowledge',
   brain: 'assumption',
