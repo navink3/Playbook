@@ -90,13 +90,27 @@ function atFormFields(error: unknown): unknown {
   if (!(error instanceof HubError) || error.code !== 'VALIDATION_FAILED') return error;
   const issues = (error.details as { issues?: ValidationIssue[] } | undefined)?.issues;
   if (!issues) return error;
+  // The entry's fields, at /entry/data/<field> or /<field> depending on where they were checked.
   const field = (path: string) => {
-    if (/^\/entry\/data\/(number|text|flag|quantity\/value)$/.test(path)) return '/value';
-    if (path === '/entry/data/quantity/unit' || path === '/entry/data/quantity') return '/unit';
-    if (path === '/entry/data/rationale') return '/rationale';
+    const key = path.replace(/^\/entry\/data/, '');
+    if (/^\/(number|text|flag|quantity\/value)$/.test(key)) return '/value';
+    if (key === '/quantity/unit' || key === '/quantity') return '/unit';
+    if (key === '/rationale') return '/rationale';
     return path;
   };
   return validationError(issues.map((i) => ({ ...i, field: field(i.field) })));
+}
+
+/** Data with its keys in order, so the same setting compares equal however it was built. */
+function canonical(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
+  if (value !== null && typeof value === 'object')
+    return `{${Object.entries(value as Record<string, unknown>)
+      .filter(([, v]) => v !== undefined)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([k, v]) => `${JSON.stringify(k)}:${canonical(v)}`)
+      .join(',')}}`;
+  return JSON.stringify(value);
 }
 
 export interface SaveSettingInput {
@@ -127,6 +141,9 @@ export async function saveSetting(
     ...input.value,
     ...(input.rationale ? { rationale: input.rationale } : {}),
   };
+  // The same setting again changes nothing: it keeps the statement it was saved with.
+  if (parameter.value && canonical(parameter.value.data) === canonical(data))
+    return { entryId, change: 'unchanged' };
   let change: 'added' | 'changed' | 'unchanged' = 'unchanged';
   try {
     await writeTo(actor, input, `Chose the setting for "${parameter.title}"`, async (draftId) => {
