@@ -40,7 +40,8 @@ export function canFork(context: RepositoryContext): boolean {
 export function ForkNotice({ id, fork }: { id: string; fork: ForkSourceDetails }) {
   const source = fork.repository;
   return (
-    <p
+    <div
+      role="note"
       className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-muted"
       aria-label="Where this fork came from"
     >
@@ -55,9 +56,11 @@ export function ForkNotice({ id, fork }: { id: string; fork: ForkSourceDetails }
             >
               <span data-user-content>{source.name}</span>
             </Link>
-            {fork.forkedRelease ? `, taken from ${releaseName(fork.forkedRelease.version)}` : ''}
+            {fork.forkedRelease
+              ? `, taken from ${releaseName(fork.forkedRelease.version).toLowerCase()}`
+              : ''}
             {fork.currentRelease && fork.currentRelease.id !== fork.forkedRelease?.id
-              ? `, now on ${releaseName(fork.currentRelease.version)}`
+              ? `, now on ${releaseName(fork.currentRelease.version).toLowerCase()}`
               : ''}
             .
           </span>
@@ -73,7 +76,7 @@ export function ForkNotice({ id, fork }: { id: string; fork: ForkSourceDetails }
           its current version.
         </span>
       )}
-    </p>
+    </div>
   );
 }
 
