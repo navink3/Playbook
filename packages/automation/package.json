@@ -11,6 +11,16 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@hub/contracts": "1.0.0"
+    "@hub/connectors": "1.0.0",
+    "@hub/contracts": "1.0.0",
+    "@hub/db": "1.0.0",
+    "@hub/ontology": "1.0.0",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "jsonata": "2.2.2"
+  },
+  "devDependencies": {
+    "@types/pg": "8.23.1",
+    "pg": "8.23.1"
   }
 }
