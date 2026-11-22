@@ -4,7 +4,7 @@
  * Payloads carry ids and labels the recipient may already see, never another organisation's data.
  */
 
-export const CONTRACT_VERSION_EVENTS = '1.0.0';
+export const CONTRACT_VERSION_EVENTS = '1.1.0';
 
 export type Audience =
   /** Members of the fork's organisation with fork.update rights, and watchers of the fork. */
@@ -21,6 +21,8 @@ export type Audience =
   | 'group-members'
   /** The invited person or organisation. */
   | 'invitee'
+  /** People who watch the subject repository and can still see it (change request 017). */
+  | 'watchers'
   /** Nobody: internal trigger only. */
   | 'none';
 
@@ -36,7 +38,7 @@ export interface EventDefinition {
 
 export const EVENTS = {
   'release.published': {
-    audience: 'none',
+    audience: 'watchers',
     emailByDefault: false,
     automationTrigger: false,
     title: '{repositoryName} {version} published',

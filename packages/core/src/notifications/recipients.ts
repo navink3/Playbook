@@ -6,13 +6,13 @@
  * system actor there (row-level security still confines it to that one organisation). Nothing read
  * here is shown to the person whose action caused the event.
  *
- * "release.published" has no audience in C9. Following the WP-20 notes, it becomes one
- * "fork.update-available" per fork, for the people who maintain the fork, plus "release.published"
- * itself for the people who watch the released repository. Watchers can only be found in the
- * source's own organisation and in organisations that forked it (change request 017).
+ * "release.published" (C9 audience "watchers") becomes one "fork.update-available" per fork, for
+ * the people who maintain the fork, plus "release.published" itself for the people who watch the
+ * released repository. The repository's owner learns which organisations watch it from
+ * rls_watching_orgs (change request 017), and each is read in turn, as forking organisations are.
  */
 import { randomUUID } from 'node:crypto';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import {
   DEFAULT_REVIEW_POLICY,
   ORG_ROLES,
@@ -89,19 +89,41 @@ function personBehind(kind: string, id: string, onBehalfOf: string | null): stri
   return unique([kind === 'user' ? id : null, onBehalfOf]);
 }
 
-// ---------------------------------------------------------------- release published
+// ---------------------------------------------------------------- watchers (and forks)
 
-async function releaseDeliveries(db: Database, event: HubEvent): Promise<Delivery[]> {
-  const repositoryId = text(event.payload, 'repositoryId');
+/** The repository a "watchers" event is about: its payload's, or a repository subject. */
+function watchedRepository(event: HubEvent): string | null {
+  return (
+    text(event.payload, 'repositoryId') ??
+    (event.subject.kind === 'repository' ? event.subject.id : null)
+  );
+}
+
+/**
+ * The people who watch the event's repository, in every organisation that watches it and can
+ * still see it. For "release.published", also one "fork.update-available" per fork that can still
+ * see its source, for the fork's maintainers and watchers, who are then not told twice.
+ */
+async function watcherDeliveries(db: Database, event: HubEvent): Promise<Delivery[]> {
+  const repositoryId = watchedRepository(event);
   if (!repositoryId) return [];
   const a = schema.forkAdoptions;
-  const forks = await inOrganisation(db, event.orgId, (tx) =>
-    tx
-      .select({ forkRepositoryId: a.forkRepositoryId, forkOrgId: a.forkOrgId })
-      .from(a)
-      .where(and(eq(a.sourceRepositoryId, repositoryId), eq(a.orgId, event.orgId))),
-  );
-  const organisations = unique([event.orgId, ...forks.map((f) => f.forkOrgId)]);
+  const { forks, watching } = await inOrganisation(db, event.orgId, async (tx) => ({
+    forks:
+      event.name === 'release.published'
+        ? await tx
+            .select({ forkRepositoryId: a.forkRepositoryId, forkOrgId: a.forkOrgId })
+            .from(a)
+            .where(and(eq(a.sourceRepositoryId, repositoryId), eq(a.orgId, event.orgId)))
+        : [],
+    // Which organisations watch the repository, told to its owner only (change request 017).
+    watching: (
+      await tx.execute<{ org: string }>(
+        sql`select public.rls_watching_orgs(${repositoryId}) as org`,
+      )
+    ).rows.map((r) => r.org),
+  }));
+  const organisations = unique([event.orgId, ...forks.map((f) => f.forkOrgId), ...watching]);
   const deliveries: Delivery[] = [];
   for (const orgId of organisations) {
     deliveries.push(
@@ -304,42 +326,43 @@ export async function planDeliveries(
   event: HubEvent,
 ): Promise<Delivery[]> {
   let deliveries: Delivery[];
-  if (event.name === 'release.published') deliveries = await releaseDeliveries(db, event);
-  else
-    switch (EVENTS[event.name].audience) {
-      case 'fork-maintainers': {
-        const repositoryId = event.subject.id;
-        const userIds = await inOrganisation(db, event.orgId, async (tx) =>
-          unique([
-            ...(await membersWithRoles(tx, event.orgId, FORK_MAINTAINER_ROLES)),
-            ...(await watchersOf(tx, event.orgId, repositoryId)),
-          ]),
-        );
-        deliveries = [{ orgId: event.orgId, event, userIds }];
-        break;
-      }
-      case 'target-reviewers':
-        deliveries = await targetReviewers(db, event);
-        break;
-      case 'author':
-        deliveries = await authors(db, event);
-        break;
-      case 'step-approvers':
-        deliveries = await stepApprovers(db, event);
-        break;
-      case 'org-admins':
-        deliveries = [await admins(db, event.orgId, event)];
-        break;
-      case 'group-members':
-        deliveries = await groupMembers(db, event);
-        break;
-      case 'invitee':
-        deliveries = await invitees(db, event);
-        break;
-      case 'none':
-        deliveries = [];
-        break;
+  switch (EVENTS[event.name].audience) {
+    case 'fork-maintainers': {
+      const repositoryId = event.subject.id;
+      const userIds = await inOrganisation(db, event.orgId, async (tx) =>
+        unique([
+          ...(await membersWithRoles(tx, event.orgId, FORK_MAINTAINER_ROLES)),
+          ...(await watchersOf(tx, event.orgId, repositoryId)),
+        ]),
+      );
+      deliveries = [{ orgId: event.orgId, event, userIds }];
+      break;
     }
+    case 'target-reviewers':
+      deliveries = await targetReviewers(db, event);
+      break;
+    case 'author':
+      deliveries = await authors(db, event);
+      break;
+    case 'step-approvers':
+      deliveries = await stepApprovers(db, event);
+      break;
+    case 'org-admins':
+      deliveries = [await admins(db, event.orgId, event)];
+      break;
+    case 'group-members':
+      deliveries = await groupMembers(db, event);
+      break;
+    case 'invitee':
+      deliveries = await invitees(db, event);
+      break;
+    case 'watchers':
+      deliveries = await watcherDeliveries(db, event);
+      break;
+    case 'none':
+      deliveries = [];
+      break;
+  }
   const self = actor.kind === 'agent' ? actor.onBehalfOf : actor.kind === 'user' ? actor.id : null;
   return deliveries
     .map((d) => ({

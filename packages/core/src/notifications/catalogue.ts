@@ -8,12 +8,9 @@ import { EVENTS, type EventName, type HubEvent } from '@hub/contracts';
 
 type Payload = HubEvent['payload'];
 
-/**
- * Events a person can receive. "release.published" has no audience in C9; it reaches the
- * people who watch the repository (PLAN WP-20 notes; change request 017).
- */
+/** Events a person can receive: every event with a C9 audience. */
 export const NOTIFIABLE_EVENTS: readonly EventName[] = (Object.keys(EVENTS) as EventName[]).filter(
-  (name) => EVENTS[name].audience !== 'none' || name === 'release.published',
+  (name) => EVENTS[name].audience !== 'none',
 );
 
 /** The settings label and explanation of each event a person can receive. */
