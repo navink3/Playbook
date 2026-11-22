@@ -116,3 +116,85 @@ export {
   type SpecExplanation,
   type StepExplanation,
 } from './explain/explain.js';
+
+// ------------------------------------------------------------ steps (WP-30)
+export {
+  /** Every built-in step executor, by the step kind it runs (all kinds but approval). */
+  BUILT_IN_STEP_EXECUTORS,
+  /** Step kinds the runner carries out itself rather than through an executor: approval. */
+  RUNNER_STEP_KINDS,
+  /** The built-in executors as a list, for registering with the runner. */
+  builtInStepExecutors,
+  /** The built-in executor for a step kind; undefined for kinds the runner carries out. */
+  builtInStepExecutor,
+  /** Read data: reads its source, keeps the rows its filter allows, checks the kind it gives. */
+  readDataStep,
+  /** Calculate: works out its formula; a number with a unit becomes a quantity. */
+  calculateStep,
+  /** Rule: the first rule whose condition holds gives the result, else the default. */
+  ruleStep,
+  /** Choose a path: says which step comes next, with the decision in plain language. */
+  branchStep,
+  /** For each: works out the items (at most maxItems) for the runner to repeat over. */
+  forEachStep,
+  /** AI task: a typed result from the AI gateway, marked as written by AI, with its sources. */
+  aiTaskStep,
+  /** Report: saves a report with its sources; simulated in a test run. */
+  reportStep,
+  /** Notify: an in-app message to roles and people; simulated in a test run. */
+  notifyStep,
+  /** Email: to members and outside addresses; simulated in a test run. */
+  emailStep,
+  /** App action: a tool call through the connector runtime; writes simulated in a test run. */
+  connectorToolStep,
+  /** The StepServices for one run, over core services, acting as the run's actor. */
+  createStepServices,
+  /** The JSON Schema an AI task's output fields compile to, with its citations. */
+  aiOutputSchema,
+  /** The services as HubStepServices when they offer more than C5 StepServices; null otherwise. */
+  extended as extendedStepServices,
+  /** A failed StepResult for any thrown value, with every problem in its message. */
+  failed as failedStepResult,
+  /** Runs a step's work, turning anything thrown into a failed result. */
+  guarded as guardedStep,
+  /** The failed StepResult of a step stopped before it ended. */
+  stopped as stoppedStepResult,
+  /** Error codes for failures that may pass if the step is tried again. */
+  RETRYABLE_CODES,
+  /** Longest failure message a step records. */
+  MAX_FAILURE_MESSAGE_LENGTH,
+  /** Most dataset rows a read-data step reads at once. */
+  MAX_READ_ROWS,
+  /** Most sources given to one AI task. */
+  MAX_AI_SOURCES,
+  /** Longest text the values given to an AI task may make. */
+  MAX_AI_INPUT_CHARACTERS,
+  /** What an AI task is logged as in ai_calls. */
+  AI_TASK_PURPOSE,
+  /** The label of the source holding the values an AI task was given. */
+  AI_INPUTS_LABEL,
+  /** The key an AI task's output carries to show AI wrote it. */
+  AI_GENERATED_KEY,
+  /** A step setting worked out: a formula evaluated, a literal as written. */
+  resolveValue,
+  /** Every value of a map of step settings, worked out. */
+  resolveValues,
+  /** The scope formulas see in a step: inputs, steps and the for-each item. */
+  scopeOf,
+  /** A value as plain text for a message, subject or email. */
+  asText,
+  /** Whether a value carries the AI-generated mark anywhere inside it. */
+  carriesAiMark,
+  /** Whether a condition holds; VALIDATION_FAILED unless it gives yes, no or nothing. */
+  holds,
+  /** Whether a value is of a C5 value kind. */
+  isOfKind,
+  /** Throws VALIDATION_FAILED unless a value is of the kind a step says it gives. */
+  requireKind,
+  /** Who a set of recipients is, in a sentence. */
+  recipientsInWords,
+  type AiGeneratedMark,
+  type HubStepServices,
+  type StepRun,
+  type StepServicesOptions,
+} from './steps/index.js';

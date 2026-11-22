@@ -999,3 +999,57 @@ export {
   type TextPiece,
   type WriteProposalItemInput,
 } from './authoring/index.js';
+
+// ------------------------------------------------------------ reports and what runs send (WP-30)
+export {
+  /** Saves a report for a live run, with the sources the step gave and every source the run recorded. */
+  saveReport,
+  /** One report, with sections marked where AI wrote them and its sources resolved for the reader. */
+  getReport,
+  /** The organisation's reports, newest first, a page at a time; optionally one run's. */
+  listReports,
+  /** Every source a run's steps have recorded so far, each once. */
+  listRunSources,
+  /** Sends an in-app message from a live run to members holding roles and to named people. */
+  sendRunMessage,
+  /** Emails members and outside addresses from a live run, one email each. */
+  sendRunEmail,
+  /** Whether a value carries the AI-generated mark anywhere inside it. */
+  containsAiGenerated,
+  /** A stable key for a source, so the same source is listed once. */
+  sourceKey,
+  /** The sources, each once, in the order first seen. */
+  uniqueSources,
+  /** The key an AI task's output carries to show AI wrote it. */
+  AI_GENERATED_KEY,
+  /** The inbox event a run's message is stored under until C9 has its own (change request 028). */
+  RUN_MESSAGE_EVENT,
+  /** The form an outside email address must have. */
+  EMAIL_ADDRESS_PATTERN,
+  /** Longest email body a run sends. */
+  MAX_EMAIL_BODY_LENGTH,
+  /** Most people and addresses one email step sends to. */
+  MAX_EMAIL_RECIPIENTS,
+  /** Longest email subject a run sends. */
+  MAX_EMAIL_SUBJECT_LENGTH,
+  /** Longest in-app message a run sends. */
+  MAX_MESSAGE_LENGTH,
+  /** Largest report, as JSON. */
+  MAX_REPORT_BYTES,
+  /** Most sections in one report. */
+  MAX_REPORT_SECTIONS,
+  /** Most sources a report lists. */
+  MAX_REPORT_SOURCES,
+  /** Longest report title or section heading. */
+  MAX_REPORT_TITLE_LENGTH,
+  type ListReportsInput,
+  type Report,
+  type ReportDetails,
+  type ReportPage,
+  type ReportSection,
+  type ReportSummary,
+  type RunResource,
+  type SaveReportInput,
+  type SendRunEmailInput,
+  type SendRunMessageInput,
+} from './reports/index.js';
