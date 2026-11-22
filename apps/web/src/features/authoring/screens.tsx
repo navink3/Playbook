@@ -298,10 +298,10 @@ function ItemCard({
       <Panel className="space-y-3">
         <article aria-labelledby={headingId} className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h4 id={headingId} className="text-base font-semibold text-ink">
+            <h3 id={headingId} className="text-base font-semibold text-ink">
               <span className="font-normal text-ink-muted">{type?.label ?? 'Entry'}: </span>
               <span data-user-content>{item.title || 'Untitled entry'}</span>
-            </h4>
+            </h3>
             <div className="flex flex-wrap gap-1.5">
               {!item.cited ? <Badge tone="caution">{UNCITED_LABEL}</Badge> : null}
               <Badge tone={decision.tone}>{decision.label}</Badge>
