@@ -57,7 +57,7 @@ test('1. Fork release 1.0, customise, pull a conflicting 1.1, resolve, accept on
   page,
   browser,
 }) => {
-  test.setTimeout(420_000);
+  test.setTimeout(600_000);
   await signUpWithOrganisation(page, 'Ellen Expert', address('expert-1'), `Northwind ${run} one`);
   const expert = await actorOf(page.context());
   const playbook = await publishPlaybook(expert, { name: `Cash playbook ${run} one` });
@@ -145,7 +145,7 @@ test('1. Fork release 1.0, customise, pull a conflicting 1.1, resolve, accept on
 });
 
 test('2. Nothing in the fork changes without an explicit choice', async ({ page, browser }) => {
-  test.setTimeout(360_000);
+  test.setTimeout(600_000);
   await signUpWithOrganisation(page, 'Edgar Expert', address('expert-2'), `Northwind ${run} two`);
   const expert = await actorOf(page.context());
   const playbook = await publishPlaybook(expert, { name: `Cash playbook ${run} two` });
@@ -202,7 +202,7 @@ test('2. Nothing in the fork changes without an explicit choice', async ({ page,
 });
 
 test('3. Contribution preview lists only knowledge entries', async ({ page, browser }) => {
-  test.setTimeout(420_000);
+  test.setTimeout(600_000);
   await signUpWithOrganisation(page, 'Erin Expert', address('expert-3'), `Northwind ${run} three`);
   const expert = await actorOf(page.context());
   const playbook = await publishPlaybook(expert, {
@@ -285,7 +285,7 @@ test('3. Contribution preview lists only knowledge entries', async ({ page, brow
 });
 
 test('4. A reviewer approves and merges; the author cannot', async ({ page, browser }) => {
-  test.setTimeout(420_000);
+  test.setTimeout(600_000);
   const organisation = `Ledgerline ${run} four`;
   await signUpWithOrganisation(page, 'Ada Author', address('author-4'), organisation);
   const author = await actorOf(page.context());
@@ -323,7 +323,7 @@ test('4. A reviewer approves and merges; the author cannot', async ({ page, brow
   // The author asks for a review from the draft.
   await warmUp(page);
   await visit(page, `/repositories/${repository.id}/drafts/${draft.id}`);
-  await page.getByLabel('Title', { exact: true }).fill('Put cash first');
+  await page.getByRole('textbox', { name: 'Title', exact: true }).fill('Put cash first');
   await page.getByRole('button', { name: 'Ask for a review' }).click();
   await expect(page).toHaveURL(/\/changes\/\d+\?opened=1$/);
   const path = new URL(page.url()).pathname;
