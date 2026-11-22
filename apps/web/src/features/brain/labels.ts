@@ -60,7 +60,9 @@ export function splitIssues(error: HubErrorShape | null | undefined): SplitIssue
   if (!error) return out;
   const issues =
     error.details?.issues ??
-    (error.field !== undefined ? [{ field: error.field, code: 'invalid', message: error.message }] : []);
+    (error.field !== undefined
+      ? [{ field: error.field, code: 'invalid', message: error.message }]
+      : []);
   for (const issue of issues as ValidationIssue[]) {
     const field = issue.field;
     if (field.startsWith('/entry/data/')) out.data.push({ ...issue, field: field.slice(11) });

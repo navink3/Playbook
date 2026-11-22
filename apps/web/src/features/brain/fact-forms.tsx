@@ -14,8 +14,8 @@ export function ConfirmFactForm({ entryId }: { entryId: string }) {
       <input type="hidden" name="entryId" value={entryId} />
       <p className="text-sm text-ink-muted">
         This is an assumption. Confirm it if you know it is true for your company: it becomes a
-        verified fact, stated by you today. To rest it on company data instead, change the fact
-        and add the dataset, document or app it comes from.
+        verified fact, stated by you today. To rest it on company data instead, change the fact and
+        add the dataset, document or app it comes from.
       </p>
       <Button type="submit" variant="primary" disabled={pending}>
         Confirm as a verified fact

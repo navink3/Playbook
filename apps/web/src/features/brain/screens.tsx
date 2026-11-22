@@ -443,7 +443,9 @@ export async function BrainScreen({ searchParams }: { searchParams: SearchParams
   if (!brain) return <NoBrain />;
   const add = param(params, 'add');
   if (add)
-    return <AddFactScreen context={context} brain={brain} typeId={add} from={param(params, 'from')} />;
+    return (
+      <AddFactScreen context={context} brain={brain} typeId={add} from={param(params, 'from')} />
+    );
 
   const db = appDatabase();
   const [types, facts, missing, relationships, knowledge, names] = await Promise.all([
@@ -572,7 +574,9 @@ export async function BrainScreen({ searchParams }: { searchParams: SearchParams
             description="Relationships between teams, processes, systems and the rest."
             actions={
               canEdit ? (
-                <ButtonLink href={`${BRAIN_HOME}?add=${encodeURIComponent(BRAIN_RELATIONSHIP_TYPE)}`}>
+                <ButtonLink
+                  href={`${BRAIN_HOME}?add=${encodeURIComponent(BRAIN_RELATIONSHIP_TYPE)}`}
+                >
                   Add a relationship
                 </ButtonLink>
               ) : null
@@ -632,14 +636,20 @@ export async function BrainEntryScreen({
   if (!brain) return <NoBrain />;
   const db = appDatabase();
   const brainId = brain.repository.id;
-  const entry = await orNotFound(getEntry(db, actor, { repositoryId: brainId, entryId: requireUuid(entryId) }));
+  const entry = await orNotFound(
+    getEntry(db, actor, { repositoryId: brainId, entryId: requireUuid(entryId) }),
+  );
   const [{ units, industries }, type, types, names, related] = await Promise.all([
     catalogue(actor),
     storedEntryType(actor, entry.typeId, entry.typeVersion),
     brainTypes(actor),
     peopleNames(actor),
     allPages((cursor) =>
-      listRelationships(db, actor, { entryId: entry.id, limit: 200, ...(cursor ? { cursor } : {}) }),
+      listRelationships(db, actor, {
+        entryId: entry.id,
+        limit: 200,
+        ...(cursor ? { cursor } : {}),
+      }),
     ),
   ]);
   const sources = openableSources(brainId, entry.id, entry.sources);

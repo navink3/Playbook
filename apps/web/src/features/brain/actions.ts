@@ -37,12 +37,7 @@ import { toHubErrorShape } from '../../ui';
 import type { FormState } from '../identity/form-state';
 import { requireOrganisation } from '../identity/server';
 import { roleAllows } from '../repository/labels';
-import {
-  connectorSourceFrom,
-  datasetSourceFrom,
-  externalSourceFrom,
-  isBrainBasis,
-} from './labels';
+import { connectorSourceFrom, datasetSourceFrom, externalSourceFrom, isBrainBasis } from './labels';
 
 type Database = ReturnType<typeof appDatabase>;
 
@@ -181,7 +176,10 @@ export async function saveBrainEntryAction(form: FormData): Promise<BrainEntryRe
     if (document) {
       // Check everything else first, so a document is never stored for a fact that cannot be saved.
       const placeholder: SourceRef = { kind: 'person', userId: person.userId, statedAt: now };
-      await checkBrainEntry(db, actor, { ...input, provenance: provenance([...sources, placeholder]) });
+      await checkBrainEntry(db, actor, {
+        ...input,
+        provenance: provenance([...sources, placeholder]),
+      });
       try {
         const uploaded = await uploadFile(db, actor, {
           fileName: document.name,

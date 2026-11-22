@@ -5,7 +5,15 @@
  * basis) and where it comes from (its sources). Problems appear beside the fields and controls
  * they belong to, and nothing is stored until they are fixed.
  */
-import { useCallback, useId, useMemo, useRef, useState, useTransition, type FormEvent } from 'react';
+import {
+  useCallback,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+  type FormEvent,
+} from 'react';
 import { useRouter } from 'next/navigation';
 import type {
   Basis,
@@ -259,11 +267,7 @@ function DocumentPicker({
       description="A PDF, Word, text or Markdown file of up to 25 MB."
     >
       <form noValidate onSubmit={submit} className="space-y-4">
-        <Field
-          id={`${id}-document`}
-          label="Document"
-          issues={error ? [errorText(error)] : []}
-        >
+        <Field id={`${id}-document`} label="Document" issues={error ? [errorText(error)] : []}>
           <Input
             id={`${id}-document`}
             name="document"
@@ -351,7 +355,9 @@ export function BrainEntryForm({
   const dataTitles = useMemo(
     () =>
       new Map<string, string>([
-        ...dataChoices.datasetColumns.map((c) => [`d:${c.datasetId}:${c.column}`, c.label] as const),
+        ...dataChoices.datasetColumns.map(
+          (c) => [`d:${c.datasetId}:${c.column}`, c.label] as const,
+        ),
         ...dataChoices.connectorTools.map(
           (c) => [`c:${c.connectionId}:${c.toolId}`, c.label] as const,
         ),
@@ -559,7 +565,11 @@ export function BrainEntryForm({
           </ButtonLink>
         </div>
       </form>
-      <FactPicker pending={reference} facts={facts.filter((f) => f.id !== entryId)} onClose={closeReference} />
+      <FactPicker
+        pending={reference}
+        facts={facts.filter((f) => f.id !== entryId)}
+        onClose={closeReference}
+      />
       <DataPicker
         pending={dataSource}
         data={dataChoices}
