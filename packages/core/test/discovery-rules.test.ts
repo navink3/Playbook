@@ -138,7 +138,7 @@ describe('WP-19 discovery rules', () => {
     expect(await ids(h.operator.viewer, { q: tag })).toEqual([]);
   });
 
-  it('counts forks when the repository is next indexed', async () => {
+  it('counts forks when read, so a new fork counts at once (change request 019)', async () => {
     const tag = randomUUID().slice(0, 8);
     const publisher = await newOrganisation();
     const company = await newOrganisation();
@@ -156,16 +156,28 @@ describe('WP-19 discovery rules', () => {
       releaseId: release!.id,
       acceptLicence: true,
     });
-    const before = await searchLibrary(h.db, company.viewer, { q: `Forkable ${tag}` });
-    expect(before.items[0]!.forkCount).toBe(0);
+    // No release and no change to the card since the fork: it counts all the same, for the
+    // forking company, for a reader who did not fork, and on the author's page.
+    const reader = await newOrganisation();
+    for (const actor of [company.viewer, reader.viewer, publisher.owner]) {
+      const found = await searchLibrary(h.db, actor, { q: `Forkable ${tag}` });
+      expect(found.items[0]!.forkCount).toBe(1);
+    }
+    const creator = await getCreator(h.db, reader.viewer, { orgSlug: `org-${publisher.id}` });
+    expect(creator.forkCounts[repository.id]).toBe(1);
+    // The stored column is no longer written.
+    const stored = await h.owner.query<{ fork_count: number }>(
+      `select fork_count from search_documents where repository_id = $1`,
+      [repository.id],
+    );
+    expect(stored.rows[0]!.fork_count).toBe(0);
     await updateRepository(h.db, publisher.owner, {
       repositoryId: repository.id,
       summary: 'Now with a summary.',
     });
-    const after = await searchLibrary(h.db, company.viewer, { q: `Forkable ${tag}` });
-    expect(after.items[0]!.forkCount).toBe(1);
-    const creator = await getCreator(h.db, company.viewer, { orgSlug: `org-${publisher.id}` });
-    expect(creator.forkCounts[repository.id]).toBe(1);
+    expect(
+      (await searchLibrary(h.db, company.viewer, { q: `Forkable ${tag}` })).items[0]!.forkCount,
+    ).toBe(1);
     // The fork itself has no release, so it is not in the library.
     expect(await ids(company.viewer, { q: `Forkable ${tag}` })).toEqual([repository.id]);
   });

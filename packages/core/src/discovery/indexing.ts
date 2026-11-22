@@ -9,7 +9,7 @@
  * a release is published, and the settings services when the card changes. This file imports
  * only leaf modules of core/repositories, so core/repositories can import it without a cycle.
  */
-import { and, count, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import type { Entry } from '@hub/contracts';
 import { schema, type Transaction } from '@hub/db';
 import { readVersion } from '@hub/vcs';
@@ -117,9 +117,8 @@ export async function indexRepository(tx: Transaction, repositoryId: string): Pr
     setweight(to_tsvector(${config}, ${tags}), 'C') ||
     setweight(to_tsvector(${config}, ${`${entryNames}\n${entryBody}`}), 'D')`;
 
-  const f = schema.forkAdoptions;
-  const [forks] = await tx.select({ n: count() }).from(f).where(eq(f.sourceRepositoryId, row.id));
-
+  // search_documents.fork_count is no longer written: the library counts forks when it reads
+  // (rls_fork_count, change request 019).
   const values = {
     orgId: row.orgId,
     releaseId: release.id,
@@ -131,7 +130,6 @@ export async function indexRepository(tx: Transaction, repositoryId: string): Pr
     useCases: row.useCases,
     creatorOrgId: row.orgId,
     document,
-    forkCount: forks?.n ?? 0,
     updatedAt: sql`now()`,
   };
   await tx
