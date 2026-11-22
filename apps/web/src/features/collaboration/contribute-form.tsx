@@ -36,16 +36,13 @@ export function SendContributionForm({
       <Field
         id="contribution-title"
         label="Title"
-        hint={`The author of ${sourceName} sees this.`}
-        required
+        hint={`The author of ${sourceName} sees this. Leave it empty to send it as “${defaultTitle}”.`}
         issues={titleIssues}
       >
         <Input
           id="contribution-title"
           name="title"
-          defaultValue={defaultTitle}
           maxLength={200}
-          required
           invalid={titleIssues.length > 0}
           aria-describedby={describedBy('contribution-title', {
             hint: true,
