@@ -866,6 +866,50 @@ export {
   type SearchLibraryInput,
 } from './discovery/index.js';
 
+// ------------------------------------------------------------ export, import and outside AI tools (WP-23)
+export {
+  /** Exports a version as a folder of Markdown files with structured headers (C9 exportRepository). */
+  exportRepository,
+  /** An export as one ZIP file holding its folder. */
+  exportArchive,
+  /** Imports an exported folder into a new draft, every file checked by file and field (C9 importRepository). */
+  importRepository,
+  /** Whether an outside AI tool may work with a repository or Company Brain: the publisher's switch. */
+  checkOutsideToolAccess,
+  /** The files of an uploaded ZIP archive or Markdown file, within the import limits. */
+  readUpload,
+  /** Files under one folder as a ZIP archive. */
+  zipFolder,
+  /** Reads one entry file: its header and marked Markdown fields, with every problem by field. */
+  parseEntryFile,
+  /** Writes one entry as a Markdown file with its structured header. */
+  writeEntryFile,
+  /** Where an import's issues for a file sit: /files/<path>. */
+  filePointer,
+  /** The largest upload an import reads, and the most files and bytes it unpacks. */
+  IMPORT_LIMITS,
+  /** The format named in an export's hub.yaml. */
+  EXPORT_FORMAT,
+  /** The format named in each entry file's header. */
+  ENTRY_FORMAT,
+  /** The name of an export's description file. */
+  MANIFEST_FILE,
+  /** The name of an export's note for people. */
+  README_FILE,
+  /** The folder holding an export's entry files. */
+  ENTRIES_FOLDER,
+  type EntryHeader,
+  type ExportManifest,
+  type ExportRepositoryInput,
+  type ExportedFile,
+  type ImportRepositoryInput,
+  type ImportedRepository,
+  type OutsideToolAccessInput,
+  type ParsedEntryFile,
+  type RepositoryExport,
+  type UploadedText,
+} from './exchange/index.js';
+
 // ------------------------------------------------------------ AI-assisted authoring (WP-24)
 export {
   /** The guided capture interview: one question per part of a playbook, with the entry types it leads to. */

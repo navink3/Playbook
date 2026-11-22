@@ -23,6 +23,7 @@ import {
   RevokeTokenForm,
 } from './access-forms';
 import { SCOPE_LABELS } from './labels';
+import { ConnectClaudeCode, mcpAddress } from './connect-claude-code';
 
 /** Where programs reach the API. */
 function apiAddress(): string {
@@ -128,6 +129,15 @@ export async function AccessScreen() {
               agents={enabledAgents.map((a) => ({ id: a.id, name: a.name }))}
               apiAddress={apiAddress()}
             />
+          </Panel>
+        </Section>
+
+        <Section
+          title="Connect Claude Code"
+          description="Claude Code and other tools that speak MCP work with the Hub through an access token."
+        >
+          <Panel>
+            <ConnectClaudeCode address={mcpAddress()} />
           </Panel>
         </Section>
 

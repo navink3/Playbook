@@ -16,7 +16,7 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Every screen. Not the API (it answers for itself), the framework's files, or the
-  // development-only component gallery.
-  matcher: ['/((?!api/|_next/|favicon\\.ico|dev/).*)'],
+  // Every screen. Not the API or the MCP endpoint (each answers for itself, with tokens), the
+  // framework's files, or the development-only component gallery.
+  matcher: ['/((?!api/|mcp$|mcp/|_next/|favicon\\.ico|dev/).*)'],
 };
