@@ -266,6 +266,22 @@ AS $$
     AND target_org <> public.rls_org_id()
 $$;
 
+-- The next change request number of a repository, for inserting a request (change request 011):
+-- for the target organisation's own requests, or a contribution under contribution.deliver.
+-- Anyone else gets 1 and learns nothing. The caller holds its advisory lock while inserting.
+-- Defined here because it calls rls_cross_org_allows.
+CREATE OR REPLACE FUNCTION public.rls_next_change_request_number(target_repository text)
+RETURNS integer
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $$
+  SELECT coalesce(max(c.number), 0) + 1
+  FROM public.change_requests c
+  WHERE c.target_repository_id = target_repository
+    AND (public.rls_repository_org(target_repository) = public.rls_org_id()
+         OR public.rls_cross_org_allows('contribution.deliver',
+                                        public.rls_repository_org(target_repository)))
+$$;
+
 -- Whether this transaction is withTokenResolution: a system actor with no organisation and the
 -- token.resolve operation.
 CREATE OR REPLACE FUNCTION public.rls_token_resolution() RETURNS boolean

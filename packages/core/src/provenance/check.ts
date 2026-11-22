@@ -1,8 +1,8 @@
 /**
  * Provenance checks (C4 PROVENANCE_RULES) for the records a content write carries: one
  * EntryProvenance per entry added or changed, sources that are pointers only, Company Brain
- * entries with a source and a basis other than "from the author", and AI proposals with a source
- * and the person who accepted them.
+ * entries with a source and a basis other than "from the author", industry pack entries with the
+ * industry-knowledge basis only, and AI proposals with a source and the person who accepted them.
  */
 import {
   AI_INVOLVEMENT,
@@ -205,12 +205,14 @@ export function provenanceIssues(
       if (Array.isArray(sources) && sourceCount === 0)
         issues.add(`${at}/sources`, 'too-short', 'Company Brain entries need at least one source.');
     }
-    // Industry knowledge is about many companies, never a confirmed fact about one.
-    if (repositoryKind === 'industry' && basis === 'verified-fact')
+    // Industry knowledge is about many companies, never a confirmed fact about one, and an
+    // industry pack holds nothing else (change request 013): its stored basis is the badge
+    // companies see.
+    if (repositoryKind === 'industry' && BASES.includes(basis) && basis !== 'industry-knowledge')
       issues.add(
         `${at}/basis`,
         'not-an-option',
-        'Industry knowledge cannot be marked as a verified company fact.',
+        'Everything in an industry pack is industry knowledge.',
       );
     // ai-needs-source
     if (ai !== undefined && ai !== 'none') {

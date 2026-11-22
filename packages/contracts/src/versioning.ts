@@ -7,7 +7,7 @@ import type { Entry, RepositoryKind } from './ontology.js';
 import type { Actor, Authorship, EntryProvenance } from './provenance.js';
 import type { Visibility } from './permissions.js';
 
-export const CONTRACT_VERSION_VERSIONING = '1.0.0';
+export const CONTRACT_VERSION_VERSIONING = '1.1.0';
 
 // ---------------------------------------------------------------- repositories
 
@@ -138,7 +138,11 @@ export interface CommitBody {
   message: string;
   createdAt: string;
   kind: CommitKind;
-  /** One record per entry added or changed. Removals need none. */
+  /**
+   * One record per entry added or changed. Removals need none. An entry kept unchanged may have a
+   * re-attested record whose basis, sources or AI involvement differ from the record behind its
+   * content (change request 012).
+   */
   provenance: EntryProvenance[];
   /** For update-from-source and contribution: the release or change request involved. */
   related?: { releaseId?: string; changeRequestId?: string; sourceRepositoryId?: string };

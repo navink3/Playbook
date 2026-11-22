@@ -25,6 +25,10 @@ const anyObj = (description) => ({
   ...(description ? { description } : {}),
 });
 const en = (...values) => ({ type: 'string', enum: values });
+const nullable = (schema, description) => ({
+  oneOf: [schema, { type: 'null' }],
+  ...(description ? { description } : {}),
+});
 const obj = (required, properties, extra = {}) => ({
   type: 'object',
   ...(required.length ? { required } : {}),
@@ -361,14 +365,30 @@ const schemas = {
     slug: str(),
     acceptLicence: { type: 'boolean', const: true },
   }),
-  ForkSource: obj(['repository', 'forkedRelease', 'currentRelease', 'updateAvailable'], {
-    repository: $('Repository'),
-    forkedRelease: $('Release'),
-    currentRelease: $('Release'),
-    latestRelease: $('Release'),
-    updateAvailable: bool,
-    accessRevoked: bool,
-  }),
+  ForkSource: obj(
+    [
+      'forkOf',
+      'repository',
+      'forkedRelease',
+      'currentReleaseId',
+      'currentRelease',
+      'updateAvailable',
+    ],
+    {
+      forkOf: obj(['repositoryId', 'releaseId', 'commitId'], {
+        repositoryId: uuid,
+        releaseId: uuid,
+        commitId: str(),
+      }),
+      repository: nullable($('Repository'), 'Null when accessRevoked is true.'),
+      forkedRelease: nullable($('Release'), 'Null when accessRevoked is true.'),
+      currentReleaseId: { ...uuid, description: 'The release the fork last took. Always known.' },
+      currentRelease: nullable($('Release'), 'Null when accessRevoked is true.'),
+      latestRelease: nullable($('Release'), 'Null when accessRevoked is true.'),
+      updateAvailable: bool,
+      accessRevoked: bool,
+    },
+  ),
   UpdatePreviewRequest: obj(['toReleaseId'], { toReleaseId: uuid }),
   UpdatePreview: obj(['updateId', 'fromRelease', 'toRelease', 'incoming', 'conflicts'], {
     updateId: uuid,
@@ -478,10 +498,15 @@ const schemas = {
     key: str(),
     label: str(),
     reason: str(),
+    kind: en('no-entries', 'required-field', 'assumption'),
+    typeId: str(),
+    entryId: uuid,
+    field: str(),
     neededBy: arr(obj(['repositoryId', 'entryId'], { repositoryId: uuid, entryId: uuid })),
   }),
   Relationship: obj(['id', 'from', 'to', 'kind'], {
     id: uuid,
+    name: str(),
     from: uuid,
     to: uuid,
     kind: str(),
@@ -2311,7 +2336,7 @@ const doc = {
   openapi: '3.1.0',
   info: {
     title: 'The Hub API',
-    version: '1.1.0',
+    version: '1.2.0',
     description:
       'C9. Every operation calls the same core service as the screens, with the same permission and review rules. People sign in with a session cookie; programs and AI agents use an access token. Reading something you cannot see returns 404, not 403. Errors always use the Error shape with a code from C10.',
     license: { name: 'Proprietary', url: 'https://hub.local/terms' },

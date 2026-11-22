@@ -16,13 +16,11 @@ import {
   type UpdateDecision,
 } from '@hub/contracts';
 import { schema, type Transaction } from '@hub/db';
-import { loadRegistryInTransaction, type TypeRegistry } from '@hub/ontology';
+import type { TypeRegistry } from '@hub/ontology';
 import {
+  commitMerge,
   copyRelease,
-  createCommit,
-  createObjectStore,
   describeChanges,
-  moveRef,
   openRepository,
   readRef,
   readVersion,
@@ -31,9 +29,8 @@ import {
 import { recordCommitProvenance } from '../provenance/index.js';
 import {
   checkEntries,
-  entryProvenanceOf,
   isCompanyPrivateEntry,
-  loadHistoryIndex,
+  registryFor,
   type VersionSummary,
 } from '../repositories/index.js';
 import { defineService } from '../service/index.js';
@@ -53,13 +50,7 @@ import {
   type ForkUpdate,
   type ForkUpdatePreview,
 } from './model.js';
-import {
-  analyseIncoming,
-  buildUpdate,
-  changesInFork,
-  updateProvenance,
-  type UpdateSides,
-} from './update-merge.js';
+import { analyseIncoming, buildUpdate, changesInFork, type UpdateSides } from './update-merge.js';
 
 const UUID = { type: 'string', format: 'uuid' } as const;
 
@@ -159,7 +150,7 @@ export const previewUpdate = defineService<PreviewUpdateInput, ForkResource, For
     const { current, target } = releasesFor(view, input.toReleaseId);
     const main = await readRef(tx, resource.id, 'main');
     const sides = await readSides(tx, resource, view.source!.id, current, target, main.commitId);
-    const registry = await loadRegistryInTransaction(tx);
+    const registry = await registryFor(tx);
     refuseCompanyPrivate(registry, sides.theirs);
     const { incoming, conflicts } = analyseIncoming(sides, registry);
     const offered = await offerUpdate(tx, actor, resource, current.id, target.id);
@@ -285,7 +276,7 @@ export const applyUpdate = defineService<ApplyUpdateInput, ForkResource, Applied
     if (input.expectedVersionId !== undefined && input.expectedVersionId !== main.commitId)
       throw new HubError('CONFLICT_STALE');
 
-    const registry = await loadRegistryInTransaction(tx);
+    const registry = await registryFor(tx);
     const sides = await readSides(tx, resource, view.source.id, current, target, main.commitId);
     refuseCompanyPrivate(registry, sides.theirs);
     const result = await buildUpdate(sides, registry, input.decisions, input.resolutions ?? []);
@@ -300,29 +291,36 @@ export const applyUpdate = defineService<ApplyUpdateInput, ForkResource, Applied
       (id) => resolved.tree.entries[id] === undefined,
     );
     const state = new Map(Object.entries(resolved.entries).map(([id, e]) => [id, e as Entry]));
-    await checkEntries(tx, registry, row, state, removed.length > 0 ? state.keys() : changed, {
-      pathOf: (id, path, part) => `/entries/${id}${part === 'data' ? '/data' : ''}${path}`,
-    });
+    await checkEntries(
+      tx,
+      actor,
+      registry,
+      row,
+      state,
+      removed.length > 0 ? state.keys() : changed,
+      {
+        pathOf: (id, path, part) => `/entries/${id}${part === 'data' ? '/data' : ''}${path}`,
+      },
+    );
 
-    // The fork's own provenance is needed only where the company resolved an overlap.
-    const forkProvenance =
-      result.merge.conflicts.length > 0
-        ? entryProvenanceOf(await loadHistoryIndex(tx, resource.id, main.commitId), 'knowledge')
-        : {};
-    const provenance = updateProvenance(sides, result, target.entryProvenance, forkProvenance);
-
-    // Every check has passed: copy the release, store, commit, move the main version.
+    // Every check has passed: copy the release, then write the update-from-source version with
+    // commitMerge. Declined changes are left out of the merge, and a change taken from the source
+    // carries the release snapshot's provenance record (C3 provenance travels with forks).
     const sourceScope = await openRepository(tx, view.source.id);
     const forkScope = await openRepository(tx, resource.id);
     const release = await copyRelease(tx, sourceScope, forkScope, target.commitId);
     const isCompanyPrivate = (entry: Entry) => isCompanyPrivateEntry(registry, entry);
-    const store = createObjectStore(tx, forkScope, { isCompanyPrivate });
-    for (const entryId of changed) await store.putEntry(resolved.entries[entryId] as Entry);
-    const tree = await store.putTree(resolved.tree);
     const sourceName = view.source.row.name;
-    const commit = await createCommit(tx, forkScope, {
-      tree,
-      parents: [main.commitId, release.id],
+    const { commit } = await commitMerge(tx, forkScope, {
+      ref: 'main',
+      ours: main.commitId,
+      theirs: release.id,
+      base: current.commitId,
+      declined: [...result.declined],
+      resolutions: result.resolutions,
+      provenanceOf: (entryId) => target.entryProvenance[entryId],
+      registry,
+      isCompanyPrivate,
       author: actor,
       message:
         input.message ??
@@ -330,14 +328,7 @@ export const applyUpdate = defineService<ApplyUpdateInput, ForkResource, Applied
           result.accepted.size + result.declined.size
         } changes.`,
       kind: 'update-from-source',
-      provenance,
       related: { releaseId: target.id, sourceRepositoryId: view.source.id },
-    });
-    await moveRef(tx, {
-      repositoryId: resource.id,
-      name: 'main',
-      expected: main.commitId,
-      next: commit.id,
     });
     await recordCommitProvenance(tx, forkScope, commit);
 

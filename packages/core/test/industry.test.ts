@@ -140,12 +140,12 @@ describe('acceptance', () => {
       'Manufacturing essentials',
       ['manufacturing'],
       [
-        // Stored with bases other than industry knowledge, which C4 allows in a pack today.
+        // A pack entry is stored as industry knowledge, stated or by default (change request 013).
         {
           ...benchmark('DSO, UK manufacturers'),
-          provenance: { basis: 'assumption', sources: [report] },
+          provenance: { basis: 'industry-knowledge', sources: [report] },
         },
-        { ...term('Retention'), provenance: { basis: 'expert-knowledge' } },
+        { ...term('Retention'), provenance: { sources: [] } },
         constraint('Prompt payment reporting'),
       ],
     );
@@ -191,12 +191,28 @@ describe('acceptance', () => {
     const dso = items.find((i) => i.entry.title === 'DSO, UK manufacturers')!;
     expect(dso.provenance.sources).toEqual([dso.source, report]);
 
-    // The stored provenance says otherwise; what is surfaced does not.
+    // The stored provenance carries the same badge as what is surfaced (change request 013),
+    // and a pack entry cannot be stored with any other basis.
     const stored = await getEntry(h.db, company.viewer, {
       repositoryId: pack.repo.id,
       entryId: dso.entry.id,
     });
-    expect(stored.provenance?.basis).toBe('assumption');
+    expect(stored.provenance?.basis).toBe('industry-knowledge');
+    const draft = await createDraft(h.db, h.operator.editor, { repositoryId: pack.repo.id });
+    for (const basis of ['assumption', 'expert-knowledge', 'verified-fact'] as const) {
+      const error = await expectHubError(
+        putDraftEntry(h.db, h.operator.editor, {
+          repositoryId: pack.repo.id,
+          draftId: draft.id,
+          entry: term(`Stored as ${basis}`),
+          provenance: { basis, sources: [report] },
+        }),
+        'VALIDATION_FAILED',
+      );
+      expect(error.details?.issues, basis).toEqual([
+        expect.objectContaining({ field: '/provenance/0/basis', code: 'not-an-option' }),
+      ]);
+    }
 
     // The same through the transaction helper other core services use, through a type filter,
     // and for an agent acting for a member.

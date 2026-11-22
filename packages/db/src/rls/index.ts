@@ -37,6 +37,7 @@ export const RLS_HELPER_FUNCTIONS = [
   'rls_change_request_org',
   'rls_change_request_contributor',
   'rls_is_own_contribution_ref',
+  'rls_next_change_request_number',
   'rls_shared_metric_org',
   'rls_shared_metric_owner',
   'rls_shared_metric_active',

@@ -15,6 +15,7 @@ import type {
 import { schema, type Transaction } from '@hub/db';
 import { hashEntry } from '../hashing/index.js';
 import { createCommit, readCommit } from '../commits/commits.js';
+import { currentProvenance, sameAttestation } from '../history/attestation.js';
 import { Issues, invalid, isPlainRecord, pointerSegment } from '../objects/issues.js';
 import {
   checkEntryObject,
@@ -167,7 +168,9 @@ export interface SaveDraftInput extends ObjectStoreOptions {
 
 /**
  * Saves a version of a draft: applies its unsaved changes to the draft head, writes the entries,
- * tree and commit, moves the draft ref (compare-and-swap) and clears the changes it saved.
+ * tree and commit, moves the draft ref (compare-and-swap) and clears the changes it saved. A
+ * change that leaves an entry as it is but whose provenance differs from the record behind it is
+ * saved as a re-attested record (change request 012); one with the same provenance is skipped.
  * VALIDATION_FAILED when there is nothing to save or an added or changed entry has no provenance;
  * CONFLICT_STALE when the draft moved meanwhile, in which case nothing is saved or cleared.
  */
@@ -187,13 +190,22 @@ export async function saveDraft(
   const toStore: Entry[] = [];
   const issues = new Issues();
 
+  const kept = new Map<string, string>();
+  const keptRecords: EntryProvenance[] = [];
   for (const row of rows) {
     if (row.entry === null || row.entry === undefined) {
       delete entries[row.entryId];
       continue;
     }
     const hash = hashEntry(row.entry);
-    if (entries[row.entryId] === hash) continue;
+    if (entries[row.entryId] === hash) {
+      // The content is unchanged; a record that says something new is kept (re-attested).
+      if (row.provenance) {
+        kept.set(row.entryId, hash);
+        keptRecords.push(row.provenance);
+      }
+      continue;
+    }
     entries[row.entryId] = hash;
     toStore.push(row.entry);
     if (row.provenance) provenance.push(row.provenance);
@@ -205,12 +217,20 @@ export async function saveDraft(
       );
   }
   issues.throwIfAny();
+  if (kept.size > 0) {
+    const behind = await currentProvenance(tx, scope.repositoryId, head.id, kept);
+    for (const record of keptRecords) {
+      const before = behind.get(record.entryId);
+      if (before === undefined || !sameAttestation(before, record)) provenance.push(record);
+    }
+  }
 
   const tree: TreeObject = { entries };
   const unchanged =
     Object.keys(entries).length === Object.keys(headTree.entries).length &&
     Object.entries(entries).every(([id, hash]) => headTree.entries[id] === hash);
-  if (unchanged) throw invalid('/changes', 'required', 'There are no changes to save.');
+  if (unchanged && provenance.length === 0)
+    throw invalid('/changes', 'required', 'There are no changes to save.');
 
   const store = createObjectStore(tx, scope, input);
   for (const entry of toStore) await store.putEntry(entry);

@@ -11,3 +11,4 @@ export {
   type HistoryStart,
   type Version,
 } from './history.js';
+export { currentProvenance, sameAttestation } from './attestation.js';

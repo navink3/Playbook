@@ -2,31 +2,31 @@
  * Checking entries for a repository before anything is stored (C1, C3 PRIVATE_CLASS_RULES):
  * the type is known and allowed in the repository kind, company-private entries only in private
  * repositories, singleton types at most once, data valid against its exact type version with
- * references resolved in the same version, and attached files that exist.
+ * references resolved in the same version, attached files that exist, and what company-private
+ * entries link to existing in the organisation (core/links, change request 012).
  */
 import { and, inArray, isNull } from 'drizzle-orm';
 import {
   HubError,
   ISSUE_CODES,
   validationError,
+  type Actor,
   type DraftChange,
   type Entry,
-  type EntryTypeDefinition,
-  type FieldDefinition,
+  type EntryProvenance,
   type ValidationIssue,
 } from '@hub/contracts';
 import { schema, type Transaction } from '@hub/db';
 import { isAllowedIn, validateEntry, type TypeRegistry } from '@hub/ontology';
 import { entryTitle, listDraftChanges, readVersion, type Version } from '@hub/vcs';
+import { brainLinkIssues, collectValues, orgBrainEntries, typeOf } from '../links/index.js';
+import { isRecord } from '../links/fields.js';
 import type { EntryView, RepositoryRow } from './model.js';
+
+export { collectValues, typeOf };
 
 /** Every entry of a version, by entry id. */
 export type VersionState = Map<string, Entry>;
-
-/** The type definition an entry names, or undefined when it is not registered. */
-export function typeOf(registry: TypeRegistry, entry: Entry): EntryTypeDefinition | undefined {
-  return registry.getType({ id: entry.typeId, version: entry.typeVersion });
-}
 
 export function isCompanyPrivateEntry(registry: TypeRegistry, entry: Entry): boolean {
   // An unknown type is treated as company-private, so it is never published by mistake.
@@ -43,40 +43,6 @@ export function entryView(registry: TypeRegistry, entry: Entry): EntryView {
     data: entry.data,
     companyPrivate: isCompanyPrivateEntry(registry, entry),
   };
-}
-
-function escapeSegment(key: string): string {
-  return key.replace(/~/g, '~0').replace(/\//g, '~1');
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
-
-/** Every present value of one field kind in entry data, with its JSON Pointer, through lists and groups. */
-export function collectValues(
-  fields: readonly FieldDefinition[],
-  data: unknown,
-  kind: FieldDefinition['kind'],
-  pointer = '',
-  out: { pointer: string; value: unknown }[] = [],
-): { pointer: string; value: unknown }[] {
-  if (!isRecord(data)) return out;
-  for (const field of fields) {
-    const raw = data[field.key];
-    if (raw === undefined) continue;
-    const base = `${pointer}/${escapeSegment(field.key)}`;
-    const items: [string, unknown][] = field.many
-      ? Array.isArray(raw)
-        ? raw.map((v, i) => [`${base}/${i}`, v])
-        : []
-      : [[base, raw]];
-    for (const [p, v] of items) {
-      if (field.kind === 'group') collectValues(field.fields, v, kind, p, out);
-      else if (field.kind === kind) out.push({ pointer: p, value: v });
-    }
-  }
-  return out;
 }
 
 /** The file ids an entry attaches (C1 file fields). */
@@ -97,16 +63,27 @@ export interface CheckOptions {
    * the entry itself (/typeId). The default leaves the ontology's paths as they are.
    */
   pathOf?: (entryId: string, path: string, part: 'entry' | 'data') => string;
+  /**
+   * The provenance an entry is being written with, where the caller has it (a draft change), so
+   * the company sources of a company-private entry are checked too.
+   */
+  provenanceOf?: (entryId: string) => EntryProvenance | null | undefined;
+  /** Where an entry's provenance sits, for issue paths. Defaults to /provenance. */
+  provenancePathOf?: (entryId: string) => string;
 }
 
 /**
  * Checks the given entries of a version against the repository and the registry, with every
  * reference resolved inside that version. Throws TYPE_NOT_ALLOWED_HERE, VISIBILITY_NOT_ALLOWED or
  * SINGLETON_EXISTS for the first entry that breaks a repository rule, and VALIDATION_FAILED
- * listing every data issue of every entry.
+ * listing every issue of every entry: its data, its attached files, and for a company-private
+ * entry what it links to (data sources, a system's connection, company sources in its
+ * provenance), which must exist in the actor's organisation (brainLinkIssues). Brain-entry
+ * links resolve in `state` in a Company Brain, and in the organisation's brain elsewhere.
  */
 export async function checkEntries(
   tx: Transaction,
+  actor: Actor,
   registry: TypeRegistry,
   repository: RepositoryRow,
   state: VersionState,
@@ -186,6 +163,28 @@ export async function checkEntries(
           code: 'invalid-reference',
           message: `${ISSUE_CODES['invalid-reference']} The attached file could not be found.`,
         });
+  }
+
+  // What company-private entries link to must exist in the actor's organisation.
+  let brain: ReturnType<typeof orgBrainEntries> | undefined;
+  const brainEntries =
+    repository.kind === 'brain' ? undefined : () => (brain ??= orgBrainEntries(tx, actor));
+  for (const entry of checked) {
+    if (typeOf(registry, entry)!.sharingClass !== 'company-private') continue;
+    const found = await brainLinkIssues(
+      tx,
+      registry,
+      actor,
+      entry,
+      state,
+      options.provenanceOf?.(entry.id) ?? null,
+      {
+        dataPathOf: (pointer) => pathOf(entry.id, pointer, 'data'),
+        provenancePath: options.provenancePathOf?.(entry.id) ?? '/provenance',
+        ...(brainEntries ? { brainEntries } : {}),
+      },
+    );
+    issues.push(...found);
   }
 
   if (issues.length > 0) throw validationError(issues);
