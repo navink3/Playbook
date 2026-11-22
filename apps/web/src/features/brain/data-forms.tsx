@@ -97,7 +97,8 @@ function ColumnChoices({
       columns.map((c, i) => {
         if (i !== index) return c;
         const next = { ...c, ...change };
-        if (next.kind !== 'quantity') delete next.unit;
+        // Only amounts have a unit, and an amount has none until one is chosen.
+        if (next.kind !== 'quantity' || !next.unit) delete next.unit;
         return next;
       }),
     );
@@ -138,13 +139,7 @@ function ColumnChoices({
                     id={kindId}
                     value={column.kind}
                     onChange={(e) =>
-                      isColumnKind(e.target.value) &&
-                      set(index, {
-                        kind: e.target.value,
-                        ...(e.target.value === 'quantity' && !column.unit
-                          ? { unit: units.units[0]?.code ?? '' }
-                          : {}),
-                      })
+                      isColumnKind(e.target.value) && set(index, { kind: e.target.value })
                     }
                     invalid={kindProblems.length > 0}
                     disabled={disabled}

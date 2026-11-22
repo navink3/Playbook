@@ -57,7 +57,7 @@ function AppCard({ app, canManage }: { app: ConnectorDefinition; canManage: bool
   return (
     <li className="space-y-2 rounded-lg border border-line bg-surface p-4" data-app={app.id}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="text-base font-semibold text-ink">{app.name}</h4>
+        <h3 className="text-base font-semibold text-ink">{app.name}</h3>
         <StatusBadge kind="connector" status={app.status} />
       </div>
       <p className="text-sm text-ink-muted">{CATEGORY_LABELS[app.category]}</p>
