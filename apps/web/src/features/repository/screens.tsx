@@ -38,6 +38,7 @@ import {
   formatDate,
   industryLabel,
 } from '../../ui';
+import { CaptureAction } from '../authoring/frame';
 import { collaborationFrame } from '../collaboration/frame';
 import { requireOrganisation } from '../identity/server';
 import { WatchButton } from '../notifications/screens';
@@ -214,6 +215,7 @@ export async function RepositoryFrame({ id, children }: { id: string; children: 
         actions={
           <>
             {collaboration.actions}
+            <CaptureAction id={repository.id} />
             <WatchButton actor={actor} repositoryId={repository.id} />
           </>
         }

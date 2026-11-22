@@ -843,3 +843,93 @@ export {
   type MatchedPart,
   type SearchLibraryInput,
 } from './discovery/index.js';
+
+// ------------------------------------------------------------ AI-assisted authoring (WP-24)
+export {
+  /** The guided capture interview: one question per part of a playbook, with the entry types it leads to. */
+  CAPTURE_QUESTIONS,
+  /** The interview question with a key. */
+  captureQuestion,
+  /** The entry types a question can become in a kind of repository, from the stored types. */
+  questionTypes,
+  /** Statuses of a capture interview. */
+  CAPTURE_SESSION_STATUSES,
+  /** Statuses of a proposal: open, drafted, superseded. */
+  PROPOSAL_STATUSES,
+  /** Decisions on a proposed entry: pending, accepted, edited, rejected. */
+  PROPOSAL_DECISIONS,
+  /** Shown on a proposed entry that cites nothing in the material. */
+  UNCITED_LABEL,
+  /** Shortest quote that counts as a citation. */
+  MIN_QUOTE_LENGTH,
+  /** Where a quote appears in a text, ignoring case, spacing and curly quotes; null when absent. */
+  locateQuote,
+  /** Splits a document's text into pieces no longer than an excerpt. */
+  splitText,
+  /** Longest answer to one question. */
+  MAX_ANSWER_LENGTH,
+  /** Most documents one interview can hold. */
+  MAX_MATERIALS,
+  /** Starts a guided capture interview for a playbook (C9 createCaptureSession). */
+  createCaptureSession,
+  /** The capture interviews of a playbook; none for readers outside its organisation. */
+  listCaptureSessions,
+  /** An interview's questions, answers and documents (C9 getCaptureSession). */
+  getCaptureSession,
+  /** Records an answer to an interview question, kept as given (C9 answerCaptureQuestion). */
+  answerCaptureQuestion,
+  /** Adds an uploaded document to an interview's material (C9 addCaptureMaterial). */
+  addCaptureMaterial,
+  /** What extraction calls are logged as in the AI call log. */
+  EXTRACTION_PURPOSE,
+  /** Most sources one extraction may use. */
+  MAX_EXTRACTION_SOURCES,
+  /** Most entries one extraction may propose. */
+  MAX_PROPOSED_ITEMS,
+  /** Organises an interview's material into proposed entries, each citing it, through @hub/ai (C9 extractProposals). */
+  extractProposals,
+  /** The citations of a proposed entry whose quotes are found in the sources they name, as pointers. */
+  checkCitations,
+  /** The output format extraction asks the model for. */
+  extractionOutputSchema,
+  /** The fields of an entry type the model fills, and their format. */
+  proposedDataSchema,
+  /** Whether an AI provider is connected, so extraction can be offered. */
+  isAuthoringAiConnected,
+  /** Reads a guided-capture answer in full for a prompt, inside its organisation only. */
+  readCaptureAnswerSource,
+  /** Registers the guided-capture answer reader in @hub/ai's shared registry. */
+  registerAuthoringSourceReaders,
+  /** The proposals of an interview, newest first. */
+  listProposals,
+  /** Proposed entries with their sources resolved and excerpts read for the reader (C9 getProposal). */
+  getProposal,
+  /** Accepts, edits or rejects a proposed entry; accepting checks it against its type (C9 decideProposalItem). */
+  decideProposalItem,
+  /** Accepts every pending entry that cites the material; suggestions stay out. */
+  acceptCitedItems,
+  /** Adds an entry written by hand beside the answers: the path that works without AI. */
+  writeProposalItem,
+  /** Puts a proposal's accepted entries into the interview's draft (C9 createDraftFromProposal). */
+  createDraftFromProposal,
+  /** The provenance an accepted entry goes into the draft with. */
+  provenanceForItem,
+  /** The title of drafts made from captured expertise. */
+  CAPTURE_DRAFT_TITLE,
+  type AnswerCaptureQuestionInput,
+  type CaptureAnswer,
+  type CaptureQuestion,
+  type CaptureQuestionDefinition,
+  type CaptureSession,
+  type CaptureSessionSummary,
+  type DecideProposalItemInput,
+  type ExtractProposalsOptions,
+  type Proposal,
+  type ProposalDecision,
+  type ProposalItem,
+  type ProposalStatus,
+  type ProposalSummary,
+  type ProposedItem,
+  type TextPiece,
+  type WriteProposalItemInput,
+} from './authoring/index.js';
