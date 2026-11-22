@@ -14,7 +14,7 @@ import {
 import { analyseFormula } from '../formulas/analyse.js';
 import { isExpression } from '../validate/rules.js';
 import { extended } from './extended.js';
-import { guarded } from './results.js';
+import { failed, guarded } from './results.js';
 import {
   AI_GENERATED_KEY,
   asText,
@@ -134,10 +134,20 @@ export const reportStep: StepExecutor<'report'> = {
         sections,
         sources,
       });
-      if (sharing) await ctx.services.notify(sharing, `New report: ${step.config.title}`);
+      // The report is saved. If telling people about it fails, the step still succeeds (trying it
+      // again would save the report twice) and its output says who could not be told and why.
+      let shared: { told: boolean; problem?: string } | undefined;
+      if (sharing) {
+        try {
+          await ctx.services.notify(sharing, `New report: ${step.config.title}`);
+          shared = { told: true };
+        } catch (error) {
+          shared = { told: false, problem: failed(error).error.message };
+        }
+      }
       return {
         status: 'succeeded',
-        output: { reportId, title: step.config.title },
+        output: { reportId, title: step.config.title, ...(shared ? { shared } : {}) },
         ...(sources.length > 0 ? { sources } : {}),
       };
     }),

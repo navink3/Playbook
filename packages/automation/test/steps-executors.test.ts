@@ -632,4 +632,28 @@ describe('built-in step executors', () => {
     expect(asText({ total: 3, done: true })).toBe('total: 3\ndone: true');
     expect(asText(null)).toBe('');
   });
+
+  it('a saved report stays saved when telling people about it fails, and says so', async () => {
+    const s = recordingServices({
+      notify: async () => {
+        throw new HubError('VALIDATION_FAILED', { message: 'Nobody holds these roles.' });
+      },
+    });
+    const r = (await runStep(
+      step('report', 'report', {
+        title: 'Review',
+        sections: [{ heading: 'Note', body: 'Done.' }],
+        shareWith: { roles: ['admin'] },
+      }),
+      s,
+    )) as Succeeded;
+    expect(r).toMatchObject({
+      status: 'succeeded',
+      output: {
+        reportId: 'report-1',
+        shared: { told: false, problem: 'Nobody holds these roles.' },
+      },
+    });
+    expect(s.recorded.reports).toHaveLength(1);
+  });
 });
