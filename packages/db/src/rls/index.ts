@@ -31,6 +31,8 @@ export const RLS_HELPER_FUNCTIONS = [
   'rls_repository_org',
   'rls_can_see_repository',
   'rls_can_read_published',
+  'rls_fork_count',
+  'rls_watching_orgs',
   'rls_can_see_organization',
   'rls_can_read_file',
   'rls_file_org',
@@ -43,6 +45,7 @@ export const RLS_HELPER_FUNCTIONS = [
   'rls_shared_metric_active',
   'rls_cross_org_allows',
   'rls_token_resolution',
+  'rls_audit_unknown_token',
 ] as const;
 
 export type PolicyCommand = 'SELECT' | 'INSERT' | 'UPDATE' | 'DELETE';

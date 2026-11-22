@@ -164,6 +164,29 @@ AS $$
   )
 $$;
 
+-- The number of forks of a repository the actor can see (change request 019). Reveals a count
+-- only, never who forked; 0 for a repository the actor cannot see. Called by the library.
+CREATE OR REPLACE FUNCTION public.rls_fork_count(target_repository text) RETURNS integer
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $$
+  SELECT CASE WHEN public.rls_can_see_repository(target_repository)
+    THEN (SELECT count(*)::int FROM public.fork_adoptions f
+           WHERE f.source_repository_id = target_repository)
+    ELSE 0 END
+$$;
+
+-- The organisations whose people watch a repository the actor's organisation owns (change
+-- request 017). Reveals only which organisations watch, and only to the repository's owner, as
+-- fork_adoptions already does for forks. Nothing for anyone else. Called by notifications.
+CREATE OR REPLACE FUNCTION public.rls_watching_orgs(target_repository text)
+RETURNS SETOF text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $$
+  SELECT DISTINCT w.org_id FROM public.watches w
+  WHERE w.repository_id = target_repository
+    AND public.rls_repository_org(target_repository) = public.rls_org_id()
+$$;
+
 -- ------------------------------------------------------------------ directory
 
 -- C7 rule 10: an organisation is visible to its own members, to organisations in a group with it
@@ -295,7 +318,42 @@ AS $$
     false)
 $$;
 
+-- Records a refused access token secret that matches no token (change request 018): one
+-- platform-level audit row (org_id null, readable by operators only), and nothing else. It works
+-- only inside withTokenResolution, only for a hash that is truly unknown, and writes a fixed row:
+-- the system actor token-resolver, token.use, denied, with the reason and the secret's
+-- recognisable prefix. hub_app holds no other way to write a platform audit row.
+CREATE OR REPLACE FUNCTION public.rls_audit_unknown_token(secret_hash text, secret_prefix text)
+RETURNS void
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $$
+BEGIN
+  IF NOT public.rls_token_resolution() THEN
+    RAISE EXCEPTION 'Unknown tokens are recorded only while resolving a token.'
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  IF secret_hash IS NULL OR secret_hash !~ '^[0-9a-f]{64}$'
+     OR secret_prefix IS NULL OR secret_prefix !~ '^hub_[A-Za-z0-9_-]{8}$' THEN
+    RAISE EXCEPTION 'Not a token hash and prefix.' USING ERRCODE = 'invalid_parameter_value';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.access_tokens t WHERE t.token_hash = secret_hash) THEN
+    RAISE EXCEPTION 'This token is known; record it in its organisation.'
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  INSERT INTO public.audit_log
+    (org_id, actor_kind, actor_id, action, resource_kind, resource_id, result, details)
+  VALUES
+    (NULL, 'system', 'token-resolver', 'token.use', 'token', NULL, 'denied',
+     jsonb_build_object('reason', 'unknown', 'prefix', secret_prefix));
+END
+$$;
+
 RESET ROLE;
+
+-- rls_audit_unknown_token is the one helper that writes: it may add rows to the audit log, and
+-- nothing else (the audit log's triggers refuse every change to a row once written).
+GRANT INSERT ON public.audit_log TO hub_rls;
+GRANT USAGE ON SEQUENCE public.audit_log_id_seq TO hub_rls;
 
 -- Only the roles that evaluate policies may call the helpers.
 DO $$
