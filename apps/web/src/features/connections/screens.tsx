@@ -25,6 +25,7 @@ import { requireOrganisation } from '../identity/server';
 import { roleAllows } from '../repository/labels';
 import { Confirmation, param } from '../repository/screens';
 import { orNotFound, requireUuid } from '../repository/server';
+import { connectionDefinition } from './server';
 import {
   ConnectForm,
   DisconnectForm,
@@ -229,7 +230,10 @@ export async function ConnectionScreen({
   ]);
   const app = apps.find((a) => a.id === connection.connectorId);
   const canManage = roleAllows(organisation.role, 'connectionManage');
-  const tools = (app?.tools ?? []).map((tool) => ({
+  // The tools of the version the connection was made with, not the app's latest (change
+  // request 020 F).
+  const definition = await connectionDefinition(actor, connection);
+  const tools = (definition?.tools ?? []).map((tool) => ({
     id: tool.id,
     name: tool.name,
     description: tool.description,

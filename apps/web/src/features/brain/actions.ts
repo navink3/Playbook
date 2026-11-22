@@ -37,7 +37,13 @@ import { toHubErrorShape } from '../../ui';
 import type { FormState } from '../identity/form-state';
 import { requireOrganisation } from '../identity/server';
 import { roleAllows } from '../repository/labels';
-import { connectorSourceFrom, datasetSourceFrom, externalSourceFrom, isBrainBasis } from './labels';
+import {
+  connectorSourceFrom,
+  datasetSourceFrom,
+  documentSourceFrom,
+  externalSourceFrom,
+  isBrainBasis,
+} from './labels';
 
 type Database = ReturnType<typeof appDatabase>;
 
@@ -155,6 +161,8 @@ export async function saveBrainEntryAction(form: FormData): Promise<BrainEntryRe
       : [];
     if (form.get('statedByMe') === 'on')
       sources.push({ kind: 'person', userId: person.userId, statedAt: now });
+    const uploadedDocument = documentSourceFrom(text(form, 'uploadedDocument'));
+    if (uploadedDocument) sources.push(uploadedDocument);
     const dataset = datasetSourceFrom(text(form, 'dataset'));
     if (dataset) sources.push(dataset);
     const connector = connectorSourceFrom(text(form, 'connection'), now);

@@ -747,9 +747,10 @@ describe('change request 018: what the API mapping found in C9', () => {
   });
 
   it('documents Token.userId, ContributionRequest.expectedContentId and the upload fields that are used', async () => {
-    const { schemas } = apiDocument().document.components as {
-      schemas: Record<string, { properties: Record<string, unknown> }>;
-    };
+    const schemas = apiDocument().document.components.schemas as unknown as Record<
+      string,
+      { properties: Record<string, unknown> }
+    >;
     expect(schemas.Token!.properties).toHaveProperty('userId');
     expect(schemas.ContributionRequest!.properties).toHaveProperty('expectedContentId');
     expect(schemas.ContributionPreview!.properties).toHaveProperty('contentId');

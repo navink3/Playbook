@@ -293,10 +293,27 @@ test('browser test 3: every fact shows a basis and a working source link', async
   await expect(page.getByText('The board agreed that cash stays tight')).toBeVisible();
   const constraintPage = new URL(page.url()).pathname;
 
-  // A fact with no source at all is refused beside the sources, and nothing is stored.
+  // The document is listed on the data screen and downloads from there (change request 020 D).
+  await visit(page, '/data');
+  const documentRow = page.getByRole('row').filter({ hasText: 'board-minutes.txt' });
+  await expect(documentRow).toContainText('by Sam Sourcer');
+  const documentHref = await documentRow
+    .getByRole('link', { name: 'board-minutes.txt' })
+    .getAttribute('href');
+  expect(documentHref).toMatch(/^\/api\/v1\/files\/[0-9a-f-]{36}\/content$/);
+  expect(await (await page.request.get(documentHref!)).text()).toContain('cash stays tight');
+  expect(await axeViolations(page)).toEqual([]);
+
+  // A fact with no source at all is refused beside the sources, and nothing is stored. The
+  // document uploaded before can be chosen again as a source.
   await visit(page, `/company?add=hub.company.objective`);
   await page.waitForLoadState('networkidle');
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill(`Unsourced ${run}`);
+  await expect(
+    provenanceForm(page)
+      .getByLabel('A document you have already uploaded')
+      .getByRole('option', { name: 'board-minutes.txt' }),
+  ).toHaveCount(1);
   await provenanceForm(page).getByLabel('I am stating this myself').uncheck();
   await page.getByRole('button', { name: 'Add to the Company Brain' }).click();
   await expect(
