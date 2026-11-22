@@ -254,17 +254,18 @@ export const repositoryOperations = operations({
 
   putDraftEntry: {
     // The service takes the entry and its provenance apart; the request has them side by side.
+    // The entry type's own problems are relative to the entry's data.
     fields: [
       ['/entry/', '/'],
       ['/provenance/', '/'],
+      ['/', '/data/'],
     ],
     handle: async ({ db, actor, path, body, options }) => {
-      const { typeId, typeVersion, data, basis, sources, ...rest } = body;
+      const { typeId, typeVersion, data, basis, sources } = body;
       const out = await putDraftEntry(
         db,
         actor,
         {
-          ...rest,
           repositoryId: path.repositoryId,
           draftId: path.draftId,
           entryId: path.entryId,
