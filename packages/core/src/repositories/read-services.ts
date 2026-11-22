@@ -70,16 +70,27 @@ export interface ListEntriesInput {
    * organisation: from the release snapshot).
    */
   withAuthorship?: boolean;
+  /**
+   * Give each entry its C4 provenance and its sources resolved for the reader, as getEntry does,
+   * from the same one history read (change request 020).
+   */
+  withProvenance?: boolean;
 }
 
 export interface EntriesAtVersion {
   versionId: string;
   release: ReleaseSummary | null;
-  /** With withAuthorship, every entry carries authorship (null when nothing records it). */
+  /**
+   * With withAuthorship, every entry carries authorship (null when nothing records it); with
+   * withProvenance, its provenance (null when nothing records it) and resolved sources.
+   */
   entries: ListedEntry[];
 }
 
-/** Every entry of a repository at a version, by type and title, optionally with authorship. */
+/**
+ * Every entry of a repository at a version, by type and title, optionally with authorship and
+ * provenance.
+ */
 export const listEntries = defineService<ListEntriesInput, RepositoryResource, EntriesAtVersion>({
   action: 'repo.view',
   input: {
@@ -91,6 +102,7 @@ export const listEntries = defineService<ListEntriesInput, RepositoryResource, E
       at: AT,
       typeId: { type: 'string', minLength: 1 },
       withAuthorship: { type: 'boolean' },
+      withProvenance: { type: 'boolean' },
     },
   },
   load: (tx, input) => loadRepository(tx, input.repositoryId),
@@ -101,11 +113,31 @@ export const listEntries = defineService<ListEntriesInput, RepositoryResource, E
     let entries: ListedEntry[] = Object.values(version.entries)
       .filter((e) => !input.typeId || e.typeId === input.typeId)
       .map((e) => entryView(registry, e as Entry));
-    if (input.withAuthorship) {
-      const authorship: Record<string, Authorship> = isOutsider(actor, resource.row)
-        ? (resolved.release?.authorship ?? {})
-        : authorshipOf(await loadHistoryIndex(tx, resource.id, resolved.commitId));
-      entries = entries.map((e) => ({ ...e, authorship: authorship[e.id] ?? null }));
+    if (input.withAuthorship || input.withProvenance) {
+      const outsider = isOutsider(actor, resource.row);
+      // One history read serves both, inside the organisation; outside, the release snapshot.
+      const index = outsider ? null : await loadHistoryIndex(tx, resource.id, resolved.commitId);
+      if (input.withAuthorship) {
+        const authorship: Record<string, Authorship> = index
+          ? authorshipOf(index)
+          : (resolved.release?.authorship ?? {});
+        entries = entries.map((e) => ({ ...e, authorship: authorship[e.id] ?? null }));
+      }
+      if (input.withProvenance) {
+        const provenance: Record<string, EntryProvenance> = index
+          ? entryProvenanceOf(index, resource.row.kind)
+          : (resolved.release?.entryProvenance ?? {});
+        const out: ListedEntry[] = [];
+        for (const e of entries) {
+          const record = provenance[e.id] ?? null;
+          const sources = await resolveSources(tx, actor, record?.sources ?? [], {
+            ownerOrgId: resource.row.orgId,
+            entry: { repositoryId: resource.id, entryId: e.id },
+          });
+          out.push({ ...e, provenance: record, sources });
+        }
+        entries = out;
+      }
     }
     return {
       versionId: resolved.commitId,
@@ -153,6 +185,7 @@ export const getEntry = defineService<GetEntryInput, RepositoryResource, EntryDe
     }
     const sources = await resolveSources(tx, actor, provenance?.sources ?? [], {
       ownerOrgId: resource.row.orgId,
+      entry: { repositoryId: resource.id, entryId: input.entryId },
     });
     return {
       ...entryView(registry, entry as Entry),

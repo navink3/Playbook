@@ -95,6 +95,11 @@ export interface CompleteAuthorisationInput {
 export interface ConnectionServices {
   /** The app catalogue: the latest version of every connector definition. */
   listConnectors: Service<{ category?: ConnectorCategory }, ConnectorDefinition[]>;
+  /**
+   * One app's definition at a version, by default the latest; NOT_FOUND when there is none. A
+   * connection's tools are those of the version it was made with (connectorVersion).
+   */
+  getConnectorDefinition: Service<{ connectorId: string; version?: number }, ConnectorDefinition>;
   /** The organisation's connections. */
   listConnections: Service<Record<string, never>, Connection[]>;
   /** One connection in the actor's organisation; NOT_FOUND for any other. */
@@ -379,6 +384,31 @@ export function createConnectionServices(
       return input.category ? all.filter((d) => d.category === input.category) : all;
     },
     auditDetails: (out) => ({ count: out.length }),
+  });
+
+  const getConnectorDefinition = defineService<
+    { connectorId: string; version?: number },
+    OrganisationResource,
+    ConnectorDefinition
+  >({
+    action: 'connection.view',
+    input: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['connectorId'],
+      properties: {
+        connectorId: { type: 'string', pattern: '^[a-z][a-z0-9-]*$', maxLength: 64 },
+        version: { type: 'integer', minimum: 1 },
+      },
+    },
+    resourceKind: 'connector',
+    load: loadOrganisation,
+    act: async ({ tx, input }) => {
+      const definition = await getDefinition(tx, input.connectorId, input.version);
+      if (!definition) throw new HubError('NOT_FOUND');
+      return definition;
+    },
+    auditDetails: (out) => ({ connectorId: out.id, version: out.version }),
   });
 
   const listConnections = defineService<Record<string, never>, OrganisationResource, Connection[]>({
@@ -896,6 +926,7 @@ export function createConnectionServices(
 
   return {
     listConnectors,
+    getConnectorDefinition,
     listConnections,
     getConnection,
     createConnection,

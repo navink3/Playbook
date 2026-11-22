@@ -16,7 +16,7 @@ import {
   saveVersion,
   takeTokenRequest,
 } from '@hub/core';
-import { operationById } from './openapi';
+import { apiDocument, operationById } from './openapi';
 import {
   createApiHarness,
   textUpload,
@@ -648,6 +648,193 @@ describe('acceptance 5: actions by an AI agent obey the same review rules as peo
         { action: 'cr.review', result: 'denied', on_behalf_of: a.approver.id },
         { action: 'cr.merge', result: 'denied', on_behalf_of: a.approver.id },
       ]),
+    );
+  });
+});
+
+describe('change request 018: what the API mapping found in C9', () => {
+  it('getVersion takes a version id, main or a release number, as the document says', async () => {
+    const parameter = operationById('getVersion').parameters.find((p) => p.name === 'versionId');
+    expect(parameter?.schema).not.toHaveProperty('format');
+    const { repositoryId } = await repositoryWithEntry(aEditor);
+    const main = await h.call('GET', `/repositories/${repositoryId}/versions/main`, {
+      token: aEditor,
+    });
+    expect(main.status).toBe(200);
+    const id = (main.body as { id: string }).id;
+    expect(id).toMatch(/^[0-9a-f]{64}$/);
+    const byId = await h.call('GET', `/repositories/${repositoryId}/versions/${id}`, {
+      token: aEditor,
+    });
+    expect(byId).toMatchObject({ status: 200, body: { id } });
+    await h.call('POST', `/repositories/${repositoryId}/releases`, {
+      token: aOwner,
+      body: { version: '1.0' },
+    });
+    const release = await h.call('GET', `/repositories/${repositoryId}/versions/1.0`, {
+      token: aEditor,
+    });
+    expect(release).toMatchObject({ status: 200, body: { id } });
+    expect(responseIssues(operationById('getVersion'), 200, release.body)).toEqual([]);
+  });
+
+  it('completeOAuth documents its page for every outcome, and no 400', () => {
+    const operation = apiDocument().document.paths['/connections/oauth/callback']!.get as {
+      responses: Record<string, { description?: string }>;
+    };
+    expect(Object.keys(operation.responses).sort()).toEqual(['200', '422', '429', '500']);
+    expect(operation.responses['200']!.description).toBe('Connected, or why not, as a page');
+  });
+
+  it('publishDraft takes the main version seen and a resolution for each overlap, so a program can apply a draft after main moved', async () => {
+    const { repositoryId, entryId } = await repositoryWithEntry(aEditor);
+    const main = (
+      await h.call('GET', `/repositories/${repositoryId}/versions/main`, { token: aEditor })
+    ).body as { id: string };
+    // Two drafts change the same statement differently.
+    const drafts: string[] = [];
+    for (const statement of ['Cash first, always.', 'Cash before margin.']) {
+      const draft = await h.call('POST', `/repositories/${repositoryId}/drafts`, {
+        token: aEditor,
+        body: {},
+      });
+      const draftId = (draft.body as { id: string }).id;
+      await h.call('PUT', `/repositories/${repositoryId}/drafts/${draftId}/entries/${entryId}`, {
+        token: aEditor,
+        body: {
+          ...principle('Cash before profit'),
+          data: { name: 'Cash before profit', statement },
+        },
+      });
+      await h.call('POST', `/repositories/${repositoryId}/drafts/${draftId}/versions`, {
+        token: aEditor,
+        body: { message: statement },
+      });
+      drafts.push(draftId);
+    }
+    const publish = (draftId: string, body?: unknown) =>
+      h.call('POST', `/repositories/${repositoryId}/drafts/${draftId}/publish`, {
+        token: aEditor,
+        ...(body !== undefined ? { body } : {}),
+      });
+    expect((await publish(drafts[0]!, { expectedMainVersionId: main.id })).status).toBe(200);
+
+    // The main version has moved: the version the caller saw is stale.
+    const stale = await publish(drafts[1]!, { expectedMainVersionId: main.id });
+    expect(stale).toMatchObject({ status: 409, body: { code: 'CONFLICT_STALE' } });
+    // Without resolutions, the overlap is listed.
+    const conflicted = await publish(drafts[1]!);
+    expect(conflicted).toMatchObject({ status: 409, body: { code: 'MERGE_CONFLICTS' } });
+    const conflicts = (conflicted.body as { details: { conflicts: { id: string }[] } }).details
+      .conflicts;
+    expect(conflicts.length).toBeGreaterThan(0);
+    // With a resolution for each, the draft is applied, with the caller's message.
+    const applied = await publish(drafts[1]!, {
+      resolutions: conflicts.map((c) => ({ conflictId: c.id, choice: 'theirs' })),
+      message: 'Took the newer wording',
+    });
+    expect(applied).toMatchObject({ status: 200, body: { message: 'Took the newer wording' } });
+    expect(responseIssues(operationById('publishDraft'), 200, applied.body)).toEqual([]);
+    const entry = await h.call('GET', `/repositories/${repositoryId}/entries/${entryId}`, {
+      token: aEditor,
+    });
+    expect((entry.body as { data: { statement: string } }).data.statement).toBe(
+      'Cash before margin.',
+    );
+    // A body that is not the documented one is refused, naming the field.
+    const bad = await publish(drafts[0]!, { resolutions: [{ choice: 'sideways' }] });
+    expect(bad.status).toBe(422);
+  });
+
+  it('documents Token.userId, ContributionRequest.expectedContentId and the upload fields that are used', async () => {
+    const { schemas } = apiDocument().document.components as {
+      schemas: Record<string, { properties: Record<string, unknown> }>;
+    };
+    expect(schemas.Token!.properties).toHaveProperty('userId');
+    expect(schemas.ContributionRequest!.properties).toHaveProperty('expectedContentId');
+    expect(schemas.ContributionPreview!.properties).toHaveProperty('contentId');
+    expect(Object.keys(schemas.Upload!.properties).sort()).toEqual(['file', 'name']);
+    expect(Object.keys(schemas.DatasetVersionUpload!.properties).sort()).toEqual([
+      'columns',
+      'file',
+    ]);
+    const uploadVersion = operationById('uploadDatasetVersion').body!.schema as { $ref: string };
+    expect(uploadVersion.$ref).toBe('#/components/schemas/DatasetVersionUpload');
+
+    // Owners see whose each token is.
+    const tokens = await h.call('GET', `/organisations/${a.id}/tokens`, { token: aOwner });
+    const items = (tokens.body as { items: { userId?: string }[] }).items;
+    expect(items.length).toBeGreaterThan(0);
+    for (const item of items) expect(item.userId).toEqual(expect.any(String));
+    expect(items.map((i) => i.userId)).toEqual(expect.arrayContaining([a.owner.id, a.editor.id]));
+  });
+});
+
+describe('change request 020: documents and entries with provenance', () => {
+  it("listFiles lists the organisation's documents newest first, a page at a time, and nothing to anyone else", async () => {
+    const uploaded: string[] = [];
+    for (const name of ['First notes.txt', 'Second notes.txt']) {
+      const result = await h.call('POST', `/organisations/${a.id}/files`, {
+        token: aEditor,
+        form: textUpload(name, `${name}: what we know.`),
+      });
+      expect(result.status).toBe(201);
+      uploaded.push((result.body as { id: string }).id);
+    }
+    // A dataset's spreadsheet is stored as a file too, but is not a document.
+    const dataset = await h.call('POST', `/organisations/${a.id}/datasets`, {
+      token: aEditor,
+      form: textUpload('sales.csv', 'Region,Revenue\nNorth,1200\n', { name: 'Sales' }),
+    });
+    expect(dataset.status).toBe(201);
+
+    const first = await h.call('GET', `/organisations/${a.id}/files?limit=1`, { token: aEditor });
+    expect(first.status).toBe(200);
+    expect(responseIssues(operationById('listFiles'), 200, first.body)).toEqual([]);
+    const page = first.body as { items: { id: string; name: string }[]; nextCursor?: string };
+    expect(page.items.map((f) => f.id)).toEqual([uploaded[1]]);
+    expect(page.nextCursor).toEqual(expect.any(String));
+    const all = await h.call('GET', `/organisations/${a.id}/files?limit=200`, { token: aEditor });
+    const names = (all.body as { items: { id: string; name: string }[] }).items;
+    expect(names.slice(0, 2).map((f) => f.id)).toEqual([uploaded[1], uploaded[0]]);
+    expect(names.some((f) => f.name === 'sales.csv')).toBe(false);
+    const second = await h.call(
+      'GET',
+      `/organisations/${a.id}/files?limit=1&cursor=${encodeURIComponent(page.nextCursor!)}`,
+      { token: aEditor },
+    );
+    expect((second.body as { items: { id: string }[] }).items.map((f) => f.id)).toEqual([
+      uploaded[0],
+    ]);
+
+    // Another organisation's documents are not found; a cursor that is not one is refused.
+    const outside = await h.call('GET', `/organisations/${a.id}/files`, { token: bOwner });
+    expect(outside).toMatchObject({ status: 404, body: { code: 'NOT_FOUND' } });
+    const bad = await h.call('GET', `/organisations/${a.id}/files?cursor=nonsense`, {
+      token: aEditor,
+    });
+    expect(bad).toMatchObject({ status: 422, body: { field: '/cursor' } });
+  });
+
+  it('listEntries with withProvenance gives each entry its basis and sources, as getEntry does', async () => {
+    const { repositoryId, entryId } = await repositoryWithEntry(aEditor);
+    const listed = await h.call(
+      'GET',
+      `/repositories/${repositoryId}/entries?withProvenance=true&withAuthorship=true`,
+      { token: aEditor },
+    );
+    expect(listed.status).toBe(200);
+    expect(responseIssues(operationById('listEntries'), 200, listed.body)).toEqual([]);
+    const [item] = (listed.body as { items: Record<string, unknown>[] }).items;
+    const single = (
+      await h.call('GET', `/repositories/${repositoryId}/entries/${entryId}`, { token: aEditor })
+    ).body as Record<string, unknown>;
+    expect(item).toMatchObject({ id: entryId, basis: single.basis, sources: single.sources });
+    expect(item).not.toHaveProperty('provenance');
+    // Without it, the list is as before.
+    const plain = await h.call('GET', `/repositories/${repositoryId}/entries`, { token: aEditor });
+    expect((plain.body as { items: Record<string, unknown>[] }).items[0]).not.toHaveProperty(
+      'basis',
     );
   });
 });

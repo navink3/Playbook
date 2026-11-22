@@ -139,6 +139,10 @@ const schemas = {
     prefix: str(),
     scopes: arr(en('read', 'write', 'automations', 'admin')),
     holderKind: en('user', 'agent'),
+    userId: str({
+      description:
+        'The person behind the token: its holder, or the person its AI agent works for. Owners and admins see everyone’s tokens.',
+    }),
     agentId: str(),
     expiresAt: dt,
     lastUsedAt: dt,
@@ -268,7 +272,7 @@ const schemas = {
     authorship: $('Authorship'),
     sources: arr($('ResolvedSource'), {
       description:
-        'getEntry: the entry\'s sources (C4), resolved for the reader. Company sources the reader may not open show only "The author\'s own material".',
+        'getEntry, and listEntries with withProvenance: the entry\'s sources (C4), resolved for the reader. Company sources the reader may not open show only "The author\'s own material".',
     }),
   }),
   EntryInput: obj(['typeId', 'typeVersion', 'data'], {
@@ -313,6 +317,17 @@ const schemas = {
     fromVersionId: str({ description: 'Defaults to the latest version.' }),
   }),
   SaveVersion: obj(['message'], { message: str({ minLength: 1, maxLength: 2000 }) }),
+  PublishDraft: obj([], {
+    expectedMainVersionId: str({
+      pattern: '^[0-9a-f]{64}$',
+      description: 'The main version you saw. Refused with CONFLICT_STALE when it has moved since.',
+    }),
+    resolutions: arr($('Resolution'), {
+      description:
+        'One per conflict, when the main version moved and changes overlap (the conflicts of a MERGE_CONFLICTS refusal).',
+    }),
+    message: str({ minLength: 1, maxLength: 2000 }),
+  }),
   Version: obj(['id', 'parents', 'author', 'message', 'createdAt', 'kind'], {
     id: str({ pattern: '^[0-9a-f]{64}$' }),
     parents: arr(str()),
@@ -479,8 +494,17 @@ const schemas = {
     entryIds: arr(uuid, { minItems: 1 }),
     title: str({ maxLength: 200 }),
     description: str({ maxLength: 20000 }),
+    expectedContentId: str({
+      pattern: '^[0-9a-f]{64}$',
+      description:
+        'createContribution: the contentId of the preview. Refused with CONFLICT_STALE when the contribution has changed since.',
+    }),
   }),
   ContributionPreview: obj(['entries', 'removed', 'blocked'], {
+    contentId: str({
+      pattern: '^[0-9a-f]{64}$',
+      description: 'Send as expectedContentId when creating the contribution.',
+    }),
     entries: arr($('EntryChange')),
     removed: arr(obj(['entryId', 'reason'], { entryId: uuid, fieldPath: str(), reason: str() })),
     blocked: arr(
@@ -541,8 +565,7 @@ const schemas = {
   }),
   Upload: obj(['file'], {
     file: { type: 'string', format: 'binary' },
-    name: str(),
-    description: str(),
+    name: str({ description: "The file's name, if not the uploaded file's own." }),
   }),
   DatasetColumn: obj(['key', 'label', 'kind'], {
     key: str(),
@@ -554,6 +577,13 @@ const schemas = {
     file: { type: 'string', format: 'binary' },
     name: str(),
     description: str(),
+    columns: str({
+      description:
+        'JSON array of DatasetColumn, one per spreadsheet column, in order. When absent, the suggested columns (previewDataset) are used.',
+    }),
+  }),
+  DatasetVersionUpload: obj(['file'], {
+    file: { type: 'string', format: 'binary' },
     columns: str({
       description:
         "JSON array of DatasetColumn, one per spreadsheet column, in order. When absent, the current version's columns are kept if the header matches, otherwise the suggestion.",
@@ -931,6 +961,7 @@ for (const n of [
   'MissingItem',
   'Relationship',
   'IndustryKnowledge',
+  'File',
   'Dataset',
   'DatasetRow',
   'Connector',
@@ -1294,6 +1325,11 @@ const ops = [
           bool,
           "Give each entry its authorship (C4), from the version's history.",
         ),
+        q(
+          'withProvenance',
+          bool,
+          'Give each entry its basis and its sources resolved for the reader (C4), as getEntry does.',
+        ),
         Q.cursor,
         Q.limit,
       ],
@@ -1408,9 +1444,11 @@ const ops = [
     'Drafts',
     'Apply a draft to the main version (only when review is off)',
     {
+      body: 'PublishDraft',
+      bodyOptional: true,
       res: 'Version',
       description:
-        'Refused with REVIEW_REQUIRED when the repository requires review, and for agents always.',
+        'Refused with REVIEW_REQUIRED when the repository requires review, and for agents always. When the main version has moved and changes overlap, the first request is refused with MERGE_CONFLICTS listing the conflicts; send it again with a resolution for each.',
     },
   ],
 
@@ -1708,6 +1746,19 @@ const ops = [
     'Upload a document',
     { upload: true, res: 'File', status: 201 },
   ],
+  [
+    'get',
+    '/organisations/{orgId}/files',
+    'listFiles',
+    'Data',
+    "List the organisation's documents, newest first",
+    {
+      res: 'FilePage',
+      query: [Q.cursor, Q.limit],
+      description:
+        "Documents uploaded with uploadFile. A dataset's spreadsheets are reached through the dataset.",
+    },
+  ],
   ['get', '/files/{fileId}', 'getFile', 'Data', 'Get a file', { res: 'File' }],
   [
     'get',
@@ -1748,7 +1799,13 @@ const ops = [
     'uploadDatasetVersion',
     'Data',
     'Upload a new version of a dataset',
-    { upload: 'DatasetUpload', res: 'DatasetVersion', status: 201 },
+    {
+      upload: 'DatasetVersionUpload',
+      res: 'DatasetVersion',
+      status: 201,
+      description:
+        'The dataset keeps its name and description; only the file and, optionally, its columns are sent.',
+    },
   ],
   [
     'get',
@@ -1831,6 +1888,10 @@ const ops = [
     'Return point after signing in to an app',
     {
       media: 'text/html',
+      resDescription: 'Connected, or why not, as a page',
+      description:
+        'The browser arrives here from the app. Every ordinary outcome is a page in plain words with a link back to connected apps: connected; the sign-in was cancelled or refused; the sign-in link was used already or has expired; or the person is not signed in to the Hub. Only an address without a state is refused as data (VALIDATION_FAILED).',
+      errors: ['422', '500'],
       query: [{ ...q('state', str()), required: true }, q('code', str()), q('error', str())],
       security: [],
     },
@@ -2297,6 +2358,9 @@ const paramSchema = (name) => {
   )
     return str();
   if (name === 'granteeKind') return en('organisation', 'group');
+  // Version ids are 64-character hashes, and versions can be named (point 4): change request 018.
+  if (name === 'versionId')
+    return str({ description: 'A version id, main, a release number or draft:<id>.' });
   return uuid;
 };
 
@@ -2311,7 +2375,10 @@ for (const [method, path, operationId, tag, summary, o = {}] of ops) {
   ];
   if (parameters.length) op.parameters = parameters;
   if (o.body)
-    op.requestBody = { required: true, content: { 'application/json': { schema: $(o.body) } } };
+    op.requestBody = {
+      required: !o.bodyOptional,
+      content: { 'application/json': { schema: $(o.body) } },
+    };
   if (o.upload)
     op.requestBody = {
       required: true,
@@ -2323,7 +2390,7 @@ for (const [method, path, operationId, tag, summary, o = {}] of ops) {
   const responses = {};
   if (o.media) {
     responses[status] = {
-      description: 'OK',
+      description: o.resDescription ?? 'OK',
       content: { [o.media]: { schema: { type: 'string', format: 'binary' } } },
     };
   } else if (o.res) {
@@ -2334,9 +2401,8 @@ for (const [method, path, operationId, tag, summary, o = {}] of ops) {
   } else {
     responses[status] = { description: 'Done' };
   }
-  for (const r of o.security && o.security.length === 0
-    ? ['400', '500']
-    : ['400', '401', '404', '500'])
+  for (const r of o.errors ??
+    (o.security && o.security.length === 0 ? ['400', '500'] : ['400', '401', '404', '500']))
     responses[r] = { $ref: `#/components/responses/E${r}` };
   if (method !== 'get' && !(o.security && o.security.length === 0)) {
     responses['403'] = { $ref: '#/components/responses/E403' };
@@ -2360,7 +2426,7 @@ const doc = {
   openapi: '3.1.0',
   info: {
     title: 'The Hub API',
-    version: '1.3.0',
+    version: '1.4.0',
     description:
       'C9. Every operation calls the same core service as the screens, with the same permission and review rules. People sign in with a session cookie; programs and AI agents use an access token. Reading something you cannot see returns 404, not 403. Errors always use the Error shape with a code from C10.',
     license: { name: 'Proprietary', url: 'https://hub.local/terms' },

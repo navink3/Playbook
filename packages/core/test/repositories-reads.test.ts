@@ -136,4 +136,78 @@ describe('repository reads for the screens', () => {
     expect(outside.sources[1]).not.toHaveProperty('href');
     expect(outside.sources[1]).not.toHaveProperty('excerpt');
   });
+
+  it('change request 020: a statement links to its entry’s history, a cited entry opens as cited, and listEntries gives what getEntry gives', async () => {
+    const repo = await h.newRepository(h.org.owner, { name: 'Cited' });
+    const base = await h.write(h.org.editor, repo.id, [principle('Margin floor')]);
+    const [cited] = base.entryIds as [string];
+    const written = await h.write(h.org.editor, repo.id, [
+      {
+        ...principle('Price above the floor'),
+        provenance: {
+          basis: 'expert-knowledge',
+          sources: [
+            { kind: 'person', userId: h.org.editor.id, statedAt: '2026-11-01T09:00:00.000Z' },
+            {
+              kind: 'entry',
+              repositoryId: repo.id,
+              entryId: cited,
+              commitId: base.version.id,
+            },
+          ],
+        },
+      },
+    ]);
+    const [citing] = written.entryIds as [string];
+
+    const details = await getEntry(h.db, h.org.viewer, { repositoryId: repo.id, entryId: citing });
+    expect(details.sources[0]).toMatchObject({
+      accessible: true,
+      href: `/repositories/${repo.id}/entries/${citing}/history`,
+    });
+    expect(details.sources[0]!.label).toMatch(/^Stated by /);
+    expect(details.sources[1]).toMatchObject({
+      accessible: true,
+      href: `/repositories/${repo.id}/entries/${cited}?at=${base.version.id}`,
+    });
+
+    // listEntries with provenance: the same record and sources for every entry, from one read.
+    const listed = await listEntries(h.db, h.org.viewer, {
+      repositoryId: repo.id,
+      withProvenance: true,
+    });
+    expect(listed.entries).toHaveLength(2);
+    for (const entry of listed.entries) {
+      const one = await getEntry(h.db, h.org.viewer, { repositoryId: repo.id, entryId: entry.id });
+      expect({ provenance: entry.provenance, sources: entry.sources }).toEqual({
+        provenance: one.provenance,
+        sources: one.sources,
+      });
+      expect(entry).not.toHaveProperty('authorship');
+    }
+    const plain = await listEntries(h.db, h.org.viewer, { repositoryId: repo.id });
+    expect(plain.entries.every((e) => !('provenance' in e) && !('sources' in e))).toBe(true);
+
+    // Outside the organisation: from the release snapshot, the statement without a link.
+    await setVisibility(h.db, h.org.owner, { repositoryId: repo.id, visibility: 'public' });
+    await createRelease(h.db, h.org.owner, { repositoryId: repo.id, version: '1.0' });
+    const outside = await listEntries(h.db, h.outside.owner, {
+      repositoryId: repo.id,
+      withProvenance: true,
+      withAuthorship: true,
+    });
+    const outsideCiting = outside.entries.find((e) => e.id === citing)!;
+    const outsideOne = await getEntry(h.db, h.outside.owner, {
+      repositoryId: repo.id,
+      entryId: citing,
+    });
+    expect(outsideCiting.sources).toEqual(outsideOne.sources);
+    expect(outsideCiting.provenance).toEqual(outsideOne.provenance);
+    expect(outsideCiting.authorship).toEqual(outsideOne.authorship);
+    expect(outsideCiting.sources![0]).toMatchObject({
+      accessible: false,
+      label: INACCESSIBLE_SOURCE_LABEL,
+    });
+    expect(outsideCiting.sources![0]).not.toHaveProperty('href');
+  });
 });

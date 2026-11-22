@@ -33,7 +33,14 @@ import {
 } from '@hub/core';
 import { operations } from '../types';
 import { paged } from '../wire';
-import { wireDraft, wireEntry, wireRelease, wireRepository, wireVersion } from './convert';
+import {
+  wireDraft,
+  wireEntry,
+  wireListedEntry,
+  wireRelease,
+  wireRepository,
+  wireVersion,
+} from './convert';
 
 /** Only the parameters given, so services see no undefined values. */
 function given(values: Record<string, unknown>): Record<string, unknown> {
@@ -135,10 +142,14 @@ export const repositoryOperations = operations({
           at: query.at,
           typeId: query.typeId,
           withAuthorship: query.withAuthorship,
+          withProvenance: query.withProvenance,
         }),
         options,
       );
-      return { ...paged(result.entries, query), versionId: result.versionId };
+      return {
+        ...paged(result.entries.map(wireListedEntry), query),
+        versionId: result.versionId,
+      };
     },
   },
 
@@ -191,9 +202,6 @@ export const repositoryOperations = operations({
   },
 
   getVersion: {
-    // C9 gives versionId the uuid format, but version ids are 64-character hashes and the
-    // service also takes main, a release number or draft:<id> (change request 018).
-    formatNotApplied: ['versionId'],
     handle: async ({ db, actor, path, options }) => {
       const details = await getVersion(
         db,
@@ -303,11 +311,19 @@ export const repositoryOperations = operations({
   },
 
   publishDraft: {
-    handle: async ({ db, actor, path, options }) => {
+    // The body is optional: the main version the caller saw, and a resolution for each conflict
+    // once main has moved and changes overlap (change request 018).
+    handle: async ({ db, actor, path, body, options }) => {
       const published = await publishDraft(
         db,
         actor,
-        { repositoryId: path.repositoryId, draftId: path.draftId },
+        given({
+          repositoryId: path.repositoryId,
+          draftId: path.draftId,
+          expectedMainVersionId: body.expectedMainVersionId,
+          resolutions: body.resolutions,
+          message: body.message,
+        }),
         options,
       );
       return { ...wireVersion(published.version), changedEntryIds: published.changedEntryIds };

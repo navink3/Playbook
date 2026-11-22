@@ -10,6 +10,7 @@ import {
   getFile,
   listDatasetRows,
   listDatasets,
+  listFiles,
   previewDataset,
   readFileContent,
   uploadDatasetVersion,
@@ -72,6 +73,11 @@ export const datasetOperations = operations({
         context.options,
       );
     },
+  },
+
+  listFiles: {
+    handle: ({ db, actor, path, query, options }) =>
+      listFiles(db, actor, { orgId: path.orgId, ...pageInput(query) }, options),
   },
 
   getFile: {

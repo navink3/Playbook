@@ -250,6 +250,65 @@ describe('catalogue', () => {
     ).toBe(1);
   });
 
+  it("change request 020: an app's definition at a connection's version gives that version's tools", async () => {
+    const tool = (id: string, name: string) => ({
+      id,
+      name,
+      description: `${name} for a harbour.`,
+      risk: 'read' as const,
+      input: {
+        fields: [{ key: 'harbour', label: 'Harbour', kind: 'text' as const, required: true }],
+      },
+      output: {
+        fields: [{ key: 'summary', label: 'Summary', kind: 'text' as const, required: true }],
+      },
+      operation: { kind: 'http' as const, method: 'GET' as const, path: `/${id}` },
+    });
+    const first: ConnectorDefinition = {
+      id: 'tide-desk',
+      version: 1,
+      name: 'Tide desk',
+      category: 'data',
+      description: 'Tide tables for a harbour.',
+      status: 'available',
+      auth: { kind: 'none' },
+      baseUrl: 'https://api.tide-desk.example',
+      tools: [tool('tides', 'Tides')],
+    };
+    await h.addDefinitions([first]);
+    const { connection } = await h.services.createConnection(h.db, ownerA, {
+      connectorId: 'tide-desk',
+      name: 'Tides',
+    });
+    await h.addDefinitions([
+      { ...first, version: 2, tools: [tool('tides', 'Tides'), tool('surge', 'Storm surge')] },
+    ]);
+
+    const viewer = await h.createMember(orgA, 'viewer');
+    const atConnection = await h.services.getConnectorDefinition(h.db, viewer, {
+      connectorId: connection.connectorId,
+      version: connection.connectorVersion,
+    });
+    expect(atConnection.version).toBe(1);
+    expect(atConnection.tools.map((t) => t.id)).toEqual(['tides']);
+    const latest = await h.services.getConnectorDefinition(h.db, viewer, {
+      connectorId: 'tide-desk',
+    });
+    expect(latest.tools.map((t) => t.id)).toEqual(['tides', 'surge']);
+    await expectHubError(
+      h.services.getConnectorDefinition(h.db, viewer, { connectorId: 'tide-desk', version: 3 }),
+      'NOT_FOUND',
+    );
+    await expectHubError(
+      h.services.getConnectorDefinition(h.db, viewer, { connectorId: 'no-such-app' }),
+      'NOT_FOUND',
+    );
+    await expectHubError(
+      h.services.getConnectorDefinition(h.db, viewer, { connectorId: 'Not An Id' }),
+      'VALIDATION_FAILED',
+    );
+  });
+
   it('seeding is idempotent and refuses invalid or changed definitions', async () => {
     const count = await h.owner.query<{ n: string }>(
       `select count(*)::text as n from connector_definitions where id = $1`,

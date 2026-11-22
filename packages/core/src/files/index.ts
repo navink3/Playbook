@@ -44,8 +44,11 @@ export {
   extractFileText,
   getFile,
   getFileText,
+  listFiles,
   readFileContent,
   readFileExcerpt,
   uploadFile,
+  type FilePage,
   type FileText,
+  type ListFilesInput,
 } from './files.js';

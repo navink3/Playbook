@@ -287,12 +287,7 @@ export async function handleApiRequest(
         tokenScopes,
       );
 
-    const parameters = checkParameters(
-      operation,
-      pathParameters,
-      url.searchParams,
-      handler.formatNotApplied,
-    );
+    const parameters = checkParameters(operation, pathParameters, url.searchParams);
     const { body, file } = await readBody(request, operation);
     const context: ApiContext = {
       db,

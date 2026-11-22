@@ -289,7 +289,7 @@ describe('resolveSources', () => {
     expect(outside.map((r) => r.accessible)).toEqual([true, false, false, true, true]);
     expect(outside[0]).toMatchObject({
       label: 'Price for value (Pricing playbook)',
-      href: `/repositories/${publicRepository}/entries/${releasedEntry}?version=${releasedCommit}`,
+      href: `/repositories/${publicRepository}/entries/${releasedEntry}?at=${releasedCommit}`,
     });
     expect(outside[1]!.label).toBe(INACCESSIBLE_SOURCE_LABEL);
     expect(outside[3]).toMatchObject({

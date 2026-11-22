@@ -34,6 +34,8 @@ export {
 export const connectionServices = createConnectionServices();
 /** The app catalogue: the latest version of every connector definition (connection.view). */
 export const listConnectors = connectionServices.listConnectors;
+/** One app's definition at a version, by default the latest; a connection's tools are its version's (connection.view). */
+export const getConnectorDefinition = connectionServices.getConnectorDefinition;
 /** The organisation's connections, never with credentials (connection.view). */
 export const listConnections = connectionServices.listConnections;
 /** One connection of the actor's organisation; NOT_FOUND for any other (connection.view). */
