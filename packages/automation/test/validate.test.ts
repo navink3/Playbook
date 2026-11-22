@@ -19,6 +19,7 @@ import {
   describeSchedule,
   requireValidSpec,
   validateSpec,
+  validationResultForApi,
   type SpecIssue,
   type SpecRule,
   type ToolAccess,
@@ -113,6 +114,25 @@ describe('validate: valid specs', () => {
     // Unknown app actions count as consequential, so a template needs its approvals too.
     const unapproved = await validateSpec(specWith([pay()]), { mode: 'template' });
     expect(only(unapproved.issues, 'consequential-covered')).toHaveLength(1);
+  });
+
+  it('has the C9 ValidationResult shape for the API', async () => {
+    const good = validationResultForApi(
+      await validateSpec(everyKindSpec(), { mode: 'concrete', tools: TOOLS }),
+    );
+    expect(good).toEqual({ valid: true, issues: [] });
+    const bad = validationResultForApi(
+      await validateSpec(specWith([pay()]), { mode: 'concrete', tools: TOOLS }),
+    );
+    expect(bad.valid).toBe(false);
+    expect(bad.issues).toEqual([
+      expect.objectContaining({
+        rule: 'consequential-covered',
+        stepId: 'pay',
+        field: '/steps/0',
+        code: 'required',
+      }),
+    ]);
   });
 
   it('requireValidSpec throws AUTOMATION_INVALID listing every issue', async () => {

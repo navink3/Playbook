@@ -48,6 +48,8 @@ export {
   requireValidSpec,
   /** AUTOMATION_INVALID listing every issue. */
   specInvalidError,
+  /** The C9 ValidationResult shape of a validation, for validateAutomation. */
+  validationResultForApi,
   type SpecValidation,
   type ValidateAsActorOptions,
   type ValidateSpecOptions,
@@ -108,6 +110,8 @@ export {
   describeTrigger,
   /** Who a set of recipients is, in plain language. */
   describeRecipients,
+  /** The C9 Explanation shape of an explanation, for explainAutomation. */
+  explanationForApi,
   type ExplainOptions,
   type SpecExplanation,
   type StepExplanation,

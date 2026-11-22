@@ -32,8 +32,8 @@ export interface StepExplanation {
   kindLabel: string;
   /** The author's name for the step. */
   label: string;
-  /** What the step does, in plain language. */
-  text: string;
+  /** What the step does, in plain language (C9 Explanation `explanation`). */
+  explanation: string;
   /** The author's own explanation, when they gave one. */
   authorNote?: string;
   risk: RiskClass;
@@ -324,7 +324,7 @@ function explainSteps(names: Names, infos: StepInfo[], parent?: StepInfo): StepE
         kind: step.kind,
         kindLabel: STEP_KIND_LABELS[step.kind],
         label: step.label,
-        text,
+        explanation: text,
         risk,
         ...(step.explanation ? { authorNote: step.explanation } : {}),
       };
@@ -399,5 +399,23 @@ export function explain(spec: AutomationSpec, options: ExplainOptions = {}): Spe
     ...(spec.onFailure
       ? { onFailure: `If a run fails, ${describeRecipients(spec.onFailure.notify)} are told.` }
       : {}),
+  };
+}
+
+/** The C9 Explanation shape (explainAutomation): the trigger and every step, for-each steps in order. */
+export function explanationForApi(explanation: SpecExplanation): {
+  trigger: string;
+  steps: { stepId: string; label: string; explanation: string; risk: RiskClass }[];
+} {
+  const flat = (steps: StepExplanation[]): StepExplanation[] =>
+    steps.flatMap((s) => [s, ...flat(s.steps ?? [])]);
+  return {
+    trigger: explanation.trigger,
+    steps: flat(explanation.steps).map((s) => ({
+      stepId: s.stepId,
+      label: s.label,
+      explanation: s.explanation,
+      risk: s.risk,
+    })),
   };
 }

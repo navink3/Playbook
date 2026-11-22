@@ -167,7 +167,7 @@ describe('validate as an actor', () => {
 
     // Explanations name the real action and app.
     const tools = await loadToolAccess(db, ownerA);
-    expect(explain(spec, { tools }).steps[1]!.text).toMatch(
+    expect(explain(spec, { tools }).steps[1]!.explanation).toMatch(
       /^Uses "Pay a supplier" in Bakery bank\./,
     );
   });

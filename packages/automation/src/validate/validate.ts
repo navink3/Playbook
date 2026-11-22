@@ -117,3 +117,20 @@ export function requireValidSpec(validation: SpecValidation): ValidatedSpec {
   if (validation.ok) return validation.spec;
   throw specInvalidError(validation.issues);
 }
+
+/** The C9 ValidationResult shape (validateAutomation): whether it is valid, and every issue. */
+export function validationResultForApi(validation: SpecValidation): {
+  valid: boolean;
+  issues: { rule: string; stepId?: string; message: string; field: string; code: string }[];
+} {
+  return {
+    valid: validation.ok,
+    issues: validation.issues.map((i) => ({
+      rule: i.rule,
+      ...(i.stepId ? { stepId: i.stepId } : {}),
+      message: i.message,
+      field: i.field,
+      code: i.code,
+    })),
+  };
+}

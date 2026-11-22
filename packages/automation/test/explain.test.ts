@@ -1,7 +1,12 @@
 /** explain(spec): every step kind in plain language, with the C10 words and none it avoids. */
 import { describe, expect, it } from 'vitest';
 import { STEP_KINDS, STEP_KIND_LABELS, findBannedTerms, type Step } from '@hub/contracts';
-import { explain, type SpecExplanation, type StepExplanation } from '../src/index.js';
+import {
+  explain,
+  explanationForApi,
+  type SpecExplanation,
+  type StepExplanation,
+} from '../src/index.js';
 import { IDS, TOOLS, everyKindSpec, specWith, stepOf } from './specs.js';
 
 function allSteps(steps: StepExplanation[]): StepExplanation[] {
@@ -15,7 +20,7 @@ function allText(explanation: SpecExplanation): string[] {
     explanation.limits,
     ...(explanation.onFailure ? [explanation.onFailure] : []),
     ...explanation.inputs.map((i) => i.text),
-    ...allSteps(explanation.steps).flatMap((s) => [s.kindLabel, s.text]),
+    ...allSteps(explanation.steps).flatMap((s) => [s.kindLabel, s.explanation]),
   ];
 }
 
@@ -27,17 +32,17 @@ describe('explain', () => {
       const step = byKind.get(kind);
       expect(step, kind).toBeDefined();
       expect(step!.kindLabel, kind).toBe(STEP_KIND_LABELS[kind]);
-      expect(step!.text.length, kind).toBeGreaterThan(20);
-      expect(step!.text, kind).toMatch(/^[A-Z].*\.$/);
-      expect(findBannedTerms(step!.text), `${kind}: ${step!.text}`).toEqual([]);
+      expect(step!.explanation.length, kind).toBeGreaterThan(20);
+      expect(step!.explanation, kind).toMatch(/^[A-Z].*\.$/);
+      expect(findBannedTerms(step!.explanation), `${kind}: ${step!.explanation}`).toEqual([]);
       // The internal kind name never appears.
-      if (kind.includes('-')) expect(step!.text, kind).not.toContain(kind);
+      if (kind.includes('-')) expect(step!.explanation, kind).not.toContain(kind);
     }
   });
 
   it('says what each step does, naming inputs, steps, people and app actions', () => {
     const explanation = explain(everyKindSpec(), { tools: TOOLS });
-    const text = new Map(allSteps(explanation.steps).map((s) => [s.stepId, s.text]));
+    const text = new Map(allSteps(explanation.steps).map((s) => [s.stepId, s.explanation]));
     expect(text.get('read-data')).toBe(
       'Reads a dataset (its latest version). It keeps only the rows that meet a condition.',
     );
@@ -109,15 +114,15 @@ describe('explain', () => {
     ];
     const explanation = explain(specWith(steps), { tools: TOOLS });
     const [approve, pay, email] = explanation.steps;
-    expect(approve!.text).toContain(
+    expect(approve!.explanation).toContain(
       'Waits for approvers and 2 named people to approve before step 2 ("Pay the supplier") and step 3 ("Email the customer") can go ahead.',
     );
     expect(pay!.risk).toBe('consequential');
-    expect(pay!.text).toBe(
+    expect(pay!.explanation).toBe(
       'Uses "Pay a supplier" in Company bank. It has consequences outside the Hub, such as payments, messages or deletions, so it needs an approval before it. It may take up to 2 minutes. If it fails, it is tried up to 3 times in all, waiting 1 minute between tries. If it still fails, the run goes to step 4 ("Tell the team").',
     );
     expect(email!.risk).toBe('consequential');
-    expect(email!.text).toBe(
+    expect(email!.explanation).toBe(
       'Sends an email to 1 outside address. Email to outside addresses needs an approval before it. Then it goes to step 4 ("Tell the team").',
     );
     expect(email!.authorNote).toBe('So they know it is paid.');
@@ -125,7 +130,7 @@ describe('explain', () => {
 
   it('describes app actions it cannot look up without naming anything it does not know', () => {
     const explanation = explain(specWith([stepOf('connector-tool')]));
-    expect(explanation.steps[0]!.text).toBe(
+    expect(explanation.steps[0]!.explanation).toBe(
       'Uses the action "tag-invoice" in a connected app. It has consequences outside the Hub, such as payments, messages or deletions, so it needs an approval before it.',
     );
   });
@@ -176,6 +181,18 @@ describe('explain', () => {
       ],
     ] as const)
       expect(explain(specWith([stepOf('notify')], { trigger })).trigger).toBe(text);
+  });
+
+  it('has the C9 Explanation shape for the API, steps inside a for-each in order', () => {
+    const wire = explanationForApi(explain(everyKindSpec(), { tools: TOOLS }));
+    expect(wire.trigger).toBe('Runs when someone starts it.');
+    expect(wire.steps.map((s) => s.stepId).slice(8, 11)).toEqual([
+      'connector-tool',
+      'for-each',
+      'for-each-inner',
+    ]);
+    for (const step of wire.steps)
+      expect(Object.keys(step).sort()).toEqual(['explanation', 'label', 'risk', 'stepId']);
   });
 
   it('never writes a word the product avoids', () => {
