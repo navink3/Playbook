@@ -15,6 +15,7 @@
     "@hub/contracts": "1.0.0",
     "@hub/core": "1.0.0",
     "@hub/ontology": "1.0.0",
+    "@modelcontextprotocol/server": "2.4.0",
     "@tailwindcss/postcss": "4.3.5",
     "@tiptap/core": "3.32.3",
     "@tiptap/extension-list": "3.32.3",
