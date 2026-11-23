@@ -54,6 +54,11 @@ const NAMES = {
 };
 
 async function axeViolations(page: Page) {
+  // Check the screen at rest: no pointer over a button, and colour changes finished, so the check
+  // does not catch a button half-way between two colours.
+  await page.mouse.move(0, 0);
+  await page.waitForLoadState('networkidle');
+  await page.waitForTimeout(400);
   const require = createRequire(import.meta.url);
   await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
   return page.evaluate(async () => {

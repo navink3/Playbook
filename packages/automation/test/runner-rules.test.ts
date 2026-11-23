@@ -198,7 +198,10 @@ describe('WP-29 runner rules', () => {
     for (const expected of [second.id, third.id, fourth.id]) {
       await runner.advance(h.db, { orgId: chainOrg.id, runId: run.id });
       // The finished run's event was queued for the worker; the worker starts what follows it.
-      const events = (await queuedEvents(since)).filter((e) => !seen.has(e.id));
+      // Only this organisation's events: earlier tests' runs may have finished within the second.
+      const events = (await queuedEvents(since)).filter(
+        (e) => e.orgId === chainOrg.id && !seen.has(e.id),
+      );
       expect(events.map((e) => e.name)).toEqual(['automation.run-succeeded']);
       seen.add(events[0]!.id);
       await jobs.event(events[0]!);
