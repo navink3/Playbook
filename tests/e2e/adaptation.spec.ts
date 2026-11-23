@@ -312,7 +312,9 @@ test('1. Adapt a fork by hand from requirements to applied customisations', asyn
     page.getByText('Nothing is missing: every requirement is linked to your data.'),
   ).toBeVisible();
   await expect(recipe.getByText('Ready: your data is linked')).toBeVisible();
-  await expect(warnings).not.toContainText('Cannot be checked yet');
+  // The condition is now checked with verified data, so nothing is flagged.
+  await expect(warnings).toHaveCount(0);
+  await expect(page.getByText('Your linked data shows that every condition is met.')).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
 
   // Applied: the fork's main version holds the two links and the setting, as company information.
