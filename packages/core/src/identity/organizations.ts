@@ -3,11 +3,12 @@
  * organisation a session works in. Organisation rows are written by Better Auth (hub_auth);
  * organization_settings by the organisation itself (hub_app, row-level security).
  */
-import { asc, eq } from 'drizzle-orm';
+import { asc, eq, sql } from 'drizzle-orm';
 import { HubError, validationError, type Actor } from '@hub/contracts';
 import { schema, withActor, type Database, type Transaction } from '@hub/db';
 import type { AccessResource } from '../access/index.js';
 import { recordAudit } from '../audit/index.js';
+import { organisationPauseOf } from '../runs/checks.js';
 import { defineService, inputSchema } from '../service/index.js';
 import { identity, organizationStore } from './auth.js';
 import { platformStatusOf } from './platform.js';
@@ -31,7 +32,19 @@ export async function loadOrganisation(
   return row ? { kind: 'organization', id: row.id, orgId: row.id } : null;
 }
 
-/** Reads an organisation's profile through the actor's transaction. */
+/** Whether the transaction's actor is verifiably acting in the organisation (a member, or its agent). */
+async function actingIn(tx: Transaction, organizationId: string): Promise<boolean> {
+  const result = await tx.execute<{ member: boolean }>(
+    sql`SELECT public.rls_is_member(${organizationId}) AS member`,
+  );
+  return result.rows[0]?.member === true;
+}
+
+/**
+ * Reads an organisation's profile through the actor's transaction. The automation pause switch
+ * (C9 Organisation.automationsPaused, change request 032) is given to the organisation's own
+ * members only, never to outsiders who see it as a directory entry.
+ */
 export async function readOrganisation(
   tx: Transaction,
   organizationId: string,
@@ -55,6 +68,9 @@ export async function readOrganisation(
     .limit(1);
   if (!row) return null;
   const platform = await platformStatusOf(tx, organizationId);
+  const automationsPaused = (await actingIn(tx, organizationId))
+    ? await organisationPauseOf(tx, organizationId)
+    : undefined;
   return {
     id: row.id,
     name: row.name,
@@ -64,6 +80,7 @@ export async function readOrganisation(
     publisherStatus: platform.publisherStatus,
     ...(row.publisherBio ? { publisherBio: row.publisherBio } : {}),
     createdAt: new Date(row.createdAt).toISOString(),
+    ...(automationsPaused ? { automationsPaused } : {}),
   };
 }
 

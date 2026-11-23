@@ -622,7 +622,10 @@ describe('WP-35 operator console', () => {
       ['operator.manage-connectors', 'connector-definition', `audited-${run}@1`],
       ['operator.curate-publishers', 'organisation', orgId],
       ['operator.set-limits', 'organisation', orgId],
+      // Industry changes too, through WP-17's upsertIndustry (change request 035).
+      ['operator.manage-industries', 'industry', `retail.audited-${run}`],
     ]);
+    expect(platform.at(-1)?.details).toMatchObject({ status: 'active' });
     for (const row of platform)
       expect(row).toMatchObject({
         actor_id: op.id,
@@ -642,7 +645,7 @@ describe('WP-35 operator console', () => {
     expect(shown.map((e) => e.resourceId)).toEqual(platform.map((r) => r.resource_id).reverse());
     expect(shown[0]).toMatchObject({
       actor: { kind: 'user', id: op.id, orgId: h.operator.id },
-      action: 'operator.set-limits',
+      action: 'operator.manage-industries',
       result: 'allowed',
     });
     expect(viewer.items.every((e) => !findBannedTerms(e.action).length)).toBe(true);

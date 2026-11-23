@@ -104,6 +104,7 @@ const ACTION_LABELS: Record<string, string> = {
   'operator.set-limits': 'Limits changed',
   'operator.view-usage': 'Usage viewed',
   'operator.view-audit': 'Audit log viewed',
+  'operator.grant': 'Operator organisation changed',
   'token.use': 'Access key refused',
 };
 
@@ -111,6 +112,7 @@ const ACTION_LABELS: Record<string, string> = {
 export const AUDIT_FILTERS = [
   'operator.curate-publishers',
   'operator.manage-types',
+  'operator.manage-industries',
   'operator.manage-connectors',
   'operator.set-limits',
   'token.use',
@@ -145,6 +147,10 @@ export function auditSummary(event: AuditEvent): string {
         return `${event.resourceId ?? 'A type version'} ${d.status === 'deprecated' ? 'retired' : 'restored'}`;
       return `${event.resourceId ?? 'An entry type'} published`;
     }
+    case 'operator.grant':
+      return d.isOperator === false ? 'No longer an operator' : 'Made an operator';
+    case 'operator.manage-industries':
+      return `${event.resourceId ?? 'An industry'} ${d.status === 'deprecated' ? 'retired' : 'saved'}`;
     case 'operator.manage-connectors':
       return `${event.resourceId ?? 'An app'} published`;
     case 'operator.set-limits':

@@ -27,7 +27,8 @@
     "test": "vitest run",
     "check": "npm run typecheck && npm run lint && npm run lint:api && npm run format:check && npm run test",
     "test:e2e": "playwright test",
-    "worker": "npm run start -w @hub/worker"
+    "worker": "npm run start -w @hub/worker",
+    "grant-operator": "node scripts/grant-operator.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

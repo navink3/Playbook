@@ -3,6 +3,7 @@
  * listAutomationRecommendations), sent through handleApiRequest as the route sends it, against
  * real PostgreSQL as hub_app. AI comes through the gateway with the scripted provider.
  */
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { AutomationSpec } from '@hub/contracts';
@@ -95,7 +96,68 @@ describe('WP-33: automation generation through the API', () => {
         details: { issues: [expect.objectContaining({ rule: 'consequential-covered' })] },
       },
     });
+    // C9 documents the 502 (1.9.0, change request 037), so programs can rely on its shape.
+    expect(responseIssues(operationById('generateAutomation'), 502, refused.body)).toEqual([]);
     expect(await automationCount(a.id, editor)).toBe(before);
+  });
+
+  it('change request 037: C9 documents 502 and 503, aiCallId and the recommendation fields, and the fork filter', async () => {
+    const operation = operationById('generateAutomation');
+    expect([...operation.responses.keys()]).toEqual(expect.arrayContaining([201, 502, 503]));
+    const editor = await h.token(a.editor);
+    const description = { from: 'description', description: 'Add up the week and tell us.' };
+
+    // Without a model: 503, in the documented shape.
+    setAiGateway(undefined);
+    const unconnected = await generate(a.id, editor, description);
+    expect(unconnected).toMatchObject({ status: 503, body: { code: 'AI_NOT_CONNECTED' } });
+    expect(responseIssues(operation, 503, unconnected.body)).toEqual([]);
+
+    // With one: the AI call that proposed it, declared in C9.
+    model(totals);
+    const made = await generate(a.id, editor, description);
+    expect(made.status).toBe(201);
+    const aiCallId = (made.body as { aiCallId?: string }).aiCallId;
+    expect(aiCallId).toEqual(expect.any(String));
+    expect(responseIssues(operation, 201, made.body)).toEqual([]);
+    expect(
+      responseIssues(operation, 201, { ...(made.body as object), aiCallId: 'not an id' }),
+    ).not.toEqual([]);
+
+    // Recommendations: the fields the service works out are declared, so the mapping gives them.
+    const recommendations = operationById('listAutomationRecommendations');
+    const item = {
+      title: 'Chase overdue invoices',
+      forkRepositoryId: randomUUID(),
+      forkName: 'Credit control',
+      recipeEntryId: randomUUID(),
+      ready: false,
+      missing: ['Payment terms'],
+      missingRequirementIds: [randomUUID()],
+      parametersNotSet: [randomUUID()],
+      hasTemplate: true,
+    };
+    expect(responseIssues(recommendations, 200, { items: [item] })).toEqual([]);
+    expect(
+      responseIssues(recommendations, 200, { items: [{ ...item, hasTemplate: 'yes' }] }),
+    ).not.toEqual([]);
+    expect(
+      responseIssues(recommendations, 200, {
+        items: [{ ...item, missingRequirementIds: ['Payment terms'] }],
+      }),
+    ).not.toEqual([]);
+
+    // The fork filter is a declared query parameter: checked, and passed to the service.
+    const path = `/organisations/${a.id}/automations/recommendations`;
+    expect(
+      await h.call('GET', `${path}?forkRepositoryId=not-an-id`, { token: editor }),
+    ).toMatchObject({
+      status: 422,
+      body: { code: 'VALIDATION_FAILED', details: { issues: [{ field: '/forkRepositoryId' }] } },
+    });
+    expect(
+      await h.call('GET', `${path}?forkRepositoryId=${randomUUID()}`, { token: editor }),
+    ).toMatchObject({ status: 200, body: { items: [] } });
   });
 
   it('another organisation gets NOT_FOUND from both operations; without AI a description is 503', async () => {

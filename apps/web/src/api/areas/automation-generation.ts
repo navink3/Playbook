@@ -15,14 +15,18 @@ import { operations } from '../types';
 import { paged, sameOrganisation } from '../wire';
 import { wireAutomation } from './automations';
 
-/** C9 AutomationRecommendation: the fields C9 declares. */
+/** C9 AutomationRecommendation: the fields C9 declares (1.9.0, change request 037). */
 function wireRecommendation(r: AutomationRecommendation) {
   return {
     title: r.title,
     forkRepositoryId: r.forkRepositoryId,
+    forkName: r.forkName,
     recipeEntryId: r.recipeEntryId,
     ready: r.ready,
     missing: r.missing,
+    missingRequirementIds: r.missingRequirementIds,
+    parametersNotSet: r.parametersNotSet,
+    hasTemplate: r.hasTemplate,
   };
 }
 
@@ -36,6 +40,7 @@ export const automationGenerationOperations = operations({
         explanation: out.explanation,
         assumptions: out.assumptions,
         aiUsed: out.aiUsed,
+        ...(out.aiCallId ? { aiCallId: out.aiCallId } : {}),
       };
     },
   },
@@ -43,7 +48,13 @@ export const automationGenerationOperations = operations({
   listAutomationRecommendations: {
     handle: async ({ db, actor, path, query, options }) => {
       sameOrganisation(path.orgId, actor.orgId);
-      const items = await listAutomationRecommendations(db, actor, {}, options);
+      const forkRepositoryId = query.forkRepositoryId;
+      const items = await listAutomationRecommendations(
+        db,
+        actor,
+        typeof forkRepositoryId === 'string' ? { forkRepositoryId } : {},
+        options,
+      );
       return paged(items.map(wireRecommendation), query);
     },
   },

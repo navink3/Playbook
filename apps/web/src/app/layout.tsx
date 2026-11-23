@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import { listMyOrganizations } from '@hub/core';
+import type { NavSection } from '@hub/contracts';
+import { actorFor, appDatabase, isHubOperator, listMyOrganizations } from '@hub/core';
 import { OrganisationFrame } from '../features/identity/organisation-frame';
 import { currentOrganisation, currentPerson } from '../features/identity/server';
 import { ToastProvider, type OrganisationOption } from '../ui';
+import { HiddenNavSections } from '../ui/shell/hidden-sections';
 import { ROLE_LABELS } from '../features/identity/roles';
 import './globals.css';
 
@@ -11,6 +13,20 @@ export const metadata: Metadata = {
   title: { default: 'The Hub', template: '%s · The Hub' },
   description: 'Business knowledge, versioned, adapted and put to work.',
 };
+
+/**
+ * The navigation sections to leave out for the person: Operators unless they work in a Hub
+ * operator organisation (C10: the console is visible only to them; change request 035).
+ */
+async function hiddenSectionsFor(
+  userId: string | undefined,
+  organisationId: string | undefined,
+): Promise<NavSection[]> {
+  if (!userId || !organisationId) return ['operators'];
+  const db = appDatabase();
+  const actor = await actorFor(db, { userId, activeOrganizationId: organisationId });
+  return actor && (await isHubOperator(db, actor)) ? [] : ['operators'];
+}
 
 /**
  * The root layout: global styles, notifications and the app shell around every screen, with the
@@ -22,6 +38,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     ? await listMyOrganizations({ kind: 'user', id: person.userId })
     : [];
   const current = person ? currentOrganisation(person, organisations) : undefined;
+  const hiddenSections = await hiddenSectionsFor(person?.userId, current?.id);
   const options: OrganisationOption[] = organisations.map((o) => ({
     id: o.id,
     name: o.name,
@@ -31,13 +48,15 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     <html lang="en-GB">
       <body>
         <ToastProvider>
-          <OrganisationFrame
-            organisations={options}
-            currentOrganisationId={current?.id ?? ''}
-            {...(person ? { personName: person.name } : {})}
-          >
-            {children}
-          </OrganisationFrame>
+          <HiddenNavSections sections={hiddenSections}>
+            <OrganisationFrame
+              organisations={options}
+              currentOrganisationId={current?.id ?? ''}
+              {...(person ? { personName: person.name } : {})}
+            >
+              {children}
+            </OrganisationFrame>
+          </HiddenNavSections>
         </ToastProvider>
       </body>
     </html>

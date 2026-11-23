@@ -31,6 +31,14 @@ describe('navigation', () => {
     expect(buildNavigation(['WP-07']).map((g) => g.section)).toEqual(['settings']);
   });
 
+  it('leaves out hidden sections, such as Operators for people outside an operator organisation', () => {
+    const everything = [...new Set(SCREENS.map((s) => s.owner))];
+    expect(buildNavigation(everything).map((g) => g.section)).toContain('operators');
+    const groups = buildNavigation(everything, SCREENS, ['operators']);
+    expect(groups.map((g) => g.section)).toEqual(NAV_SECTIONS.filter((s) => s !== 'operators'));
+    expect(groups.flatMap((g) => g.items.map((i) => i.id))).not.toContain('operators');
+  });
+
   it('matches paths to screens, preferring fixed paths', () => {
     expect(matchScreen('/')?.id).toBe('home');
     expect(matchScreen('/repositories/new')?.id).toBe('new-repository');

@@ -37,19 +37,23 @@ export function isScreenShipped(
 
 /**
  * The navigation: every screen with a nav section whose owner has shipped, grouped by section in
- * NAV_SECTIONS order. Sections with nothing shipped are left out.
+ * NAV_SECTIONS order. Sections with nothing shipped are left out, and so are hidden sections,
+ * such as Operators for people outside an operator organisation (change request 035).
  */
 export function buildNavigation(
   shipped: readonly string[] = SHIPPED_PACKAGES,
   screens: readonly Screen[] = SCREENS,
+  hiddenSections: readonly NavSection[] = [],
 ): NavGroup[] {
-  return NAV_SECTIONS.map((section) => ({
-    section,
-    label: NAV_SECTION_LABELS[section],
-    items: screens
-      .filter((s) => s.nav === section && isScreenShipped(s, shipped))
-      .map((s) => ({ id: s.id, href: s.path, title: s.title })),
-  })).filter((group) => group.items.length > 0);
+  return NAV_SECTIONS.filter((section) => !hiddenSections.includes(section))
+    .map((section) => ({
+      section,
+      label: NAV_SECTION_LABELS[section],
+      items: screens
+        .filter((s) => s.nav === section && isScreenShipped(s, shipped))
+        .map((s) => ({ id: s.id, href: s.path, title: s.title })),
+    }))
+    .filter((group) => group.items.length > 0);
 }
 
 function screenPattern(path: string): RegExp {

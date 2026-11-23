@@ -1532,15 +1532,25 @@ const SCENARIOS: Scenario[] = [
       await publishDraft(h.db, w.b.editor, { repositoryId, draftId: draft.id });
     },
     path: (w) => ({ orgId: w.b.id }),
+    // Only the recipes of one fork (1.9.0, change request 037).
+    query: (w) => ({ forkRepositoryId: w.ids.fork! }),
     then: (body, w) => {
       expectAllDeclared('listAutomationRecommendations', body);
+      // The fields 1.9.0 declares (change request 037) are given and documented.
       expect(body.items).toContainEqual({
         title: 'Revenue alert',
         forkRepositoryId: w.ids.fork,
+        forkName: expect.any(String),
         recipeEntryId: expect.any(String),
         ready: false,
         missing: ['Monthly revenue'],
+        missingRequirementIds: [w.ids.requirement],
+        parametersNotSet: [],
+        hasTemplate: false,
       });
+      expect((body.items as { forkRepositoryId: string }[]).map((i) => i.forkRepositoryId)).toEqual(
+        (body.items as unknown[]).map(() => w.ids.fork),
+      );
     },
   },
 
@@ -1565,6 +1575,20 @@ const SCENARIOS: Scenario[] = [
       }[];
       expect(repository!.members).toEqual([
         expect.objectContaining({ orgId: w.b.id, forked: true }),
+      ]);
+    },
+  },
+  {
+    // C9 1.9.0, change request 034 A: the repositories the portfolio shares, with their release.
+    operationId: 'listPortfolioLibrary',
+    as: 'aOwner',
+    path: (w) => ({ groupId: w.ids.group! }),
+    then: (body, w) => {
+      expect(body.items).toEqual([
+        expect.objectContaining({
+          id: w.ids.repository,
+          latestRelease: expect.objectContaining({ id: expect.any(String) }),
+        }),
       ]);
     },
   },
