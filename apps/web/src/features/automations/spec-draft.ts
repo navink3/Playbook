@@ -45,10 +45,10 @@ export function nameFromWords(words: string, fallback = 'value'): string {
     .split(/\s+/)
     .filter(Boolean)
     .map((p) => p.toLowerCase());
+  while (parts.length > 0 && !/^[a-z]/.test(parts[0]!)) parts.shift();
   const joined = parts
     .map((p, i) => (i === 0 ? p : `${p.charAt(0).toUpperCase()}${p.slice(1)}`))
     .join('')
-    .replace(/^[0-9]+/, '')
     .slice(0, 40);
   return /^[a-z][a-zA-Z0-9]*$/.test(joined) ? joined : fallback;
 }

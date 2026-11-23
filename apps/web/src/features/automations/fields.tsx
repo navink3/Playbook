@@ -20,7 +20,7 @@ import {
 } from './spec-draft';
 
 export const FORMULA_HINT =
-  'A formula over the inputs (inputs.name), earlier steps (steps.name.output) and, in a for-each, the item (item).';
+  'A formula over the inputs (inputs.name), earlier steps (steps.name.output) and, inside a For each item step, the item (item).';
 
 /** A text box, or a larger one for longer text. */
 export function TextField({

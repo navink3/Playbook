@@ -443,7 +443,9 @@ function NextSteps({
           {approverNote ??
             'Approving allows this exact version to run. Someone who built or changed it cannot approve it.'}
         </p>
-        <LifecycleForm automationId={automation.id} step="approve" label="Approve" primary />
+        {approverNote ? null : (
+          <LifecycleForm automationId={automation.id} step="approve" label="Approve" primary />
+        )}
       </div>,
     );
   if ((state === 'approved' || state === 'paused') && can('activate'))
@@ -798,9 +800,7 @@ function StepRecord({
         ) : null}
         {record.decision ? (
           <Detail term="Decision">
-            <span data-user-content>
-              {record.decision.matched}. {record.decision.explanation}
-            </span>
+            <span data-user-content>{record.decision.explanation}</span>
           </Detail>
         ) : null}
         {record.simulated ? (
