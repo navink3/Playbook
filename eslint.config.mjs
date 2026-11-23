@@ -66,12 +66,8 @@ export default tseslint.config(
             PUBLIC_ENTRY_POINTS,
             { group: ['@hub/ai/*'], message: NO_AI_IN_CORE },
             {
-              group: [
-                '@hub/automation/*',
-                '!@hub/automation/validate',
-                '!@hub/automation/validate/tools',
-                '!@hub/automation/explain',
-              ],
+              // Any subpath but the three, exactly (the root is refused under paths above).
+              regex: '^@hub/automation/(?!(validate|validate/tools|explain)$)',
               message: AUTOMATION_IN_CORE,
             },
           ],

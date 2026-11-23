@@ -509,9 +509,20 @@ const updateFor = perDatabase((db) =>
       const current = await currentSpecOf(tx, before);
       const hash = specHash(spec);
       if (hash === current.hash) {
-        // Nothing changed: no new version, and the automation stays as it is.
-        const { row } = await settled(tx, before);
-        return { automation: await automationViewOf(tx, row, current) };
+        // The workflow is already this. When it differs from the approved one (it was changed in
+        // the repository outside the life cycle), taking it as the automation's sends it back to
+        // draft with no new version; otherwise nothing changes.
+        const approvedOther =
+          !!before.approvedSpecHash &&
+          before.approvedSpecHash !== hash &&
+          before.state !== 'draft' &&
+          before.state !== 'tested';
+        if (!approvedOther) {
+          const { row } = await settled(tx, before);
+          return { automation: await automationViewOf(tx, row, current) };
+        }
+        const row = await updateRow(tx, before.id, draftValues('edited'));
+        return { automation: await automationViewOf(tx, row, current), from: before.state };
       }
       const repository = await readRepositoryRow(tx, before.repositoryId);
       if (!repository) throw new HubError('NOT_FOUND');
