@@ -9,6 +9,7 @@ import { asc, eq, gt } from 'drizzle-orm';
 import { PATTERNS, validationError, type Actor, type ValidationIssue } from '@hub/contracts';
 import { schema, withActor, type Database, type Transaction } from '@hub/db';
 import { canSeeOrganization, type AccessResource } from '../access/index.js';
+import { organisationDirectoryOf } from '../identity/platform.js';
 import { recordPlatformAudit } from '../operators/access.js';
 import { defineService, inputSchema } from '../service/index.js';
 
@@ -266,12 +267,8 @@ export const upsertIndustry = defineService<UpsertIndustryInput, IndustryResourc
  */
 export async function industryOf(tx: Transaction, orgId: string): Promise<Industry | null> {
   if (!(await canSeeOrganization(tx, orgId))) return null;
-  const [settings] = await tx
-    .select({ industryCode: schema.organizationSettings.industryCode })
-    .from(schema.organizationSettings)
-    .where(eq(schema.organizationSettings.orgId, orgId))
-    .limit(1);
-  const code = settings?.industryCode;
+  // Through the directory fields only: the settings row is the organisation's own (S-13).
+  const code = (await organisationDirectoryOf(tx, orgId)).industryCode;
   if (!code) return null;
   // An industry later removed from the table still shows by its code.
   return (await readIndustry(tx, code)) ?? { code, label: code, status: 'deprecated' };

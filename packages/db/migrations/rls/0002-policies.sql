@@ -129,9 +129,11 @@ CREATE POLICY member_select ON public.member FOR SELECT TO hub_app
 CREATE POLICY invitation_select ON public.invitation FOR SELECT TO hub_app
   USING (organization_id = (SELECT public.rls_org_id()));
 
--- organization_settings: directory read, written by the organisation.
+-- organization_settings: read and written by the organisation only, since the row holds who
+-- paused its automations and when (S-13). Its directory fields (industry, publisher text) are
+-- read elsewhere through rls_organization_directory, under the directory rule.
 CREATE POLICY organization_settings_select ON public.organization_settings FOR SELECT TO hub_app
-  USING (public.rls_can_see_organization(org_id) OR (SELECT public.rls_is_operator()));
+  USING (org_id = (SELECT public.rls_org_id()));
 CREATE POLICY organization_settings_insert ON public.organization_settings FOR INSERT TO hub_app
   WITH CHECK (org_id = (SELECT public.rls_org_id()));
 CREATE POLICY organization_settings_update ON public.organization_settings FOR UPDATE TO hub_app

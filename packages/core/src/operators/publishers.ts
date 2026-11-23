@@ -57,7 +57,6 @@ export interface SetPublisherStatusInput {
 
 const o = schema.organization;
 const p = schema.organizationPlatform;
-const s = schema.organizationSettings;
 
 async function readPublishers(
   tx: Transaction,
@@ -71,8 +70,13 @@ async function readPublishers(
       slug: o.slug,
       logo: o.logo,
       createdAt: o.createdAt,
-      industryCode: s.industryCode,
-      publisherBio: s.publisherBio,
+      // The directory fields only: the rest of the settings row is the organisation's own (S-13).
+      industryCode: sql<
+        string | null
+      >`(select d.industry_code from public.rls_organization_directory(${o.id}) d)`,
+      publisherBio: sql<
+        string | null
+      >`(select d.publisher_bio from public.rls_organization_directory(${o.id}) d)`,
       status: p.publisherStatus,
       reason: p.publisherStatusReason,
       isOperator: p.isOperator,
@@ -81,7 +85,6 @@ async function readPublishers(
     })
     .from(o)
     .leftJoin(p, eq(p.orgId, o.id))
-    .leftJoin(s, eq(s.orgId, o.id))
     .where(where)
     .orderBy(asc(sql`lower(${o.name})`), asc(o.id))
     .offset(page.offset)
