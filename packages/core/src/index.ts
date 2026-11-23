@@ -1295,3 +1295,51 @@ export {
   type TimerJob,
   type WorkOptions as JobWorkOptions,
 } from './runs/index.js';
+
+// ------------------------------------------------------------ automation life cycle (C5, WP-31)
+export {
+  /** The entry type that holds an automation (hub.automation). */
+  AUTOMATION_TYPE_ID,
+  /** States an automation leaves for draft when it needs approval again. */
+  NEEDS_APPROVAL_AGAIN_FROM,
+  /** Creates a draft automation: the workflow checked, then saved as a new hub.automation entry. */
+  createAutomation,
+  /** One automation with its workflow as it stands. */
+  getAutomation,
+  /** The organisation's automations, newest first, optionally in one state. */
+  listAutomations,
+  /** Every version of an automation's workflow, newest first, with the workflow each held. */
+  listAutomationVersions,
+  /** Checks the workflow as it stands against the C5 safety rules and the connections now. */
+  validateAutomation,
+  /** A plain-language explanation of each step of the workflow as it stands. */
+  explainAutomation,
+  /** Edits the workflow as a new version; any change sends the automation back to draft. */
+  updateAutomationSpec,
+  /** Starts a test run of the workflow as it stands, every side effect simulated. */
+  testRunAutomation,
+  /** Approves the tested version: never its author, never an AI agent. */
+  approveAutomation,
+  /** Switches on an approved or paused automation. */
+  activateAutomation,
+  /** Pauses an active automation. */
+  pauseAutomation,
+  /** Retires an automation for good. */
+  retireAutomation,
+  /** Sends back to draft the automations that changed entries make need approval again. */
+  returnAutomationsToDraft,
+  /** Loads an automation as an access resource, optionally with everyone who authored it. */
+  loadAutomation,
+  type AutomationExplanation,
+  type AutomationValidation,
+  type AutomationVersion,
+  type AutomationView,
+  type CreateAutomationInput,
+  type LifecycleResource as AutomationLifecycleResource,
+  type ListAutomationsInput,
+  type ReturnToDraftInput,
+  type ReturnedToDraft,
+  type RunSummary as AutomationRunSummary,
+  type TestRunAutomationInput,
+  type UpdateAutomationSpecInput,
+} from './automations/index.js';

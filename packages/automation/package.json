@@ -5,7 +5,10 @@
   "type": "module",
   "description": "Automation validator, formulas, explain (WP-26); runner (WP-29); steps (WP-30).",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./validate": "./src/validate/validate.ts",
+    "./validate/tools": "./src/validate/tools.ts",
+    "./explain": "./src/explain/explain.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"
