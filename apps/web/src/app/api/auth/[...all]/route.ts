@@ -1,9 +1,8 @@
-/** Better Auth's web endpoints (sign-in, sessions). Organisation changes go through core services. */
-import { getAuth } from '@hub/core';
+/**
+ * Better Auth's web endpoints: only reading and ending a session (WEB_AUTH_PATHS). Signing up and
+ * in, passwords and organisation changes go through core services (security review S-01).
+ */
+import { handleAuthRequest } from '@hub/core';
 
-function handle(request: Request): Promise<Response> {
-  return getAuth().handler(request);
-}
-
-export const GET = handle;
-export const POST = handle;
+export const GET = handleAuthRequest;
+export const POST = handleAuthRequest;

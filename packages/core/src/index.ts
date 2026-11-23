@@ -33,6 +33,15 @@ export {
   type AuditEntry,
   type AuditResult,
 } from './audit/index.js';
+// The audit log read is its own file, outside audit/index.ts, which every service imports.
+export {
+  /** An organisation's own audit rows, newest first, filtered and paged (audit.view: owners and admins). */
+  queryAuditLog,
+  /** Audit rows per page when none is asked for. */
+  AUDIT_PAGE_SIZE,
+  type AuditEventPage,
+  type QueryAuditLogInput,
+} from './audit/query.js';
 
 // ------------------------------------------------------------ provenance (C4)
 export {
@@ -359,16 +368,44 @@ export {
 } from './repositories/index.js';
 // ------------------------------------------------------------ identity and organisations (WP-07)
 export {
-  /** Wrong passwords allowed for one email address before sign-in must wait (5 in 15 minutes). */
+  /** Wrong passwords for one email from one address before sign-in slows down (5 in 15 minutes). */
+  SIGN_IN_FAILURES_PER_EMAIL_AND_ADDRESS,
+  /** Wrong passwords for one email from all addresses before strangers' sign-ins slow down (10 in 15 minutes). */
   SIGN_IN_FAILURES_PER_EMAIL,
   /** Wrong passwords allowed from one network address, across every email (30 in 15 minutes). */
   SIGN_IN_FAILURES_PER_ADDRESS,
+  /** The growing wait after the free wrong passwords: 30 seconds, doubling, at most 15 minutes. */
+  SIGN_IN_SLOW_DOWN,
+  /** How long an address that signed in to an account is remembered for it. */
+  KNOWN_ADDRESS_LIFETIME_MS,
   /** Password reset emails allowed to one address (3 an hour). */
   RESET_EMAILS_PER_EMAIL,
-  /** Forgets every sign-in and reset count. For tests only. */
+  /** Sign-ups refused for an existing account allowed from one network address (10 an hour). */
+  SIGN_UP_REFUSALS_PER_ADDRESS,
+  /** "You already have an account" emails allowed to one address (3 an hour). */
+  ACCOUNT_EXISTS_EMAILS_PER_EMAIL,
+  /** Whole seconds a sign-in for this email from this address must wait, or 0. */
+  signInWait,
+  /** Forgets every sign-in, sign-up and reset count. For tests only. */
   resetAttemptLimits,
-  /** The Better Auth instance, for the web route that serves /api/auth. */
+  /** The visitor's network address from a request's headers, by TRUSTED_PROXY_HOPS, or null. */
+  clientAddress,
+  /** How many proxies in front of the Hub add to X-Forwarded-For (TRUSTED_PROXY_HOPS). */
+  trustedProxyHops,
+  /** Overrides TRUSTED_PROXY_HOPS, or goes back to it with undefined. For tests only. */
+  setTrustedProxyHops,
+  /** The key limits count an address under: the address, or the one shared unknown address. */
+  addressKey,
+  /** The shared key for requests whose network address is not known. */
+  UNKNOWN_ADDRESS,
+  /** The header core sets with the visitor's address for Better Auth. */
+  CLIENT_ADDRESS_HEADER,
+  /** The Better Auth instance (tests and server-side calls). */
   getAuth,
+  /** Answers a request to /api/auth: reading and ending a session only. */
+  handleAuthRequest,
+  /** The /api/auth paths answered over the web; every other one is switched off. */
+  WEB_AUTH_PATHS,
   /** Better Auth, its sign-in connection and settings (created on first use from the environment). */
   identity,
   /** Points sign-in at another database and settings (tests). */
@@ -395,6 +432,8 @@ export {
   isMemberOf,
   /** Creates an account with email and password and signs the person in. */
   signUp,
+  /** The answer for a sign-up whose email already has an account. */
+  SIGN_UP_REFUSED,
   /** Signs a person in with email and password, in their first organisation. */
   signIn,
   /** Signs the person on a request out. */
@@ -799,8 +838,12 @@ export {
   MAX_ACCESS_NAME_LENGTH,
   /** Resolves a bearer token into its actor and scopes; refused tokens are audited in their organisation. */
   resolveAccessToken,
+  /** Writes every waiting count of unknown tokens to the platform audit log now (tests, shutdown). */
+  flushUnknownTokenRecords,
   /** How often a token's last use is written, at most. */
   LAST_USED_PRECISION_MS,
+  /** Unknown tokens from one address are counted for this long, then recorded as one row. */
+  UNKNOWN_TOKEN_RECORD_WINDOW_MS,
   /** Why a token can be refused: malformed, unknown, revoked, expired, not-a-member, agent-disabled. */
   TOKEN_REFUSALS,
   /** The system actor id that records refused tokens. */

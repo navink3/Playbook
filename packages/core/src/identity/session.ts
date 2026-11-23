@@ -11,29 +11,51 @@ import { isAPIError } from 'better-auth/api';
 import { HubError, validationError, type Actor, type ValidationIssue } from '@hub/contracts';
 import { schema, withActor, type Database } from '@hub/db';
 import { inputSchema } from '../service/index.js';
+import { composeEmail, sendEmail } from '../email/index.js';
 import { identity } from './auth.js';
 import { appDatabase } from './database.js';
 import type { SignedInPerson } from './types.js';
 import {
+  allowAccountExistsEmail,
   allowResetEmail,
-  clientAddress,
+  clearSignInFailures,
   recordSignInFailure,
   recordSignInSuccess,
-  signInBlocked,
+  recordSignUpRefusal,
+  signInWait,
+  signUpBlocked,
 } from './attempts.js';
+import { CLIENT_ADDRESS_HEADER, clientAddress } from './client-address.js';
 
 /** Anything a request's headers can be read from: a Request, Headers, or Next.js headers(). */
 export type HeaderSource = Request | { get(name: string): string | null };
 
+/**
+ * The headers Better Auth is given: the session cookie and a few others, and the visitor's
+ * address as core works it out (client-address.ts). X-Forwarded-For itself is never passed on.
+ */
 function toHeaders(source: HeaderSource): Headers {
   const from = source instanceof Request ? source.headers : source;
   const headers = new Headers();
-  for (const name of ['cookie', 'user-agent', 'x-forwarded-for', 'origin', 'host']) {
+  for (const name of ['cookie', 'user-agent', 'origin', 'host']) {
     const value = from.get(name);
     if (value) headers.set(name, value);
   }
+  const address = clientAddress(from);
+  if (address) headers.set(CLIENT_ADDRESS_HEADER, address);
   return headers;
 }
+
+/** "30 seconds", "2 minutes": how long to wait, rounded up to whole minutes past a minute. */
+function waitWords(seconds: number): string {
+  if (seconds < 60) return `${seconds} ${seconds === 1 ? 'second' : 'seconds'}`;
+  const minutes = Math.ceil(seconds / 60);
+  return `${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`;
+}
+
+/** The answer for a sign-up whose email already has an account (security review S-14). */
+export const SIGN_UP_REFUSED =
+  'We could not create an account with this email address. If it is yours, sign in, or reset your password if you have forgotten it.';
 
 /** The person signed in on this request, from their session, or null. */
 export async function getSignedInPerson(source: HeaderSource): Promise<SignedInPerson | null> {
@@ -136,9 +158,7 @@ function fromAuthError(error: unknown): HubError {
   switch (code) {
     case 'USER_ALREADY_EXISTS':
     case 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL':
-      return validationError([
-        issue('/email', 'not-unique', 'An account with this email address already exists.'),
-      ]);
+      return validationError([issue('/email', 'not-unique', SIGN_UP_REFUSED)]);
     case 'INVALID_EMAIL':
       return validationError([issue('/email', 'invalid-format', 'Enter a valid email address.')]);
     case 'PASSWORD_TOO_SHORT':
@@ -176,20 +196,60 @@ async function startInFirstOrganisation(userId: string, sessionToken: string): P
   await context.internalAdapter.updateSession(sessionToken, { activeOrganizationId: first.orgId });
 }
 
-/** Creates an account with email and password and signs the person in. */
+/** Tells the owner of an address that someone tried to create a second account with it. */
+async function sendAccountExistsEmail(email: string): Promise<void> {
+  if (!allowAccountExistsEmail(email)) return;
+  const appUrl = identity().options.appUrl;
+  try {
+    await sendEmail({
+      to: email,
+      subject: 'You already have an account on The Hub',
+      ...composeEmail({
+        heading: 'You already have an account',
+        paragraphs: [
+          `Someone tried to create an account on The Hub with ${email}, which already has one.`,
+          'If it was you, sign in with the button below, or reset your password if you have forgotten it.',
+        ],
+        action: { label: 'Sign in', url: `${appUrl}/sign-in` },
+        footer: 'If it was not you, you can ignore this email. Your account has not changed.',
+      }),
+    });
+  } catch (error) {
+    // The refusal stands without the email; the person can still sign in or reset.
+    console.error(error);
+  }
+}
+
+/**
+ * Creates an account with email and password and signs the person in. An email that already has
+ * an account is refused with SIGN_UP_REFUSED, which does not say so outright, and its owner is
+ * emailed; such refusals are limited per network address (security review S-14).
+ */
 export async function signUp(
   raw: unknown,
   source: HeaderSource = new Headers(),
 ): Promise<{ userId: string }> {
   const input = parseSignUp(raw);
+  const email = input.email.toLowerCase();
+  const headers = toHeaders(source);
+  const address = clientAddress(source instanceof Request ? source.headers : source);
+  if (signUpBlocked(address))
+    throw new HubError('RATE_LIMITED', {
+      message: 'Too many attempts to create an account. Wait an hour and try again.',
+    });
   try {
     const result = await identity().auth.api.signUpEmail({
-      body: { name: input.name.trim(), email: input.email.toLowerCase(), password: input.password },
-      headers: toHeaders(source),
+      body: { name: input.name.trim(), email, password: input.password },
+      headers,
     });
     return { userId: result.user.id };
   } catch (error) {
-    throw fromAuthError(error);
+    const mapped = fromAuthError(error);
+    if (mapped.details?.issues?.some((i) => i.code === 'not-unique')) {
+      recordSignUpRefusal(address);
+      await sendAccountExistsEmail(email);
+    }
+    throw mapped;
   }
 }
 
@@ -201,17 +261,19 @@ export async function signIn(
   const input = parseSignIn(raw);
   const email = input.email.toLowerCase();
   const headers = toHeaders(source);
-  const address = clientAddress(headers);
-  if (signInBlocked(email, address))
+  const address = clientAddress(source instanceof Request ? source.headers : source);
+  const wait = signInWait(email, address);
+  if (wait > 0)
     throw new HubError('RATE_LIMITED', {
-      message: 'Too many sign-in attempts. Wait 15 minutes, or reset your password.',
+      message: `Too many wrong passwords. Wait ${waitWords(wait)} and try again, or reset your password.`,
+      details: { retryAfterSeconds: wait },
     });
   try {
     const result = await identity().auth.api.signInEmail({
       body: { email, password: input.password },
       headers,
     });
-    recordSignInSuccess(email);
+    recordSignInSuccess(email, address);
     await startInFirstOrganisation(result.user.id, result.token);
     return { userId: result.user.id, sessionToken: result.token };
   } catch (error) {
@@ -252,11 +314,27 @@ export async function requestPasswordReset(raw: unknown): Promise<void> {
 /** Sets a new password from a reset link's token. Signs the person out everywhere. */
 export async function resetPassword(raw: unknown): Promise<void> {
   const input = parseReset(raw);
+  const email = await resetTokenEmail(input.token);
   try {
     await identity().auth.api.resetPassword({
       body: { token: input.token, newPassword: input.password },
     });
   } catch (error) {
     throw fromAuthError(error);
+  }
+  // A new password ends any wait from wrong ones (security review S-15).
+  if (email) clearSignInFailures(email);
+}
+
+/** The email address of the account a reset link is for, or null when the link is not valid. */
+async function resetTokenEmail(token: string): Promise<string | null> {
+  try {
+    const store = (await identity().auth.$context).internalAdapter;
+    const verification = await store.findVerificationValue(`reset-password:${token}`);
+    if (!verification) return null;
+    const user = await store.findUserById(verification.value);
+    return user?.email.toLowerCase() ?? null;
+  } catch {
+    return null;
   }
 }

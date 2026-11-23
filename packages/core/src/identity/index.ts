@@ -2,22 +2,38 @@ export {
   closeIdentity,
   configureIdentity,
   getAuth,
+  handleAuthRequest,
   identity,
   identityOptionsFromEnvironment,
   INVITATION_LIFETIME_SECONDS,
   PASSWORD_RESET_LIFETIME_SECONDS,
   SESSION_COOKIE_PREFIX,
+  WEB_AUTH_PATHS,
   type HubAuth,
   type Identity,
   type IdentityOptions,
 } from './auth.js';
 export { appDatabase } from './database.js';
 export {
+  ACCOUNT_EXISTS_EMAILS_PER_EMAIL,
+  KNOWN_ADDRESS_LIFETIME_MS,
   RESET_EMAILS_PER_EMAIL,
   SIGN_IN_FAILURES_PER_ADDRESS,
   SIGN_IN_FAILURES_PER_EMAIL,
+  SIGN_IN_FAILURES_PER_EMAIL_AND_ADDRESS,
+  SIGN_IN_SLOW_DOWN,
+  SIGN_UP_REFUSALS_PER_ADDRESS,
   resetAttemptLimits,
+  signInWait,
 } from './attempts.js';
+export {
+  CLIENT_ADDRESS_HEADER,
+  UNKNOWN_ADDRESS,
+  addressKey,
+  clientAddress,
+  setTrustedProxyHops,
+  trustedProxyHops,
+} from './client-address.js';
 export {
   actorFor,
   getActor,
@@ -28,6 +44,7 @@ export {
   signIn,
   signOut,
   signUp,
+  SIGN_UP_REFUSED,
   type HeaderSource,
 } from './session.js';
 export {

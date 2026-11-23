@@ -11,6 +11,7 @@ import {
   createAgent,
   createToken,
   disableAgent,
+  flushUnknownTokenRecords,
   hashTokenSecret,
   listAgents,
   listTokens,
@@ -123,7 +124,12 @@ describe('core/tokens', () => {
 
   it('change request 018: a secret that matches no token is recorded in the platform audit log, which only operators read', async () => {
     const secret = `hub_${randomBytes(32).toString('base64url')}`;
-    expect(await resolveAccessToken(h.db, secret)).toEqual({ ok: false, reason: 'unknown' });
+    expect(await resolveAccessToken(h.db, secret, { address: '192.0.2.18' })).toEqual({
+      ok: false,
+      reason: 'unknown',
+    });
+    // Unknown tokens are counted per address for a minute, then written (security review S-10).
+    await flushUnknownTokenRecords();
     const prefix = secret.slice(0, 12);
     const rows = (await h.auditRows({ action: 'token.use' })).filter(
       (r) => (r.details as { prefix?: string }).prefix === prefix,
@@ -135,7 +141,7 @@ describe('core/tokens', () => {
         actor_id: TOKEN_RESOLVER_ACTOR_ID,
         resource_id: null,
         result: 'denied',
-        details: { reason: 'unknown', prefix },
+        details: { reason: 'unknown', prefix, count: 1, address: '192.0.2.18' },
       }),
     ]);
     // Nothing of the secret beyond its prefix is kept.
@@ -143,6 +149,7 @@ describe('core/tokens', () => {
     // A malformed secret names no token and is not recorded.
     const count = (await h.auditRows({ action: 'token.use' })).length;
     await resolveAccessToken(h.db, 'hub_short');
+    await flushUnknownTokenRecords();
     expect((await h.auditRows({ action: 'token.use' })).length).toBe(count);
 
     // Operators read the row; a company's owner does not.

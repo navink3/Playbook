@@ -47,6 +47,7 @@ import {
 } from '@hub/core';
 import { createDatabase } from '@hub/db';
 import { MAPPED_OPERATIONS } from './areas';
+import { handleApiRequest } from './handler';
 import { apiOperations, deref, operationById, type ApiOperation } from './openapi';
 import {
   createApiHarness,
@@ -54,6 +55,7 @@ import {
   type ApiHarness,
   type Organisation,
 } from './testing/harness';
+import type { ApiDatabase } from './types';
 import { responseIssues } from './validation';
 
 const run = randomBytes(3).toString('hex');
@@ -1727,6 +1729,17 @@ const SCENARIOS: Scenario[] = [
     },
   },
   {
+    operationId: 'queryAuditLog',
+    as: 'aOwner',
+    path: (w) => ({ orgId: w.a.id }),
+    query: () => ({ limit: '5', since: '2020-01-01T00:00:00.000Z' }),
+    then: (body, w) => {
+      const items = body.items as { actor: { orgId: string } }[];
+      expect(items.length).toBeGreaterThan(0);
+      expect(items.every((e) => e.actor.orgId === w.a.id)).toBe(true);
+    },
+  },
+  {
     operationId: 'queryPlatformAudit',
     as: 'operatorOwner',
     query: () => ({ limit: '5' }),
@@ -1844,21 +1857,24 @@ describe('acceptance 1: every mapped operation passes its contract test', () => 
     expect([...tested].filter((id) => !(id in MAPPED_OPERATIONS))).toEqual([]);
   });
 
-  it('every operation not mapped yet answers NOT_FOUND in the standard error shape', async () => {
+  it('every C9 operation is mapped, and one without a mapping answers NOT_FOUND in the standard error shape', async () => {
+    // The last one, queryAuditLog, was mapped for test report defect D-01.
     const unmapped = apiOperations().filter((o) => !(o.operationId in MAPPED_OPERATIONS));
-    expect(unmapped.length).toBeGreaterThan(0);
-    for (const operation of unmapped) {
-      const path = operation.path.replace(/\{[^}]+\}/g, '00000000-0000-4000-8000-000000000000');
-      const result = await h.call(operation.method, path, { token: world.tokens.aOwner! });
-      expect({ id: operation.operationId, status: result.status }).toEqual({
-        id: operation.operationId,
-        status: 404,
-      });
-      expect(result.body).toEqual({
-        code: 'NOT_FOUND',
-        message: 'This part of the API is not available yet.',
-      });
-      expect(responseIssues(operation, 404, result.body)).toEqual([]);
-    }
+    expect(unmapped.map((o) => o.operationId)).toEqual([]);
+    const operation = operationById('queryAuditLog');
+    const path = operation.path.replace(/\{[^}]+\}/g, world.a.id);
+    const response = await handleApiRequest(
+      new Request(`http://localhost:3000/api/v1${path}`, {
+        headers: { authorization: `Bearer ${world.tokens.aOwner!}` },
+      }),
+      { db: h.db as ApiDatabase, handlers: {} },
+    );
+    expect(response.status).toBe(404);
+    const body = (await response.json()) as unknown;
+    expect(body).toEqual({
+      code: 'NOT_FOUND',
+      message: 'This part of the API is not available yet.',
+    });
+    expect(responseIssues(operation, 404, body)).toEqual([]);
   });
 });

@@ -1,10 +1,28 @@
 /**
- * Limits on sign-in and password-reset attempts made through core (the screens' server actions
- * and, later, the API). Better Auth's own limiter covers only requests to its HTTP handler.
+ * Limits on sign-in, sign-up and password-reset attempts. Every sign-in goes through core's
+ * signIn: Better Auth's own sign-in, sign-up and password endpoints are switched off for the web
+ * (auth.ts, security review S-01).
  *
- * Counts are kept in this process's memory, which is right for one web process on one machine.
- * A hosted deployment with several processes needs a shared store (noted for WP-37).
+ * Wrong passwords slow sign-in down; they do not lock an account (S-15). The wait is counted for
+ * an email address and network address together, so a stranger elsewhere who types wrong
+ * passwords for someone's email does not make that person wait:
+ *
+ * - one address, one email: 5 wrong passwords in 15 minutes are free, then each further try must
+ *   wait 30 seconds after the last wrong one, doubling each time, up to 15 minutes;
+ * - one email from every address together: after 10 wrong passwords in 15 minutes the same
+ *   growing wait applies, except from an address that has signed in to that account before
+ *   (in the last 30 days), so guessing from many addresses is slowed while the person, at the
+ *   address they usually use, is not;
+ * - one address across every email: 30 wrong passwords in 15 minutes, then it must wait until
+ *   the oldest is more than 15 minutes old (password spraying).
+ *
+ * A correct password clears the counts for that email; a password reset clears them too. An
+ * address that is not known counts as one shared address (client-address.ts).
+ *
+ * Counts are kept in this process's memory, which is right for one web process on one machine
+ * (S-09). A hosted deployment with several processes needs a shared store.
  */
+import { addressKey } from './client-address.js';
 
 interface Rule {
   /** Attempts allowed within the window. */
@@ -12,19 +30,35 @@ interface Rule {
   windowMs: number;
 }
 
-/** Wrong passwords for one email address: 5 in 15 minutes. A correct sign-in clears the count. */
-export const SIGN_IN_FAILURES_PER_EMAIL: Rule = { max: 5, windowMs: 15 * 60_000 };
+/** Wrong passwords for one email from one address before sign-in slows down: 5 in 15 minutes. */
+export const SIGN_IN_FAILURES_PER_EMAIL_AND_ADDRESS: Rule = { max: 5, windowMs: 15 * 60_000 };
+/**
+ * Wrong passwords for one email from every address together before sign-in slows down, for
+ * addresses that have not signed in to the account before: 10 in 15 minutes.
+ */
+export const SIGN_IN_FAILURES_PER_EMAIL: Rule = { max: 10, windowMs: 15 * 60_000 };
 /** Wrong passwords from one network address, across every email: 30 in 15 minutes. */
 export const SIGN_IN_FAILURES_PER_ADDRESS: Rule = { max: 30, windowMs: 15 * 60_000 };
+/** The wait after the free wrong passwords: 30 seconds, doubling each time, at most 15 minutes. */
+export const SIGN_IN_SLOW_DOWN = { firstWaitMs: 30_000, maxWaitMs: 15 * 60_000 } as const;
+/** How long an address that signed in to an account is remembered for it: 30 days. */
+export const KNOWN_ADDRESS_LIFETIME_MS = 30 * 24 * 60 * 60_000;
 /** Password reset emails to one address: 3 an hour. */
 export const RESET_EMAILS_PER_EMAIL: Rule = { max: 3, windowMs: 60 * 60_000 };
+/** Sign-ups refused from one network address because the email has an account: 10 an hour. */
+export const SIGN_UP_REFUSALS_PER_ADDRESS: Rule = { max: 10, windowMs: 60 * 60_000 };
+/** "You already have an account" emails to one address: 3 an hour. */
+export const ACCOUNT_EXISTS_EMAILS_PER_EMAIL: Rule = { max: 3, windowMs: 60 * 60_000 };
+
+const MAX_KEYS = 50_000;
 
 class AttemptCounter {
   private readonly hits = new Map<string, number[]>();
 
   constructor(private readonly rule: Rule) {}
 
-  private recent(key: string, now: number): number[] {
+  /** The attempts still inside the window, oldest first. */
+  recent(key: string, now = Date.now()): number[] {
     const kept = (this.hits.get(key) ?? []).filter((t) => now - t < this.rule.windowMs);
     if (kept.length > 0) this.hits.set(key, kept);
     else this.hits.delete(key);
@@ -37,11 +71,21 @@ class AttemptCounter {
   }
 
   record(key: string, now = Date.now()): void {
+    if (this.hits.size >= MAX_KEYS) this.sweep(now);
     this.hits.set(key, [...this.recent(key, now), now]);
+  }
+
+  private sweep(now: number): void {
+    for (const key of [...this.hits.keys()]) this.recent(key, now);
   }
 
   clear(key: string): void {
     this.hits.delete(key);
+  }
+
+  /** Forgets every key the test accepts, such as all pairs for one email. */
+  clearWhere(test: (key: string) => boolean): void {
+    for (const key of [...this.hits.keys()]) if (test(key)) this.hits.delete(key);
   }
 
   clearAll(): void {
@@ -49,27 +93,74 @@ class AttemptCounter {
   }
 }
 
+const signInByPair = new AttemptCounter(SIGN_IN_FAILURES_PER_EMAIL_AND_ADDRESS);
 const signInByEmail = new AttemptCounter(SIGN_IN_FAILURES_PER_EMAIL);
 const signInByAddress = new AttemptCounter(SIGN_IN_FAILURES_PER_ADDRESS);
 const resetByEmail = new AttemptCounter(RESET_EMAILS_PER_EMAIL);
+const signUpRefusalsByAddress = new AttemptCounter(SIGN_UP_REFUSALS_PER_ADDRESS);
+const accountExistsByEmail = new AttemptCounter(ACCOUNT_EXISTS_EMAILS_PER_EMAIL);
+/** For each email, the addresses that signed in to it and when they last did. */
+const knownAddresses = new Map<string, Map<string, number>>();
 
-/** The client's network address from the request headers, or null when it is not known. */
-export function clientAddress(headers: Headers): string | null {
-  const forwarded = headers.get('x-forwarded-for')?.split(',')[0]?.trim();
-  return forwarded || null;
+function pairKey(email: string, address: string | null): string {
+  return `${email}\n${addressKey(address)}`;
 }
 
-/** Whether a sign-in for this email, from this address, must wait. */
-export function signInBlocked(email: string, address: string | null): boolean {
-  return signInByEmail.exhausted(email) || (address !== null && signInByAddress.exhausted(address));
+/** Milliseconds still to wait after `failures` wrong passwords, `free` of them without a wait. */
+function waitAfter(failures: readonly number[], free: number, now: number): number {
+  if (failures.length < free) return 0;
+  const doublings = failures.length - free;
+  const wait = Math.min(
+    SIGN_IN_SLOW_DOWN.maxWaitMs,
+    SIGN_IN_SLOW_DOWN.firstWaitMs * 2 ** Math.min(doublings, 20),
+  );
+  return Math.max(0, failures[failures.length - 1]! + wait - now);
 }
 
-export function recordSignInFailure(email: string, address: string | null): void {
-  signInByEmail.record(email);
-  if (address !== null) signInByAddress.record(address);
+function isKnownAddress(email: string, address: string | null, now: number): boolean {
+  const seen = knownAddresses.get(email)?.get(addressKey(address));
+  return seen !== undefined && now - seen < KNOWN_ADDRESS_LIFETIME_MS;
 }
 
-export function recordSignInSuccess(email: string): void {
+/**
+ * Whole seconds this sign-in must wait before its password is checked, or 0 when it may go
+ * ahead.
+ */
+export function signInWait(email: string, address: string | null, now = Date.now()): number {
+  const waits = [
+    waitAfter(
+      signInByPair.recent(pairKey(email, address), now),
+      SIGN_IN_FAILURES_PER_EMAIL_AND_ADDRESS.max,
+      now,
+    ),
+  ];
+  if (!isKnownAddress(email, address, now))
+    waits.push(waitAfter(signInByEmail.recent(email, now), SIGN_IN_FAILURES_PER_EMAIL.max, now));
+  const fromAddress = signInByAddress.recent(addressKey(address), now);
+  if (fromAddress.length >= SIGN_IN_FAILURES_PER_ADDRESS.max)
+    waits.push(fromAddress[0]! + SIGN_IN_FAILURES_PER_ADDRESS.windowMs - now);
+  const longest = Math.max(...waits);
+  return longest > 0 ? Math.ceil(longest / 1000) : 0;
+}
+
+export function recordSignInFailure(email: string, address: string | null, now = Date.now()): void {
+  signInByPair.record(pairKey(email, address), now);
+  signInByEmail.record(email, now);
+  signInByAddress.record(addressKey(address), now);
+}
+
+/** A correct password: the email's counts are cleared and the address is remembered for it. */
+export function recordSignInSuccess(email: string, address: string | null, now = Date.now()): void {
+  clearSignInFailures(email);
+  if (knownAddresses.size >= MAX_KEYS) knownAddresses.clear();
+  const addresses = knownAddresses.get(email) ?? new Map<string, number>();
+  addresses.set(addressKey(address), now);
+  knownAddresses.set(email, addresses);
+}
+
+/** Forgets the wrong passwords counted for an email, from every address (a password reset). */
+export function clearSignInFailures(email: string): void {
+  signInByPair.clearWhere((key) => key.startsWith(`${email}\n`));
   signInByEmail.clear(email);
 }
 
@@ -80,9 +171,30 @@ export function allowResetEmail(email: string): boolean {
   return true;
 }
 
+/** Whether sign-ups from this address must wait, after too many for addresses with accounts. */
+export function signUpBlocked(address: string | null): boolean {
+  return signUpRefusalsByAddress.exhausted(addressKey(address));
+}
+
+/** Counts a sign-up refused because the email has an account. */
+export function recordSignUpRefusal(address: string | null): void {
+  signUpRefusalsByAddress.record(addressKey(address));
+}
+
+/** Counts an "already have an account" email; false when this address has had its share. */
+export function allowAccountExistsEmail(email: string): boolean {
+  if (accountExistsByEmail.exhausted(email)) return false;
+  accountExistsByEmail.record(email);
+  return true;
+}
+
 /** Forgets every count. For tests only. */
 export function resetAttemptLimits(): void {
+  signInByPair.clearAll();
   signInByEmail.clearAll();
   signInByAddress.clearAll();
   resetByEmail.clearAll();
+  signUpRefusalsByAddress.clearAll();
+  accountExistsByEmail.clearAll();
+  knownAddresses.clear();
 }

@@ -286,7 +286,11 @@ test('the server registers the AI gateway at start-up: organising through the AP
   });
 
   // Through the REST API (change request 022 A), with the browser's session.
-  const response = await page.request.post(`/api/v1/capture-sessions/${session.id}/extract`);
+  // With the Hub's own Origin, as a browser sends it: session writes without one are refused
+  // (security review S-16).
+  const response = await page.request.post(`/api/v1/capture-sessions/${session.id}/extract`, {
+    headers: { origin: new URL(page.url()).origin },
+  });
   expect(response.status()).toBe(503);
   expect(await response.json()).toMatchObject({ code: 'AI_NOT_CONNECTED' });
   // Only a registered gateway logs the call: without one, core answers without reaching @hub/ai.

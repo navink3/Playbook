@@ -701,15 +701,21 @@ describe('acceptance criteria', () => {
     expect(again.status).toBeGreaterThanOrEqual(400);
   });
 
-  it.fails(
-    'D-01 criterion 6: an organisation reads its own audit log through the API',
-    async () => {
-      const result = await h.call('GET', `/organisations/${company.id}/audit`, {
-        token: t.companyOwner,
-      });
-      expect(result.status, result.text).toBe(200);
-    },
-  );
+  it('criterion 6: an organisation reads its own audit log through the API', async () => {
+    const result = await h.call('GET', `/organisations/${company.id}/audit`, {
+      token: t.companyOwner,
+    });
+    expect(result.status, result.text).toBe(200);
+    // Who approved the automation is there, and nothing of another organisation's.
+    const approvals = await h.call(
+      'GET',
+      `/organisations/${company.id}/audit?action=automation.approve`,
+      { token: t.companyOwner },
+    );
+    const items = (approvals.body as { items: { actor: { id: string; orgId: string } }[] }).items;
+    expect(items.map((e) => e.actor.id)).toContain(company.approver.id);
+    expect(items.every((e) => e.actor.orgId === company.id)).toBe(true);
+  });
 
   it('criterion 7: a new entry type, playbook or automation recipe is published as data, with no code change', async () => {
     // An entry type, published by an operator, is usable at once by a company.

@@ -27,6 +27,7 @@ describe('navigation', () => {
       'People',
       'Portfolios',
       'AI tools and access',
+      'Audit log',
     ]);
     expect(buildNavigation(['WP-07']).map((g) => g.section)).toEqual(['settings']);
   });

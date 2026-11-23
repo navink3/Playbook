@@ -4,7 +4,8 @@
  * owning package has not shipped. Routes are Next.js App Router paths under apps/web/src/app.
  */
 
-export const CONTRACT_VERSION_SCREENS = '1.0.0';
+/** 1.1.0: the organisation's audit log under Settings (test report defect D-01). */
+export const CONTRACT_VERSION_SCREENS = '1.1.0';
 
 export const NAV_SECTIONS = [
   'home',
@@ -69,6 +70,8 @@ export const SCREENS = [
     nav: 'settings',
     owner: 'WP-21',
   },
+  // Owners and admins only (C7 audit.view); the shell leaves it out for everyone else.
+  { id: 'audit-log', path: '/settings/audit', title: 'Audit log', nav: 'settings', owner: 'WP-07' },
 
   // home and inbox
   { id: 'home', path: '/', title: 'Home', nav: 'home', owner: 'WP-04' },
