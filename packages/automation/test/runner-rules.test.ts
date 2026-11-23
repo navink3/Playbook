@@ -299,6 +299,12 @@ describe('WP-29 runner rules', () => {
       (await h.owner.query(`select state from automations where id = $1`, [watching.id])).rows[0]
         .state,
     ).toBe('paused');
+    // Its builder hears that it failed.
+    const told = await h.owner.query(
+      `select title from notifications where org_id = $1 and user_id = $2`,
+      [lostOrg.id, lostOrg.editor.id],
+    );
+    expect(told.rows.map((r) => r.title)).toContain('Price watch failed');
 
     // A person's own manual run stops too, but leaves the automation as it is.
     const manual = await h.automation(

@@ -7,6 +7,7 @@ import { and, eq } from 'drizzle-orm';
 import type { Actor, RunMode, RunTrigger } from '@hub/contracts';
 import { schema, withActor, type Database, type Transaction } from '@hub/db';
 import { recordAudit } from '../audit/index.js';
+import { notify } from '../notifications/deliver.js';
 import { runnerIn } from './checks.js';
 import { actorOfRun, FINISHED_RUN_STATUSES, type RunRow } from './rows.js';
 
@@ -83,14 +84,16 @@ export async function stopRunForLostActor(
   job: { orgId: string; runId: string },
   code: string,
 ): Promise<void> {
-  await withActor(db, runnerIn(job.orgId), async (tx) => {
+  const stopped = await withActor(db, runnerIn(job.orgId), async (tx) => {
     const r = schema.automationRuns;
-    const [run] = await tx
-      .select()
+    const [found] = await tx
+      .select({ run: r, automationName: schema.automations.name })
       .from(r)
+      .innerJoin(schema.automations, eq(schema.automations.id, r.automationId))
       .where(and(eq(r.id, job.runId), eq(r.orgId, job.orgId)))
       .limit(1);
-    if (!run || FINISHED_RUN_STATUSES.includes(run.status)) return;
+    if (!found || FINISHED_RUN_STATUSES.includes(found.run.status)) return null;
+    const run = found.run;
     const unattended = run.trigger.kind === 'schedule' || run.trigger.kind === 'event';
     await tx
       .update(r)
@@ -119,5 +122,17 @@ export async function stopRunForLostActor(
         actorId: run.startedById,
         code,
       });
+    return { run, automationName: found.automationName };
   });
+  // Tell the author, as for any failed run (C9 automation.run-failed).
+  if (stopped)
+    await notify(db, runnerIn(job.orgId), {
+      name: 'automation.run-failed',
+      subject: { kind: 'automation-run', id: stopped.run.id },
+      payload: {
+        automationId: stopped.run.automationId,
+        automationName: stopped.automationName,
+        runId: stopped.run.id,
+      },
+    });
 }
