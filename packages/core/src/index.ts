@@ -33,6 +33,15 @@ export {
   type AuditEntry,
   type AuditResult,
 } from './audit/index.js';
+// The audit log read is its own file, outside audit/index.ts, which every service imports.
+export {
+  /** An organisation's own audit rows, newest first, filtered and paged (audit.view: owners and admins). */
+  queryAuditLog,
+  /** Audit rows per page when none is asked for. */
+  AUDIT_PAGE_SIZE,
+  type AuditEventPage,
+  type QueryAuditLogInput,
+} from './audit/query.js';
 
 // ------------------------------------------------------------ provenance (C4)
 export {

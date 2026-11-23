@@ -148,3 +148,54 @@ test('browser test: sign up, create organisation, invite, accept from the email,
   await expect(inviteePage).toHaveURL(/\/sign-in\?next=%2Fsettings$/);
   await invitee.close();
 });
+
+test('browser test: security review S-01, S-05, S-08 and S-14 on the running app', async ({
+  browser,
+  page,
+  request,
+  baseURL,
+}) => {
+  test.setTimeout(180_000);
+
+  // S-08: every page says it must not be framed, nor its type guessed, and does not name Next.js.
+  const headers = (await request.get('/sign-in')).headers();
+  expect(headers['x-frame-options']).toBe('DENY');
+  expect(headers['content-security-policy']).toContain("frame-ancestors 'none'");
+  expect(headers['x-content-type-options']).toBe('nosniff');
+  expect(headers['referrer-policy']).toBe('strict-origin-when-cross-origin');
+  expect(headers['x-powered-by']).toBeUndefined();
+
+  // S-01: the sign-in library's own sign-up, sign-in and password endpoints are switched off.
+  const email = address('guarded');
+  for (const [path, data] of [
+    ['/api/auth/sign-up/email', { name: 'Direct', email, password: PASSWORD }],
+    ['/api/auth/sign-in/email', { email, password: PASSWORD }],
+    ['/api/auth/request-password-reset', { email, redirectTo: '/reset-password' }],
+    ['/api/auth/change-password', { currentPassword: PASSWORD, newPassword: `${PASSWORD} 2` }],
+  ] as const) {
+    const response = await request.post(path, { data, headers: { origin: baseURL! } });
+    expect(response.status(), path).toBe(404);
+  }
+  expect((await request.get('/api/auth/get-session')).status()).toBe(200);
+
+  // The screens still sign up and in, through core.
+  await signUp(page, 'Grace Guarded', email);
+  await createOrganisation(page, `Guarded ${run}`);
+
+  // S-05: a crafted "next" address keeps a signed-in person on the Hub.
+  for (const crafted of ['/.//evil.example', '/%2e//evil.example/x']) {
+    await visit(page, `/sign-in?next=${encodeURIComponent(crafted)}`);
+    await expect(page).toHaveURL(`${baseURL}/`);
+  }
+
+  // S-14: signing up again with the address does not say outright that it has an account.
+  const stranger = await browser.newContext();
+  const strangerPage = await stranger.newPage();
+  await signUp(strangerPage, 'Someone Else', email);
+  await expect(
+    strangerPage.getByText(/We could not create an account with this email address/),
+  ).toBeVisible();
+  await expect(strangerPage.getByText(/already exists/)).toHaveCount(0);
+  await expect(strangerPage).toHaveURL(/\/sign-up/);
+  await stranger.close();
+});

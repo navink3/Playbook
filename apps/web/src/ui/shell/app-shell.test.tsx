@@ -78,6 +78,31 @@ describe('AppShell', () => {
     expect(within(nav).queryByRole('link', { name: 'Operator console' })).toBeNull();
   });
 
+  it('shows the audit log link only when the frame says the person may read it (D-01)', () => {
+    const shell = (hiddenScreens?: readonly string[]) => (
+      <AppShell
+        organisations={organisations}
+        currentOrganisationId="one"
+        pathname="/settings"
+        shippedPackages={['WP-04', 'WP-07']}
+        {...(hiddenScreens ? { hiddenScreens } : {})}
+      >
+        <p>Content</p>
+      </AppShell>
+    );
+    // By default, as for a viewer: left out.
+    const { unmount } = render(shell());
+    let nav = screen.getByRole('navigation', { name: 'Main' });
+    expect(within(nav).queryByRole('link', { name: 'Audit log' })).toBeNull();
+    unmount();
+    // An owner or admin: shown.
+    render(shell([]));
+    nav = screen.getByRole('navigation', { name: 'Main' });
+    expect(within(nav).getByRole('link', { name: 'Audit log' }).getAttribute('href')).toBe(
+      '/settings/audit',
+    );
+  });
+
   it('gives signed-out screens a plain frame without navigation', () => {
     render(
       <AppShell organisations={organisations} currentOrganisationId="one" pathname="/sign-in">

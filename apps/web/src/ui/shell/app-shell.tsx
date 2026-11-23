@@ -9,6 +9,7 @@ import {
   Briefcase,
   Building,
   CircleCheck,
+  ClipboardList,
   Database,
   House,
   Inbox,
@@ -21,7 +22,13 @@ import {
   Workflow,
 } from 'lucide-react';
 import { cn } from '../cn';
-import { activeNavItemId, buildNavigation, isScreenShipped, matchScreen } from './navigation';
+import {
+  ROLE_RESTRICTED_SCREENS,
+  activeNavItemId,
+  buildNavigation,
+  isScreenShipped,
+  matchScreen,
+} from './navigation';
 import { SCREENS, type NavSection } from '@hub/contracts';
 import { HiddenNavSectionsContext } from './hidden-sections';
 import { SHIPPED_PACKAGES } from './shipped-packages';
@@ -45,6 +52,7 @@ const SCREEN_ICONS: Record<string, Icon> = {
   members: Users,
   groups: Network,
   tokens: KeyRound,
+  'audit-log': ClipboardList,
   operators: ShieldCheck,
 };
 
@@ -60,6 +68,12 @@ export interface AppShellProps {
    * Defaults to those set by the nearest HiddenNavSections (the root layout's).
    */
   hiddenSections?: readonly NavSection[];
+  /**
+   * Screens left out of the navigation, by screen id: those the person may not use in this
+   * organisation. Defaults to ROLE_RESTRICTED_SCREENS, so a screen only some roles may use is
+   * shown only when the frame says the person may.
+   */
+  hiddenScreens?: readonly string[];
   /** The current path. Defaults to the browser's; set in tests. */
   pathname?: string;
 }
@@ -89,6 +103,7 @@ export function AppShell({
   onSwitchOrganisation,
   shippedPackages = SHIPPED_PACKAGES,
   hiddenSections: hiddenOverride,
+  hiddenScreens = ROLE_RESTRICTED_SCREENS,
   pathname: pathnameOverride,
 }: AppShellProps) {
   const browserPathname = usePathname();
@@ -96,7 +111,7 @@ export function AppShell({
   const hiddenSections = hiddenOverride ?? hiddenFromLayout;
   const pathname = pathnameOverride ?? browserPathname ?? '/';
   const screen = matchScreen(pathname);
-  const groups = buildNavigation(shippedPackages, SCREENS, hiddenSections);
+  const groups = buildNavigation(shippedPackages, SCREENS, hiddenSections, hiddenScreens);
   const activeId = activeNavItemId(groups, pathname);
   const newOrganisation = SCREENS.find((s) => s.id === 'new-organisation');
   const newOrganisationHref =

@@ -1,13 +1,14 @@
 /**
- * Every mapped C9 operation, one mapping file per area. Operations of areas not listed here
- * (audit queries) answer NOT_FOUND, "not available yet", until the package that builds their
- * service adds its mapping (PLAN 8.10).
+ * Every mapped C9 operation, one mapping file per area. An operation without a mapping answers
+ * NOT_FOUND, "not available yet" (PLAN 8.10); since the audit log (D-01), every C9 operation has
+ * one.
  */
 import type { OperationMap } from '../types';
 import { accessOperations } from './access';
 import { adaptationOperations } from './adaptation';
 import { answerOperations } from './answers';
 import { approvalOperations } from './approvals';
+import { auditOperations } from './audit';
 import { authoringOperations } from './authoring';
 import { automationGenerationOperations } from './automation-generation';
 import { automationOperations } from './automations';
@@ -31,6 +32,7 @@ import { runOperations } from './runs';
 export const MAPPED_OPERATIONS: OperationMap = {
   ...platformOperations,
   ...identityOperations,
+  ...auditOperations,
   ...accessOperations,
   ...repositoryOperations,
   ...forkOperations,

@@ -36,21 +36,31 @@ export function isScreenShipped(
 }
 
 /**
+ * Screens only some roles may use, left out of the navigation unless the frame around the shell
+ * says the person may use them: the audit log, for owners and admins (C7 audit.view; D-01).
+ */
+export const ROLE_RESTRICTED_SCREENS: readonly string[] = ['audit-log'];
+
+/**
  * The navigation: every screen with a nav section whose owner has shipped, grouped by section in
  * NAV_SECTIONS order. Sections with nothing shipped are left out, and so are hidden sections,
- * such as Operators for people outside an operator organisation (change request 035).
+ * such as Operators for people outside an operator organisation (change request 035), and hidden
+ * screens, such as the audit log for people who may not read it.
  */
 export function buildNavigation(
   shipped: readonly string[] = SHIPPED_PACKAGES,
   screens: readonly Screen[] = SCREENS,
   hiddenSections: readonly NavSection[] = [],
+  hiddenScreens: readonly string[] = [],
 ): NavGroup[] {
   return NAV_SECTIONS.filter((section) => !hiddenSections.includes(section))
     .map((section) => ({
       section,
       label: NAV_SECTION_LABELS[section],
       items: screens
-        .filter((s) => s.nav === section && isScreenShipped(s, shipped))
+        .filter(
+          (s) => s.nav === section && isScreenShipped(s, shipped) && !hiddenScreens.includes(s.id),
+        )
         .map((s) => ({ id: s.id, href: s.path, title: s.title })),
     }))
     .filter((group) => group.items.length > 0);

@@ -1,14 +1,19 @@
 import Link from 'next/link';
 import { SCREENS } from '@hub/contracts';
 import { cn } from '../../ui';
+import { mayReadAuditLogHere } from '../audit/server';
 
-const TABS = ['organisation-settings', 'members', 'groups', 'tokens'] as const;
+const TABS = ['organisation-settings', 'members', 'groups', 'tokens', 'audit-log'] as const;
 
-/** Links between the organisation's settings screens, named as in the screen map. */
-export function SettingsTabs({ current }: { current: (typeof TABS)[number] }) {
+/**
+ * Links between the organisation's settings screens, named as in the screen map. The audit log
+ * is shown only to those who may read it (owners and admins).
+ */
+export async function SettingsTabs({ current }: { current: (typeof TABS)[number] }) {
+  const auditLog = await mayReadAuditLogHere();
   return (
     <nav aria-label="Settings" className="mb-6 flex gap-1 border-b border-line">
-      {TABS.map((id) => {
+      {TABS.filter((id) => id !== 'audit-log' || auditLog).map((id) => {
         const screen = SCREENS.find((s) => s.id === id)!;
         const active = id === current;
         return (
