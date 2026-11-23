@@ -1420,3 +1420,70 @@ export {
   type SharedMetricValue,
   type UpdateRecommendation,
 } from './portfolio/index.js';
+
+// ------------------------------------------------------------ operator console (C7 operators, WP-35)
+export {
+  /** Whether the actor works in a Hub operator organisation; screens show the console only then. */
+  isHubOperator,
+  /** Whether the actor's organisation is a Hub operator, inside the caller's transaction. */
+  actorIsOperator,
+  /** The resource of an operator read, present only for operators (everyone else NOT_FOUND). */
+  operatorConsole,
+  /** Appends a platform-level audit row (no organisation) for a change an operator made. */
+  recordPlatformAudit,
+  /** Every publisher status an operator can set: none, verified, featured, suspended. */
+  PUBLISHER_STATUSES,
+  /** Every organisation with its publisher status and public playbooks, a page at a time (operator.curate-publishers). */
+  listPublishers,
+  /** Verifies, features or suspends a publisher; suspending hides its repositories outside it at once. */
+  setPublisherStatus,
+  /** Loads an organisation an operator acts on, through row-level security. */
+  loadTargetOrganisation,
+  /** Every stored entry type version, deprecated ones included, newest first. */
+  listEntryTypeVersions,
+  /** Publishes a new entry type or type version as data through registerType; usable at once (operator.manage-types). */
+  publishEntryType,
+  /** Deprecates or restores an entry type version that an operator published (operator.manage-types). */
+  setEntryTypeStatus,
+  /** Adds a unit to the units registry; quantity fields accept it at once (operator.manage-types). */
+  addUnit,
+  /** Every stored connector definition version, newest first. */
+  listConnectorDefinitionVersions,
+  /** Publishes a connector definition or new version, checked against the C6 schema (operator.manage-connectors). */
+  publishConnectorDefinition,
+  /** Every problem with a connector definition under the C6 definition schema. */
+  connectorDefinitionIssues,
+  /** Reads a definition written as structured text into an object, or VALIDATION_FAILED at /definition. */
+  parseDefinitionText,
+  /** AI calls, tokens, cost and automation runs by organisation for a month, with limits; totals only (operator.view-usage). */
+  getUsage,
+  /** Sets an organisation's AI spending and daily run limits; one left out goes back to the default (operator.set-limits). */
+  setLimits,
+  /** An organisation's limits as stored, without defaults. */
+  storedLimits,
+  /** One organisation's stored limits and the platform defaults, for the limits form (operator.view-usage). */
+  getOrganisationLimits,
+  /** The current month as YYYY-MM in UTC. */
+  currentPeriod,
+  /** Platform-level audit rows (no organisation), newest first (operator.view-audit). */
+  queryPlatformAudit,
+  type AddUnitInput,
+  type AuditEvent,
+  type ConnectorDefinitionVersion,
+  type EntryTypeVersion,
+  type GetUsageInput,
+  type Limits,
+  type ListPublishersInput,
+  type OperatorPage,
+  type OrganisationLimitsView,
+  type OrganisationUsage,
+  type PlatformAuditEntry,
+  type PlatformResource,
+  type Publisher,
+  type QueryPlatformAuditInput,
+  type SetEntryTypeStatusInput,
+  type SetLimitsInput,
+  type SetPublisherStatusInput,
+  type Unit,
+  type Usage,
+} from './operators/index.js';

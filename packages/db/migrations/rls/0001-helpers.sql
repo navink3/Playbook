@@ -127,7 +127,9 @@ AS $$ SELECT r.org_id FROM public.repositories r WHERE r.id = target_repository 
 -- verified actor, a shared one for the organisations it is shared with and, for portfolios, the
 -- portfolio's owner and its active members (C7 shared-with-groups).
 -- The Company Brain and repositories that have held company-private entries never leave the
--- organisation, whatever their visibility column says.
+-- organisation, whatever their visibility column says. Nor do the repositories of a publisher an
+-- operator has suspended (WP-35): they are hidden everywhere outside their organisation until the
+-- suspension is lifted, while forks already made keep their last version.
 CREATE OR REPLACE FUNCTION public.rls_can_see_repository(target_repository text) RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
 AS $$
@@ -137,7 +139,12 @@ AS $$
     WHERE r.id = target_repository AND me.org IS NOT NULL AND (
       r.org_id = me.org
       OR (
-        r.kind <> 'brain' AND NOT r.contains_private_class AND (
+        r.kind <> 'brain' AND NOT r.contains_private_class
+        AND NOT EXISTS (
+          SELECT 1 FROM public.organization_platform p
+          WHERE p.org_id = r.org_id AND p.publisher_status = 'suspended'
+        )
+        AND (
           r.visibility = 'public'
           OR (r.visibility = 'shared' AND EXISTS (
             SELECT 1 FROM public.repository_shares s
@@ -349,6 +356,49 @@ BEGIN
     (NULL, 'system', 'token-resolver', 'token.use', 'token', NULL, 'denied',
      jsonb_build_object('reason', 'unknown', 'prefix', secret_prefix));
 END
+$$;
+
+-- ------------------------------------------------------------------ operator usage (WP-35)
+
+-- Usage totals for the operator console: for each organisation with any use in the calendar month
+-- (UTC) that contains target_month, the number of AI calls, their input and output tokens and
+-- cost, and the number of automation runs started (a run stopped before it started is not
+-- counted, as for the daily limit). Totals only: never a prompt, purpose, source, model or who made
+-- a call. Only operators get rows; anyone else, and a null month, gets none. ai_calls and
+-- automation_runs stay readable only inside each organisation.
+CREATE OR REPLACE FUNCTION public.rls_usage_totals(target_month date)
+RETURNS TABLE (org_id text, month date, ai_calls bigint, input_tokens bigint,
+               output_tokens bigint, ai_cost_usd numeric, runs bigint)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $$
+  WITH bounds AS (
+    SELECT date_trunc('month', target_month::timestamp) AT TIME ZONE 'UTC' AS starts,
+           (date_trunc('month', target_month::timestamp) + interval '1 month') AT TIME ZONE 'UTC'
+             AS ends
+    WHERE target_month IS NOT NULL AND public.rls_is_operator()
+  ),
+  calls AS (
+    SELECT c.org_id, count(*) AS calls, coalesce(sum(c.input_tokens), 0) AS input_tokens,
+           coalesce(sum(c.output_tokens), 0) AS output_tokens,
+           coalesce(sum(c.cost_usd), 0) AS cost
+    FROM public.ai_calls c, bounds b
+    WHERE c.created_at >= b.starts AND c.created_at < b.ends
+    GROUP BY c.org_id
+  ),
+  started AS (
+    SELECT r.org_id, count(*) AS runs
+    FROM public.automation_runs r, bounds b
+    WHERE r.created_at >= b.starts AND r.created_at < b.ends
+      AND (r.status <> 'cancelled' OR r.started_at IS NOT NULL)
+    GROUP BY r.org_id
+  )
+  SELECT coalesce(calls.org_id, started.org_id),
+         date_trunc('month', target_month::timestamp)::date,
+         coalesce(calls.calls, 0)::bigint, coalesce(calls.input_tokens, 0)::bigint,
+         coalesce(calls.output_tokens, 0)::bigint, coalesce(calls.cost, 0)::numeric,
+         coalesce(started.runs, 0)::bigint
+  FROM calls FULL OUTER JOIN started ON started.org_id = calls.org_id
+  ORDER BY 1
 $$;
 
 RESET ROLE;

@@ -1,0 +1,431 @@
+/**
+ * Platform data operators publish (C1 types and units are data; C6 connector definitions are
+ * data): entry types and type versions through @hub/ontology's registerType (WP-02), units in the
+ * units registry, and connector definitions checked against the C6 definition schema. Everything
+ * published is used at once with no deploy: the repository services' registry is keyed by a
+ * fingerprint of the stored rows (change request 008) and the catalogue reads the table (WP-10).
+ * Industries are maintained with upsertIndustry (core/industry, WP-17).
+ */
+import { and, asc, desc, eq } from 'drizzle-orm';
+import { Ajv2020 } from 'ajv/dist/2020.js';
+import addFormatsModule from 'ajv-formats';
+import { parse as parseYaml } from 'yaml';
+import {
+  PATTERNS,
+  validationError,
+  type ConnectorDefinition,
+  type EntryTypeDefinition,
+  type TypeStatus,
+  type UnitsRegistry,
+  type ValidationIssue,
+} from '@hub/contracts';
+import { loadSchemas } from '@hub/contracts/data';
+import { schema, withActor, type Database } from '@hub/db';
+import { RESERVED_TYPE_PREFIX, mapAjvErrors, registerTypeInTransaction } from '@hub/ontology';
+import type { Actor } from '@hub/contracts';
+import { defineService } from '../service/index.js';
+import { recordPlatformAudit, type PlatformResource } from './access.js';
+
+const addFormats = addFormatsModule as unknown as (ajv: Ajv2020) => Ajv2020;
+
+// ------------------------------------------------------------ definitions written as text
+
+/**
+ * Reads a definition an operator wrote as structured text (the C1 or C6 format, as YAML or its
+ * subset, JSON) into an object. Anything that is not one object is VALIDATION_FAILED at /definition.
+ */
+export function parseDefinitionText(text: string): Record<string, unknown> {
+  let value: unknown;
+  try {
+    value = parseYaml(text, { maxAliasCount: 0 });
+  } catch (error) {
+    const line = (error as { linePos?: { line: number }[] }).linePos?.[0]?.line;
+    throw validationError([
+      {
+        field: '/definition',
+        code: 'invalid',
+        message: `This could not be read${line ? ` (line ${line})` : ''}. Check the brackets, quotes and indentation.`,
+      },
+    ]);
+  }
+  if (!value || typeof value !== 'object' || Array.isArray(value))
+    throw validationError([
+      {
+        field: '/definition',
+        code: 'invalid',
+        message: 'Write one definition: its id, version, labels and fields.',
+      },
+    ]);
+  return value as Record<string, unknown>;
+}
+
+// ------------------------------------------------------------ entry types
+
+/** One stored entry type version, as operators see the list. */
+export interface EntryTypeVersion {
+  definition: EntryTypeDefinition;
+  status: TypeStatus;
+  /** Base types come with the platform; the others were published by an operator. */
+  base: boolean;
+  publishedAt: string;
+}
+
+/**
+ * Every stored entry type version, by id then newest version first, deprecated ones included.
+ * Platform data that every signed-in actor may read; not audited, like listEntryTypes.
+ */
+export async function listEntryTypeVersions(
+  db: Database,
+  actor: Actor,
+): Promise<EntryTypeVersion[]> {
+  return withActor(db, actor, async (tx) => {
+    const t = schema.entryTypes;
+    const rows = await tx.select().from(t).orderBy(asc(t.id), desc(t.version));
+    return rows.map((row) => ({
+      definition: row.definition,
+      status: row.status,
+      base: row.publishedBy === null && row.id.startsWith(RESERVED_TYPE_PREFIX),
+      publishedAt: new Date(row.createdAt).toISOString(),
+    }));
+  });
+}
+
+const typeResource = (id: string): PlatformResource => ({ kind: 'entry-type', id, orgId: null });
+
+/**
+ * Publishes a new entry type, or a new version of one, as data (C9 publishEntryType). Every
+ * registration check of WP-02 applies (the C1 metamodel, the type lint, a higher version, the same
+ * sharing class). Operators only; agents never. Entries can use it at once.
+ */
+export const publishEntryType = defineService<
+  Record<string, unknown>,
+  PlatformResource,
+  EntryTypeDefinition
+>({
+  action: 'operator.manage-types',
+  resourceKind: 'entry-type',
+  input: (raw) => {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw))
+      throw validationError([
+        { field: '', code: 'invalid', message: 'Send one entry type definition.' },
+      ]);
+    return raw as Record<string, unknown>;
+  },
+  load: async (_tx, input) =>
+    typeResource(
+      typeof input.id === 'string' && typeof input.version === 'number'
+        ? `${input.id}@${input.version}`
+        : 'new',
+    ),
+  act: async ({ tx, actor, input }) => {
+    const { definition } = await registerTypeInTransaction(tx, actor, input);
+    await recordPlatformAudit(tx, actor, {
+      action: 'operator.manage-types',
+      resourceKind: 'entry-type',
+      resourceId: `${definition.id}@${definition.version}`,
+      details: {
+        change: 'published',
+        typeId: definition.id,
+        version: definition.version,
+        sharingClass: definition.sharingClass,
+      },
+    });
+    return definition;
+  },
+  auditDetails: (output) => ({ typeId: output.id, version: output.version }),
+});
+
+export interface SetEntryTypeStatusInput {
+  typeId: string;
+  version: number;
+  status: TypeStatus;
+}
+
+/**
+ * Deprecates a type version, or restores it (C9 setEntryTypeStatus). A deprecated latest version
+ * is no longer offered for new entries; entries already written with it still read and validate.
+ * Nothing else about the version changes. Base types come with the platform's contracts and
+ * change only through them, so they are refused.
+ */
+export const setEntryTypeStatus = defineService<
+  SetEntryTypeStatusInput,
+  PlatformResource,
+  EntryTypeDefinition
+>({
+  action: 'operator.manage-types',
+  resourceKind: 'entry-type',
+  input: {
+    type: 'object',
+    required: ['typeId', 'version', 'status'],
+    additionalProperties: false,
+    properties: {
+      typeId: { type: 'string', pattern: PATTERNS.typeId, maxLength: 100 },
+      version: { type: 'integer', minimum: 1 },
+      status: { enum: ['active', 'deprecated'] },
+    },
+  },
+  load: async (tx, input) => {
+    const t = schema.entryTypes;
+    const [row] = await tx
+      .select({ id: t.id })
+      .from(t)
+      .where(and(eq(t.id, input.typeId), eq(t.version, input.version)))
+      .limit(1);
+    return row ? typeResource(`${input.typeId}@${input.version}`) : null;
+  },
+  act: async ({ tx, actor, input }) => {
+    if (input.typeId.startsWith(RESERVED_TYPE_PREFIX))
+      throw validationError([
+        {
+          field: '/typeId',
+          code: 'invalid',
+          message:
+            'This is a base entry type. It comes with the platform and changes only with a new version of the platform contracts.',
+        },
+      ]);
+    const t = schema.entryTypes;
+    const [row] = await tx
+      .select()
+      .from(t)
+      .where(and(eq(t.id, input.typeId), eq(t.version, input.version)))
+      .limit(1);
+    const previous = row!.status;
+    const definition: EntryTypeDefinition = { ...row!.definition, status: input.status };
+    await tx
+      .update(t)
+      .set({ status: input.status, definition })
+      .where(and(eq(t.id, input.typeId), eq(t.version, input.version)));
+    await recordPlatformAudit(tx, actor, {
+      action: 'operator.manage-types',
+      resourceKind: 'entry-type',
+      resourceId: `${input.typeId}@${input.version}`,
+      details: { change: 'status', status: input.status, previous },
+    });
+    return definition;
+  },
+  auditDetails: (output) => ({ typeId: output.id, version: output.version, status: output.status }),
+});
+
+// ------------------------------------------------------------ units
+
+/** One unit in the registry (C9 Unit). */
+export type Unit = UnitsRegistry['units'][number];
+
+export interface AddUnitInput {
+  code: string;
+  dimension: string;
+  label: string;
+  symbol?: string;
+}
+
+/**
+ * Adds a unit to the units registry (C9 addUnit, under operator.manage-types: types and units).
+ * Its dimension must exist and its code must be new. Quantity fields of that dimension accept it
+ * at once. Units are never changed or removed once added, since stored entries use them.
+ */
+export const addUnit = defineService<AddUnitInput, PlatformResource, Unit>({
+  action: 'operator.manage-types',
+  resourceKind: 'unit',
+  input: {
+    type: 'object',
+    required: ['code', 'dimension', 'label'],
+    additionalProperties: false,
+    properties: {
+      code: { type: 'string', minLength: 1, maxLength: 40, pattern: PATTERNS.unitCode },
+      dimension: { type: 'string', minLength: 1, maxLength: 100 },
+      label: { type: 'string', minLength: 1, maxLength: 80, pattern: '\\S' },
+      symbol: { type: 'string', maxLength: 20 },
+    },
+  },
+  load: async (_tx, input) => ({ kind: 'unit', id: input.code, orgId: null }),
+  act: async ({ tx, actor, input }) => {
+    const issues: ValidationIssue[] = [];
+    const [dimension] = await tx
+      .select({ id: schema.unitDimensions.id })
+      .from(schema.unitDimensions)
+      .where(eq(schema.unitDimensions.id, input.dimension))
+      .limit(1);
+    if (!dimension) {
+      const known = await tx
+        .select({ id: schema.unitDimensions.id })
+        .from(schema.unitDimensions)
+        .orderBy(asc(schema.unitDimensions.id));
+      issues.push({
+        field: '/dimension',
+        code: 'invalid-reference',
+        message: `This dimension is not in the units registry. Choose one of: ${known.map((d) => d.id).join(', ')}.`,
+      });
+    }
+    const [taken] = await tx
+      .select({ code: schema.units.code })
+      .from(schema.units)
+      .where(eq(schema.units.code, input.code))
+      .limit(1);
+    if (taken)
+      issues.push({
+        field: '/code',
+        code: 'not-unique',
+        message: 'A unit with this code already exists. Units never change once added.',
+      });
+    if (issues.length > 0) throw validationError(issues);
+    const unit: Unit = {
+      code: input.code,
+      dimension: input.dimension,
+      label: input.label.trim(),
+      ...(input.symbol?.trim() ? { symbol: input.symbol.trim() } : {}),
+    };
+    await tx.insert(schema.units).values({ ...unit, symbol: unit.symbol ?? null });
+    await recordPlatformAudit(tx, actor, {
+      action: 'operator.manage-types',
+      resourceKind: 'unit',
+      resourceId: unit.code,
+      details: { change: 'added', dimension: unit.dimension },
+    });
+    return unit;
+  },
+  auditDetails: (output) => ({ code: output.code, dimension: output.dimension }),
+});
+
+// ------------------------------------------------------------ connector definitions
+
+let connectorValidator: ReturnType<Ajv2020['compile']> | undefined;
+
+function validateConnectorSchema() {
+  if (!connectorValidator) {
+    const schemas = loadSchemas();
+    const ajv = new Ajv2020({ allErrors: true, strict: true, strictTypes: false, verbose: true });
+    addFormats(ajv);
+    ajv.addSchema(schemas.metamodel);
+    ajv.addSchema(schemas.automationSpec);
+    connectorValidator = ajv.compile(schemas.connectorDefinition);
+  }
+  return connectorValidator;
+}
+
+/**
+ * Every reason a connector definition is not valid: the C6 definition schema (with the C1 field
+ * rules for tool inputs and outputs), unique tool ids, and a base address for tools that send web
+ * requests. The same checks as @hub/connectors' checkConnectorDefinition, which core cannot import.
+ */
+export function connectorDefinitionIssues(definition: unknown): ValidationIssue[] {
+  const validate = validateConnectorSchema();
+  if (!validate(definition)) return mapAjvErrors(validate.errors, definition, []);
+  const def = definition as ConnectorDefinition;
+  const issues: ValidationIssue[] = [];
+  const seen = new Set<string>();
+  def.tools.forEach((tool, i) => {
+    if (seen.has(tool.id))
+      issues.push({
+        field: `/tools/${i}/id`,
+        code: 'not-unique',
+        message: `Tools (item ${i + 1}), id: This must be unique.`,
+      });
+    seen.add(tool.id);
+    if (tool.operation.kind === 'http' && !def.baseUrl)
+      issues.push({
+        field: '/baseUrl',
+        code: 'required',
+        message: 'Base address: This is required when a tool sends web requests.',
+      });
+  });
+  return issues.filter(
+    (issue, i) => issues.findIndex((other) => other.field === issue.field) === i,
+  );
+}
+
+/** One stored connector definition version, as operators see the list. */
+export interface ConnectorDefinitionVersion {
+  definition: ConnectorDefinition;
+  /** Loaded from the platform's catalogue at setup, rather than published by an operator. */
+  catalogue: boolean;
+  publishedAt: string;
+}
+
+/**
+ * Every stored connector definition version, by id then newest first. Platform data that every
+ * signed-in actor may read; not audited. The catalogue people connect from is the latest of each.
+ */
+export async function listConnectorDefinitionVersions(
+  db: Database,
+  actor: Actor,
+): Promise<ConnectorDefinitionVersion[]> {
+  return withActor(db, actor, async (tx) => {
+    const c = schema.connectorDefinitions;
+    const rows = await tx.select().from(c).orderBy(asc(c.id), desc(c.version));
+    return rows.map((row) => ({
+      definition: row.definition,
+      catalogue: row.publishedBy === null,
+      publishedAt: new Date(row.createdAt).toISOString(),
+    }));
+  });
+}
+
+/**
+ * Publishes a connector definition, or a new version of one, as data (C9
+ * publishConnectorDefinition). Checked against the C6 definition schema first; the version must
+ * be higher than every stored version of the app, since connections keep the version they were
+ * made with and a published version never changes. It appears in the catalogue at once.
+ */
+export const publishConnectorDefinition = defineService<
+  Record<string, unknown>,
+  PlatformResource,
+  ConnectorDefinition
+>({
+  action: 'operator.manage-connectors',
+  resourceKind: 'connector-definition',
+  input: (raw) => {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw))
+      throw validationError([
+        { field: '', code: 'invalid', message: 'Send one connector definition.' },
+      ]);
+    return raw as Record<string, unknown>;
+  },
+  load: async (_tx, input) => ({
+    kind: 'connector-definition',
+    id:
+      typeof input.id === 'string' && typeof input.version === 'number'
+        ? `${input.id}@${input.version}`
+        : 'new',
+    orgId: null,
+  }),
+  act: async ({ tx, actor, input }) => {
+    const issues = connectorDefinitionIssues(input);
+    if (issues.length > 0) throw validationError(issues);
+    const definition = input as unknown as ConnectorDefinition;
+    const c = schema.connectorDefinitions;
+    const [latest] = await tx
+      .select({ version: c.version })
+      .from(c)
+      .where(eq(c.id, definition.id))
+      .orderBy(desc(c.version))
+      .limit(1);
+    if (latest && definition.version <= latest.version)
+      throw validationError([
+        {
+          field: '/version',
+          code: 'not-unique',
+          message: `Version ${latest.version} of this app is already published. Publish version ${latest.version + 1} or higher.`,
+        },
+      ]);
+    await tx.insert(c).values({
+      id: definition.id,
+      version: definition.version,
+      definition,
+      status: definition.status,
+      publishedBy: actor.kind === 'user' ? actor.id : null,
+    });
+    await recordPlatformAudit(tx, actor, {
+      action: 'operator.manage-connectors',
+      resourceKind: 'connector-definition',
+      resourceId: `${definition.id}@${definition.version}`,
+      details: {
+        change: 'published',
+        connectorId: definition.id,
+        version: definition.version,
+        status: definition.status,
+      },
+    });
+    return definition;
+  },
+  auditDetails: (output) => ({ connectorId: output.id, version: output.version }),
+});

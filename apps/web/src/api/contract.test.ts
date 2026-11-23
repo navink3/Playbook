@@ -1546,6 +1546,95 @@ const SCENARIOS: Scenario[] = [
     as: 'bOwner',
     path: (w) => ({ groupId: w.ids.group!, sharedMetricId: w.ids.sharedMetric! }),
   },
+  // ------------------------------------------------------------ operator console (WP-35)
+  {
+    operationId: 'listPublishers',
+    as: 'operatorOwner',
+    query: () => ({ limit: '200' }),
+    then: (body, w) => {
+      const items = body.items as { organisation: { id: string }; status: string }[];
+      expect(items.find((p) => p.organisation.id === w.a.id)).toMatchObject({ status: 'none' });
+    },
+  },
+  {
+    operationId: 'setPublisherStatus',
+    as: 'operatorOwner',
+    path: (w) => ({ orgId: w.b.id }),
+    body: () => ({ status: 'verified', reason: 'Checked by the API test.' }),
+    then: (body, w) => {
+      expect(body).toMatchObject({ status: 'verified', organisation: { id: w.b.id } });
+    },
+  },
+  {
+    operationId: 'publishEntryType',
+    as: 'operatorOwner',
+    body: () => ({
+      id: `acme.api-tier-${run}`,
+      version: 1,
+      label: 'API tier',
+      pluralLabel: 'API tiers',
+      description: 'A level of service, for the API tests.',
+      category: 'knowledge',
+      sharingClass: 'knowledge',
+      allowedIn: ['knowledge'],
+      titleField: 'name',
+      fields: [{ key: 'name', label: 'Name', kind: 'text', required: true }],
+    }),
+    then: (body) => {
+      expect(body).toMatchObject({ id: `acme.api-tier-${run}`, version: 1 });
+    },
+  },
+  {
+    operationId: 'setEntryTypeStatus',
+    as: 'operatorOwner',
+    path: () => ({ typeId: `acme.api-tier-${run}`, version: 1 }),
+    body: () => ({ status: 'deprecated' }),
+    then: (body) => {
+      expect(body).toMatchObject({ status: 'deprecated' });
+    },
+  },
+  {
+    operationId: 'addUnit',
+    as: 'operatorOwner',
+    body: () => ({ code: `API${run}`, dimension: 'count', label: 'API things' }),
+  },
+  {
+    operationId: 'publishConnectorDefinition',
+    as: 'operatorOwner',
+    body: () => ({
+      id: `api-ledger-${run}`,
+      version: 1,
+      name: 'API ledger',
+      category: 'accounting',
+      description: 'A ledger app, for the API tests.',
+      status: 'not-yet-available',
+      tools: [],
+    }),
+  },
+  {
+    operationId: 'getUsage',
+    as: 'operatorOwner',
+    query: () => ({ period: new Date().toISOString().slice(0, 7) }),
+  },
+  {
+    operationId: 'setLimits',
+    as: 'operatorOwner',
+    path: (w) => ({ orgId: w.b.id }),
+    body: () => ({ aiMonthlyLimitUsd: 75, automationRunsPerDay: 500 }),
+    then: (body) => {
+      expect(body).toEqual({ aiMonthlyLimitUsd: 75, automationRunsPerDay: 500 });
+    },
+  },
+  {
+    operationId: 'queryPlatformAudit',
+    as: 'operatorOwner',
+    query: () => ({ limit: '5' }),
+    then: (body) => {
+      expect((body.items as { action: string }[])[0]).toMatchObject({
+        action: 'operator.set-limits',
+      });
+    },
+  },
 ];
 
 /** A manual workflow: one calculation, then a message to the owners. */
