@@ -34,6 +34,8 @@ export interface Organisation {
   publisherStatus?: PublisherStatus;
   publisherBio?: string;
   createdAt: string;
+  /** The organisation's automation pause switch, for its own members only (change request 032). */
+  automationsPaused?: { paused: boolean; pausedAt?: string; pausedBy?: string };
 }
 
 /** An organisation the person belongs to, with their role in it. */
