@@ -20,7 +20,13 @@ import {
   startTriggeredRuns,
   type EventJob,
 } from '@hub/core';
-import { automationJobHandlers, createRunner, formulaOnlyServices } from '../src/index.js';
+import {
+  automationJobHandlers,
+  builtInStepExecutor,
+  createRunner,
+  formulaOnlyServices,
+  type AnyStepExecutor,
+} from '../src/index.js';
 import {
   approval,
   calc,
@@ -658,6 +664,44 @@ describe('WP-29 runner rules', () => {
     );
     for (const row of inbox.rows)
       expect(row).toMatchObject({ event: 'automation.run-failed', title: 'Stock count failed' });
+  });
+
+  it('records the sources a step read, through the run limits (change request 028 B)', async () => {
+    const sourceOrg = await h.organisation('WP-29 Rules Sources Bakery');
+    const datasetId = randomUUID();
+    const services: StepServices = {
+      ...formulaOnlyServices(),
+      // C5 1.1.0: a read gives its sources with its value, whatever services the runner wraps.
+      readBinding: async () => ({
+        value: [{ revenue: 1200 }],
+        sources: [{ kind: 'dataset', datasetId, version: 1 }],
+      }),
+    };
+    const runner = createRunner({
+      executors: [builtInStepExecutor('read-data')! as AnyStepExecutor],
+      createServices: () => services,
+    });
+    const reading = await h.automation(
+      sourceOrg,
+      spec('Read sales', [
+        {
+          id: 'sales',
+          kind: 'read-data',
+          label: 'Read the sales',
+          config: { source: { kind: 'dataset', datasetId } },
+        },
+      ]),
+    );
+    const run = await startRun(h.db, sourceOrg.editor, { automationId: reading.id, mode: 'live' });
+    expect((await runner.advance(h.db, { orgId: sourceOrg.id, runId: run.id })).outcome).toBe(
+      'succeeded',
+    );
+    const [row] = await h.stepRows(run.id);
+    expect(row!.record).toMatchObject({
+      status: 'succeeded',
+      output: [{ revenue: 1200 }],
+      sources: [{ kind: 'dataset', datasetId, version: 1 }],
+    });
   });
 
   it('keeps runs inside their organisation and checks run inputs', async () => {
