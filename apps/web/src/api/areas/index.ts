@@ -22,6 +22,7 @@ import { identityOperations } from './identity';
 import { industryOperations } from './industry';
 import { notificationOperations } from './notifications';
 import { platformOperations } from './platform';
+import { reportOperations } from './reports';
 import { repositoryOperations } from './repositories';
 import { runOperations } from './runs';
 
@@ -45,4 +46,5 @@ export const MAPPED_OPERATIONS: OperationMap = {
   ...automationOperations,
   ...runOperations,
   ...approvalOperations,
+  ...reportOperations,
 };

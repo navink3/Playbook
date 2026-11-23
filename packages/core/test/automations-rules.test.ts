@@ -19,17 +19,26 @@ import {
   type AnyStepExecutor,
 } from '@hub/automation';
 import {
+  acceptChangeRequest,
   activateAutomation,
   approveAutomation,
   automationsAffectedBy,
   createAutomation,
+  createChangeRequest,
+  createDraft,
+  createReview,
   explainAutomation,
   getAutomation,
   getEntry,
+  getOrganisationAutomationsPause,
   listAutomations,
   listVersions,
   pauseAutomation,
+  pauseOrganisationAutomations,
+  putDraftEntry,
+  resumeOrganisationAutomations,
   retireAutomation,
+  saveVersion,
   startRun,
   stopJobQueue,
   testRunAutomation,
@@ -400,8 +409,11 @@ describe('WP-31 automation rules', () => {
     );
 
     const on = await switchedOn(home, workflow('Daily summary'));
+    expect(on.organisationPaused).toBe(false);
+    expect(on.pausedReason).toBeUndefined();
     const paused = await pauseAutomation(h.db, h.org.editor, { automationId: on.id });
-    expect(paused.state).toBe('paused');
+    // Why it is paused is kept with it (change request 027 B).
+    expect(paused).toMatchObject({ state: 'paused', pausedReason: 'by-person' });
     await expectHubError(
       startRun(h.db, h.org.editor, { automationId: on.id, mode: 'live' }),
       'AUTOMATION_PAUSED',
@@ -411,6 +423,40 @@ describe('WP-31 automation rules', () => {
     ).toContain(on.id);
     const again = await activateAutomation(h.db, h.org.admin, { automationId: on.id });
     expect(again).toMatchObject({ state: 'active', activatedBy: h.org.admin.id });
+    // Cleared when it is switched on again.
+    expect(again.pausedReason).toBeUndefined();
+    const { rows } = await h.owner.query(`select paused_reason from automations where id = $1`, [
+      on.id,
+    ]);
+    expect(rows[0]).toEqual({ paused_reason: null });
+
+    // While the organisation's pause switch is on, an automation that is on shows why it does
+    // not run, keeping its own state; a paused one keeps its own reason.
+    await pauseOrganisationAutomations(h.db, h.org.owner, {});
+    try {
+      expect(await getOrganisationAutomationsPause(h.db, h.org.viewer, {})).toMatchObject({
+        paused: true,
+        pausedBy: h.org.owner.id,
+      });
+      expect(await getAutomation(h.db, h.org.viewer, { automationId: on.id })).toMatchObject({
+        state: 'active',
+        organisationPaused: true,
+        pausedReason: 'organisation-paused',
+      });
+      await expectHubError(
+        startRun(h.db, h.org.editor, { automationId: on.id, mode: 'live' }),
+        'AUTOMATION_PAUSED',
+      );
+      // Agents never use the switch.
+      const agent = await h.agentFor(h.org.owner, 'admin');
+      await expectHubError(resumeOrganisationAutomations(h.db, agent, {}), 'AGENT_NOT_ALLOWED');
+    } finally {
+      await resumeOrganisationAutomations(h.db, h.org.admin, {});
+    }
+    expect(await getAutomation(h.db, h.org.viewer, { automationId: on.id })).toMatchObject({
+      state: 'active',
+      organisationPaused: false,
+    });
     // Switching on what is already on changes nothing.
     expect((await activateAutomation(h.db, h.org.owner, { automationId: on.id })).activatedBy).toBe(
       h.org.admin.id,
@@ -436,10 +482,11 @@ describe('WP-31 automation rules', () => {
       await expectHubError(call(), 'AUTOMATION_NOT_APPROVED');
   });
 
-  it('a workflow changed outside the life cycle runs only as approved, and cannot be switched on again', async () => {
+  it('a workflow changed through the repository needs approval again (change request 031 A)', async () => {
     const on = await switchedOn(home, workflow('Weekly margin'));
     const changed = workflow('Weekly margin', [calc('total', '7 * 6'), tell('tell')]);
-    // Someone changes the entry through the repository, not through the automation.
+    // Someone changes the entry through the repository (a draft applied to the main version),
+    // not through the automation: in the same transaction it goes back to draft.
     const current = await getEntry(h.db, h.org.editor, {
       repositoryId: home,
       entryId: on.entryId,
@@ -452,34 +499,30 @@ describe('WP-31 automation rules', () => {
       },
     ]);
     const seen = await getAutomation(h.db, h.org.viewer, { automationId: on.id });
-    expect(seen).toMatchObject({ state: 'active', spec: changed, changedSinceApproval: true });
-    // Live runs still execute exactly the approved version.
-    const live = await startRun(h.db, h.org.editor, { automationId: on.id, mode: 'live' });
-    expect(live.specCommitId).toBe(on.approvedVersionId);
-    expect(live.specHash).toBe(on.approvedSpecHash);
-    // Paused, it cannot be switched on again until the change is tested and approved.
-    await pauseAutomation(h.db, h.org.editor, { automationId: on.id });
-    const refused = await expectHubError(
+    expect(seen).toMatchObject({ state: 'draft', invalidatedReason: 'edited', spec: changed });
+    expect(seen.approvedVersionId).toBeUndefined();
+    expect(seen.activatedBy).toBeUndefined();
+    await expectHubError(
+      startRun(h.db, h.org.editor, { automationId: on.id, mode: 'live' }),
+      'AUTOMATION_NOT_APPROVED',
+    );
+    await expectHubError(
       activateAutomation(h.db, h.org.approver, { automationId: on.id }),
       'AUTOMATION_NOT_APPROVED',
     );
-    expect(refused.message).toMatch(/changed after it was approved/);
-    // And an approval refers to what was tested: approving is no shortcut.
-    await expectHubError(
-      approveAutomation(h.db, h.org.owner, { automationId: on.id }),
-      'CONFLICT_STALE',
+    const audit = await h.owner.query<{ actor_id: string; details: Record<string, unknown> }>(
+      `select actor_id, details from audit_log
+        where action = 'automation.edit' and resource_id = $1 and details->>'reason' = 'edited'`,
+      [on.id],
     );
-    // The way back: take the change through the life cycle (no new version), test, approve.
-    const edited = await updateAutomationSpec(h.db, h.org.editor, {
-      automationId: on.id,
-      spec: changed,
-    });
-    expect(edited).toMatchObject({
-      state: 'draft',
-      invalidatedReason: 'edited',
-      versionId: seen.versionId,
-      changedSinceApproval: false,
-    });
+    expect(audit.rows).toEqual([
+      {
+        actor_id: h.org.editor.id,
+        details: expect.objectContaining({ from: 'active', to: 'draft', repositoryId: home }),
+      },
+    ]);
+
+    // The way back: test the workflow as it now stands, approve it, switch it on.
     const run = await testRunAutomation(h.db, h.org.editor, { automationId: on.id });
     await runner.advance(h.db, { orgId: h.org.id, runId: run.id });
     await approveAutomation(h.db, h.org.approver, { automationId: on.id });
@@ -488,6 +531,38 @@ describe('WP-31 automation rules', () => {
       state: 'active',
       approvedSpecHash: seen.specHash,
       changedSinceApproval: false,
+    });
+
+    // An accepted change request that changes it does the same.
+    const draft = await createDraft(h.db, h.org.editor, { repositoryId: home, title: 'Margin' });
+    await putDraftEntry(h.db, h.org.editor, {
+      repositoryId: home,
+      draftId: draft.id,
+      entryId: on.entryId,
+      entry: {
+        typeId: 'hub.automation',
+        data: {
+          ...current.data,
+          spec: workflow('Weekly margin', [calc('total', '6 * 6'), tell('tell')]),
+        },
+      },
+    });
+    await saveVersion(h.db, h.org.editor, {
+      repositoryId: home,
+      draftId: draft.id,
+      message: 'Margin',
+    });
+    const request = await createChangeRequest(h.db, h.org.editor, {
+      repositoryId: home,
+      draftId: draft.id,
+      title: 'A different margin',
+    });
+    const ref = { repositoryId: home, number: request.number };
+    await createReview(h.db, h.org.owner, { ...ref, decision: 'approve' });
+    await acceptChangeRequest(h.db, h.org.owner, ref);
+    expect(await getAutomation(h.db, h.org.viewer, { automationId: on.id })).toMatchObject({
+      state: 'draft',
+      invalidatedReason: 'edited',
     });
   });
 });

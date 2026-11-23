@@ -32,6 +32,7 @@ import {
   notify,
   publishDraft,
   putDraftEntry,
+  saveReport,
   saveVersion,
   setAiGateway,
   startRun,
@@ -1292,6 +1293,7 @@ const SCENARIOS: Scenario[] = [
       await activateAutomation(h.db, w.a.approver, { automationId: created.id });
       const live = await startRun(h.db, w.a.editor, { automationId: created.id, mode: 'live' });
       expect(await advanceRun(h, w.a.id, live.id)).toBe('waiting-for-approval');
+      w.ids.approvalRun = live.id;
     },
     path: (w) => ({ orgId: w.a.id }),
     then: (body, w) => {
@@ -1307,6 +1309,55 @@ const SCENARIOS: Scenario[] = [
     body: () => ({ decision: 'approved', comment: 'Checked against the statements.' }),
     then: (body) => {
       expect(body).toMatchObject({ status: 'approved' });
+    },
+  },
+
+  // ------------------------------------------------------------ change requests 027 and 028
+  {
+    operationId: 'pauseOrganisationAutomations',
+    as: 'aOwner',
+    path: (w) => ({ orgId: w.a.id }),
+    then: (body, w) => {
+      expect(body).toMatchObject({ paused: true, pausedBy: w.a.owner.id });
+    },
+  },
+  {
+    operationId: 'resumeOrganisationAutomations',
+    as: 'aOwner',
+    path: (w) => ({ orgId: w.a.id }),
+    then: (body) => {
+      expect(body).toEqual({ paused: false });
+    },
+  },
+  {
+    operationId: 'listReports',
+    as: 'aViewer',
+    // A live run saves a report, as its report step would.
+    before: async (w, h) => {
+      const saved = await saveReport(h.db, w.a.editor, {
+        runId: w.ids.approvalRun!,
+        title: 'Supplier payments',
+        sections: [{ heading: 'Total', body: 1000 }],
+      });
+      w.ids.report = saved.id;
+    },
+    query: (w) => ({ runId: w.ids.approvalRun! }),
+    then: (body, w) => {
+      expect(body.items).toEqual([
+        expect.objectContaining({ id: w.ids.report, title: 'Supplier payments', sectionCount: 1 }),
+      ]);
+    },
+  },
+  {
+    operationId: 'getReport',
+    as: 'aViewer',
+    path: (w) => ({ reportId: w.ids.report! }),
+    then: (body, w) => {
+      expect(body).toMatchObject({
+        id: w.ids.report,
+        runId: w.ids.approvalRun,
+        sections: [{ heading: 'Total', body: 1000, aiGenerated: false }],
+      });
     },
   },
   {
