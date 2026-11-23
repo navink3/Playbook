@@ -38,22 +38,28 @@ function option(units: UnitsRegistry, choice: MetricChoice): MetricOption {
 export async function MetricSharingSection() {
   const { actor, organisation } = await requireOrganisation('/settings/portfolios');
   const db = appDatabase();
-  const groups = (await listGroups(db, actor, { organizationId: actor.orgId })).filter(
-    (g) => !g.owned && g.status === 'active',
+  // Portfolios it belongs to, and any it left while still sharing something with them.
+  const candidates = (await listGroups(db, actor, { organizationId: actor.orgId })).filter(
+    (g) => !g.owned && (g.status === 'active' || g.status === 'left'),
   );
-  if (groups.length === 0) return null;
+  const listed = await Promise.all(
+    candidates.map((g) => listSharedMetrics(db, actor, { groupId: g.id })),
+  );
+  const panels = candidates
+    .map((group, i) => ({ group, metrics: listed[i]! }))
+    .filter((p) => p.group.status === 'active' || p.metrics.length > 0);
+  if (panels.length === 0) return null;
   const canShare = portfolioAllows(organisation.role, 'share');
-  const [units, choices, shared] = await Promise.all([
+  const [units, choices] = await Promise.all([
     listUnits(db, actor),
     canShare ? listMetricChoices(db, actor, {}) : Promise.resolve([]),
-    Promise.all(groups.map((g) => listSharedMetrics(db, actor, { groupId: g.id }))),
   ]);
   const options = choices.map((c) => option(units, c));
   return (
     <div className="mt-8">
       <Section title="Metrics you share" description={SHARING_EXPLANATION}>
         <div className="space-y-3">
-          {groups.map((group, i) => (
+          {panels.map(({ group, metrics }) => (
             <Panel key={group.id} className="space-y-3">
               <h3 className="text-base font-semibold text-ink">
                 With <span data-user-content>{group.name}</span>
@@ -66,7 +72,7 @@ export async function MetricSharingSection() {
                 caption={`Metrics shared with ${group.name}`}
                 captionHidden
                 rowKey={(m) => m.id}
-                rows={shared[i]!}
+                rows={metrics}
                 empty={<p className="text-sm text-ink-muted">Nothing shared yet.</p>}
                 columns={[
                   {
@@ -97,7 +103,12 @@ export async function MetricSharingSection() {
                   },
                 ]}
               />
-              {canShare ? (
+              {group.status === 'left' ? (
+                <p className="text-sm text-ink-muted">
+                  Your organisation has left this portfolio. Stop sharing anything still shared with
+                  it.
+                </p>
+              ) : canShare ? (
                 options.length > 0 ? (
                   <details className="rounded-md border border-line p-3">
                     <summary className="cursor-pointer text-base font-medium text-ink">
