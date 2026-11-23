@@ -67,9 +67,16 @@ describe('WP-35 rls_usage_totals', () => {
     });
     const totals = (org: 'a' | 'b' | 'o', month: string | null) =>
       withActor(conn.db, actor(org), async (tx: Transaction) =>
-        (await tx.execute(sql`select * from public.rls_usage_totals(${month}::date)`)).rows.map(
-          (r) => ({ ...r, ai_cost_usd: Number(r.ai_cost_usd), month: String(r.month) }),
-        ),
+        (
+          await tx.execute<Record<string, unknown>>(
+            sql`select * from public.rls_usage_totals(${month}::date)`,
+          )
+        ).rows.map((r) => ({
+          ...r,
+          org_id: String(r.org_id),
+          ai_cost_usd: Number(r.ai_cost_usd),
+          month: String(r.month),
+        })),
       );
     try {
       const october = await totals('o', '2026-10-15');
