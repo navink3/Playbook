@@ -309,6 +309,17 @@ describe('acceptance 1: every MCP tool refuses another organisation’s content'
       createChangeRequest: { draftId: own.draftId, title: 'From outside' },
       createComment: { body: 'From outside' },
       previewUpdate: { toReleaseId: own.releaseId },
+      createAutomation: {
+        repositoryId: own.repositoryId,
+        name: 'From outside',
+        spec: {
+          specVersion: 1,
+          name: 'From outside',
+          trigger: { kind: 'manual' },
+          inputs: [],
+          steps: [],
+        },
+      },
       askQuestion: {
         scope: { kind: 'repository', repositoryId: own.repositoryId },
         question: 'Harbourline private playbook principle',

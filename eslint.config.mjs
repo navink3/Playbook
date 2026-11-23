@@ -14,6 +14,15 @@ const PUBLIC_ENTRY_POINTS = {
 const NO_AI_IN_CORE = 'packages/core never imports @hub/ai. Call aiGateway() from core/ai-gateway.';
 const AI_SPECIFIER = '/^@hub\\/ai(\\/|$)/';
 
+/**
+ * WP-31: the runner and steps in @hub/automation import @hub/core, so core imports only the
+ * self-contained validator subpaths, never the package root or any other part of it.
+ */
+const AUTOMATION_IN_CORE =
+  'packages/core imports @hub/automation only through @hub/automation/validate, /validate/tools or /explain: the package root brings in the runner, which imports core.';
+const AUTOMATION_SPECIFIER =
+  '/^@hub\\/automation(\\/(?!(validate|validate\\/tools|explain)$).*)?$/';
+
 export default tseslint.config(
   {
     ignores: [
@@ -49,8 +58,19 @@ export default tseslint.config(
       'no-restricted-imports': [
         'error',
         {
-          paths: [{ name: '@hub/ai', message: NO_AI_IN_CORE }],
-          patterns: [PUBLIC_ENTRY_POINTS, { group: ['@hub/ai/*'], message: NO_AI_IN_CORE }],
+          paths: [
+            { name: '@hub/ai', message: NO_AI_IN_CORE },
+            { name: '@hub/automation', message: AUTOMATION_IN_CORE },
+          ],
+          patterns: [
+            PUBLIC_ENTRY_POINTS,
+            { group: ['@hub/ai/*'], message: NO_AI_IN_CORE },
+            {
+              // Any subpath but the three, exactly (the root is refused under paths above).
+              regex: '^@hub/automation/(?!(validate|validate/tools|explain)$)',
+              message: AUTOMATION_IN_CORE,
+            },
+          ],
         },
       ],
       'no-restricted-syntax': [
@@ -68,6 +88,23 @@ export default tseslint.config(
         {
           selector: `TSExternalModuleReference[expression.value=${AI_SPECIFIER}]`,
           message: NO_AI_IN_CORE,
+        },
+        // The same four forms for @hub/automation, outside its validator subpaths.
+        {
+          selector: `ImportExpression[source.value=${AUTOMATION_SPECIFIER}]`,
+          message: AUTOMATION_IN_CORE,
+        },
+        {
+          selector: `CallExpression[callee.name='require'][arguments.0.value=${AUTOMATION_SPECIFIER}]`,
+          message: AUTOMATION_IN_CORE,
+        },
+        {
+          selector: `TSImportType[argument.literal.value=${AUTOMATION_SPECIFIER}]`,
+          message: AUTOMATION_IN_CORE,
+        },
+        {
+          selector: `TSExternalModuleReference[expression.value=${AUTOMATION_SPECIFIER}]`,
+          message: AUTOMATION_IN_CORE,
         },
       ],
     },

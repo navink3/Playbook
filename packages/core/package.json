@@ -11,6 +11,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@hub/automation": "1.0.0",
     "@hub/contracts": "1.0.0",
     "@hub/db": "1.0.0",
     "@hub/ontology": "1.0.0",

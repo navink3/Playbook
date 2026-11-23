@@ -26,6 +26,7 @@ import {
   readVersion,
   type Version,
 } from '@hub/vcs';
+import { returnAutomationsToDraft } from '../automations/index.js';
 import { recordCommitProvenance } from '../provenance/index.js';
 import {
   checkEntries,
@@ -371,6 +372,13 @@ export const applyUpdate = defineService<ApplyUpdateInput, ForkResource, Applied
         target: a.forkRepositoryId,
         set: { currentReleaseId: target.id, updatedAt: sql`now()` },
       });
+    // WP-31: automations based on an entry this update changed or removed need approval again.
+    await returnAutomationsToDraft(tx, actor, {
+      repositoryId: resource.id,
+      sourceRepositoryId: view.source.id,
+      entryIds: [...changed, ...removed],
+      reason: 'source-updated',
+    });
 
     const version: VersionSummary = {
       id: commit.id,
