@@ -322,6 +322,8 @@ export interface RecordStepInput extends StepKey {
   output?: unknown;
   inputs?: Record<string, unknown>;
   decision?: StepRunRecord['decision'];
+  /** A step simulated in a test run: what it would have done (C5 1.1.0, change request 027 C). */
+  simulated?: StepRunRecord['simulated'];
   sources?: SourceRef[];
   aiCallId?: string;
   error?: { code: string; message: string };
@@ -348,6 +350,12 @@ const recordStepServices = (db: Database) =>
           output: {},
           inputs: { type: 'object' },
           decision: { type: 'object' },
+          simulated: {
+            type: 'object',
+            required: ['description'],
+            additionalProperties: false,
+            properties: { description: { type: 'string', minLength: 1, maxLength: 5000 } },
+          },
           sources: { type: 'array' },
           aiCallId: { type: 'string' },
           error: { type: 'object' },
@@ -366,6 +374,7 @@ const recordStepServices = (db: Database) =>
           ...(input.output !== undefined ? { output: input.output } : {}),
           ...(input.inputs ? { inputs: input.inputs } : {}),
           ...(input.decision ? { decision: input.decision } : {}),
+          ...(input.simulated ? { simulated: input.simulated } : {}),
           ...(input.sources ? { sources: input.sources } : {}),
           ...(input.aiCallId ? { aiCallId: input.aiCallId } : {}),
           ...(input.error ? { error: input.error } : {}),

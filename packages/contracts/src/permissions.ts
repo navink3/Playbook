@@ -6,7 +6,7 @@
  * application cannot expose another organisation's rows.
  */
 
-export const CONTRACT_VERSION_PERMISSIONS = '1.0.0';
+export const CONTRACT_VERSION_PERMISSIONS = '1.1.0';
 
 /** Roles a person holds in an organisation, highest first. */
 export const ORG_ROLES = ['owner', 'admin', 'approver', 'editor', 'viewer'] as const;
@@ -112,9 +112,13 @@ export const PERMISSION_MATRIX = {
   'automation.approve':           'N N N D D D D D',
   'automation.activate':          'A A A D D D D D',
   'automation.pause':             'A A A A D D D D',
+  /** The organisation's pause switch for all its automations, and resuming (change request 027). */
+  'automation.pause-all':         'A A D D D D D D',
   'automation.retire':            'A A D D D D D D',
   'automation.run-manual':        'A A A A D D D D',
   'run.view':                     'A A A A A D A D',
+  /** Reading the reports live runs saved (change request 028; saving one is automation.run-manual). */
+  'report.view':                  'A A A A A D A D',
   'run.decide-approval':          'A A A D D D D D',
 
   // portfolio (acting as the group owner organisation)
@@ -166,6 +170,7 @@ export const AGENT_FORBIDDEN: readonly Action[] = [
   'automation.approve',
   'automation.activate',
   'automation.run-manual',
+  'automation.pause-all',
   'run.decide-approval',
   'member.invite',
   'member.change-role',
@@ -194,6 +199,7 @@ const READ_ACTIONS = new Set<Action>([
   'connection.view',
   'automation.view',
   'run.view',
+  'report.view',
   'answer.ask',
   'portfolio.view-adoption',
   'audit.view',
@@ -241,4 +247,6 @@ export const PERMISSION_RULES = [
   'organisation-directory: an organisation is visible only to its members, to organisations in a group with it, and to anyone who can read a release of one of its repositories. Organisations cannot be listed or searched otherwise.',
   "cross-organisation-writes: writing another organisation's rows is possible only through the operations in CROSS_ORG_OPERATIONS (@hub/db), each audited and limited to named tables and one target organisation.",
   "composite: COMPOSITE_ACTIONS lists actions that also need a second action in the actor's own organisation.",
+  "automation-versions: an automation's versions are written to its repository's main version by core/automations under automation.edit, by people and agents, whatever the repository's review rule; the automation's own test run and approval are its review, and a draft automation cannot run (change request 031 D).",
+  'reports: reports saved by live runs are read with report.view, inside the organisation only (brain-private); saving one, and sending a run\'s message or email, is automation.run-manual on the run, so agents never write them (change request 028 C).',
 ] as const;

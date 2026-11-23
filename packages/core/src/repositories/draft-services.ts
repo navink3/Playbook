@@ -52,6 +52,7 @@ import {
   saveDraft,
 } from '@hub/vcs';
 import { authorize, principalFor } from '../access/index.js';
+import { returnAutomationsToDraft } from '../automations/invalidate.js';
 import { recordCommitProvenance } from '../provenance/index.js';
 import { defineService, type ContentChanges } from '../service/index.js';
 import { entryProvenanceOf, loadHistoryIndex, type HistoryIndex } from './authorship.js';
@@ -767,11 +768,20 @@ async function refuseWhenReviewed(
   return resource;
 }
 
+/** Entries in the earlier tree that the later one no longer holds. */
+function removedEntryIds(
+  tree: { entries: Record<string, unknown> },
+  before: { entries: Record<string, unknown> },
+): string[] {
+  return Object.keys(before.entries).filter((id) => !(id in tree.entries));
+}
+
 /**
  * Applies a saved draft to the main version (C7 version.save-to-main): the main version moves to
  * the draft's version when it has not moved meanwhile, and otherwise a new version takes both,
  * with every overlap resolved. REVIEW_REQUIRED, for every actor, when the repository requires
- * review; AGENT_NOT_ALLOWED for agents always.
+ * review; AGENT_NOT_ALLOWED for agents always. An automation whose entry, or an entry it is based
+ * on, changes goes back to draft in the same transaction (change request 031 A).
  */
 export const publishDraft = defineService<PublishDraftInput, RepositoryResource, PublishedDraft>({
   action: 'version.save-to-main',
@@ -838,6 +848,13 @@ export const publishDraft = defineService<PublishDraftInput, RepositoryResource,
         next: draftRef.commitId,
       });
       const changed = changedEntryIds(draft.head.tree, mainTree);
+      // C5 lifecycle rule 3 (change request 031 A): an automation whose entry, or an entry it is
+      // based on, changed here needs approval again.
+      await returnAutomationsToDraft(tx, actor, {
+        repositoryId: row.id,
+        entryIds: [...changed, ...removedEntryIds(draft.head.tree, mainTree)],
+        reason: 'edited',
+      });
       const index = await loadHistoryIndex(tx, row.id, draftRef.commitId);
       const records = entryProvenanceOf(index, row.kind);
       const reattested = reattestedSince(index, main.commitId, changed);
@@ -877,6 +894,11 @@ export const publishDraft = defineService<PublishDraftInput, RepositoryResource,
     );
     await recordCommitProvenance(tx, scope, commit);
     await markPrivateClass(tx, registry, row, Object.values(merged.entries));
+    await returnAutomationsToDraft(tx, actor, {
+      repositoryId: row.id,
+      entryIds: [...mergedChanges, ...removedEntryIds(merged.tree, mainTree)],
+      reason: 'edited',
+    });
     return {
       version: toVersionSummary(commit),
       fastForward: false,

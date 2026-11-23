@@ -1,7 +1,6 @@
 export { aiTaskStep } from './ai-task.js';
 export { connectorToolStep } from './connector-tool.js';
 export { branchStep, calculateStep, forEachStep, readDataStep, ruleStep } from './data-steps.js';
-export { extended, type HubStepServices } from './extended.js';
 export { emailStep, notifyStep, recipientsInWords, reportStep } from './output-steps.js';
 export {
   BUILT_IN_STEP_EXECUTORS,

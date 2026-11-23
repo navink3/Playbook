@@ -151,8 +151,6 @@ export {
   createStepServices,
   /** The JSON Schema an AI task's output fields compile to, with its citations. */
   aiOutputSchema,
-  /** The services as HubStepServices when they offer more than C5 StepServices; null otherwise. */
-  extended as extendedStepServices,
   /** A failed StepResult for any thrown value, with every problem in its message. */
   failed as failedStepResult,
   /** Runs a step's work, turning anything thrown into a failed result. */
@@ -194,7 +192,6 @@ export {
   /** Who a set of recipients is, in a sentence. */
   recipientsInWords,
   type AiGeneratedMark,
-  type HubStepServices,
   type StepRun,
   type StepServicesOptions,
 } from './steps/index.js';

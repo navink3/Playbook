@@ -74,11 +74,16 @@ export const EVENT_LABELS: Record<EventName, { label: string; description: strin
   },
   'automation.run-failed': {
     label: 'Automation failures',
-    description: 'A run of an automation you built does not complete.',
+    description:
+      'A run of an automation you built, or one that names you to be told of failures, does not complete.',
   },
   'automation.run-succeeded': {
     label: 'Automation runs completed',
     description: 'A run of an automation completes.',
+  },
+  'automation.message': {
+    label: 'Messages from automations',
+    description: 'An automation sends you a message, or shares a report with you.',
   },
   'automation.invalidated': {
     label: 'Automations needing approval again',
@@ -112,7 +117,8 @@ const EMAIL_TEXT: Record<EventName, string> = {
   'dataset.updated': 'A dataset has new data.',
   'brain.entry-changed': 'An entry in your Company Brain has changed.',
   'automation.approval-needed': 'An automation is waiting for your approval before it continues.',
-  'automation.run-failed': 'A run of your automation did not complete.',
+  'automation.run-failed': 'A run of an automation did not complete.',
+  'automation.message': 'An automation has sent you a message.',
   'automation.run-succeeded': 'A run of your automation completed.',
   'automation.invalidated': 'A change means your automation must be approved again.',
   'automation.ready-for-approval': 'An automation has passed its test run and can be approved.',
@@ -156,6 +162,7 @@ export const OUTSIDE_FIELDS: Record<EventName, readonly string[]> = {
   'automation.approval-needed': [],
   'automation.run-failed': [],
   'automation.run-succeeded': [],
+  'automation.message': [],
   'automation.invalidated': [],
   'automation.ready-for-approval': [],
   'ai.limit-near': [],
@@ -179,6 +186,7 @@ const FALLBACK: Record<string, string> = {
   automationName: 'An automation',
   datasetName: 'A dataset',
   entryTitle: 'An entry',
+  message: 'a new message',
 };
 
 /** The inbox line: the EVENTS title with each {field} taken from the payload. */
@@ -241,7 +249,8 @@ export function linkFor(name: EventName, subject: HubEvent['subject'], payload: 
     case 'automation.approval-needed':
       return '/approvals';
     case 'automation.run-failed':
-    case 'automation.run-succeeded': {
+    case 'automation.run-succeeded':
+    case 'automation.message': {
       const automationId = text(payload, 'automationId');
       return automationId ? `/automations/${automationId}/runs/${subject.id}` : '/automations';
     }

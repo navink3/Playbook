@@ -61,12 +61,40 @@ export async function loadAutomationResource(
   return row ? automationResource(row) : null;
 }
 
+/** The organisation's pause switch for its automations (C8 organization_settings, change request 027). */
+export interface OrganisationPause {
+  paused: boolean;
+  pausedAt?: string;
+  pausedBy?: string;
+}
+
+/** The organisation's pause switch, as the transaction's actor sees it. */
+export async function organisationPauseOf(
+  tx: Transaction,
+  orgId: string,
+): Promise<OrganisationPause> {
+  const o = schema.organizationSettings;
+  const [row] = await tx
+    .select({ at: o.automationsPausedAt, by: o.automationsPausedBy })
+    .from(o)
+    .where(eq(o.orgId, orgId))
+    .limit(1);
+  return row?.at
+    ? {
+        paused: true,
+        pausedAt: new Date(row.at).toISOString(),
+        ...(row.by ? { pausedBy: row.by } : {}),
+      }
+    : { paused: false };
+}
+
 /**
- * Whether the organisation's automations are paused: an operator set its runs a day to 0
- * (organization_limits, C9 setLimits). Until C8 has a switch the company holds (change request
- * 027), this is the per-organisation pause; pauseOrganisationAutomations pauses each automation.
+ * Whether the organisation's automations are paused: its own pause switch is on (change request
+ * 027), or an operator set its runs a day to 0 (organization_limits, C9 setLimits). Live runs then
+ * do not start, and runs under way stop before their next step, as for a paused automation.
  */
 export async function organisationPaused(tx: Transaction, orgId: string): Promise<boolean> {
+  if ((await organisationPauseOf(tx, orgId)).paused) return true;
   return (await runsPerDayLimit(tx, orgId)) === 0;
 }
 

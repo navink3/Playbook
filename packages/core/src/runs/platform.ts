@@ -4,7 +4,7 @@
  * longer run it. Never a decision a person must make; everything else is done as the run's actor.
  */
 import { and, eq } from 'drizzle-orm';
-import type { Actor, RunMode, RunTrigger } from '@hub/contracts';
+import type { Actor, PausedReason, RunMode, RunTrigger } from '@hub/contracts';
 import { schema, withActor, type Database, type Transaction } from '@hub/db';
 import { recordAudit } from '../audit/index.js';
 import { notify } from '../notifications/deliver.js';
@@ -45,19 +45,20 @@ export async function runJobContext(
 
 /**
  * Pauses an automation that cannot run as the person it runs as (scheduled and event runs act as
- * the person who activated it), and records why in the audit log. Returns whether it was paused.
+ * the person who activated it), and records why: on the automation (paused_reason, shown with the
+ * paused state) and in the audit log. Returns whether it was paused.
  */
 export async function pauseAutomationAsRunner(
   tx: Transaction,
   orgId: string,
   automationId: string,
-  reason: string,
+  reason: Extract<PausedReason, 'actor-not-allowed' | 'no-activator'>,
   details: Record<string, unknown> = {},
 ): Promise<boolean> {
   const a = schema.automations;
   const paused = await tx
     .update(a)
-    .set({ state: 'paused', updatedAt: new Date().toISOString() })
+    .set({ state: 'paused', pausedReason: reason, updatedAt: new Date().toISOString() })
     .where(and(eq(a.id, automationId), eq(a.orgId, orgId), eq(a.state, 'active')))
     .returning({ id: a.id });
   await recordAudit(tx, {

@@ -7,6 +7,7 @@ import type {
   AutomationSpec,
   AutomationState,
   InvalidationReason,
+  PausedReason,
   RunStatus,
 } from '@hub/contracts';
 import type { RunView } from '../runs/index.js';
@@ -28,6 +29,14 @@ export interface AutomationView {
   state: AutomationState;
   /** Why it went back to draft, when it had been tested or approved ("Needs approval again"). */
   invalidatedReason?: InvalidationReason;
+  /**
+   * Why it is paused (change request 027): someone paused it, the person its runs act as may no
+   * longer run it, or nobody switched it on. While the organisation's pause switch is on, an
+   * automation that is switched on shows `organisation-paused`.
+   */
+  pausedReason?: PausedReason;
+  /** The organisation's pause switch is on: no live run starts, whatever the automation's state. */
+  organisationPaused: boolean;
   /** The repository holding its hub.automation entry: a fork or the Company Brain. */
   repositoryId: string;
   entryId: string;

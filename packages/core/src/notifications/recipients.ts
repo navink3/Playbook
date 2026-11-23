@@ -260,6 +260,59 @@ async function authors(db: Database, event: HubEvent): Promise<Delivery[]> {
   return [{ orgId: event.orgId, event, userIds }];
 }
 
+// ---------------------------------------------------------------- automation runs
+
+/** The roles and people a run's spec names to be told of a failure (C5 onFailure.notify). */
+async function failureRecipients(tx: Transaction, event: HubEvent): Promise<string[]> {
+  if (event.subject.kind !== 'automation-run') return [];
+  const r = schema.automationRuns;
+  const [row] = await tx
+    .select({ spec: r.spec })
+    .from(r)
+    .where(and(eq(r.id, event.subject.id), eq(r.orgId, event.orgId)))
+    .limit(1);
+  const named = (row?.spec?.onFailure?.notify ?? {}) as Recipients;
+  return namedMembers(tx, event.orgId, named);
+}
+
+/** The members a set of recipients names: everyone holding the roles, and the people named. */
+async function namedMembers(
+  tx: Transaction,
+  orgId: string,
+  recipients: Recipients,
+): Promise<string[]> {
+  const byRole = recipients.roles?.length
+    ? await membersWithRoles(tx, orgId, recipients.roles)
+    : [];
+  return unique([...byRole, ...(recipients.userIds ?? [])]);
+}
+
+/**
+ * "run-recipients" (change request 027): the author of the run's automation and the person behind
+ * the run, as for "author", plus the roles and people the run's spec names in onFailure.notify.
+ */
+async function runRecipients(db: Database, event: HubEvent): Promise<Delivery[]> {
+  const [author] = await authors(db, event);
+  const notify = await inOrganisation(db, event.orgId, (tx) => failureRecipients(tx, event));
+  return [{ orgId: event.orgId, event, userIds: unique([...(author?.userIds ?? []), ...notify]) }];
+}
+
+/**
+ * "named-recipients" (change request 028): the members a step names, given by the caller. Roles
+ * are read in the event's organisation; people who are not members are left out when delivered.
+ */
+async function namedRecipients(
+  db: Database,
+  event: HubEvent,
+  recipients: Recipients | undefined,
+): Promise<Delivery[]> {
+  if (!recipients) return [];
+  const userIds = await inOrganisation(db, event.orgId, (tx) =>
+    namedMembers(tx, event.orgId, recipients),
+  );
+  return [{ orgId: event.orgId, event, userIds }];
+}
+
 // ---------------------------------------------------------------- other audiences
 
 async function stepApprovers(db: Database, event: HubEvent): Promise<Delivery[]> {
@@ -275,11 +328,7 @@ async function stepApprovers(db: Database, event: HubEvent): Promise<Delivery[]>
       .from(p)
       .where(eq(p.id, approvalId))
       .limit(1);
-    const approvers = (row?.approvers ?? {}) as Recipients;
-    const byRole = approvers.roles?.length
-      ? await membersWithRoles(tx, event.orgId, approvers.roles)
-      : [];
-    return unique([...byRole, ...(approvers.userIds ?? [])]);
+    return namedMembers(tx, event.orgId, (row?.approvers ?? {}) as Recipients);
   });
   return [{ orgId: event.orgId, event, userIds }];
 }
@@ -316,14 +365,21 @@ async function invitees(db: Database, event: HubEvent): Promise<Delivery[]> {
   return [await admins(db, invitedOrgId, event)];
 }
 
+/** What a caller gives a delivery beyond the event: the recipients a "named-recipients" event names. */
+export interface DeliveryOptions {
+  recipients?: Recipients;
+}
+
 /**
  * Everyone an event reaches, by organisation, before their settings are applied. The person
- * whose action caused it is left out in their own organisation.
+ * whose action caused it is left out in their own organisation, except for "named-recipients"
+ * events, which go to exactly the people an automation step names.
  */
 export async function planDeliveries(
   db: Database,
   actor: Actor,
   event: HubEvent,
+  options: DeliveryOptions = {},
 ): Promise<Delivery[]> {
   let deliveries: Delivery[];
   switch (EVENTS[event.name].audience) {
@@ -344,6 +400,12 @@ export async function planDeliveries(
     case 'author':
       deliveries = await authors(db, event);
       break;
+    case 'run-recipients':
+      deliveries = await runRecipients(db, event);
+      break;
+    case 'named-recipients':
+      deliveries = await namedRecipients(db, event, options.recipients);
+      break;
     case 'step-approvers':
       deliveries = await stepApprovers(db, event);
       break;
@@ -363,7 +425,14 @@ export async function planDeliveries(
       deliveries = [];
       break;
   }
-  const self = actor.kind === 'agent' ? actor.onBehalfOf : actor.kind === 'user' ? actor.id : null;
+  const self =
+    EVENTS[event.name].audience === 'named-recipients'
+      ? null
+      : actor.kind === 'agent'
+        ? actor.onBehalfOf
+        : actor.kind === 'user'
+          ? actor.id
+          : null;
   return deliveries
     .map((d) => ({
       ...d,

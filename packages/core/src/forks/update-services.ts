@@ -26,7 +26,11 @@ import {
   readVersion,
   type Version,
 } from '@hub/vcs';
-import { returnAutomationsToDraft } from '../automations/index.js';
+import {
+  NEEDS_APPROVAL_AGAIN_FROM,
+  automationsAffectedBy,
+  returnAutomationsToDraft,
+} from '../automations/index.js';
 import { recordCommitProvenance } from '../provenance/index.js';
 import {
   checkEntries,
@@ -154,6 +158,14 @@ export const previewUpdate = defineService<PreviewUpdateInput, ForkResource, For
     const registry = await registryFor(tx);
     refuseCompanyPrivate(registry, sides.theirs);
     const { incoming, conflicts } = analyseIncoming(sides, registry);
+    // Which automations accepting each change would send back to draft, as applyUpdate does
+    // (change request 031 C).
+    const affected = await automationsAffectedBy(tx, actor, {
+      repositoryId: resource.id,
+      sourceRepositoryId: view.source!.id,
+      entryIds: incoming.map((c) => c.entryId),
+      states: NEEDS_APPROVAL_AGAIN_FROM,
+    });
     const offered = await offerUpdate(tx, actor, resource, current.id, target.id);
     return {
       updateId: offered.id,
@@ -162,7 +174,12 @@ export const previewUpdate = defineService<PreviewUpdateInput, ForkResource, For
       fromRelease: releaseRef(current),
       toRelease: releaseRef(target),
       baseCommitId: current.commitId,
-      incoming,
+      incoming: incoming.map((change) => ({
+        ...change,
+        affectsAutomations: [
+          ...new Set((affected.get(change.entryId) ?? []).map((a) => a.row.id)),
+        ].sort(),
+      })),
       conflicts,
       summary: describeChanges(incoming, registry),
     };

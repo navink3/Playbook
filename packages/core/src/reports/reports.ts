@@ -5,8 +5,8 @@
  * Every write belongs to a live run of the actor's own organisation, and is taken with the right
  * to run automations (automation.run-manual), the right the run's person holds: a test run never
  * saves, tells or sends anything (C5 lifecycle rule 1), so a run in test mode is refused here as
- * well as in the steps. Reports, like runs, are readable inside the organisation with run.view
- * (C7 brain-private).
+ * well as in the steps. Reports are readable inside the organisation with report.view (C7
+ * brain-private, change request 028). A run's message is the C9 event automation.message.
  *
  * A report keeps its sources as pointers (C4): the sources the step gave, plus every source the
  * run's earlier steps recorded (automation_run_steps), so a report always lists what it used.
@@ -26,12 +26,18 @@ import {
   type StepRunRecord,
   type ValidationIssue,
 } from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
+import { schema, type Database, type Transaction } from '@hub/db';
 import type { AccessResource } from '../access/index.js';
 import { composeEmail, sendEmail } from '../email/index.js';
 import { emailsOf } from '../identity/members.js';
+import { notify } from '../notifications/deliver.js';
 import { resolveSources } from '../provenance/index.js';
-import { defineService, inputSchema } from '../service/index.js';
+import {
+  defineService,
+  inputSchema,
+  type EmittedEvent,
+  type ServiceOptions,
+} from '../service/index.js';
 
 // ------------------------------------------------------------ shapes
 
@@ -441,7 +447,7 @@ function ownOrganisation(actor: Actor, orgId?: string): OrganisationResource | n
 
 /** One report with its sections (marked where AI wrote them) and its sources resolved. */
 export const getReport = defineService<{ reportId: string }, ReportResource, ReportDetails>({
-  action: 'run.view',
+  action: 'report.view',
   resourceKind: 'report',
   input: {
     type: 'object',
@@ -493,7 +499,7 @@ export interface ListReportsInput {
 
 /** The organisation's reports, newest first, a page at a time. */
 export const listReports = defineService<ListReportsInput, OrganisationResource, ReportPage>({
-  action: 'run.view',
+  action: 'report.view',
   resourceKind: 'report',
   input: {
     type: 'object',
@@ -567,21 +573,13 @@ export interface SendRunMessageInput {
   message: string;
 }
 
-/**
- * The inbox event a run's message is stored under, until C9 has one of its own (change request
- * 028). Its link opens the run that sent the message.
- */
-export const RUN_MESSAGE_EVENT = 'automation.run-succeeded' as const;
+/** The message, checked, and who it goes to; delivered once the check is committed. */
+interface PreparedMessage {
+  recipients: string[];
+  event: EmittedEvent<'automation.message'>;
+}
 
-/**
- * Sends an in-app message from a live run to members holding the roles and to the people named.
- * VALIDATION_FAILED when a named person is not a member, or nobody would receive it.
- */
-export const sendRunMessage = defineService<
-  SendRunMessageInput,
-  RunResource,
-  { recipients: string[] }
->({
+const prepareRunMessage = defineService<SendRunMessageInput, RunResource, PreparedMessage>({
   action: 'automation.run-manual',
   resourceKind: 'automation-run',
   input: {
@@ -606,33 +604,48 @@ export const sendRunMessage = defineService<
           message: 'Nobody holds these roles or is named, so there is nobody to tell.',
         },
       ]);
-    const title = `${resource.automationName}: ${input.message.trim()}`.slice(0, 300);
-    await tx.insert(schema.notifications).values(
-      userIds.map((userId) => ({
-        id: randomUUID(),
+    return {
+      recipients: userIds,
+      event: {
+        name: 'automation.message',
         orgId: resource.orgId,
-        userId,
-        event: RUN_MESSAGE_EVENT,
-        title,
-        subjectKind: 'automation-run',
-        subjectId: resource.id,
+        subject: { kind: 'automation-run', id: resource.id },
         payload: {
           automationId: resource.row.automationId,
           automationName: resource.automationName,
           runId: resource.id,
-          message: true,
+          message: input.message.trim().slice(0, MAX_MESSAGE_LENGTH),
         },
-      })),
-    );
-    return { recipients: userIds };
+      },
+    };
   },
   auditDetails: (out, { input }) => ({ runId: input.runId, recipients: out.recipients.length }),
 });
+
+/**
+ * Sends an in-app message from a live run to members holding the roles and to the people named,
+ * as the C9 event automation.message (change request 028): each person's notification settings
+ * apply, and it opens the run that sent it. VALIDATION_FAILED when a named person is not a
+ * member, or nobody would receive it. Delivery happens once the check is saved; a delivery that
+ * fails is audited and does not fail the step.
+ */
+export async function sendRunMessage(
+  db: Database,
+  actor: Actor,
+  input: SendRunMessageInput,
+  options?: ServiceOptions,
+): Promise<{ recipients: string[] }> {
+  const prepared = await prepareRunMessage(db, actor, input, options);
+  await notify(db, actor, prepared.event, { recipients: { userIds: prepared.recipients } });
+  return { recipients: prepared.recipients };
+}
 
 // ------------------------------------------------------------ email
 
 export interface SendRunEmailInput {
   runId: string;
+  /** Members holding these roles are emailed, at the address they sign in with. */
+  roles?: OrgRole[];
   /** Members to email, at the address they sign in with. */
   userIds?: string[];
   /** Outside addresses (a consequential step, approved before it). */
@@ -645,8 +658,8 @@ export interface SendRunEmailInput {
 export const EMAIL_ADDRESS_PATTERN = '^[^\\s@<>"(),;:]+@[^\\s@<>"(),;:]+\\.[^\\s@<>"(),;:]+$';
 
 /**
- * Emails members and outside addresses from a live run, one email each, so no recipient sees
- * another's address. CONNECTION_FAILED when the mail server refuses any of them.
+ * Emails members (holding the roles, or named) and outside addresses from a live run, one email
+ * each, so no recipient sees another's address. CONNECTION_FAILED when the mail server refuses any of them.
  */
 export const sendRunEmail = defineService<
   SendRunEmailInput,
@@ -661,6 +674,7 @@ export const sendRunEmail = defineService<
     additionalProperties: false,
     properties: {
       runId: UUID,
+      roles: { type: 'array', items: { enum: [...ORG_ROLES] }, maxItems: 5, uniqueItems: true },
       userIds: { type: 'array', items: UUID, maxItems: MAX_EMAIL_RECIPIENTS, uniqueItems: true },
       addresses: {
         type: 'array',
@@ -679,7 +693,12 @@ export const sendRunEmail = defineService<
   load: (tx, input, actor) => loadRun(tx, actor, input.runId),
   act: async ({ tx, input, resource }) => {
     requireLive(resource);
-    const userIds = await membersFor(tx, resource.orgId, { userIds: input.userIds ?? [] }, '');
+    const userIds = await membersFor(
+      tx,
+      resource.orgId,
+      { roles: input.roles ?? [], userIds: input.userIds ?? [] },
+      '',
+    );
     const emails = await emailsOf(userIds);
     const memberAddresses = userIds.map((id) => emails.get(id)).filter((a): a is string => !!a);
     const outside = [...new Set((input.addresses ?? []).map((a) => a.trim().toLowerCase()))];

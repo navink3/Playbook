@@ -594,7 +594,7 @@ class Execution {
             ? binding.value
             : binding.kind === 'run-input'
               ? this.run.trigger.runInputs?.[input.key]
-              : await this.services.readBinding(binding);
+              : (await this.services.readBinding(binding)).value;
         this.inputValues.set(input.key, value);
       }
       out[input.key] = this.inputValues.get(input.key);
@@ -720,7 +720,7 @@ class Execution {
               ...(result.sources ? { sources: result.sources as SourceRef[] } : {}),
               ...(result.aiCallId ? { aiCallId: result.aiCallId } : {}),
             }
-          : { decision: { matched: 'Simulated', explanation: result.description } }),
+          : { simulated: { description: result.description } }),
         ...(skipped.length > 0 ? { skipped } : {}),
       };
       const { costUsd } = await this.core(() => recordStep(this.db, this.actor, this.mode, fields));

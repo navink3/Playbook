@@ -26,9 +26,12 @@ export {
 export {
   NEEDS_APPROVAL_AGAIN_FROM,
   automationsAffectedBy,
+  connectorToolsOf,
   returnAutomationsToDraft,
+  returnAutomationsUsingConnection,
   type AffectedAutomation,
   type AffectedInput,
+  type ConnectionChangeInput,
   type ReturnToDraftInput,
   type ReturnedToDraft,
 } from './invalidate.js';

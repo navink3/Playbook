@@ -1,6 +1,8 @@
 /** Authoring, adaptation, answers, automations, runs, reports, notifications, portfolio and search. */
+import { sql } from 'drizzle-orm';
 import {
   boolean,
+  check,
   customType,
   index,
   integer,
@@ -10,7 +12,14 @@ import {
   primaryKey,
   text,
 } from 'drizzle-orm/pg-core';
-import type { AutomationSpec, RunTrigger, SourceRef, StepRunRecord } from '@hub/contracts';
+import {
+  PAUSED_REASONS,
+  type AutomationSpec,
+  type PausedReason,
+  type RunTrigger,
+  type SourceRef,
+  type StepRunRecord,
+} from '@hub/contracts';
 import {
   actorKind,
   approvalStatus,
@@ -180,6 +189,8 @@ export const automations = pgTable(
     name: text('name').notNull(),
     state: automationState('state').notNull().default('draft'),
     invalidatedReason: text('invalidated_reason'),
+    /** Why it is paused (C5 PausedReason, change request 027); cleared when switched on again. */
+    pausedReason: text('paused_reason').$type<PausedReason>(),
     /** The version that was tested, approved and is active. */
     testedCommitId: text('tested_commit_id'),
     lastTestRunId: ref('last_test_run_id'),
@@ -198,6 +209,12 @@ export const automations = pgTable(
   (t) => [
     index('automations_org_idx').on(t.orgId),
     index('automations_entry_idx').on(t.repositoryId, t.entryId),
+    check(
+      'automations_paused_reason_check',
+      sql.raw(
+        `paused_reason is null or paused_reason in (${PAUSED_REASONS.map((r) => `'${r}'`).join(', ')})`,
+      ),
+    ),
   ],
 );
 

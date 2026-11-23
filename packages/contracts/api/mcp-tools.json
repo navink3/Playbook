@@ -235,6 +235,18 @@
       "operationId": "getRun",
       "access": "read",
       "description": "One run with every step, input, output and decision."
+    },
+    {
+      "name": "list_reports",
+      "operationId": "listReports",
+      "access": "read",
+      "description": "Reports saved by the organisation's automation runs."
+    },
+    {
+      "name": "get_report",
+      "operationId": "getReport",
+      "access": "read",
+      "description": "One report with its sections, marked where AI wrote them, and every source it used."
     }
   ]
 }

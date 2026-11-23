@@ -55,11 +55,18 @@ export interface ForkSourceDetails {
   licence: LicenceAcceptance | null;
 }
 
-/** An incoming change, with the automations question left to WP-31. */
+/** An incoming change (C3). */
 export type IncomingChange = UpdatePreview['incoming'][number];
+
+/**
+ * An incoming change as previewed, with the automations that accepting it would send back to
+ * draft (C9 UpdatePreview affectsAutomations, change request 031 C).
+ */
+export type PreviewedChange = IncomingChange & { affectsAutomations: string[] };
 
 /** C3 UpdatePreview, with the id to apply it by and plain-language sentences for the screen. */
 export interface ForkUpdatePreview extends UpdatePreview {
+  incoming: PreviewedChange[];
   /** The fork_updates row this preview is recorded as. */
   updateId: string;
   /** The fork's main version the preview was made against; pass it to applyUpdate. */

@@ -28,5 +28,6 @@ export type {
   ForkUpdate,
   ForkUpdatePreview,
   IncomingChange,
+  PreviewedChange,
   LicenceAcceptance,
 } from './model.js';
