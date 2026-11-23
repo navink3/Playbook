@@ -43,6 +43,7 @@ import {
   SourceItem,
   formatDate,
 } from '../../ui';
+import { AnswerPanel } from '../answers/panel';
 import { Confirmation, param } from '../repository/screens';
 import {
   catalogue,
@@ -482,6 +483,11 @@ export async function BrainScreen({ searchParams }: { searchParams: SearchParams
       ) : null}
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-8">
+          <AnswerPanel
+            actor={actor}
+            scope={{ kind: 'brain', repositoryId: brain.repository.id }}
+            answerId={param(params, 'answer')}
+          />
           <Section
             title="Company profile"
             actions={

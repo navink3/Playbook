@@ -38,6 +38,7 @@ import {
   formatDate,
   industryLabel,
 } from '../../ui';
+import { AnswerPanel } from '../answers/panel';
 import { CaptureAction } from '../authoring/frame';
 import { collaborationFrame } from '../collaboration/frame';
 import { requireOrganisation } from '../identity/server';
@@ -412,6 +413,16 @@ export async function RepositoryHomeScreen({
       ) : null}
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div className="min-w-0 space-y-8">
+          {listing ? (
+            <AnswerPanel
+              actor={actor}
+              scope={{
+                kind: repository.kind === 'brain' ? 'brain' : 'repository',
+                repositoryId: repository.id,
+              }}
+              answerId={param(params, 'answer')}
+            />
+          ) : null}
           <Section
             title="Contents"
             description={
