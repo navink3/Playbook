@@ -13,7 +13,7 @@ export interface Queryable {
   ): Promise<{ rows: R[] }>;
 }
 
-/** The SQL helper functions the policies call, all owned by hub_rls (migrations/rls/0001-helpers.sql). */
+/** The SQL helper functions the policies call, all owned by hub_rls (migrations/rls/0001-helpers.sql and later files). */
 export const RLS_HELPER_FUNCTIONS = [
   'rls_setting',
   'rls_actor_kind',
@@ -47,6 +47,7 @@ export const RLS_HELPER_FUNCTIONS = [
   'rls_cross_org_allows',
   'rls_token_resolution',
   'rls_audit_unknown_token',
+  'rls_audit_unknown_tokens',
   'rls_usage_totals',
 ] as const;
 

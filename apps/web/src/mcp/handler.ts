@@ -15,6 +15,7 @@
 import { HubError, ERROR_CODES, type HubErrorShape } from '@hub/contracts';
 import {
   appDatabase,
+  clientAddress,
   recordFailedTokenSignIn,
   resolveAccessToken,
   takeTokenRequest,
@@ -80,10 +81,6 @@ function challenge(message: string, invalid: boolean): Response {
   );
 }
 
-function clientAddress(request: Request): string | null {
-  return request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || null;
-}
-
 /** The Hub's own address: APP_URL when set, otherwise the request's. */
 function ownOrigin(request: Request): string {
   const configured = process.env.APP_URL;
@@ -125,7 +122,8 @@ export async function handleMcpRequest(
 
     const authorization = request.headers.get('authorization');
     if (!authorization) return challenge(TOKEN_NEEDED, false);
-    const address = clientAddress(request);
+    // One rule for the visitor's address everywhere (security review S-01); unknown is shared.
+    const address = clientAddress(request.headers);
     const blocked = tokenSignInsBlocked(address);
     if (!blocked.allowed)
       return refusal(429, new HubError('RATE_LIMITED').toJSON(), {
@@ -133,7 +131,7 @@ export async function handleMcpRequest(
       });
     const db = options.db ?? appDatabase();
     const bearer = /^Bearer\s+(\S+)\s*$/i.exec(authorization);
-    const resolution = bearer ? await resolveAccessToken(db, bearer[1]!) : null;
+    const resolution = bearer ? await resolveAccessToken(db, bearer[1]!, { address }) : null;
     if (!resolution?.ok) {
       recordFailedTokenSignIn(address);
       return challenge(TOKEN_REFUSED, true);

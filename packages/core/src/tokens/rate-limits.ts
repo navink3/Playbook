@@ -1,9 +1,11 @@
 /**
  * Request limits for the REST API: per access token, per signed-in person, and for failed token
- * sign-ins per network address. Like identity/attempts.ts, counts are kept in this process's
+ * sign-ins per network address (identity/client-address.ts; an unknown address is one shared
+ * address, security review S-10). Like identity/attempts.ts, counts are kept in this process's
  * memory, which is right for one web process on one machine. A hosted deployment with several
  * processes needs a shared store (noted for WP-37).
  */
+import { addressKey } from '../identity/client-address.js';
 
 export interface RateRule {
   /** Requests allowed within one window. */
@@ -85,15 +87,17 @@ export function takePersonRequest(userId: string, now?: number): RateDecision {
   return byPerson.take(userId, now);
 }
 
-/** Whether token sign-ins from this address must wait, after too many failures. */
+/**
+ * Whether token sign-ins from this address must wait, after too many failures. Null, an address
+ * that is not known, counts as one shared address.
+ */
 export function tokenSignInsBlocked(address: string | null, now?: number): RateDecision {
-  if (address === null) return { allowed: true, retryAfterSeconds: 0 };
-  return failedByAddress.check(address, now);
+  return failedByAddress.check(addressKey(address), now);
 }
 
-/** Counts one failed token sign-in from an address. */
+/** Counts one failed token sign-in from an address (null: the shared unknown address). */
 export function recordFailedTokenSignIn(address: string | null, now?: number): void {
-  if (address !== null) failedByAddress.take(address, now);
+  failedByAddress.take(addressKey(address), now);
 }
 
 /** Forgets every API request count. For tests only. */

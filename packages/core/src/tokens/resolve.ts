@@ -7,20 +7,26 @@
  *
  * A refused token whose organisation is known is audited afterwards in that organisation, as the
  * system actor `token-resolver`. A secret that matches no token has no organisation: it is
- * recorded as one platform-level audit row (no organisation, readable by operators) through the
- * database helper rls_audit_unknown_token, the only platform audit write hub_app can make
- * (change request 018). A malformed secret is not recorded: it names no token at all.
+ * recorded in the platform audit log (no organisation, readable by operators) through the
+ * database helper rls_audit_unknown_tokens, the only platform audit write hub_app can make
+ * (change request 018). So that nobody can fill the log by sending made-up tokens (security
+ * review S-10), the unknown tokens from one network address are counted for a minute and then
+ * written as one row with the count: at most one row per address per minute. A malformed secret
+ * is not recorded: it names no token at all.
  */
 import { and, eq, isNull, lt, or, sql } from 'drizzle-orm';
 import { TOKEN_SCOPES, type Actor, type TokenScope } from '@hub/contracts';
 import { schema, withActor, withTokenResolution, type Database } from '@hub/db';
 import { recordAudit } from '../audit/index.js';
+import { addressKey } from '../identity/client-address.js';
 import { hashTokenSecret, looksLikeTokenSecret, tokenPrefixOf } from './secret.js';
 
 /** The system actor that records refused tokens. */
 export const TOKEN_RESOLVER_ACTOR_ID = 'token-resolver';
 /** How often a token's last use is written, at most. */
 export const LAST_USED_PRECISION_MS = 60_000;
+/** Unknown tokens from one address are counted for this long, then recorded as one row. */
+export const UNKNOWN_TOKEN_RECORD_WINDOW_MS = 60_000;
 
 /** Why a token was refused. Recorded in the audit log; never shown beyond "not valid". */
 export const TOKEN_REFUSALS = [
@@ -114,29 +120,85 @@ async function lookUp(db: Database, secret: string, now: Date): Promise<Lookup> 
   });
 }
 
+/** Unknown tokens counted for one address, waiting to be written as one row. */
+interface UnknownTokens {
+  db: Database;
+  /** The first unknown secret's hash and prefix, which the row names. */
+  hash: string;
+  prefix: string;
+  count: number;
+  timer: ReturnType<typeof setTimeout>;
+}
+
+const unknownByAddress = new Map<string, UnknownTokens>();
+const writing = new Set<Promise<void>>();
+
+/** Writes the row for one address's counted unknown tokens, if any are waiting. */
+async function writeUnknownTokens(key: string): Promise<void> {
+  const entry = unknownByAddress.get(key);
+  if (!entry) return;
+  unknownByAddress.delete(key);
+  clearTimeout(entry.timer);
+  const work = (async () => {
+    try {
+      await withTokenResolution(entry.db, (tx) =>
+        tx.execute(
+          sql`select public.rls_audit_unknown_tokens(${entry.hash}, ${entry.prefix}, ${entry.count}::integer, ${key})`,
+        ),
+      );
+    } catch {
+      // A token with the first secret was made meanwhile, or the database is gone (tests): the
+      // refusals stand without a record.
+    }
+  })();
+  writing.add(work);
+  try {
+    await work;
+  } finally {
+    writing.delete(work);
+  }
+}
+
+/** Counts one unknown token from an address; the first of a minute starts the count. */
+function countUnknownToken(db: Database, secret: string, address: string | null): void {
+  const key = addressKey(address);
+  const waiting = unknownByAddress.get(key);
+  if (waiting) {
+    waiting.count += 1;
+    return;
+  }
+  const timer = setTimeout(() => void writeUnknownTokens(key), UNKNOWN_TOKEN_RECORD_WINDOW_MS);
+  timer.unref?.();
+  unknownByAddress.set(key, {
+    db,
+    hash: hashTokenSecret(secret),
+    prefix: tokenPrefixOf(secret),
+    count: 1,
+    timer,
+  });
+}
+
+/** Writes every waiting count of unknown tokens now, without waiting for its minute to end. */
+export async function flushUnknownTokenRecords(): Promise<void> {
+  await Promise.all([...unknownByAddress.keys()].map(writeUnknownTokens));
+  await Promise.all([...writing]);
+}
+
 /**
  * Resolves a bearer token's secret. Refused tokens whose organisation is known are written to
- * that organisation's audit log as denied `token.use`, in a separate transaction; a secret that
- * matches no token is written to the platform audit log (operators only).
+ * that organisation's audit log as denied `token.use`, in a separate transaction; secrets that
+ * match no token are counted per network address (`address`, from clientAddress; null is the
+ * shared unknown address) and written to the platform audit log once a minute (operators only).
  */
 export async function resolveAccessToken(
   db: Database,
   secret: string,
-  options: { now?: Date } = {},
+  options: { now?: Date; address?: string | null } = {},
 ): Promise<TokenResolution> {
   if (!looksLikeTokenSecret(secret)) return { ok: false, reason: 'malformed' };
   const { resolution } = await lookUp(db, secret, options.now ?? new Date());
-  if (!resolution.ok && resolution.reason === 'unknown') {
-    try {
-      await withTokenResolution(db, (tx) =>
-        tx.execute(
-          sql`select public.rls_audit_unknown_token(${hashTokenSecret(secret)}, ${tokenPrefixOf(secret)})`,
-        ),
-      );
-    } catch {
-      // A token with this secret was made meanwhile; the refusal stands without a record.
-    }
-  }
+  if (!resolution.ok && resolution.reason === 'unknown')
+    countUnknownToken(db, secret, options.address ?? null);
   if (!resolution.ok && resolution.orgId && resolution.tokenId) {
     const actor: Actor = { kind: 'system', id: TOKEN_RESOLVER_ACTOR_ID, orgId: resolution.orgId };
     try {

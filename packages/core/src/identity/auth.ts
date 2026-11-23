@@ -3,9 +3,12 @@
  * reaches the seven sign-in tables and nothing else. Email and password, UUID ids, and the
  * organization plugin with the five C7 roles; sessions carry activeOrganizationId.
  *
- * The organization plugin's own web endpoints are switched off: every change to organisations,
- * members and invitations goes through the core identity services, which authorise with the C7
- * matrix and write the audit log, and then let Better Auth write the sign-in tables.
+ * Better Auth's web endpoints at /api/auth are switched off except reading and ending a session
+ * (WEB_AUTH_PATHS). Signing up and in, passwords, account changes and the organization plugin
+ * all go through the core identity services, which limit attempts (attempts.ts), authorise with
+ * the C7 matrix and write the audit log, and then call Better Auth on the server (security
+ * review S-01). Better Auth reads the visitor's address only from CLIENT_ADDRESS_HEADER, which
+ * core sets from client-address.ts and never takes from the visitor.
  */
 import { randomUUID } from 'node:crypto';
 import { betterAuth } from 'better-auth';
@@ -17,6 +20,7 @@ import pg from 'pg';
 import type { ORG_ROLES } from '@hub/contracts';
 import { schema } from '@hub/db';
 import { composeEmail, sendEmail } from '../email/index.js';
+import { CLIENT_ADDRESS_HEADER, clientAddress } from './client-address.js';
 import { requiredSetting, setting } from './environment.js';
 
 export interface IdentityOptions {
@@ -90,15 +94,21 @@ function organizationPlugin() {
   return organization(organizationOptions);
 }
 
-/** Web paths of the organization plugin, all switched off (see the module comment). */
-function organizationPaths(): string[] {
-  const endpoints = organizationPlugin().endpoints as Record<string, { path?: string }>;
-  return Object.values(endpoints)
+/**
+ * The only /api/auth paths answered over the web: reading the session and signing out. The
+ * screens use neither (they call core on the server), but both are harmless and expected by
+ * Better Auth's own clients. Everything else answers 404.
+ */
+export const WEB_AUTH_PATHS = ['/get-session', '/sign-out'] as const;
+
+/** Every path of a Better Auth instance's endpoints. */
+function endpointPaths(api: object): string[] {
+  return Object.values(api as Record<string, { path?: unknown }>)
     .map((endpoint) => endpoint.path)
     .filter((path): path is string => typeof path === 'string');
 }
 
-function buildAuth(options: IdentityOptions, pool: pg.Pool) {
+function buildAuth(options: IdentityOptions, pool: pg.Pool, disabledPaths: string[]) {
   return betterAuth({
     appName: 'The Hub',
     baseURL: options.appUrl,
@@ -110,8 +120,12 @@ function buildAuth(options: IdentityOptions, pool: pg.Pool) {
     // everywhere. Attempts through core's own functions are limited in attempts.ts.
     rateLimit: { enabled: true },
     trustedOrigins: [options.appUrl],
-    disabledPaths: organizationPaths(),
-    advanced: { database: { generateId: () => randomUUID() } },
+    disabledPaths,
+    advanced: {
+      database: { generateId: () => randomUUID() },
+      // Only the address core worked out (client-address.ts); never X-Forwarded-For as sent.
+      ipAddress: { ipAddressHeaders: [CLIENT_ADDRESS_HEADER] },
+    },
     emailAndPassword: {
       enabled: true,
       autoSignIn: true,
@@ -210,13 +224,39 @@ export function identity(): Identity {
   if (current) return current;
   const options = configured ?? identityOptionsFromEnvironment();
   const pool = new pg.Pool({ connectionString: options.authUrl, max: 5 });
-  current = { options, auth: buildAuth(options, pool), authDb: drizzle(pool, { schema }), pool };
+  // A first instance lists every endpoint's path, so all but WEB_AUTH_PATHS can be switched off,
+  // including any a newer Better Auth adds.
+  const allowed: readonly string[] = WEB_AUTH_PATHS;
+  const disabled = endpointPaths(buildAuth(options, pool, []).api).filter(
+    (path) => !allowed.includes(path),
+  );
+  current = {
+    options,
+    auth: buildAuth(options, pool, disabled),
+    authDb: drizzle(pool, { schema }),
+    pool,
+  };
   return current;
 }
 
-/** The Better Auth instance, for the web route that serves /api/auth. */
+/** The Better Auth instance (tests, and server-side calls from core). */
 export function getAuth(): HubAuth {
   return identity().auth;
+}
+
+/**
+ * Answers a request to /api/auth: only WEB_AUTH_PATHS, with the visitor's address set by core
+ * (any CLIENT_ADDRESS_HEADER the visitor sent is replaced).
+ */
+export async function handleAuthRequest(request: Request): Promise<Response> {
+  const headers = new Headers(request.headers);
+  headers.delete(CLIENT_ADDRESS_HEADER);
+  const address = clientAddress(request.headers);
+  if (address) headers.set(CLIENT_ADDRESS_HEADER, address);
+  const body = request.method === 'GET' || request.method === 'HEAD' ? null : await request.text();
+  return identity().auth.handler(
+    new Request(request.url, { method: request.method, headers, body }),
+  );
 }
 
 /** Closes the sign-in connection (tests). */

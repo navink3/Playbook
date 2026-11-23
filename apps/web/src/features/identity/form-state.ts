@@ -54,5 +54,8 @@ export function safeNext(value: unknown, fallback = '/'): string {
     return fallback;
   }
   if (url.origin !== base) return fallback;
+  // Dot segments are removed while parsing, so "/.//site" or "/%2e//site" comes out as "//site",
+  // which a browser reads as another site (security review S-05). Exactly one leading slash only.
+  if (url.pathname.startsWith('//')) return fallback;
   return `${url.pathname}${url.search}${url.hash}`;
 }

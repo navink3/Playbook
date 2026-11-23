@@ -7,6 +7,11 @@
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+  FAILED_TOKEN_SIGN_INS_PER_ADDRESS,
+  resetApiRateLimits,
+  setTrustedProxyHops,
+} from '@hub/core';
 import { createApiHarness, type ApiHarness, type Organisation } from '../api/testing/harness';
 import type { ApiDatabase } from '../api/types';
 import { handleMcpRequest } from './handler';
@@ -176,6 +181,53 @@ describe('the MCP endpoint', () => {
       { origin: 'https://elsewhere.example' },
     );
     expect(site.status).toBe(403);
+  });
+
+  it('security review S-01: failed token sign-ins are counted by the one address rule, unknown as shared', async () => {
+    resetApiRateLimits();
+    try {
+      // No trusted proxy: a different made-up X-Forwarded-For each time is still one address.
+      setTrustedProxyHops(0);
+      for (let i = 0; i < FAILED_TOKEN_SIGN_INS_PER_ADDRESS.max; i += 1)
+        expect(
+          (
+            await mcp(
+              `hub_${'z'.repeat(43)}`,
+              'tools/list',
+              {},
+              { 'x-forwarded-for': `198.51.100.${i}` },
+            )
+          ).status,
+        ).toBe(401);
+      const shared = await mcp(
+        tokens.aOwner!,
+        'tools/list',
+        {},
+        { 'x-forwarded-for': '192.0.2.1' },
+      );
+      expect(shared.status).toBe(429);
+      // Behind one proxy, the address it added is counted, and other visitors are not held up.
+      resetApiRateLimits();
+      setTrustedProxyHops(1);
+      for (let i = 0; i < FAILED_TOKEN_SIGN_INS_PER_ADDRESS.max; i += 1)
+        await mcp(
+          `hub_${'z'.repeat(43)}`,
+          'tools/list',
+          {},
+          {
+            'x-forwarded-for': `198.51.100.${i}, 203.0.113.50`,
+          },
+        );
+      expect(
+        (await mcp(tokens.aOwner!, 'tools/list', {}, { 'x-forwarded-for': '203.0.113.50' })).status,
+      ).toBe(429);
+      expect(
+        (await mcp(tokens.aOwner!, 'tools/list', {}, { 'x-forwarded-for': '203.0.113.51' })).status,
+      ).toBe(200);
+    } finally {
+      setTrustedProxyHops(undefined);
+      resetApiRateLimits();
+    }
   });
 
   it('introduces itself and offers the C9 tools the token may use', async () => {

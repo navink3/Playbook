@@ -15,7 +15,9 @@ export {
 } from './tokens.js';
 export {
   resolveAccessToken,
+  flushUnknownTokenRecords,
   LAST_USED_PRECISION_MS,
+  UNKNOWN_TOKEN_RECORD_WINDOW_MS,
   TOKEN_REFUSALS,
   TOKEN_RESOLVER_ACTOR_ID,
   type TokenCaller,

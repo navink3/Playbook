@@ -23,6 +23,7 @@ import {
   resolveAccessToken,
   saveVersion,
   setAiGateway,
+  setTrustedProxyHops,
   takeTokenRequest,
 } from '@hub/core';
 import { ADAPTATION_MCP_TOOLS, adaptationOperations } from './areas/adaptation';
@@ -166,6 +167,45 @@ describe('the API framework', () => {
     expect(same.status).toBe(201);
   });
 
+  it('security review S-16: a session request that changes something needs an Origin or Referer from APP_URL', async () => {
+    const { cookie } = await h.sessionFor(a.id, 'editor');
+    const body = () => ({ name: 'Unsigned', slug: `unsigned-${randomUUID().slice(0, 8)}` });
+    // Neither header: refused (it was allowed before).
+    const neither = await h.call('POST', '/repositories', {
+      cookie,
+      headers: { origin: '' },
+      body: body(),
+    });
+    expect(neither).toMatchObject({ status: 403, body: { code: 'FORBIDDEN' } });
+    // A Referer from the Hub's own pages is enough when there is no Origin.
+    const referred = await h.call('POST', '/repositories', {
+      cookie,
+      headers: { origin: '', referer: 'http://localhost:3000/repositories/new' },
+      body: body(),
+    });
+    expect(referred.status).toBe(201);
+    const elsewhere = await h.call('POST', '/repositories', {
+      cookie,
+      headers: { origin: '', referer: 'https://elsewhere.example/page' },
+      body: body(),
+    });
+    expect(elsewhere).toMatchObject({ status: 403, body: { code: 'FORBIDDEN' } });
+    // APP_URL decides, not the address the request reached (an internal one behind a proxy).
+    const internal = await h.call('POST', '/repositories', {
+      cookie,
+      headers: { origin: 'http://10.0.0.5:3000' },
+      body: body(),
+    });
+    expect(internal).toMatchObject({ status: 403, body: { code: 'FORBIDDEN' } });
+    // Reads and access tokens are not affected.
+    expect((await h.call('GET', '/repositories', { cookie, headers: { origin: '' } })).status).toBe(
+      200,
+    );
+    expect((await h.call('POST', '/repositories', { token: aEditor, body: body() })).status).toBe(
+      201,
+    );
+  });
+
   it('limits requests per token, with Retry-After, and failed token sign-ins per network address', async () => {
     resetApiRateLimits();
     const secret = await h.token(a.viewer, ['read']);
@@ -180,14 +220,55 @@ describe('the API framework', () => {
     // Another token is not affected.
     expect((await h.call('GET', '/repositories', { token: aEditor })).status).toBe(200);
 
-    const headers = { 'x-forwarded-for': '203.0.113.9' };
-    for (let i = 0; i < FAILED_TOKEN_SIGN_INS_PER_ADDRESS.max; i += 1)
-      expect(
-        (await h.call('GET', '/repositories', { token: `hub_${'x'.repeat(43)}`, headers })).status,
-      ).toBe(401);
-    const blocked = await h.call('GET', '/repositories', { token: aEditor, headers });
-    expect(blocked).toMatchObject({ status: 429, body: { code: 'RATE_LIMITED' } });
+    // Behind one proxy, the address it added (the right-most) is the one counted.
+    setTrustedProxyHops(1);
+    try {
+      const headers = { 'x-forwarded-for': '198.51.100.7, 203.0.113.9' };
+      for (let i = 0; i < FAILED_TOKEN_SIGN_INS_PER_ADDRESS.max; i += 1)
+        expect(
+          (
+            await h.call('GET', '/repositories', {
+              token: `hub_${'x'.repeat(43)}`,
+              headers: { 'x-forwarded-for': `198.51.100.${i}, 203.0.113.9` },
+            })
+          ).status,
+        ).toBe(401);
+      const blocked = await h.call('GET', '/repositories', { token: aEditor, headers });
+      expect(blocked).toMatchObject({ status: 429, body: { code: 'RATE_LIMITED' } });
+      const other = await h.call('GET', '/repositories', {
+        token: aEditor,
+        headers: { 'x-forwarded-for': '203.0.113.10' },
+      });
+      expect(other.status).toBe(200);
+    } finally {
+      setTrustedProxyHops(undefined);
+      resetApiRateLimits();
+    }
+  });
+
+  it('security review S-01: with no trusted proxy, a made-up X-Forwarded-For does not escape the failed token limit', async () => {
     resetApiRateLimits();
+    setTrustedProxyHops(0);
+    try {
+      for (let i = 0; i < FAILED_TOKEN_SIGN_INS_PER_ADDRESS.max; i += 1)
+        expect(
+          (
+            await h.call('GET', '/repositories', {
+              token: `hub_${'y'.repeat(43)}`,
+              headers: { 'x-forwarded-for': `198.51.100.${i}` },
+            })
+          ).status,
+        ).toBe(401);
+      // Every request counted as the one shared unknown address, whatever header it sent.
+      const blocked = await h.call('GET', '/repositories', {
+        token: aEditor,
+        headers: { 'x-forwarded-for': '192.0.2.200' },
+      });
+      expect(blocked).toMatchObject({ status: 429, body: { code: 'RATE_LIMITED' } });
+    } finally {
+      setTrustedProxyHops(undefined);
+      resetApiRateLimits();
+    }
   });
 
   it('a browser returning from an app sign-in that was not finished sees a page, not data', async () => {

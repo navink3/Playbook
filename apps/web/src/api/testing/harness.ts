@@ -196,6 +196,9 @@ export async function createApiHarness(): Promise<ApiHarness> {
       const headers = new Headers(options.headers);
       if (options.token) headers.set('authorization', `Bearer ${options.token}`);
       if (options.cookie) headers.set('cookie', options.cookie);
+      // A browser sends the page's Origin with every request that changes something; tests that
+      // are about that header set their own (an empty one for none).
+      if (options.cookie && !headers.has('origin')) headers.set('origin', TEST_APP_URL);
       let body: BodyInit | undefined;
       if (options.form) body = options.form;
       else if (options.body !== undefined) {

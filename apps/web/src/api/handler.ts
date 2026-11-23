@@ -22,7 +22,9 @@ import {
 import {
   actorFor,
   appDatabase,
+  clientAddress,
   getSignedInPerson,
+  identity,
   recordFailedTokenSignIn,
   requireTokenScope,
   resolveAccessToken,
@@ -71,11 +73,6 @@ function json(status: number, body: unknown, headers: Record<string, string> = {
     status,
     headers: { 'content-type': 'application/json; charset=utf-8', ...NO_STORE, ...headers },
   });
-}
-
-/** The client's network address, from the proxy's forwarding header, or null. */
-function clientAddress(request: Request): string | null {
-  return request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || null;
 }
 
 /** Applies a mapping's service-to-request field paths to an error's issues. */
@@ -132,11 +129,12 @@ async function identify(
 ): Promise<ApiCaller> {
   const authorization = request.headers.get('authorization');
   if (authorization !== null && !operation.public) {
-    const address = clientAddress(request);
+    // One rule for the visitor's address everywhere (security review S-01); unknown is shared.
+    const address = clientAddress(request.headers);
     const blocked = tokenSignInsBlocked(address);
     if (!blocked.allowed) throw new RateLimited(blocked.retryAfterSeconds);
     const bearer = /^Bearer\s+(\S+)\s*$/i.exec(authorization);
-    const resolution = bearer ? await resolveAccessToken(db, bearer[1]!) : null;
+    const resolution = bearer ? await resolveAccessToken(db, bearer[1]!, { address }) : null;
     if (!resolution?.ok) {
       recordFailedTokenSignIn(address);
       throw new HubError('UNAUTHENTICATED', { message: TOKEN_REFUSED });
@@ -164,11 +162,26 @@ function takeRequest(caller: ApiCaller): void {
   if (!decision.allowed) throw new RateLimited(decision.retryAfterSeconds);
 }
 
-/** Session requests that change something must come from the Hub's own pages. */
+/** The origin of a header's address, or null when it is missing or not an address. */
+function originOf(value: string | null): string | null {
+  if (!value || value === 'null') return null;
+  try {
+    return new URL(value).origin;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Session requests that change something must come from the Hub's own pages (security review
+ * S-16): their Origin, or failing that their Referer, must be APP_URL's. A request with neither
+ * is refused, and request.url is not used, since behind a proxy it may hold an internal address.
+ */
 function checkOrigin(request: Request, caller: ApiCaller): void {
-  if (caller.kind !== 'session' || request.method === 'GET') return;
-  const origin = request.headers.get('origin');
-  if (origin && origin !== new URL(request.url).origin)
+  if (caller.kind !== 'session' || ['GET', 'HEAD', 'OPTIONS'].includes(request.method)) return;
+  const own = new URL(identity().options.appUrl).origin;
+  const from = originOf(request.headers.get('origin')) ?? originOf(request.headers.get('referer'));
+  if (from !== own)
     throw new HubError('FORBIDDEN', {
       message:
         'Requests signed in with a session must come from the Hub itself. Use an access token.',

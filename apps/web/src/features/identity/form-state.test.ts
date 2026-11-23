@@ -22,6 +22,13 @@ describe('safeNext: only a path inside the app may follow sign-in', () => {
     ['https://evil.example'],
     ['evil.example'],
     ['javascript:alert(1)'],
+    // Security review S-05: dot segments that leave "//" behind once parsed.
+    ['/.//evil.example'],
+    ['/..//evil.example'],
+    ['/%2e//evil.example'],
+    ['/%2e//evil.example/x'],
+    ['/%2E%2E//evil.example'],
+    ['/a/..//evil.example'],
   ])('refuses %j, which would leave the app', (value) => {
     const out = safeNext(value);
     expect(out).toBe('/');
@@ -33,6 +40,9 @@ describe('safeNext: only a path inside the app may follow sign-in', () => {
       const out = safeNext(`/${ch}/evil.example`, '/fallback');
       expect(lands(out)).toBe(ORIGIN);
     }
+    for (const dots of ['.', '..', '%2e', '%2E', '%2e%2e', '.%2e', 'a/..', 'a/../.'])
+      for (const slashes of ['//', '///', '/./'])
+        expect(lands(safeNext(`/${dots}${slashes}evil.example`, '/fallback'))).toBe(ORIGIN);
   });
 
   it('uses the fallback for anything that is not text', () => {
