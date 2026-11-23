@@ -13,6 +13,7 @@
   "dependencies": {
     "@hub/connectors": "1.0.0",
     "@hub/contracts": "1.0.0",
+    "@hub/core": "1.0.0",
     "@hub/db": "1.0.0",
     "@hub/ontology": "1.0.0",
     "ajv": "8.20.0",
@@ -20,6 +21,7 @@
     "jsonata": "2.2.2"
   },
   "devDependencies": {
+    "@hub/ai": "1.0.0",
     "@types/pg": "8.23.1",
     "pg": "8.23.1"
   }
