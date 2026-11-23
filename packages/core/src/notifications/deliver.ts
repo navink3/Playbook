@@ -18,7 +18,13 @@ import { identity } from '../identity/auth.js';
 import { emailsOf } from '../identity/members.js';
 import type { EmittedEvent } from '../service/index.js';
 import { emailTextFor, linkFor, outsidePayload, renderTitle } from './catalogue.js';
-import { currentMembers, inOrganisation, planDeliveries, type Delivery } from './recipients.js';
+import {
+  currentMembers,
+  inOrganisation,
+  planDeliveries,
+  type Delivery,
+  type DeliveryOptions,
+} from './recipients.js';
 
 export type NotificationChannel = 'in-app' | 'email';
 
@@ -174,11 +180,12 @@ export async function deliverEvents(
   db: Database,
   actor: Actor,
   events: readonly HubEvent[],
+  options: DeliveryOptions = {},
 ): Promise<void> {
   for (const event of events) {
     let deliveries: Delivery[];
     try {
-      deliveries = await planDeliveries(db, actor, event);
+      deliveries = await planDeliveries(db, actor, event, options);
     } catch (error) {
       await auditFailure(db, actor, event, error);
       continue;
@@ -196,11 +203,14 @@ export async function deliverEvents(
 /**
  * notify(event): delivers one C9 event now, for code that acts outside defineService (the
  * worker, for example). Services emit with their context's emit, which waits for the commit.
+ * A "named-recipients" event (automation.message) reaches the recipients given here, with each
+ * person's settings applied as for any event.
  */
 export async function notify<N extends EventName>(
   db: Database,
   actor: Actor,
   event: EmittedEvent<N> | HubEvent<N>,
+  options: DeliveryOptions = {},
 ): Promise<HubEvent<N>> {
   const full: HubEvent<N> = {
     id: 'id' in event && event.id ? event.id : randomUUID(),
@@ -211,6 +221,6 @@ export async function notify<N extends EventName>(
     subject: { ...event.subject },
     payload: { ...(event.payload ?? {}) },
   };
-  await deliverEvents(db, actor, [full]);
+  await deliverEvents(db, actor, [full], options);
   return full;
 }

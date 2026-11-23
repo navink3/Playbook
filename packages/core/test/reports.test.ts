@@ -7,12 +7,16 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Actor, SourceRef } from '@hub/contracts';
 import {
+  NOTIFICATION_EVENT_LABELS,
+  getNotificationPreferences,
   getReport,
+  listNotifications,
   listReports,
   listRunSources,
   saveReport,
   sendRunEmail,
   sendRunMessage,
+  updateNotificationPreferences,
 } from '../src/index.js';
 import { createHarness, type Harness } from './fixtures.js';
 
@@ -227,6 +231,85 @@ describe('reports', () => {
       sendRunEmail(h.db, owner, {
         runId: liveRun,
         addresses: ['not an address'],
+        subject: 'Hi',
+        body: 'Hi',
+      }),
+    ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+  });
+
+  it("a run's message is the C9 event automation.message: settings apply and it opens the run (change request 028 A)", async () => {
+    const automationId = (
+      await h.owner.query<{ automation_id: string }>(
+        `select automation_id from automation_runs where id = $1`,
+        [liveRun],
+      )
+    ).rows[0]!.automation_id;
+    const admin = await h.createMember(orgId, 'admin');
+    // The admin turns these messages off in the inbox; the owner keeps the default.
+    await updateNotificationPreferences(h.db, admin, {
+      preferences: [{ event: 'automation.message', channel: 'in-app', enabled: false }],
+    });
+    expect(NOTIFICATION_EVENT_LABELS['automation.message'].label).toBe('Messages from automations');
+    expect(
+      (await getNotificationPreferences(h.db, admin, {})).preferences.filter(
+        (p) => p.event === 'automation.message',
+      ),
+    ).toEqual([
+      { event: 'automation.message', channel: 'in-app', enabled: false },
+      { event: 'automation.message', channel: 'email', enabled: false },
+    ]);
+
+    // The run's own person (the owner) is named, so is told: the step names exactly who.
+    const sent = await sendRunMessage(h.db, owner, {
+      runId: liveRun,
+      recipients: { roles: ['admin', 'owner'] },
+      message: '  Order more milk.  ',
+    });
+    expect(sent.recipients.sort()).toEqual([admin.id, owner.id].sort());
+    const rows = await h.owner.query<{ user_id: string; event: string; title: string }>(
+      `select user_id, event, title from notifications
+        where subject_id = $1 and event = 'automation.message' and title like '%milk%'`,
+      [liveRun],
+    );
+    expect(rows.rows).toEqual([
+      {
+        user_id: owner.id,
+        event: 'automation.message',
+        title: 'WP-30 Reports weekly check: Order more milk.',
+      },
+    ]);
+    const inbox = await listNotifications(h.db, owner, {});
+    const item = inbox.items.find((n) => n.title.endsWith('Order more milk.'));
+    expect(item).toMatchObject({
+      event: 'automation.message',
+      subject: { kind: 'automation-run', id: liveRun },
+      link: `/automations/${automationId}/runs/${liveRun}`,
+    });
+    // Nothing is stored under the event that described a finished run any more.
+    expect(
+      (
+        await h.owner.query(
+          `select count(*)::int as n from notifications
+            where subject_id = $1 and event = 'automation.run-succeeded'`,
+          [liveRun],
+        )
+      ).rows[0].n,
+    ).toBe(0);
+  });
+
+  it('reports are read with report.view; emails reach members holding roles (change request 028 B, C)', async () => {
+    const mine = await saveReport(h.db, owner, report(liveRun));
+    await getReport(h.db, viewer, { reportId: mine.id });
+    const audit = await h.owner.query<{ action: string }>(
+      `select action from audit_log where resource_id = $1 and actor_id = $2 order by id desc limit 1`,
+      [mine.id, viewer.id],
+    );
+    expect(audit.rows[0]?.action).toBe('report.view');
+    // Roles are accepted and found in core; nobody holding them is VALIDATION_FAILED.
+    await expect(
+      sendRunEmail(h.db, owner, {
+        runId: liveRun,
+        roles: ['approver'],
         subject: 'Hi',
         body: 'Hi',
       }),

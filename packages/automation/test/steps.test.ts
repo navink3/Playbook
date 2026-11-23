@@ -8,7 +8,6 @@ import { HubError, type Step, type StepResult } from '@hub/contracts';
 import { ScriptedProvider, createAiGateway } from '@hub/ai';
 import { hubTestApp } from '@hub/connectors';
 import {
-  RUN_MESSAGE_EVENT,
   createDataset,
   createDraft,
   createRepository,
@@ -219,7 +218,7 @@ describe('built-in steps with the real services', () => {
     expect(told).toEqual([
       {
         user_id: h.bakery.owner.id,
-        event: RUN_MESSAGE_EVENT,
+        event: 'automation.message',
         title:
           'Monthly margin review: The AI summary is not available this month. Please write it by hand.',
         subject_id: run.id,
@@ -447,8 +446,10 @@ describe('built-in steps with the real services', () => {
       services,
       { runId: run.id },
     )) as Succeeded;
+    // C5 1.1.0 (change request 028 B): the step hands the roles to sendEmail, and core finds
+    // who holds them.
     expect(mailed.output).toEqual({
-      to: { userIds: [h.bakery.admin.id], addresses: [outside] },
+      to: { roles: ['admin'], addresses: [outside] },
       subject: 'Margin review',
     });
     expect(await emailCount(outside)).toBe(1);
@@ -497,7 +498,7 @@ describe('built-in steps with the real services', () => {
 
   it('reads datasets, playbook entries and settings, and refuses what it cannot read', async () => {
     const { run, services } = await runFor('test');
-    const sales = await services.readBindingWithSources({
+    const sales = await services.readBinding({
       kind: 'dataset',
       datasetId: h.datasetId,
       version: 1,
@@ -531,7 +532,7 @@ describe('built-in steps with the real services', () => {
         input: { title: 'Sneaky' },
       }),
     ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
-    expect(await services.readBinding({ kind: 'constant', value: 7 })).toBe(7);
+    expect((await services.readBinding({ kind: 'constant', value: 7 })).value).toBe(7);
 
     // A playbook with a setting, and the company's own value for it.
     const owner = h.bakery.owner;
@@ -566,8 +567,10 @@ describe('built-in steps with the real services', () => {
       ],
     };
     const playbook = createStepServices(h.db, owner, playbookRun);
-    expect(await playbook.readBinding({ kind: 'parameter', entryId: setting.entryId })).toBe(30);
-    const entry = await playbook.readBindingWithSources({
+    expect(
+      (await playbook.readBinding({ kind: 'parameter', entryId: setting.entryId })).value,
+    ).toBe(30);
+    const entry = await playbook.readBinding({
       kind: 'entry',
       entryId: setting.entryId,
     });
@@ -598,7 +601,9 @@ describe('built-in steps with the real services', () => {
       message: 'Our value',
     });
     await publishDraft(h.db, owner, { repositoryId: repository.id, draftId: second.id });
-    expect(await playbook.readBinding({ kind: 'parameter', entryId: setting.entryId })).toBe(35);
+    expect(
+      (await playbook.readBinding({ kind: 'parameter', entryId: setting.entryId })).value,
+    ).toBe(35);
 
     // Without knowing the playbook, a playbook entry cannot be read.
     await expect(

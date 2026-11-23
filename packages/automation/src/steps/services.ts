@@ -11,7 +11,8 @@
  * | generateStructured  | the AI gateway (core aiGateway, CLAUDE.md rule 6); "fast" is routine |
  * | saveReport          | core/reports saveReport                                              |
  * | notify              | core/reports sendRunMessage (in-app)                                 |
- * | sendEmail           | core/reports sendRunEmail (core/email)                               |
+ * | sendEmail           | core/reports sendRunEmail (core/email); roles are found there        |
+ * | entrySource         | the run's basedOn entries, at the versions used                     |
  *
  * In a test run nothing is saved, told, sent or changed: saveReport, notify and sendEmail refuse,
  * and the connector runtime does not call write or consequential tools (the steps themselves
@@ -30,7 +31,6 @@ import {
   type Actor,
   type Binding,
   type FieldDefinition,
-  type Recipients,
   type RunRecord,
   type SourceRef,
   type StepServices,
@@ -41,7 +41,6 @@ import type { Database } from '@hub/db';
 import { loadRegistry, type TypeRegistry } from '@hub/ontology';
 import { createFormulaEvaluator } from '../formulas/evaluate.js';
 import type { FormulaLimits } from '../formulas/limits.js';
-import type { HubStepServices } from './extended.js';
 
 /** The run the services act for: a C5 RunRecord, or the parts of one the steps need. */
 export type StepRun = Pick<RunRecord, 'id' | 'automationId' | 'orgId' | 'mode'> &
@@ -159,7 +158,7 @@ export function createStepServices(
   actor: Actor,
   run: StepRun,
   options: StepServicesOptions = {},
-): HubStepServices {
+): StepServices {
   if (actor.orgId !== run.orgId) throw new HubError('NOT_FOUND');
   const evaluator = createFormulaEvaluator(options.formulaLimits);
   const now = options.now ?? (() => new Date());
@@ -420,17 +419,12 @@ export function createStepServices(
     return unique([...collected, ...recorded]);
   }
 
-  const services: HubStepServices = {
-    runId: run.id,
-
+  const services: StepServices = {
     evaluate: (expression, scope) => evaluator(expression, scope),
 
-    readBinding: async (binding) => (await readBindingWithSources(binding)).value,
-    readBindingWithSources,
+    readBinding: readBindingWithSources,
 
-    callTool: async (connectionId, toolId, input) =>
-      (await callToolWithSources(connectionId, toolId, input)).output,
-    callToolWithSources,
+    callTool: callToolWithSources,
 
     async generateStructured(request) {
       const c = await core();
@@ -519,19 +513,12 @@ export function createStepServices(
       const c = await core();
       await c.sendRunEmail(db, actor, {
         runId: run.id,
-        userIds: to.userIds,
+        ...(to.roles?.length ? { roles: to.roles } : {}),
+        ...(to.userIds?.length ? { userIds: to.userIds } : {}),
         addresses: to.addresses,
         subject,
         body,
       });
-    },
-
-    async resolveRecipients(recipients: Recipients) {
-      const c = await core();
-      const members = await c.listMembers(db, actor, { organizationId: run.orgId });
-      const roles = new Set(recipients.roles ?? []);
-      const named = new Set(recipients.userIds ?? []);
-      return members.filter((m) => roles.has(m.role) || named.has(m.userId)).map((m) => m.userId);
     },
 
     entrySource(entryId) {
@@ -546,5 +533,5 @@ export function createStepServices(
         : null;
     },
   };
-  return services satisfies StepServices;
+  return services;
 }

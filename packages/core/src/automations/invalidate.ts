@@ -5,7 +5,7 @@
  * the approved hash before every step) until it is tested and approved again.
  */
 import { and, eq, inArray } from 'drizzle-orm';
-import type { Actor, AutomationSpec, InvalidationReason } from '@hub/contracts';
+import type { Actor, AutomationSpec, Binding, InvalidationReason, Step } from '@hub/contracts';
 import { schema, type Transaction } from '@hub/db';
 import { recordAudit } from '../audit/index.js';
 import { readSpecAt } from '../runs/index.js';
@@ -19,6 +19,7 @@ export function draftValues(reason: InvalidationReason | null) {
   return {
     state: 'draft' as const,
     invalidatedReason: reason,
+    pausedReason: null,
     testedCommitId: null,
     lastTestRunId: null,
     approvedCommitId: null,
@@ -155,6 +156,87 @@ export async function returnAutomationsToDraft(
       resourceId: row.id,
       result: 'allowed',
       details: { from: row.state, to: 'draft', reason, repositoryId: input.repositoryId },
+    });
+    returned.push({ automationId: row.id, from: row.state, reason });
+  }
+  return returned;
+}
+
+// ------------------------------------------------------------ connections (change request 031 B)
+
+export interface ConnectionChangeInput {
+  /** The connection that was disconnected, removed, or lost a tool's permission. */
+  connectionId: string;
+  /**
+   * Only automations using these tools of it (permission withdrawn). Omitted: every automation
+   * using the connection at all (disconnected or removed).
+   */
+  toolIds?: readonly string[];
+}
+
+/** The connector tools a spec uses: connector-tool steps (inside for-each too) and bindings. */
+export function connectorToolsOf(spec: AutomationSpec): { connectionId: string; toolId: string }[] {
+  const out: { connectionId: string; toolId: string }[] = [];
+  const binding = (b: Binding | undefined) => {
+    if (b?.kind === 'connector-tool') out.push({ connectionId: b.connectionId, toolId: b.toolId });
+  };
+  const visit = (steps: readonly Step[]) => {
+    for (const step of steps) {
+      if (step.kind === 'connector-tool')
+        out.push({ connectionId: step.config.connectionId, toolId: step.config.toolId });
+      else if (step.kind === 'read-data') binding(step.config.source);
+      else if (step.kind === 'for-each') visit(step.config.steps);
+    }
+  };
+  for (const input of spec.inputs ?? []) binding(input.binding);
+  visit(spec.steps ?? []);
+  return out;
+}
+
+/**
+ * Inside the caller's transaction, sends back to draft (reason connection-changed, C5 lifecycle
+ * rule 3) every automation of the actor's organisation whose approved, tested or current workflow
+ * uses the connection (or, with toolIds, one of those tools of it). Called by @hub/connectors when
+ * a connection is disconnected or a tool's permission is withdrawn. Each is audited; automations
+ * already in draft or retired are left as they are. As for returnAutomationsToDraft, a schedule
+ * left behind removes itself the next time it fires.
+ */
+export async function returnAutomationsUsingConnection(
+  tx: Transaction,
+  actor: Actor,
+  input: ConnectionChangeInput,
+): Promise<ReturnedToDraft[]> {
+  const tools = input.toolIds ? new Set(input.toolIds) : null;
+  if (tools && tools.size === 0) return [];
+  const a = schema.automations;
+  const rows = await tx
+    .select()
+    .from(a)
+    .where(and(eq(a.orgId, actor.orgId), inArray(a.state, [...NEEDS_APPROVAL_AGAIN_FROM])))
+    .for('update');
+  const returned: ReturnedToDraft[] = [];
+  for (const row of rows) {
+    const uses = (await specsOf(tx, row)).some((spec) =>
+      connectorToolsOf(spec).some(
+        (t) => t.connectionId === input.connectionId && (!tools || tools.has(t.toolId)),
+      ),
+    );
+    if (!uses) continue;
+    const reason: InvalidationReason = 'connection-changed';
+    await tx.update(a).set(draftValues(reason)).where(eq(a.id, row.id));
+    await recordAudit(tx, {
+      actor,
+      action: 'automation.edit',
+      resourceKind: 'automation',
+      resourceId: row.id,
+      result: 'allowed',
+      details: {
+        from: row.state,
+        to: 'draft',
+        reason,
+        connectionId: input.connectionId,
+        ...(input.toolIds ? { toolIds: [...input.toolIds] } : {}),
+      },
     });
     returned.push({ automationId: row.id, from: row.state, reason });
   }

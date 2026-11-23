@@ -4,7 +4,7 @@
  * Payloads carry ids and labels the recipient may already see, never another organisation's data.
  */
 
-export const CONTRACT_VERSION_EVENTS = '1.1.0';
+export const CONTRACT_VERSION_EVENTS = '1.2.0';
 
 export type Audience =
   /** Members of the fork's organisation with fork.update rights, and watchers of the fork. */
@@ -23,6 +23,16 @@ export type Audience =
   | 'invitee'
   /** People who watch the subject repository and can still see it (change request 017). */
   | 'watchers'
+  /**
+   * The author of the run's automation and the person an agent acted for, plus the roles and
+   * people the run's spec names in onFailure.notify (change request 027).
+   */
+  | 'run-recipients'
+  /**
+   * The members an automation step names, by role or by person (the step's recipients), given by
+   * the caller when the event is delivered (change request 028).
+   */
+  | 'named-recipients'
   /** Nobody: internal trigger only. */
   | 'none';
 
@@ -128,7 +138,7 @@ export const EVENTS = {
     title: 'Approval needed: {automationName}',
   },
   'automation.run-failed': {
-    audience: 'author',
+    audience: 'run-recipients',
     emailByDefault: true,
     automationTrigger: false,
     title: '{automationName} failed',
@@ -138,6 +148,12 @@ export const EVENTS = {
     emailByDefault: false,
     automationTrigger: true,
     title: '{automationName} completed',
+  },
+  'automation.message': {
+    audience: 'named-recipients',
+    emailByDefault: false,
+    automationTrigger: false,
+    title: '{automationName}: {message}',
   },
   'automation.invalidated': {
     audience: 'author',

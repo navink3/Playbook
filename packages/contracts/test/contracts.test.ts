@@ -119,6 +119,8 @@ describe('C9 API and MCP tools', () => {
       'setVisibility',
       'addShare',
       'createContribution',
+      'pauseOrganisationAutomations',
+      'resumeOrganisationAutomations',
     ];
     for (const t of tools) expect(humanOnly, t.name).not.toContain(t.operationId);
   });

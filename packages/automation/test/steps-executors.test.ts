@@ -432,7 +432,10 @@ describe('built-in step executors', () => {
 
   it('a simulated app call is reported as simulated, with what it would have sent', async () => {
     const s = recordingServices({
-      callTool: async (_c, toolId, input) => ({ simulated: true, toolId, risk: 'write', input }),
+      callTool: async (_c, toolId, input) => ({
+        output: { simulated: true, toolId, risk: 'write', input },
+        sources: [],
+      }),
     });
     const r = (await runStep(
       step(
@@ -589,13 +592,19 @@ describe('built-in step executors', () => {
       s,
     )) as Failed;
     expect(noSubject.error.message).toContain('The subject is empty. The email has no text.');
-    // Roles need the services that can find who holds them.
-    const roles = (await runStep(
+    expect(s.sideEffects()).toBe(0);
+    // C5 1.1.0 (change request 028 B): roles go to the services, which find who holds them.
+    const roles = await runStep(
       step('mail', 'email', { to: { roles: ['owner'] }, subject: 'Hello', body: 'Text' }),
       s,
-    )) as Failed;
-    expect(roles.error.message).toContain('cannot find the people who hold a role');
-    expect(s.sideEffects()).toBe(0);
+    );
+    expect(roles).toMatchObject({
+      status: 'succeeded',
+      output: { to: { roles: ['owner'], addresses: [] } },
+    });
+    expect(s.recorded.emails).toEqual([
+      { to: { roles: ['owner'], addresses: [] }, subject: 'Hello', body: 'Text' },
+    ]);
   });
 
   it('failures say whether trying again could help', () => {

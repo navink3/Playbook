@@ -12,6 +12,7 @@ import {
   getRun,
   listPendingApprovals,
   pauseOrganisationAutomations,
+  resumeOrganisationAutomations,
   scheduleOf,
   startRun,
   syncAutomationSchedule,
@@ -427,10 +428,13 @@ describe('WP-29 automation runner: acceptance', () => {
     expect(statuses(await h.stepRows(run.id))).toEqual(['one:1:succeeded']);
     expect(s.calls.get('two')).toBeUndefined();
 
-    // Per organisation: the switch pauses every active automation at once.
+    // Per organisation (change request 027 A): the organisation's own switch, held in its
+    // settings, stops every run under way before its next step and refuses new live runs. Only
+    // owners and admins may use it, and each automation keeps its own state underneath.
     const other = await h.organisation('WP-29 Runner Paused Bakery');
     const first = await h.automation(other, workflow);
     const second = await h.automation(other, workflow);
+    const pausedAlready = await h.automation(other, workflow, { state: 'paused' });
     const runs = [
       await startRun(h.db, other.editor, { automationId: first.id, mode: 'live' }),
       await startRun(h.db, other.editor, { automationId: second.id, mode: 'live' }),
@@ -439,8 +443,12 @@ describe('WP-29 automation runner: acceptance', () => {
     const pausing = createRunner({ executors: testExecutors(calls) });
     calls.during.set('one', async () => {
       calls.during.delete('one');
-      const paused = await pauseOrganisationAutomations(h.db, other.editor, {});
-      expect(paused.pausedAutomationIds.sort()).toEqual([first.id, second.id].sort());
+      for (const person of [other.approver, other.editor])
+        expect((await refusal(pauseOrganisationAutomations(h.db, person, {}))).code).toBe(
+          'FORBIDDEN',
+        );
+      const paused = await pauseOrganisationAutomations(h.db, other.admin, {});
+      expect(paused).toMatchObject({ paused: true, pausedBy: other.admin.id });
     });
     for (const r of runs)
       expect((await pausing.advance(h.db, { orgId: other.id, runId: r.id })).outcome).toBe(
@@ -448,8 +456,36 @@ describe('WP-29 automation runner: acceptance', () => {
       );
     expect(calls.calls.get('one')).toBe(1);
     expect(calls.calls.get('two')).toBeUndefined();
+    const refused = await refusal(
+      startRun(h.db, other.editor, { automationId: first.id, mode: 'live' }),
+    );
+    expect(refused.code).toBe('AUTOMATION_PAUSED');
+    expect(refused.message).toBe('Automations are paused for your organisation.');
+    const { rows: settings } = await h.owner.query(
+      `select automations_paused_at, automations_paused_by from organization_settings
+        where org_id = $1`,
+      [other.id],
+    );
+    expect(settings[0]).toMatchObject({ automations_paused_by: other.admin.id });
+    expect(settings[0]!.automations_paused_at).not.toBeNull();
+    const states = async () =>
+      (
+        await h.owner.query(`select id, state::text from automations where org_id = $1`, [other.id])
+      ).rows.reduce<Record<string, string>>((o, r) => ({ ...o, [r.id]: r.state }), {});
+    // Nothing was paused one by one: resuming leaves each automation as it was.
+    const before = { [first.id]: 'active', [second.id]: 'active', [pausedAlready.id]: 'paused' };
+    expect(await states()).toEqual(before);
+    expect(await resumeOrganisationAutomations(h.db, other.owner, {})).toEqual({ paused: false });
+    expect(await states()).toEqual(before);
     expect(
-      (await refusal(startRun(h.db, other.editor, { automationId: first.id, mode: 'live' }))).code,
+      (await startRun(h.db, other.editor, { automationId: first.id, mode: 'live' })).status,
+    ).toBe('queued');
+    expect(
+      (
+        await refusal(
+          startRun(h.db, other.editor, { automationId: pausedAlready.id, mode: 'live' }),
+        )
+      ).code,
     ).toBe('AUTOMATION_PAUSED');
     // Nothing in the first organisation was paused.
     expect(

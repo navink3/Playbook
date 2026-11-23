@@ -7,6 +7,7 @@
 import {
   HubError,
   type Binding,
+  type Recipients,
   type RunMode,
   type Step,
   type StepContext,
@@ -21,10 +22,13 @@ export interface Recorded {
   ai: Parameters<StepServices['generateStructured']>[0][];
   reports: Parameters<StepServices['saveReport']>[0][];
   notifications: { recipients: unknown; message: string }[];
-  emails: { to: { userIds: string[]; addresses: string[] }; subject: string; body: string }[];
+  emails: { to: Recipients & { addresses: string[] }; subject: string; body: string }[];
 }
 
-/** StepServices that do nothing but record each call; reads return a constant's value. */
+/**
+ * StepServices (C5 1.1.0) that do nothing but record each call; reads return a constant's value,
+ * with no sources.
+ */
 export function recordingServices(overrides: Partial<StepServices> = {}): StepServices & {
   recorded: Recorded;
   sideEffects(): number;
@@ -42,12 +46,12 @@ export function recordingServices(overrides: Partial<StepServices> = {}): StepSe
     evaluate: (expression, scope) => evaluate(expression, scope),
     async readBinding(binding) {
       recorded.reads.push(binding);
-      if (binding.kind === 'constant') return binding.value;
+      if (binding.kind === 'constant') return { value: binding.value, sources: [] };
       throw new HubError('NOT_FOUND');
     },
     async callTool(connectionId, toolId, input) {
       recorded.tools.push({ connectionId, toolId, input });
-      return { id: 'record-1' };
+      return { output: { id: 'record-1' }, sources: [] };
     },
     async generateStructured(request) {
       recorded.ai.push(request);
@@ -63,6 +67,7 @@ export function recordingServices(overrides: Partial<StepServices> = {}): StepSe
     async sendEmail(to, subject, body) {
       recorded.emails.push({ to, subject, body });
     },
+    entrySource: () => null,
     ...overrides,
   };
   return Object.assign(services, {

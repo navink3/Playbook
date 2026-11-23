@@ -96,6 +96,7 @@ export function limitedServices(
     saveReport: (report) => base.saveReport(report),
     notify: (recipients, message) => base.notify(recipients, message),
     sendEmail: (to, subject, body) => base.sendEmail(to, subject, body),
+    entrySource: (entryId) => base.entrySource(entryId),
   };
 }
 
@@ -114,11 +115,14 @@ export function formulaOnlyServices(): StepServices {
   return {
     evaluate,
     readBinding: async (binding) =>
-      binding.kind === 'constant' ? binding.value : notInstalled('Reading data'),
+      binding.kind === 'constant'
+        ? { value: binding.value, sources: [] }
+        : notInstalled('Reading data'),
     callTool: async () => notInstalled('Using a connected app'),
     generateStructured: async () => notInstalled('Asking the AI'),
     saveReport: async () => notInstalled('Saving a report'),
     notify: async () => notInstalled('Sending a message'),
     sendEmail: async () => notInstalled('Sending an email'),
+    entrySource: () => null,
   };
 }

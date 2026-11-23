@@ -7,8 +7,7 @@
  * In a test run the runtime calls read tools as usual, and does not call write or consequential
  * ones: it returns what the call would have sent, which this step reports as simulated.
  */
-import type { SourceRef, StepExecutor } from '@hub/contracts';
-import { extended } from './extended.js';
+import type { StepExecutor } from '@hub/contracts';
 import { guarded } from './results.js';
 import { resolveValues } from './values.js';
 
@@ -42,12 +41,7 @@ export const connectorToolStep: StepExecutor<'connector-tool'> = {
     guarded(ctx, async () => {
       const { connectionId, toolId } = step.config;
       const input = await resolveValues(step.config.input, ctx);
-      const services = extended(ctx.services);
-      let output: unknown;
-      let sources: SourceRef[] = [];
-      if (services)
-        ({ output, sources } = await services.callToolWithSources(connectionId, toolId, input));
-      else output = await ctx.services.callTool(connectionId, toolId, input);
+      const { output, sources } = await ctx.services.callTool(connectionId, toolId, input);
 
       if (isSimulated(output))
         return {

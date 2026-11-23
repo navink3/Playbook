@@ -7,7 +7,7 @@ import { HubError, type Actor, type AutomationSpec, type Entry } from '@hub/cont
 import { schema, type Transaction } from '@hub/db';
 import { entryHistory, readEntryAt, readRef } from '@hub/vcs';
 import type { AccessResource } from '../access/index.js';
-import { isSpecShaped, specHash, type RunView } from '../runs/index.js';
+import { isSpecShaped, organisationPauseOf, specHash, type RunView } from '../runs/index.js';
 import { readStepRows, runViewOf } from '../runs/rows.js';
 import type { AutomationView, RunSummary } from './model.js';
 
@@ -181,6 +181,13 @@ export async function automationViewOf(
   const createdBy: Actor = { kind: row.createdByKind, id: row.createdById, orgId: row.orgId };
   const approvedAt = iso(row.approvedAt);
   const activatedAt = iso(row.activatedAt);
+  const organisationPaused = (await organisationPauseOf(tx, row.orgId)).paused;
+  const pausedReason =
+    row.state === 'paused' && row.pausedReason
+      ? row.pausedReason
+      : row.state === 'active' && organisationPaused
+        ? ('organisation-paused' as const)
+        : undefined;
   return {
     id: row.id,
     name: row.name,
@@ -188,6 +195,8 @@ export async function automationViewOf(
     ...(row.invalidatedReason
       ? { invalidatedReason: row.invalidatedReason as AutomationView['invalidatedReason'] }
       : {}),
+    ...(pausedReason ? { pausedReason } : {}),
+    organisationPaused,
     repositoryId: row.repositoryId,
     entryId: row.entryId,
     ...(typeof data.description === 'string' ? { description: data.description } : {}),

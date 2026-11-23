@@ -4,14 +4,7 @@
  * For choose-a-path and for-each the executor gives the decision or the items, and the runner
  * follows them (WP-29).
  */
-import {
-  HubError,
-  validationError,
-  type SourceRef,
-  type StepExecutor,
-  type StepResult,
-} from '@hub/contracts';
-import { extended } from './extended.js';
+import { HubError, validationError, type StepExecutor, type StepResult } from '@hub/contracts';
 import { guarded } from './results.js';
 import { describeValue, holds, requireKind, scopeOf } from './values.js';
 
@@ -20,12 +13,10 @@ export const readDataStep: StepExecutor<'read-data'> = {
   kind: 'read-data',
   execute: (step, ctx) =>
     guarded(ctx, async () => {
-      const services = extended(ctx.services);
-      let value: unknown;
-      let sources: SourceRef[] = [];
-      if (services)
-        ({ value, sources } = await services.readBindingWithSources(step.config.source));
-      else value = await ctx.services.readBinding(step.config.source);
+      // C5 1.1.0 (change request 028): a read gives the sources the value came from.
+      const read = await ctx.services.readBinding(step.config.source);
+      let value = read.value;
+      const sources = read.sources;
 
       const filter = step.config.filter;
       if (filter !== undefined) {
@@ -99,9 +90,8 @@ export const ruleStep: StepExecutor<'rule'> = {
   kind: 'rule',
   execute: (step, ctx) =>
     guarded(ctx, async () => {
-      const services = extended(ctx.services);
       const ruleEntry = step.config.decisionRuleEntryId;
-      const source = ruleEntry && services ? services.entrySource(ruleEntry) : null;
+      const source = ruleEntry ? ctx.services.entrySource(ruleEntry) : null;
       const sources = source ? { sources: [source] } : {};
       for (const [i, rule] of step.config.rules.entries()) {
         const value = await ctx.services.evaluate(rule.when, scopeOf(ctx));

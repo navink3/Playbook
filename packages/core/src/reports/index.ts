@@ -9,7 +9,6 @@ export {
   MAX_REPORT_SECTIONS,
   MAX_REPORT_SOURCES,
   MAX_REPORT_TITLE_LENGTH,
-  RUN_MESSAGE_EVENT,
   containsAiGenerated,
   getReport,
   listReports,

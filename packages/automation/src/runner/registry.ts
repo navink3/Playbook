@@ -3,10 +3,10 @@
  * from WP-30 (packages/automation/src/steps) and are registered by the worker; tests register
  * their own. Approval steps are not run by an executor: the runner pauses the run itself.
  */
-import { STEP_KINDS, type StepExecutor, type StepKind } from '@hub/contracts';
+import { STEP_KINDS, type AnyStepExecutor, type StepExecutor, type StepKind } from '@hub/contracts';
 
-/** A step executor of any one kind (C5 StepExecutor<K> for some K). */
-export type AnyStepExecutor = { [K in StepKind]: StepExecutor<K> }[StepKind];
+/** A step executor of any one kind: C5 AnyStepExecutor (1.1.0, change request 027 F). */
+export type { AnyStepExecutor };
 
 export interface StepExecutorRegistry {
   /** The executor for a kind, if one is registered. */

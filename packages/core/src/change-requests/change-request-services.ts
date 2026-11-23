@@ -31,6 +31,7 @@ import {
   readVersion,
 } from '@hub/vcs';
 import { authorize } from '../access/index.js';
+import { returnAutomationsToDraft } from '../automations/invalidate.js';
 import { recordCommitProvenance } from '../provenance/index.js';
 import {
   checkEntries,
@@ -562,6 +563,16 @@ export const acceptChangeRequest = defineService<
       changed,
     );
     await recordCommitProvenance(tx, scope, commit);
+    // C5 lifecycle rule 3 (change request 031 A): an automation whose entry, or an entry it is
+    // based on, changed here needs approval again.
+    await returnAutomationsToDraft(tx, actor, {
+      repositoryId: repository.id,
+      entryIds: [
+        ...changed,
+        ...Object.keys(mainVersion.tree.entries).filter((id) => !(id in merged.tree.entries)),
+      ],
+      reason: 'edited',
+    });
 
     const now = new Date().toISOString();
     const c = schema.changeRequests;

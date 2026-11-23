@@ -1,7 +1,7 @@
 /**
  * Run services people and programs call (C9 getRun, listRuns, cancelRun, listPendingApprovals,
  * decideApproval), the schedule registration the life cycle (WP-31) calls on activation, and the
- * pause switch for a whole organisation.
+ * organisation's pause switch (change request 027).
  */
 import { and, desc, eq, inArray, lt, or, sql } from 'drizzle-orm';
 import { HubError, type Actor, type RunMode, type Recipients } from '@hub/contracts';
@@ -12,8 +12,10 @@ import { defineService, type Service, type ServiceOptions } from '../service/ind
 import {
   cancelAction,
   loadAutomationResource,
+  organisationPauseOf,
   runnerIn,
   type AutomationResource,
+  type OrganisationPause,
 } from './checks.js';
 import { loadRunResource, type RunResource } from './execution.js';
 import { removeSchedule, setSchedule, wakeRun } from './queue.js';
@@ -494,37 +496,96 @@ export function syncAutomationSchedule(
 
 // ------------------------------------------------------------------ the organisation's pause switch
 
+const ORGANISATION_INPUT = {
+  type: 'object',
+  additionalProperties: false,
+  properties: { orgId: { type: 'string', minLength: 1 } },
+} as const;
+
+/** Sets or clears the organisation's pause switch (organization_settings, change request 027). */
+async function setOrganisationPause(
+  tx: Transaction,
+  orgId: string,
+  pausedBy: string | null,
+): Promise<OrganisationPause> {
+  const o = schema.organizationSettings;
+  const now = new Date().toISOString();
+  const values = { automationsPausedAt: pausedBy ? now : null, automationsPausedBy: pausedBy };
+  await tx
+    .insert(o)
+    .values({ orgId, ...values })
+    .onConflictDoUpdate({ target: o.orgId, set: { ...values, updatedAt: now } });
+  return organisationPauseOf(tx, orgId);
+}
+
+/** The person behind an actor: the user, or the person an agent acts for. */
+function personOf(actor: Actor): string | null {
+  return actor.kind === 'user'
+    ? actor.id
+    : actor.kind === 'agent'
+      ? (actor.onBehalfOf ?? null)
+      : null;
+}
+
 /**
- * Pauses every active automation in the organisation at once (the pause switch per organisation),
- * as `automation.pause`. Runs under way stop before their next step. Each is switched on again
- * through activation (WP-31).
+ * Turns on the organisation's pause switch (C9 pauseOrganisationAutomations), as
+ * `automation.pause-all`: owners and admins only. While it is on no live run starts and runs under
+ * way stop before their next step. Each automation keeps its own state, so resuming leaves every
+ * automation as it was. Turning it on again changes nothing.
  */
 export const pauseOrganisationAutomations = defineService<
   { orgId?: string },
   OrganisationResource,
-  { pausedAutomationIds: string[] }
+  OrganisationPause
 >({
-  action: 'automation.pause',
+  action: 'automation.pause-all',
   resourceKind: 'organization',
-  input: {
-    type: 'object',
-    additionalProperties: false,
-    properties: { orgId: { type: 'string', minLength: 1 } },
+  input: ORGANISATION_INPUT,
+  load: async (_tx, input, actor) => ownOrganisation(actor, input.orgId),
+  act: async ({ tx, actor, resource }) => {
+    const current = await organisationPauseOf(tx, resource.id);
+    if (current.paused) return current;
+    return setOrganisationPause(tx, resource.id, personOf(actor));
   },
+  auditDetails: (out) => ({ paused: out.paused, pausedAt: out.pausedAt }),
+});
+
+/**
+ * Turns off the organisation's pause switch (C9 resumeOrganisationAutomations), as
+ * `automation.pause-all`. Automations that were switched on run again; paused ones stay paused.
+ */
+export const resumeOrganisationAutomations = defineService<
+  { orgId?: string },
+  OrganisationResource,
+  OrganisationPause
+>({
+  action: 'automation.pause-all',
+  resourceKind: 'organization',
+  input: ORGANISATION_INPUT,
   load: async (_tx, input, actor) => ownOrganisation(actor, input.orgId),
   act: async ({ tx, resource }) => {
-    const a = schema.automations;
-    const paused = await tx
-      .update(a)
-      .set({ state: 'paused', updatedAt: new Date().toISOString() })
-      .where(and(eq(a.orgId, resource.id), eq(a.state, 'active')))
-      .returning({ id: a.id });
-    return { pausedAutomationIds: paused.map((p) => p.id) };
+    const current = await organisationPauseOf(tx, resource.id);
+    if (!current.paused) return current;
+    return setOrganisationPause(tx, resource.id, null);
   },
-  auditDetails: (out) => ({
-    paused: out.pausedAutomationIds.length,
-    automationIds: out.pausedAutomationIds,
-  }),
+  auditDetails: (out) => ({ paused: out.paused }),
+});
+
+/**
+ * Whether the organisation's pause switch is on, and since when and by whom, for its own members
+ * (automation.view). For the screens and C9 Organisation.automationsPaused.
+ */
+export const getOrganisationAutomationsPause = defineService<
+  { orgId?: string },
+  OrganisationResource,
+  OrganisationPause
+>({
+  action: 'automation.view',
+  resourceKind: 'organization',
+  input: ORGANISATION_INPUT,
+  load: async (_tx, input, actor) => ownOrganisation(actor, input.orgId),
+  act: async ({ tx, resource }) => organisationPauseOf(tx, resource.id),
+  auditDetails: (out) => ({ paused: out.paused }),
 });
 
 /** Ids of an organisation's active automations (for the trigger handling), read as the platform. */

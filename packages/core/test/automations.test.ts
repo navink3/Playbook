@@ -348,6 +348,11 @@ describe('WP-31 automation life cycle: acceptance', () => {
     expect(preview.incoming.map((c) => c.entryId).sort()).toEqual(
       [source.ids.p, source.ids.s].sort(),
     );
+    // The preview says which automations taking each change would send back to draft (change
+    // request 031 C, C9 UpdatePreview affectsAutomations).
+    expect(
+      Object.fromEntries(preview.incoming.map((c) => [c.entryId, c.affectsAutomations])),
+    ).toEqual({ [source.ids.p]: [onCash.id], [source.ids.s]: [onPrices.id] });
     const applied = await applyUpdate(h.db, company.editor, {
       repositoryId: forked.id,
       updateId: preview.updateId,
@@ -382,6 +387,9 @@ describe('WP-31 automation life cycle: acceptance', () => {
     await edit(h, h.org.editor, source.repository.id, { remove: [source.ids.q] });
     await release(h, source, '1.2');
     const next = await previewUpdate(h.db, company.editor, { repositoryId: forked.id });
+    expect(next.incoming.find((c) => c.entryId === source.ids.q)?.affectsAutomations).toEqual([
+      onMargin.id,
+    ]);
     const second = await applyUpdate(h.db, company.editor, {
       repositoryId: forked.id,
       updateId: next.updateId,

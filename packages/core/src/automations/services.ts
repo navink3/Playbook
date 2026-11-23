@@ -778,6 +778,7 @@ const activateFor = perDatabase((db) =>
       await requireValid(db, actor, spec, before.id);
       const row = await updateRow(tx, before.id, {
         state: 'active',
+        pausedReason: null,
         activatedBy: actor.id,
         activatedAt: new Date().toISOString(),
       });
@@ -822,7 +823,11 @@ function defineMove(
       if (before.state === 'retired') throw retired();
       if (to === 'paused' && before.state !== 'active')
         throw notInState('Only an automation that is switched on can be paused.');
-      const row = await updateRow(tx, before.id, { state: to });
+      // Why it is paused is shown with the paused state (change request 027).
+      const row = await updateRow(tx, before.id, {
+        state: to,
+        pausedReason: to === 'paused' ? 'by-person' : null,
+      });
       return { automation: await automationViewOf(tx, row, current), from: before.state };
     },
     auditDetails: (out) => ({ from: out.from, to }),

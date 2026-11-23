@@ -15,11 +15,13 @@ export {
   cancelAction,
   checkDailyLimit,
   continuationProblem,
+  organisationPauseOf,
   organisationPaused,
   runAction,
   runnerIn,
   runsPerDayLimit,
   type AutomationResource,
+  type OrganisationPause,
   type RunStop,
 } from './checks.js';
 export {
@@ -78,10 +80,12 @@ export {
 export {
   cancelRun,
   decideApproval,
+  getOrganisationAutomationsPause,
   getRun,
   listPendingApprovals,
   listRuns,
   pauseOrganisationAutomations,
+  resumeOrganisationAutomations,
   syncAutomationSchedule,
   type DecideApprovalInput,
   type ListApprovalsInput,

@@ -13,7 +13,6 @@ import {
 } from '@hub/contracts';
 import { analyseFormula } from '../formulas/analyse.js';
 import { isExpression } from '../validate/rules.js';
-import { extended } from './extended.js';
 import { failed, guarded } from './results.js';
 import {
   AI_GENERATED_KEY,
@@ -272,32 +271,11 @@ export const emailStep: StepExecutor<'email'> = {
           description: `Test run: would email ${who} with the subject ${quote(subject)}. Nothing was sent.`,
         };
 
-      let userIds = to.userIds ?? [];
-      if (to.roles?.length) {
-        const services = extended(ctx.services);
-        if (!services)
-          throw validationError([
-            {
-              field: '/config/to/roles',
-              code: 'invalid',
-              message:
-                'This runner cannot find the people who hold a role, so it cannot email them.',
-            },
-          ]);
-        userIds = [...new Set([...userIds, ...(await services.resolveRecipients(recipients))])];
-      }
-      if (userIds.length === 0 && addresses.length === 0)
-        throw validationError([
-          {
-            field: '/config/to',
-            code: 'required',
-            message: `Nobody holds these roles, so this email has nobody to go to (${who}).`,
-          },
-        ]);
-      await ctx.services.sendEmail({ userIds, addresses }, subject, body);
+      // C5 1.1.0 (change request 028): the services find the people who hold the roles.
+      await ctx.services.sendEmail({ ...recipients, addresses }, subject, body);
       return {
         status: 'succeeded',
-        output: { to: { userIds, addresses }, subject },
+        output: { to: { ...recipients, addresses }, subject },
       };
     }),
 };

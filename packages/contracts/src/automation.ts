@@ -8,7 +8,7 @@ import type { OrgRole } from './permissions.js';
 import type { Actor, SourceRef } from './provenance.js';
 import type { RiskClass } from './connectors.js';
 
-export const CONTRACT_VERSION_AUTOMATION = '1.0.0';
+export const CONTRACT_VERSION_AUTOMATION = '1.1.0';
 
 export const STEP_KINDS = [
   'read-data',
@@ -262,6 +262,21 @@ export const AUTOMATION_TRANSITIONS: Record<AutomationState, readonly Automation
  */
 export type InvalidationReason = 'edited' | 'source-updated' | 'connection-changed';
 
+/**
+ * Why an automation is paused (change request 027), shown on screen with the paused state and
+ * cleared when it is switched on again. `by-person`: someone paused it. `actor-not-allowed`: the
+ * person its scheduled and event runs act as left the organisation or lost the right to run it.
+ * `no-activator`: nobody is recorded as having switched it on. `organisation-paused`: the
+ * organisation's pause switch is on (the automation keeps its own state underneath).
+ */
+export const PAUSED_REASONS = [
+  'by-person',
+  'actor-not-allowed',
+  'no-activator',
+  'organisation-paused',
+] as const;
+export type PausedReason = (typeof PAUSED_REASONS)[number];
+
 export const RUN_MODES = ['live', 'test'] as const;
 export type RunMode = (typeof RUN_MODES)[number];
 
@@ -312,6 +327,8 @@ export interface StepRunRecord {
   output?: unknown;
   /** For rule and branch steps: which rule or case matched, in plain language. */
   decision?: { matched: string; explanation: string };
+  /** For a step simulated in a test run: what it would have done (StepResult description). */
+  simulated?: { description: string };
   approval?: { decidedBy: Actor; decision: 'approved' | 'rejected'; at: string; comment?: string };
   aiCallId?: string;
   sources?: SourceRef[];
@@ -326,6 +343,11 @@ export interface RunRecord {
   mode: RunMode;
   /** The automation version that ran: the commit that holds its spec, and the spec's hash. */
   specCommitId: string;
+  /**
+   * `sha256:` followed by the SHA-256, in lowercase hex, of the spec's canonical JSON: object keys
+   * sorted at every level, undefined values left out, no white space (SPEC_HASH_RULE). The same
+   * hash is stored as the automation's approved_spec_hash when it is approved.
+   */
   specHash: string;
   /** The playbook entries it was based on, at the versions used. */
   basedOn: { repositoryId: string; entryId: string; commitId: string }[];
@@ -340,11 +362,25 @@ export interface RunRecord {
   error?: { code: string; message: string; stepId?: string };
 }
 
-/** Services the runner gives a step. Every call is made as the run's actor and is permission checked. */
+/** How RunRecord.specHash is computed (change request 027 D). */
+export const SPEC_HASH_RULE =
+  'spec-hash: "sha256:" followed by the SHA-256, in lowercase hex, of the spec\'s canonical JSON: object keys sorted at every level (by UTF-16 code unit), object members whose value is undefined left out, arrays kept in order (an undefined item reads as null), strings and numbers as JSON.stringify writes them, no white space. specHash in @hub/core (core/runs/spec.ts) computes it.';
+
+/**
+ * Services the runner gives a step. Every call is made as the run's actor and is permission
+ * checked. Reads give the sources the value came from (C4 pointers), so a run records every
+ * source it used (1.1.0, change request 028).
+ */
 export interface StepServices {
   evaluate(expression: Expression, scope: Record<string, unknown>): Promise<unknown>;
-  readBinding(binding: Binding): Promise<unknown>;
-  callTool(connectionId: string, toolId: string, input: Record<string, unknown>): Promise<unknown>;
+  /** The binding's value, and the sources it came from. */
+  readBinding(binding: Binding): Promise<{ value: unknown; sources: SourceRef[] }>;
+  /** The tool's output, and the source of what came back (none for a simulated call). */
+  callTool(
+    connectionId: string,
+    toolId: string,
+    input: Record<string, unknown>,
+  ): Promise<{ output: unknown; sources: SourceRef[] }>;
   generateStructured(request: {
     purpose: string;
     instructions: string;
@@ -359,11 +395,10 @@ export interface StepServices {
     sources: SourceRef[];
   }): Promise<{ reportId: string }>;
   notify(recipients: Recipients, message: string): Promise<void>;
-  sendEmail(
-    to: { userIds: string[]; addresses: string[] },
-    subject: string,
-    body: string,
-  ): Promise<void>;
+  /** Emails the members holding the roles, the people named and the outside addresses. */
+  sendEmail(to: Recipients & { addresses: string[] }, subject: string, body: string): Promise<void>;
+  /** The source of an entry the automation is based on, at the version used; null otherwise. */
+  entrySource(entryId: string): SourceRef | null;
 }
 
 export interface StepContext {
@@ -402,3 +437,6 @@ export interface StepExecutor<K extends StepKind = StepKind> {
   kind: K;
   execute(step: Extract<Step, { kind: K }>, ctx: StepContext): Promise<StepResult>;
 }
+
+/** An executor of any one step kind, so executors of different kinds can be listed together. */
+export type AnyStepExecutor = { [K in StepKind]: StepExecutor<K> }[StepKind];

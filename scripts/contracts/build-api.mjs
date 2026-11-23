@@ -98,7 +98,17 @@ const schemas = {
     industryCode: str(),
     publisherStatus: en('none', 'verified', 'featured', 'suspended'),
     publisherBio: str(),
+    automationsPaused: {
+      ...$('AutomationsPause'),
+      description:
+        "The organisation's pause switch for its automations (change request 027). Given to the organisation's own members only.",
+    },
     createdAt: dt,
+  }),
+  AutomationsPause: obj(['paused'], {
+    paused: bool,
+    pausedAt: { ...dt, description: 'When the switch was turned on. Absent while it is off.' },
+    pausedBy: str({ description: 'The person who turned it on. Absent while it is off.' }),
   }),
   OrganisationCreate: obj(['name', 'slug'], {
     name: str({ minLength: 1, maxLength: 200 }),
@@ -832,6 +842,11 @@ const schemas = {
     name: str(),
     state: en('draft', 'tested', 'approved', 'active', 'paused', 'retired'),
     invalidatedReason: en('edited', 'source-updated', 'connection-changed'),
+    pausedReason: {
+      ...en('by-person', 'actor-not-allowed', 'no-activator', 'organisation-paused'),
+      description:
+        'Why it is paused (change request 027): someone paused it; the person its runs act as may no longer run it; nobody switched it on; or the organisation paused all its automations.',
+    },
     repositoryId: uuid,
     entryId: uuid,
     spec: $('AutomationSpec'),
@@ -928,6 +943,46 @@ const schemas = {
     decision: en('approved', 'rejected'),
     comment: str({ maxLength: 2000 }),
   }),
+  ReportSummary: obj(['id', 'runId', 'title', 'sectionCount', 'sourceCount', 'createdAt'], {
+    id: uuid,
+    runId: nullable(uuid, 'The run that saved it; null once that run is deleted.'),
+    title: str(),
+    sectionCount: int(),
+    sourceCount: int(),
+    createdAt: dt,
+  }),
+  Report: obj(
+    [
+      'id',
+      'orgId',
+      'runId',
+      'automationId',
+      'title',
+      'sections',
+      'sources',
+      'resolvedSources',
+      'createdAt',
+    ],
+    {
+      id: uuid,
+      orgId: str(),
+      runId: nullable(uuid, 'The run that saved it; null once that run is deleted.'),
+      automationId: nullable(uuid, 'The automation whose run saved it, while the run is there.'),
+      title: str(),
+      sections: arr(
+        obj(['heading', 'body', 'aiGenerated'], {
+          heading: str(),
+          body: { description: 'Text, a number, a table or a record.' },
+          aiGenerated: { ...bool, description: 'Written by an AI task of the run.' },
+        }),
+      ),
+      sources: arr($('SourceRef')),
+      resolvedSources: arr($('ResolvedSource'), {
+        description: 'The sources resolved for the reader, in the same order.',
+      }),
+      createdAt: dt,
+    },
+  ),
 
   Notification: obj(['id', 'event', 'title', 'subject', 'createdAt'], {
     id: uuid,
@@ -1060,6 +1115,7 @@ for (const n of [
 ]) {
   schemas[`${n}Page`] = page(n);
 }
+schemas.ReportPage = page('ReportSummary');
 
 // ---------------------------------------------------------------- operations
 // [method, path, operationId, tag, summary, { body, res, status, query, security, media, description, ai }]
@@ -2299,6 +2355,49 @@ const ops = [
     'Approve or reject a step',
     { body: 'ApprovalDecision', res: 'Approval' },
   ],
+  [
+    'post',
+    '/organisations/{orgId}/automations/pause',
+    'pauseOrganisationAutomations',
+    'Automations',
+    "Turn on the organisation's pause switch: no live run starts, runs under way stop before their next step",
+    {
+      res: 'AutomationsPause',
+      description:
+        'Owners and admins only (automation.pause-all). Each automation keeps its own state, so resuming leaves every automation as it was.',
+    },
+  ],
+  [
+    'post',
+    '/organisations/{orgId}/automations/resume',
+    'resumeOrganisationAutomations',
+    'Automations',
+    "Turn off the organisation's pause switch",
+    {
+      res: 'AutomationsPause',
+      description:
+        'Owners and admins only (automation.pause-all). Automations that were switched on run again; paused ones stay paused.',
+    },
+  ],
+  [
+    'get',
+    '/reports',
+    'listReports',
+    'Automations',
+    "Reports saved by my organisation's automation runs, newest first",
+    {
+      res: 'ReportPage',
+      query: [q('runId', uuid, 'Only the reports of this run.'), Q.cursor, Q.limit],
+    },
+  ],
+  [
+    'get',
+    '/reports/{reportId}',
+    'getReport',
+    'Automations',
+    'A report with its sections, marked where AI wrote them, and its sources',
+    { res: 'Report' },
+  ],
 
   [
     'get',
@@ -2580,7 +2679,7 @@ const doc = {
   openapi: '3.1.0',
   info: {
     title: 'The Hub API',
-    version: '1.6.0',
+    version: '1.8.0',
     description:
       'C9. Every operation calls the same core service as the screens, with the same permission and review rules. People sign in with a session cookie; programs and AI agents use an access token. Reading something you cannot see returns 404, not 403. Errors always use the Error shape with a code from C10.',
     license: { name: 'Proprietary', url: 'https://hub.local/terms' },
@@ -2783,6 +2882,13 @@ const tools = [
   ],
   ['list_runs', 'listRuns', 'read', 'Run history of an automation.'],
   ['get_run', 'getRun', 'read', 'One run with every step, input, output and decision.'],
+  ['list_reports', 'listReports', 'read', "Reports saved by the organisation's automation runs."],
+  [
+    'get_report',
+    'getReport',
+    'read',
+    'One report with its sections, marked where AI wrote them, and every source it used.',
+  ],
 ].map(([name, operationId, access, description]) => ({ name, operationId, access, description }));
 
 const outputs = {

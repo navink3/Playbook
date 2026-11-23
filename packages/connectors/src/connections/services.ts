@@ -19,7 +19,13 @@ import {
   type HubErrorShape,
   type ValidationIssue,
 } from '@hub/contracts';
-import { defineService, type AccessResource, type Service, type ServiceOptions } from '@hub/core';
+import {
+  defineService,
+  returnAutomationsUsingConnection,
+  type AccessResource,
+  type Service,
+  type ServiceOptions,
+} from '@hub/core';
 import { schema, type Database, type Transaction } from '@hub/db';
 import { getDefinition, listDefinitions } from '../catalogue/catalogue.js';
 import { seal, unseal } from '../credentials/keyring.js';
@@ -699,16 +705,19 @@ export function createConnectionServices(
     action: 'connection.manage',
     input: CONNECTION_ID_INPUT,
     load: loadConnection,
-    act: async ({ tx, resource }) => {
+    act: async ({ tx, actor, resource }) => {
       const record = resource.record;
       await createCredentialStore(tx, env.keyring).delete(record.orgId, record.id);
       await tx.delete(schema.oauthStates).where(eq(schema.oauthStates.connectionId, record.id));
+      // C5 lifecycle rule 3 (change request 031 B): automations using it need approval again.
+      await returnAutomationsUsingConnection(tx, actor, { connectionId: record.id });
       return setState(tx, record, { status: 'disconnected', grantedToolIds: [], lastError: null });
     },
   });
 
   async function applyUpdate(
     tx: Transaction,
+    actor: Actor,
     record: ConnectionRecord,
     input: { name?: string; grantedToolIds?: string[] },
     field: string,
@@ -729,6 +738,15 @@ export function createConnectionServices(
       });
       if (issues.length > 0) throw validationError(issues);
       values.grantedToolIds = [...input.grantedToolIds];
+      // C5 lifecycle rule 3 (change request 031 B): automations using a tool whose permission is
+      // withdrawn need approval again.
+      const kept = new Set(values.grantedToolIds);
+      const withdrawn = (record.grantedToolIds ?? []).filter((toolId) => !kept.has(toolId));
+      if (withdrawn.length > 0)
+        await returnAutomationsUsingConnection(tx, actor, {
+          connectionId: record.id,
+          toolIds: withdrawn,
+        });
     }
     if (Object.keys(values).length === 0) return toConnection(record);
     return setState(tx, record, values);
@@ -750,8 +768,8 @@ export function createConnectionServices(
       properties: { connectionId: UUID_SCHEMA, name: NAME_SCHEMA, grantedToolIds: TOOL_IDS_SCHEMA },
     },
     load: loadConnection,
-    act: async ({ tx, input, resource }) =>
-      applyUpdate(tx, resource.record, input, 'grantedToolIds'),
+    act: async ({ tx, actor, input, resource }) =>
+      applyUpdate(tx, actor, resource.record, input, 'grantedToolIds'),
     auditDetails: (out) => ({ grantedToolIds: out.grantedToolIds }),
   });
 
@@ -768,8 +786,8 @@ export function createConnectionServices(
       properties: { connectionId: UUID_SCHEMA, toolIds: TOOL_IDS_SCHEMA },
     },
     load: loadConnection,
-    act: async ({ tx, input, resource }) =>
-      applyUpdate(tx, resource.record, { grantedToolIds: input.toolIds }, 'toolIds'),
+    act: async ({ tx, actor, input, resource }) =>
+      applyUpdate(tx, actor, resource.record, { grantedToolIds: input.toolIds }, 'toolIds'),
     auditDetails: (out) => ({ grantedToolIds: out.grantedToolIds }),
   });
 

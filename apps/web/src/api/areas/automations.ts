@@ -1,7 +1,8 @@
 /**
  * Automations (C9 Automations) to core/automations (WP-31): the life cycle of a company's
  * automations, from a draft through a test run and approval to being switched on. Automations are
- * company-private: outside the organisation every operation is NOT_FOUND. Generating automations
+ * company-private: outside the organisation every operation is NOT_FOUND. The organisation's pause
+ * switch is here too (change request 027). Generating automations
  * and recommendations (generateAutomation, listAutomationRecommendations) are WP-33's.
  */
 import {
@@ -12,6 +13,8 @@ import {
   getAutomation,
   listAutomations,
   pauseAutomation,
+  pauseOrganisationAutomations,
+  resumeOrganisationAutomations,
   retireAutomation,
   testRunAutomation,
   updateAutomationSpec,
@@ -131,6 +134,21 @@ export const automationOperations = operations({
   retireAutomation: {
     handle: async ({ db, actor, path, options }) =>
       wireAutomation(await retireAutomation(db, actor, id(path), options)),
+  },
+
+  // The organisation's pause switch (change request 027 A): owners and admins only.
+  pauseOrganisationAutomations: {
+    handle: ({ db, actor, path, options }) => {
+      sameOrganisation(path.orgId, actor.orgId);
+      return pauseOrganisationAutomations(db, actor, { orgId: path.orgId as string }, options);
+    },
+  },
+
+  resumeOrganisationAutomations: {
+    handle: ({ db, actor, path, options }) => {
+      sameOrganisation(path.orgId, actor.orgId);
+      return resumeOrganisationAutomations(db, actor, { orgId: path.orgId as string }, options);
+    },
   },
 });
 

@@ -19,7 +19,7 @@ export {
 } from './catalogue.js';
 export { setEventDelivery, type EmittedEvent, type EventDelivery } from '../service/index.js';
 export { defaultEnabled, deliverEvents, notify, type NotificationChannel } from './deliver.js';
-export { planDeliveries, systemIn, type Delivery } from './recipients.js';
+export { planDeliveries, systemIn, type Delivery, type DeliveryOptions } from './recipients.js';
 export {
   countUnreadNotifications,
   getNotificationPreferences,

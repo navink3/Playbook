@@ -136,7 +136,8 @@ export const invitation = pgTable(
 
 /**
  * Settings the organisation edits itself. Readable wherever the organisation is visible
- * (directory), written by the organisation's owners and admins.
+ * (directory), written by the organisation's owners and admins. Services show the automation
+ * pause switch to the organisation's own members only.
  */
 export const organizationSettings = pgTable('organization_settings', {
   orgId: ref('org_id')
@@ -144,6 +145,13 @@ export const organizationSettings = pgTable('organization_settings', {
     .references(() => organization.id, { onDelete: 'cascade' }),
   industryCode: text('industry_code'),
   publisherBio: text('publisher_bio'),
+  /**
+   * The organisation's pause switch for its automations (change request 027): while set, no live
+   * run starts and runs under way stop before their next step. Each automation keeps its own
+   * state, so turning it off leaves every automation as it was.
+   */
+  automationsPausedAt: ts('automations_paused_at'),
+  automationsPausedBy: ref('automations_paused_by').references(() => user.id),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

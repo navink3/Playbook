@@ -20,7 +20,13 @@ import {
   startTriggeredRuns,
   type EventJob,
 } from '@hub/core';
-import { automationJobHandlers, createRunner, formulaOnlyServices } from '../src/index.js';
+import {
+  automationJobHandlers,
+  builtInStepExecutor,
+  createRunner,
+  formulaOnlyServices,
+  type AnyStepExecutor,
+} from '../src/index.js';
 import {
   approval,
   calc,
@@ -248,10 +254,14 @@ describe('WP-29 runner rules', () => {
         )
       ).rows[0].n,
     ).toBe(0);
+    // Why it was paused is kept with it, for the screens (change request 027 B).
     expect(
-      (await h.owner.query(`select state from automations where id = $1`, [scheduled.id])).rows[0]
-        .state,
-    ).toBe('paused');
+      (
+        await h.owner.query(`select state, paused_reason from automations where id = $1`, [
+          scheduled.id,
+        ])
+      ).rows[0],
+    ).toEqual({ state: 'paused', paused_reason: 'actor-not-allowed' });
     const audit = await h.owner.query(
       `select actor_kind, actor_id, result, details from audit_log where action = 'automation.pause' and resource_id = $1`,
       [scheduled.id],
@@ -299,9 +309,32 @@ describe('WP-29 runner rules', () => {
     expect(row.status).toBe('failed');
     expect(row.error).toMatchObject({ code: 'FORBIDDEN' });
     expect(
-      (await h.owner.query(`select state from automations where id = $1`, [watching.id])).rows[0]
-        .state,
-    ).toBe('paused');
+      (
+        await h.owner.query(`select state, paused_reason from automations where id = $1`, [
+          watching.id,
+        ])
+      ).rows[0],
+    ).toEqual({ state: 'paused', paused_reason: 'actor-not-allowed' });
+
+    // Nobody recorded as having switched it on: paused, and the reason says so.
+    const orphan = await h.automation(
+      lostOrg,
+      spec('Weekly summary', [calc('x', '1')], {
+        trigger: { kind: 'schedule', cron: '0 9 * * 1', timezone: 'UTC' },
+      }),
+    );
+    await h.setAutomation(orphan.id, { activated_by: null });
+    await automationJobHandlers(h.db, runner).schedule(
+      { orgId: lostOrg.id, automationId: orphan.id, cron: '0 9 * * 1', timezone: 'UTC' },
+      new Date('2026-11-23T09:00:10Z'),
+    );
+    expect(
+      (
+        await h.owner.query(`select state, paused_reason from automations where id = $1`, [
+          orphan.id,
+        ])
+      ).rows[0],
+    ).toEqual({ state: 'paused', paused_reason: 'no-activator' });
     // Its builder hears that it failed.
     const told = await h.owner.query(
       `select title from notifications where org_id = $1 and user_id = $2`,
@@ -337,13 +370,14 @@ describe('WP-29 runner rules', () => {
       async execute(step, ctx) {
         return {
           status: 'succeeded',
-          output: await ctx.services.callTool(step.config.connectionId, step.config.toolId, {}),
+          output: (await ctx.services.callTool(step.config.connectionId, step.config.toolId, {}))
+            .output,
         };
       },
     };
     const services: StepServices = {
       ...formulaOnlyServices(),
-      callTool: async () => ({ call: ++calls }),
+      callTool: async () => ({ output: { call: ++calls }, sources: [] }),
     };
     const s = script();
     const runner = createRunner({
@@ -464,10 +498,13 @@ describe('WP-29 runner rules', () => {
       'check:simulated',
       'tell:simulated',
     ]);
-    expect(result.run?.steps[2]?.decision).toEqual({
-      matched: 'Simulated',
-      explanation: 'Would tell the owners.',
-    });
+    // C5 1.1.0 (change request 027 C): a simulated step keeps its description in `simulated`,
+    // in the run record as stored, and is not dressed up as a decision.
+    expect(result.run?.steps[2]?.simulated).toEqual({ description: 'Would tell the owners.' });
+    expect(result.run?.steps[2]?.decision).toBeUndefined();
+    expect(result.run?.steps[1]?.simulated?.description).toContain('nobody is asked to approve');
+    const stored = (await h.stepRows(run.id)).find((r) => r.step_id === 'tell')!;
+    expect(stored.record).toMatchObject({ simulated: { description: 'Would tell the owners.' } });
     expect(
       (
         await h.owner.query(
@@ -599,6 +636,72 @@ describe('WP-29 runner rules', () => {
     expect(
       inbox.rows.some((r) => r.user_id === tellOrg.admin.id && r.title === 'Breaks failed'),
     ).toBe(false);
+  });
+
+  it('tells the roles and people a spec names in onFailure.notify when a run fails (change request 027 E)', async () => {
+    const tellOrg = await h.organisation('WP-29 Rules Failure Notice Dairy');
+    const s = script();
+    s.failTimes.set('broken', 99);
+    const runner = createRunner({ executors: testExecutors(s) });
+    const failing = await h.automation(
+      tellOrg,
+      spec('Stock count', [calc('broken', '1')], {
+        onFailure: { notify: { roles: ['owner'], userIds: [tellOrg.viewer.id] } },
+      }),
+    );
+    const broken = await startRun(h.db, tellOrg.admin, { automationId: failing.id, mode: 'live' });
+    expect((await runner.advance(h.db, { orgId: tellOrg.id, runId: broken.id })).outcome).toBe(
+      'failed',
+    );
+    const inbox = await h.owner.query<{ user_id: string; event: string; title: string }>(
+      `select user_id, event, title from notifications where org_id = $1 and subject_id = $2`,
+      [tellOrg.id, broken.id],
+    );
+    // The builder (the author) and everyone onFailure.notify names; never the person who started
+    // the run, nor anyone else.
+    expect(inbox.rows.map((r) => r.user_id).sort()).toEqual(
+      [tellOrg.editor.id, tellOrg.owner.id, tellOrg.viewer.id].sort(),
+    );
+    for (const row of inbox.rows)
+      expect(row).toMatchObject({ event: 'automation.run-failed', title: 'Stock count failed' });
+  });
+
+  it('records the sources a step read, through the run limits (change request 028 B)', async () => {
+    const sourceOrg = await h.organisation('WP-29 Rules Sources Bakery');
+    const datasetId = randomUUID();
+    const services: StepServices = {
+      ...formulaOnlyServices(),
+      // C5 1.1.0: a read gives its sources with its value, whatever services the runner wraps.
+      readBinding: async () => ({
+        value: [{ revenue: 1200 }],
+        sources: [{ kind: 'dataset', datasetId, version: 1 }],
+      }),
+    };
+    const runner = createRunner({
+      executors: [builtInStepExecutor('read-data')! as AnyStepExecutor],
+      createServices: () => services,
+    });
+    const reading = await h.automation(
+      sourceOrg,
+      spec('Read sales', [
+        {
+          id: 'sales',
+          kind: 'read-data',
+          label: 'Read the sales',
+          config: { source: { kind: 'dataset', datasetId } },
+        },
+      ]),
+    );
+    const run = await startRun(h.db, sourceOrg.editor, { automationId: reading.id, mode: 'live' });
+    expect((await runner.advance(h.db, { orgId: sourceOrg.id, runId: run.id })).outcome).toBe(
+      'succeeded',
+    );
+    const [row] = await h.stepRows(run.id);
+    expect(row!.record).toMatchObject({
+      status: 'succeeded',
+      output: [{ revenue: 1200 }],
+      sources: [{ kind: 'dataset', datasetId, version: 1 }],
+    });
   });
 
   it('keeps runs inside their organisation and checks run inputs', async () => {

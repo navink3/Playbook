@@ -642,6 +642,7 @@ export {
   type ForkUpdatePreview,
   type IncomingAnalysis,
   type IncomingChange,
+  type PreviewedChange,
   type LicenceAcceptance,
   type PreviewUpdateInput,
   type UpdateResult,
@@ -1126,9 +1127,9 @@ export {
   listReports,
   /** Every source a run's steps have recorded so far, each once. */
   listRunSources,
-  /** Sends an in-app message from a live run to members holding roles and to named people. */
+  /** Sends an in-app message from a live run to members holding roles and to named people (C9 automation.message). */
   sendRunMessage,
-  /** Emails members and outside addresses from a live run, one email each. */
+  /** Emails members (by role or by person) and outside addresses from a live run, one email each. */
   sendRunEmail,
   /** Whether a value carries the AI-generated mark anywhere inside it. */
   containsAiGenerated,
@@ -1138,8 +1139,6 @@ export {
   uniqueSources,
   /** The key an AI task's output carries to show AI wrote it. */
   AI_GENERATED_KEY,
-  /** The inbox event a run's message is stored under until C9 has its own (change request 028). */
-  RUN_MESSAGE_EVENT,
   /** The form an outside email address must have. */
   EMAIL_ADDRESS_PATTERN,
   /** Longest email body a run sends. */
@@ -1185,8 +1184,14 @@ export {
   decideApproval,
   /** Makes the job queue's schedule for an automation match its state and approved trigger. */
   syncAutomationSchedule,
-  /** The pause switch per organisation: pauses every active automation, stopping runs before their next step. */
+  /** Turns on the organisation's pause switch: no live run starts, runs under way stop before their next step (C9). */
   pauseOrganisationAutomations,
+  /** Turns off the organisation's pause switch, leaving every automation as it was (C9). */
+  resumeOrganisationAutomations,
+  /** The organisation's pause switch, for its own members. */
+  getOrganisationAutomationsPause,
+  /** The organisation's pause switch as a transaction sees it. */
+  organisationPauseOf,
   /** Runner: opens a run, checking it may go on, and returns it with its spec and step records. */
   openRun,
   /** Runner: checks the run may take its next step (ending it if not) and records the step as running. */
@@ -1211,7 +1216,7 @@ export {
   withAutomationTriggers,
   /** Why a run may not take its next step (not approved and active, paused, cancelled), or null. */
   continuationProblem,
-  /** Whether an organisation's automations are paused (its runs a day set to 0). */
+  /** Whether an organisation's automations are paused (its pause switch, or its runs a day set to 0). */
   organisationPaused,
   /** Runs an organisation may start a day. */
   runsPerDayLimit,
@@ -1278,6 +1283,7 @@ export {
   type ListApprovalsInput,
   type ListRunsInput,
   type OpenedRun,
+  type OrganisationPause,
   type Page as RunPage,
   type RecordStepInput,
   type RequestApprovalInput,
@@ -1328,12 +1334,17 @@ export {
   retireAutomation,
   /** Sends back to draft the automations that changed entries make need approval again. */
   returnAutomationsToDraft,
+  /** Sends back to draft (connection-changed) the automations using a connection or tools that went. */
+  returnAutomationsUsingConnection,
+  /** The connector tools a spec uses, in its steps and bindings. */
+  connectorToolsOf,
   /** For each entry, the automations a change to it affects (its own, or based on it). */
   automationsAffectedBy,
   /** Loads an automation as an access resource, optionally with everyone who authored it. */
   loadAutomation,
   type AffectedAutomation,
   type AffectedInput as AutomationsAffectedInput,
+  type ConnectionChangeInput,
   type AutomationExplanation,
   type AutomationValidation,
   type AutomationVersion,
