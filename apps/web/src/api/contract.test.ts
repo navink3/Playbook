@@ -11,12 +11,21 @@
  */
 import { randomBytes, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { ConnectorDefinition } from '@hub/contracts';
+import type { AutomationSpec, ConnectorDefinition } from '@hub/contracts';
 import { seedCatalogue } from '@hub/connectors';
 import { ScriptedProvider, createAiGateway } from '@hub/ai';
 import {
+  builtInStepExecutors,
+  createRunner,
+  createStepServices,
+  type AnyStepExecutor,
+} from '@hub/automation';
+import {
   ADAPTATION_PURPOSE,
   EXTRACTION_PURPOSE,
+  activateAutomation,
+  approveAutomation,
+  createAutomation,
   createDraft,
   createRelease,
   createRepository,
@@ -25,6 +34,9 @@ import {
   putDraftEntry,
   saveVersion,
   setAiGateway,
+  startRun,
+  stopJobQueue,
+  testRunAutomation,
   updateRepository,
 } from '@hub/core';
 import { createDatabase } from '@hub/db';
@@ -1119,7 +1131,221 @@ const SCENARIOS: Scenario[] = [
       });
     },
   },
+
+  // ------------------------------------------------------------ automations, runs and approvals (WP-31)
+  {
+    operationId: 'createAutomation',
+    as: 'aEditor',
+    before: async (w, h) => {
+      const repository = await createRepository(h.db, w.a.owner, {
+        name: 'Finance automations',
+        slug: `finance-automations-${run}`,
+      });
+      w.ids.automationRepository = repository.id;
+    },
+    path: (w) => ({ orgId: w.a.id }),
+    body: (w) => ({
+      repositoryId: w.ids.automationRepository!,
+      name: 'Weekly totals',
+      description: 'Adds up the week.',
+      spec: automationSpec('Weekly totals', '1200 + 300'),
+    }),
+    then: (body, w) => {
+      expect(body).toMatchObject({ state: 'draft', repositoryId: w.ids.automationRepository });
+      w.ids.automation = body.id as string;
+    },
+  },
+  { operationId: 'listAutomations', as: 'aViewer', path: (w) => ({ orgId: w.a.id }) },
+  {
+    operationId: 'getAutomation',
+    as: 'aViewer',
+    path: (w) => ({ automationId: w.ids.automation! }),
+  },
+  {
+    operationId: 'explainAutomation',
+    as: 'aViewer',
+    path: (w) => ({ automationId: w.ids.automation! }),
+    then: (body) => {
+      expect((body.steps as unknown[]).length).toBe(2);
+    },
+  },
+  {
+    operationId: 'validateAutomation',
+    as: 'aViewer',
+    path: (w) => ({ automationId: w.ids.automation! }),
+    then: (body) => {
+      expect(body).toEqual({ valid: true, issues: [] });
+    },
+  },
+  {
+    operationId: 'updateAutomationSpec',
+    as: 'aEditor',
+    path: (w) => ({ automationId: w.ids.automation! }),
+    body: () => ({
+      spec: automationSpec('Weekly totals', '1200 + 400'),
+      message: 'Counted the extra invoice',
+    }),
+    then: (body) => {
+      expect(body).toMatchObject({ state: 'draft' });
+    },
+  },
+  {
+    operationId: 'testRunAutomation',
+    as: 'aEditor',
+    path: (w) => ({ automationId: w.ids.automation! }),
+    body: () => ({}),
+    then: (body, w) => {
+      expect(body).toMatchObject({ mode: 'test', status: 'queued' });
+      w.ids.testRun = body.id as string;
+    },
+  },
+  {
+    operationId: 'listRuns',
+    as: 'aViewer',
+    path: (w) => ({ automationId: w.ids.automation! }),
+    query: () => ({ mode: 'test' }),
+  },
+  {
+    operationId: 'getRun',
+    as: 'aViewer',
+    // The worker takes the test run to the end.
+    before: async (w, h) => {
+      expect(await advanceRun(h, w.a.id, w.ids.testRun!)).toBe('succeeded');
+    },
+    path: (w) => ({ runId: w.ids.testRun! }),
+    then: (body) => {
+      expect(body).toMatchObject({ mode: 'test', status: 'succeeded' });
+    },
+  },
+  {
+    operationId: 'approveAutomation',
+    as: 'aApprover',
+    path: (w) => ({ automationId: w.ids.automation! }),
+    then: (body) => {
+      expect(body).toMatchObject({ state: 'approved' });
+    },
+  },
+  {
+    operationId: 'activateAutomation',
+    as: 'aApprover',
+    path: (w) => ({ automationId: w.ids.automation! }),
+    then: (body) => {
+      expect(body).toMatchObject({ state: 'active' });
+    },
+  },
+  {
+    operationId: 'runAutomation',
+    as: 'aEditor',
+    path: (w) => ({ automationId: w.ids.automation! }),
+    body: () => ({}),
+    then: (body, w) => {
+      expect(body).toMatchObject({ mode: 'live', status: 'queued' });
+      w.ids.liveRun = body.id as string;
+    },
+  },
+  {
+    operationId: 'cancelRun',
+    as: 'aOwner',
+    path: (w) => ({ runId: w.ids.liveRun! }),
+    then: (body) => {
+      expect(body).toMatchObject({ status: 'cancelled' });
+    },
+  },
+  {
+    operationId: 'pauseAutomation',
+    as: 'aEditor',
+    path: (w) => ({ automationId: w.ids.automation! }),
+    then: (body) => {
+      expect(body).toMatchObject({ state: 'paused' });
+    },
+  },
+  {
+    operationId: 'listPendingApprovals',
+    as: 'aApprover',
+    // An active automation with an approval step, whose live run waits there.
+    before: async (w, h) => {
+      const spec = {
+        ...automationSpec('Supplier payments', '900 + 100'),
+        steps: [
+          {
+            id: 'check',
+            kind: 'approval',
+            label: 'Finance approves',
+            config: { approvers: { roles: ['approver'] }, message: 'Please check the total.' },
+          },
+          {
+            id: 'tell',
+            kind: 'notify',
+            label: 'Tell the owners',
+            config: { recipients: { roles: ['owner'] }, message: 'Payments approved.' },
+          },
+        ],
+      } as AutomationSpec;
+      const created = await createAutomation(h.db, w.a.editor, {
+        repositoryId: w.ids.automationRepository!,
+        name: 'Supplier payments',
+        spec,
+      });
+      const test = await testRunAutomation(h.db, w.a.editor, { automationId: created.id });
+      expect(await advanceRun(h, w.a.id, test.id)).toBe('succeeded');
+      await approveAutomation(h.db, w.a.approver, { automationId: created.id });
+      await activateAutomation(h.db, w.a.approver, { automationId: created.id });
+      const live = await startRun(h.db, w.a.editor, { automationId: created.id, mode: 'live' });
+      expect(await advanceRun(h, w.a.id, live.id)).toBe('waiting-for-approval');
+    },
+    path: (w) => ({ orgId: w.a.id }),
+    then: (body, w) => {
+      const items = body.items as { id: string; stepId: string }[];
+      expect(items).toEqual([expect.objectContaining({ stepId: 'check' })]);
+      w.ids.approval = items[0]!.id;
+    },
+  },
+  {
+    operationId: 'decideApproval',
+    as: 'aApprover',
+    path: (w) => ({ approvalId: w.ids.approval! }),
+    body: () => ({ decision: 'approved', comment: 'Checked against the statements.' }),
+    then: (body) => {
+      expect(body).toMatchObject({ status: 'approved' });
+    },
+  },
+  {
+    operationId: 'retireAutomation',
+    as: 'aOwner',
+    path: (w) => ({ automationId: w.ids.automation! }),
+    then: (body) => {
+      expect(body).toMatchObject({ state: 'retired' });
+    },
+  },
 ];
+
+/** A manual workflow: one calculation, then a message to the owners. */
+function automationSpec(name: string, expression: string): AutomationSpec {
+  return {
+    specVersion: 1,
+    name,
+    trigger: { kind: 'manual' },
+    inputs: [],
+    steps: [
+      { id: 'total', kind: 'calculate', label: 'Work out the total', config: { expression } },
+      {
+        id: 'tell',
+        kind: 'notify',
+        label: 'Tell the owners',
+        config: { recipients: { roles: ['owner'] }, message: 'The totals are ready.' },
+      },
+    ],
+  };
+}
+
+/** Takes a run as far as it goes, as the worker does (WP-29 runner, WP-30 steps). */
+async function advanceRun(h: ApiHarness, orgId: string, runId: string): Promise<string> {
+  const runner = createRunner({
+    executors: builtInStepExecutors() as AnyStepExecutor[],
+    createServices: (db, actor, record) => createStepServices(db, actor, record),
+  });
+  return (await runner.advance(h.db, { orgId, runId })).outcome;
+}
 
 let h: ApiHarness;
 const world = {} as World;
@@ -1158,6 +1384,7 @@ afterAll(async () => {
   setAiGateway(undefined);
   delete process.env.API_TEST_OAUTH_CLIENT_ID;
   delete process.env.API_TEST_OAUTH_CLIENT_SECRET;
+  await stopJobQueue(h.db);
   await h.close();
 });
 
