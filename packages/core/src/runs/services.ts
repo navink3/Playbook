@@ -520,7 +520,11 @@ async function setOrganisationPause(
 
 /** The person behind an actor: the user, or the person an agent acts for. */
 function personOf(actor: Actor): string | null {
-  return actor.kind === 'user' ? actor.id : actor.kind === 'agent' ? (actor.onBehalfOf ?? null) : null;
+  return actor.kind === 'user'
+    ? actor.id
+    : actor.kind === 'agent'
+      ? (actor.onBehalfOf ?? null)
+      : null;
 }
 
 /**

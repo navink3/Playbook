@@ -248,5 +248,5 @@ export const PERMISSION_RULES = [
   "cross-organisation-writes: writing another organisation's rows is possible only through the operations in CROSS_ORG_OPERATIONS (@hub/db), each audited and limited to named tables and one target organisation.",
   "composite: COMPOSITE_ACTIONS lists actions that also need a second action in the actor's own organisation.",
   "automation-versions: an automation's versions are written to its repository's main version by core/automations under automation.edit, by people and agents, whatever the repository's review rule; the automation's own test run and approval are its review, and a draft automation cannot run (change request 031 D).",
-  'reports: reports saved by live runs are read with report.view, inside the organisation only (brain-private); saving one, and sending a run\'s message or email, is automation.run-manual on the run, so agents never write them (change request 028 C).',
+  "reports: reports saved by live runs are read with report.view, inside the organisation only (brain-private); saving one, and sending a run's message or email, is automation.run-manual on the run, so agents never write them (change request 028 C).",
 ] as const;
