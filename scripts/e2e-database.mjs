@@ -1,7 +1,8 @@
-// Prepares the browser tests' own database (named by E2E_DATABASE_URLS, set by
+// Prepares the browser tests' own database (named in DATABASE_MIGRATION_URL, set by
 // playwright.config.ts): creates it if missing, then migrates it and loads platform data. The
 // shared `hub` database, which people use by hand, is never touched.
 import { execSync } from 'node:child_process';
+import { URL } from 'node:url';
 import pg from 'pg';
 
 const adminUrl = process.env.E2E_ADMIN_URL;

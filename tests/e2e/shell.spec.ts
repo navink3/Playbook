@@ -70,14 +70,15 @@ test('browser test: the shell renders and navigation shows only shipped areas', 
   await expect(page.getByRole('main')).toBeVisible();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Welcome to The Hub');
 
-  // Navigation shows exactly the shipped areas.
+  // Navigation shows exactly the shipped areas, leaving out Operators: this person is not in a Hub
+  // operator organisation (change request 035; operators.spec.ts checks an operator sees it).
   const shipped = shippedPackages();
-  const expected = SCREENS.filter((s) => 'nav' in s && shipped.includes(s.owner)).map(
-    (s) => s.title,
-  );
-  const hidden = SCREENS.filter((s) => 'nav' in s && !shipped.includes(s.owner)).map(
-    (s) => s.title,
-  );
+  const hiddenSections = ['operators'];
+  const shown = (s: (typeof SCREENS)[number]) =>
+    'nav' in s && shipped.includes(s.owner) && !hiddenSections.includes(s.nav);
+  const expected = SCREENS.filter((s) => shown(s)).map((s) => s.title);
+  const hidden = SCREENS.filter((s) => 'nav' in s && !shown(s)).map((s) => s.title);
+  expect(hidden).toContain('Operator console');
   expect(expected.length).toBeGreaterThan(0);
   // Which areas appear is the requirement; the navigation orders them by group.
   await expect(navigation.getByRole('link')).toHaveCount(expected.length);

@@ -70,6 +70,22 @@ describe('operator console words', () => {
     expect(
       auditSummary(event('operator.manage-types', {}, { resourceKind: 'unit', resourceId: 'BTC' })),
     ).toBe('Unit BTC added');
+    expect(
+      auditSummary(
+        event(
+          'operator.manage-industries',
+          { status: 'deprecated' },
+          { resourceKind: 'industry', resourceId: 'retail.cafes' },
+        ),
+      ),
+    ).toBe('retail.cafes retired');
+    expect(AUDIT_FILTERS).toContain('operator.manage-industries');
+    // The owner's grant-operator command (change request 035).
+    expect(actionLabel('operator.grant')).toBe('Operator organisation changed');
+    expect(auditSummary(event('operator.grant', { isOperator: true }))).toBe('Made an operator');
+    expect(auditSummary(event('operator.grant', { isOperator: false }))).toBe(
+      'No longer an operator',
+    );
     expect(auditSummary(event('token.use', { prefix: 'hub_abcdefgh' }))).toBe(
       'Key beginning hub_abcdefgh matches no key',
     );
