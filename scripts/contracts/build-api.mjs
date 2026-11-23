@@ -1007,13 +1007,26 @@ const schemas = {
     explanation: arr(str()),
     assumptions: arr(str()),
     aiUsed: bool,
+    aiCallId: { ...uuid, description: 'The AI call that proposed it, when AI was used.' },
   }),
   AutomationRecommendation: obj(['title', 'ready'], {
     title: str(),
     forkRepositoryId: uuid,
+    forkName: str(),
     recipeEntryId: uuid,
     ready: bool,
-    missing: arr(str()),
+    missing: arr(str(), {
+      description: 'The data requirements still to link, by title, essential ones first.',
+    }),
+    missingRequirementIds: arr(uuid),
+    parametersNotSet: arr(uuid, {
+      description: 'Parameters it uses that have no setting yet. They do not stop it being ready.',
+    }),
+    hasTemplate: {
+      ...bool,
+      description:
+        'Built directly from the data links once ready, without AI; otherwise AI proposes the workflow from the recipe.',
+    },
   }),
   SpecUpdate: obj(['spec'], { spec: $('AutomationSpec'), message: str() }),
   Explanation: obj(['steps'], {
@@ -2435,7 +2448,14 @@ const ops = [
     'generateAutomation',
     'Automations',
     'Generate a draft automation from a recipe or a description',
-    { body: 'AutomationGenerate', res: 'AutomationGenerated', status: 201 },
+    {
+      body: 'AutomationGenerate',
+      res: 'AutomationGenerated',
+      status: 201,
+      ai: true,
+      description:
+        'A recipe with a workflow template whose data requirements are all linked is built directly from the data links, without AI (VALIDATION_FAILED naming each requirement not linked). A description, or a recipe with no template, is proposed by AI: AI_NOT_CONNECTED (503) without a model, AI_OUTPUT_INVALID (502) when the proposal fails the C5 safety rules (details.issues, each with its rule) or the output format. Nothing is saved unless the proposal passes; it arrives as a draft.',
+    },
   ],
   [
     'get',
@@ -2443,7 +2463,10 @@ const ops = [
     'listAutomationRecommendations',
     'Automations',
     'Automations the company data makes possible',
-    { res: 'AutomationRecommendationPage', query: [Q.cursor, Q.limit] },
+    {
+      res: 'AutomationRecommendationPage',
+      query: [q('forkRepositoryId', uuid), Q.cursor, Q.limit],
+    },
   ],
   [
     'get',
@@ -2642,6 +2665,19 @@ const ops = [
     'Portfolios',
     'Which members forked which release',
     { res: 'Adoption' },
+  ],
+  [
+    'get',
+    '/groups/{groupId}/library',
+    'listPortfolioLibrary',
+    'Portfolios',
+    'Repositories the portfolio shares',
+    {
+      res: 'RepositoryPage',
+      query: [Q.cursor, Q.limit],
+      description:
+        "The owner organisation's repositories shared with the portfolio, by name, each with its latest release when it has one. For the owner and the portfolio's active members; for anyone else, including a member that left or was removed, the portfolio is NOT_FOUND.",
+    },
   ],
   [
     'post',
@@ -2883,7 +2919,7 @@ const doc = {
   openapi: '3.1.0',
   info: {
     title: 'The Hub API',
-    version: '1.8.0',
+    version: '1.9.0',
     description:
       'C9. Every operation calls the same core service as the screens, with the same permission and review rules. People sign in with a session cookie; programs and AI agents use an access token. Reading something you cannot see returns 404, not 403. Errors always use the Error shape with a code from C10.',
     license: { name: 'Proprietary', url: 'https://hub.local/terms' },

@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: The Hub API
-  version: 1.8.0
+  version: 1.9.0
   description: C9. Every operation calls the same core service as the screens, with the same permission and review rules. People sign in with a session cookie; programs and AI agents use an access token. Reading something you cannot see returns 404, not 403. Errors always use the Error shape with a code from C10.
   license:
     name: Proprietary
@@ -4984,6 +4984,7 @@ paths:
       tags:
         - Automations
       summary: Generate a draft automation from a recipe or a description
+      description: 'A recipe with a workflow template whose data requirements are all linked is built directly from the data links, without AI (VALIDATION_FAILED naming each requirement not linked). A description, or a recipe with no template, is proposed by AI: AI_NOT_CONNECTED (503) without a model, AI_OUTPUT_INVALID (502) when the proposal fails the C5 safety rules (details.issues, each with its rule) or the output format. Nothing is saved unless the proposal passes; it arrives as a draft.'
       parameters:
         - name: orgId
           in: path
@@ -5019,6 +5020,10 @@ paths:
           $ref: '#/components/responses/E429'
         '500':
           $ref: '#/components/responses/E500'
+        '502':
+          $ref: '#/components/responses/E502'
+        '503':
+          $ref: '#/components/responses/E503'
   /organisations/{orgId}/automations/recommendations:
     get:
       operationId: listAutomationRecommendations
@@ -5031,6 +5036,11 @@ paths:
           required: true
           schema:
             type: string
+        - name: forkRepositoryId
+          in: query
+          schema:
+            type: string
+            format: uuid
         - name: cursor
           in: query
           schema:
@@ -5897,6 +5907,48 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Adoption'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+  /groups/{groupId}/library:
+    get:
+      operationId: listPortfolioLibrary
+      tags:
+        - Portfolios
+      summary: Repositories the portfolio shares
+      description: The owner organisation's repositories shared with the portfolio, by name, each with its latest release when it has one. For the owner and the portfolio's active members; for anyone else, including a member that left or was removed, the portfolio is NOT_FOUND.
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: cursor
+          in: query
+          schema:
+            type: string
+          description: Cursor from the previous page.
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RepositoryPage'
         '400':
           $ref: '#/components/responses/E400'
         '401':
@@ -9390,6 +9442,10 @@ components:
             type: string
         aiUsed:
           type: boolean
+        aiCallId:
+          type: string
+          format: uuid
+          description: The AI call that proposed it, when AI was used.
     AutomationRecommendation:
       type: object
       required:
@@ -9401,6 +9457,8 @@ components:
         forkRepositoryId:
           type: string
           format: uuid
+        forkName:
+          type: string
         recipeEntryId:
           type: string
           format: uuid
@@ -9410,6 +9468,21 @@ components:
           type: array
           items:
             type: string
+          description: The data requirements still to link, by title, essential ones first.
+        missingRequirementIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        parametersNotSet:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: Parameters it uses that have no setting yet. They do not stop it being ready.
+        hasTemplate:
+          type: boolean
+          description: Built directly from the data links once ready, without AI; otherwise AI proposes the workflow from the recipe.
     SpecUpdate:
       type: object
       required:
