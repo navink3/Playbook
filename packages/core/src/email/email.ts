@@ -1,6 +1,11 @@
 /**
  * Email: a small SMTP sender. Locally every message goes to Mailpit (http://localhost:8025).
  * Each message has a plain-text and an HTML body. Notifications (WP-20) reuse it.
+ *
+ * A hosted mail service needs a sign-in (SMTP_USER, SMTP_PASSWORD) and encryption: SMTP_SECURE
+ * for a connection encrypted from the start (port 465), and otherwise STARTTLS is required, so a
+ * connection where encryption is stripped carries nothing. Only a mail server on this machine
+ * (Mailpit) is used without encryption (security review S-04).
  */
 import nodemailer, { type Transporter } from 'nodemailer';
 import { setting } from '../identity/environment.js';
@@ -19,18 +24,67 @@ export interface EmailSettings {
   port: number;
   /** The sender, such as "The Hub <no-reply@hub.local>". */
   from: string;
+  /** The mail service sign-in, if it needs one. */
+  user?: string;
+  password?: string;
+  /** Encrypted from the start (usually port 465). Otherwise STARTTLS is required off this machine. */
+  secure?: boolean;
 }
 
 let configured: EmailSettings | undefined;
 let transport: { settings: EmailSettings; transporter: Transporter } | undefined;
 
-/** The SMTP settings from SMTP_HOST, SMTP_PORT and EMAIL_FROM, unless configureEmail set others. */
+/**
+ * The SMTP settings from SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_SECURE and
+ * EMAIL_FROM, unless configureEmail set others. SMTP_SECURE is true or false; left empty, it is
+ * true for port 465 only.
+ */
 export function emailSettings(): EmailSettings {
   if (configured) return configured;
+  const port = Number(setting('SMTP_PORT', '1025'));
+  const secure = setting('SMTP_SECURE', '').trim().toLowerCase();
+  const user = setting('SMTP_USER', '');
+  const password = setting('SMTP_PASSWORD', '');
   return {
     host: setting('SMTP_HOST', 'localhost'),
-    port: Number(setting('SMTP_PORT', '1025')),
+    port,
     from: setting('EMAIL_FROM', 'The Hub <no-reply@hub.local>'),
+    ...(user ? { user } : {}),
+    ...(password ? { password } : {}),
+    secure: secure === '' ? port === 465 : secure === 'true' || secure === '1',
+  };
+}
+
+/** Whether a mail server name is this machine, where Mailpit runs without encryption. */
+export function isLocalMailHost(host: string): boolean {
+  const name = host
+    .trim()
+    .toLowerCase()
+    .replace(/^\[|\]$/g, '');
+  return name === 'localhost' || name === '127.0.0.1' || name === '::1';
+}
+
+/** The connection options given to nodemailer's SMTP transport. */
+export interface SmtpOptions {
+  host: string;
+  port: number;
+  secure: boolean;
+  requireTLS: boolean;
+  auth?: { user: string; pass: string };
+}
+
+/**
+ * How the Hub connects to the mail server: signed in when SMTP_USER is set, encrypted from the
+ * start when secure, and otherwise requiring STARTTLS unless the server is on this machine.
+ */
+export function smtpTransportOptions(settings: EmailSettings): SmtpOptions {
+  const secure = settings.secure ?? settings.port === 465;
+  return {
+    host: settings.host,
+    port: settings.port,
+    secure,
+    requireTLS: !secure && !isLocalMailHost(settings.host),
+    ...(settings.user ? { auth: { user: settings.user, pass: settings.password ?? '' } } : {}),
   };
 }
 
@@ -41,21 +95,15 @@ export function configureEmail(settings: EmailSettings): void {
 }
 
 function transporterFor(settings: EmailSettings): Transporter {
-  if (
-    !transport ||
-    transport.settings.host !== settings.host ||
-    transport.settings.port !== settings.port
-  ) {
+  const same =
+    transport &&
+    JSON.stringify(smtpTransportOptions(transport.settings)) ===
+      JSON.stringify(smtpTransportOptions(settings));
+  if (!transport || !same)
     transport = {
       settings,
-      transporter: nodemailer.createTransport({
-        host: settings.host,
-        port: settings.port,
-        // Mailpit and most relays on 1025 or 587 upgrade with STARTTLS when they offer it.
-        secure: settings.port === 465,
-      }),
+      transporter: nodemailer.createTransport(smtpTransportOptions(settings)),
     };
-  }
   return transport.transporter;
 }
 
