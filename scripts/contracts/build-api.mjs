@@ -669,16 +669,46 @@ const schemas = {
 
   Adaptation: obj(['forkRepositoryId', 'requirements', 'gaps', 'warnings', 'opportunities'], {
     forkRepositoryId: uuid,
+    versionId: str({
+      description: "The version read: the fork's main version, or the draft's saved version.",
+    }),
+    draftId: str({
+      format: 'uuid',
+      description: 'Set when a draft was read: its unsaved changes are included.',
+    }),
+    status: en('in-progress', 'complete'),
+    industry: obj(['company', 'playbook', 'fits'], {
+      company: nullable($('Industry'), "The company's industry; null when it has chosen none."),
+      playbook: arr(str(), { description: 'The industries the playbook names.' }),
+      fits: nullable(bool, 'Null when either side names no industry.'),
+    }),
+    lastProposal: obj(['changeRequestId', 'number', 'status'], {
+      changeRequestId: uuid,
+      number: int(),
+      status: en('open', 'merged', 'closed'),
+    }),
     requirements: arr(
       obj(['entryId', 'title', 'essential', 'linked'], {
         entryId: uuid,
         title: str(),
         essential: bool,
         linked: bool,
+        status: en('linked', 'not-linked', 'link-broken'),
         link: $('Entry'),
+        linkIds: arr(uuid, { description: 'Every data link of the requirement, by entry id.' }),
+        problems: arr(str(), { description: 'What is wrong with a broken link.' }),
+        evidenceBasis: { ...BASIS, description: 'What the linked data rests on.' },
       }),
     ),
-    gaps: arr(obj(['entryId', 'title'], { entryId: uuid, title: str(), essential: bool })),
+    gaps: arr(
+      obj(['entryId', 'title'], {
+        entryId: uuid,
+        title: str(),
+        essential: bool,
+        reason: en('not-linked', 'link-broken'),
+        message: str(),
+      }),
+    ),
     parameters: arr(
       obj(['entryId', 'title', 'set'], {
         entryId: uuid,
@@ -692,9 +722,28 @@ const schemas = {
         entryId: uuid,
         title: str(),
         effect: str(),
+        kind: en(
+          'cannot-check',
+          'rests-on-assumption',
+          'fails-when',
+          'caution-when',
+          'confirm-applies',
+          'does-not-apply',
+          'fails-here',
+          'caution-here',
+        ),
         reason: str(),
         basis: BASIS,
+        inputs: arr(uuid, { description: 'The data requirements used to check it.' }),
+        check: obj(['entryId', 'holds'], {
+          entryId: uuid,
+          holds: en('yes', 'no', 'not-sure'),
+        }),
       }),
+      {
+        description:
+          "Conditions of where the playbook applies that the company is not shown to meet. A condition the company has checked (C2 hub.applicability-check) is left out when its answer, resting on a verified fact, is that the condition is met; the opposite answer gives a stronger warning (does-not-apply, fails-here, caution-here) with the check's basis.",
+      },
     ),
     opportunities: arr(
       obj(['recipeEntryId', 'title', 'ready'], {
@@ -702,6 +751,10 @@ const schemas = {
         title: str(),
         ready: bool,
         missing: arr(uuid),
+        parametersNotSet: arr(uuid, {
+          description:
+            'Parameters it uses that have no setting yet. They do not stop it being ready.',
+        }),
       }),
     ),
   }),
@@ -710,9 +763,70 @@ const schemas = {
     transformation: str(),
     note: str(),
   }),
+  ParameterValueInput: obj(
+    [],
+    {
+      draftId: { ...uuid, description: 'Write into this draft. Required for AI agents.' },
+      number: num,
+      quantity: obj(['value', 'unit'], { value: num, unit: str() }),
+      text: str({ maxLength: 500 }),
+      flag: bool,
+      rationale: str({ minLength: 1, maxLength: 20000 }),
+    },
+    {
+      description:
+        "Exactly one value, of the parameter's kind: number, quantity (an amount with a unit), text (also for a choice, one of its options) or flag (yes or no).",
+      minProperties: 1,
+    },
+  ),
   ProposalRequest: obj([], {
     scope: en('all', 'parameters', 'steps', 'rules'),
     instructions: str({ maxLength: 2000 }),
+  }),
+  CustomisationProposal: {
+    allOf: [
+      $('ChangeRequest'),
+      obj(['customisations', 'dropped'], {
+        aiCallId: str(),
+        customisations: arr(
+          obj(
+            ['entryId', 'targetEntryId', 'typeId', 'title', 'change', 'basis', 'sources', 'reason'],
+            {
+              entryId: {
+                ...uuid,
+                description: 'The entry in the proposal: the one edited, or the setting written.',
+              },
+              targetEntryId: { ...uuid, description: 'The playbook entry it customises.' },
+              typeId: str(),
+              title: str(),
+              change: en('added', 'changed'),
+              basis: {
+                ...BASIS,
+                description: 'Worked out from what it cites, never from the model.',
+              },
+              sources: arr($('SourceRef'), { minItems: 1 }),
+              reason: str(),
+            },
+          ),
+        ),
+        dropped: arr(
+          obj(['entryId', 'reason'], {
+            entryId: str(),
+            reason: en('no-source', 'no-change', 'invalid'),
+          }),
+          {
+            description:
+              'Proposals left out: no usable source, no change, or not valid for the entry.',
+          },
+        ),
+      }),
+    ],
+  },
+  CustomisationDeclined: obj(['entryId', 'title', 'change', 'versionId'], {
+    entryId: uuid,
+    title: str(),
+    change: en('restored', 'removed'),
+    versionId: str({ description: "The proposal's version after declining." }),
   }),
 
   CaptureSession: obj(['id', 'repositoryId', 'status', 'questions', 'answers'], {
@@ -817,10 +931,26 @@ const schemas = {
     question: str({ minLength: 1, maxLength: 2000 }),
   }),
   Answer: obj(['statements', 'insufficient'], {
+    id: { ...uuid, description: 'The answer, to read again with getAnswer.' },
     statements: arr(
-      obj(['text', 'sources'], { text: str(), sources: arr($('SourceRef'), { minItems: 1 }) }),
+      obj(['text', 'sources'], {
+        text: str(),
+        sources: arr($('SourceRef'), {
+          minItems: 1,
+          description:
+            'Always entry sources at the version read: { kind: "entry", repositoryId, entryId, commitId }.',
+        }),
+        resolvedSources: arr($('ResolvedSource'), {
+          description:
+            'One per source, in the same order: its label and a link that opens the entry at the version cited (C4).',
+        }),
+      }),
     ),
     insufficient: bool,
+    message: str({
+      description:
+        'When insufficient: "Not enough information to answer this question." in plain language.',
+    }),
     aiUsed: bool,
   }),
 
@@ -1063,7 +1193,8 @@ for (const n of [
 
 // ---------------------------------------------------------------- operations
 // [method, path, operationId, tag, summary, { body, res, status, query, security, media, description, ai }]
-// ai: the operation asks a model, so it can also answer 502 AI_OUTPUT_INVALID and 503 AI_NOT_CONNECTED.
+// ai: the operation asks a model, so it can also answer 502 AI_OUTPUT_INVALID and 503 AI_NOT_CONNECTED;
+// ai: 'output' only 502, for an operation that answers without a model when none is connected.
 const Q = {
   cursor: {
     name: 'cursor',
@@ -1085,6 +1216,12 @@ const DRAFT_Q = {
   in: 'query',
   schema: { type: 'string', format: 'uuid' },
   description: 'Write into this draft instead of the main version. Required for AI agents.',
+};
+const DRAFT_READ_Q = {
+  name: 'draftId',
+  in: 'query',
+  schema: { type: 'string', format: 'uuid' },
+  description: 'Read a draft, with its unsaved changes, instead of the main version.',
 };
 const DRAFT_NOTE =
   'People may write to the main version or a draft. AI agents must name a draft they own; a person then saves it (C7 agents-write-drafts).';
@@ -1991,7 +2128,12 @@ const ops = [
     'getAdaptation',
     'Adaptation',
     'What the playbook needs, what is linked and what is missing',
-    { res: 'Adaptation' },
+    {
+      res: 'Adaptation',
+      query: [DRAFT_READ_Q],
+      description:
+        'Reads the main version, or with draftId a draft with its unsaved changes, so an agent sees which gaps its draft closes. Inside the forking organisation only.',
+    },
   ],
   [
     'put',
@@ -2015,7 +2157,50 @@ const ops = [
     'proposeCustomisations',
     'Adaptation',
     'Ask AI to propose customisations as a change request',
-    { body: 'ProposalRequest', res: 'ChangeRequest', status: 201 },
+    {
+      body: 'ProposalRequest',
+      res: 'CustomisationProposal',
+      status: 201,
+      ai: true,
+      description:
+        'Answers with the change request and the customisations it holds, each with its basis and sources. Nothing reaches the main version until another person approves and someone accepts it. Without AI this is AI_NOT_CONNECTED (503): adapt the fork by hand with linkRequirement and setParameterValue.',
+    },
+  ],
+  [
+    'put',
+    '/repositories/{repositoryId}/adaptation/parameters/{parameterId}',
+    'setParameterValue',
+    'Adaptation',
+    "Choose the company's value for a playbook parameter",
+    {
+      body: 'ParameterValueInput',
+      res: 'Entry',
+      description: `${DRAFT_NOTE} The setting (hub.parameter-value, company-private) replaces the parameter's setting if it has one. A person's value rests on their statement (verified-fact); an agent's is an assumption until a person saves it. A fork that requires review is changed only in drafts (REVIEW_REQUIRED).`,
+    },
+  ],
+  [
+    'delete',
+    '/repositories/{repositoryId}/adaptation/parameters/{parameterId}',
+    'clearParameterValue',
+    'Adaptation',
+    "Clear the company's setting for a parameter",
+    {
+      description: `${DRAFT_NOTE} The playbook's suggestion applies again. NOT_FOUND when the parameter has no setting.`,
+      query: [DRAFT_Q],
+      status: 204,
+    },
+  ],
+  [
+    'post',
+    '/repositories/{repositoryId}/change-requests/{number}/customisations/{entryId}/decline',
+    'declineCustomisation',
+    'Adaptation',
+    'Decline one customisation proposed by AI',
+    {
+      res: 'CustomisationDeclined',
+      description:
+        'Takes one customisation out of an open proposal: the entry goes back to how it was where the change request started, with the record kept there, or a new setting is removed; the proposal is saved. Only the person who asked for the proposal (it is their draft).',
+    },
   ],
 
   [
@@ -2151,7 +2336,25 @@ const ops = [
     'askQuestion',
     'Answers',
     'Ask a question; every statement in the answer cites its source',
-    { body: 'AnswerRequest', res: 'Answer' },
+    {
+      body: 'AnswerRequest',
+      res: 'Answer',
+      ai: 'output',
+      description:
+        'With a model, every statement cites the entries it rests on and statements citing nothing are dropped. Without one, and for an access token without the write scope (asking a model is ai.use), the answer is the matching entries themselves with their links, and the model is not asked: so this never answers 503. AI_OUTPUT_INVALID (502) when the model answers twice in the wrong format.',
+    },
+  ],
+  [
+    'get',
+    '/answers/{answerId}',
+    'getAnswer',
+    'Answers',
+    'An answer asked earlier, its sources resolved now',
+    {
+      res: 'Answer',
+      description:
+        'Only the person who asked it (anyone else gets NOT_FOUND). A source the reader can no longer open shows only its label.',
+    },
   ],
 
   [
@@ -2562,7 +2765,8 @@ for (const [method, path, operationId, tag, summary, o = {}] of ops) {
   responses['429'] = { $ref: '#/components/responses/E429' };
   if (o.ai) {
     responses['502'] = { $ref: '#/components/responses/E502' };
-    responses['503'] = { $ref: '#/components/responses/E503' };
+    // ai: 'output' for an operation with a manual path of its own when no model is connected.
+    if (o.ai !== 'output') responses['503'] = { $ref: '#/components/responses/E503' };
   }
   op.responses = responses;
   if (o.security) op.security = o.security;
@@ -2580,7 +2784,7 @@ const doc = {
   openapi: '3.1.0',
   info: {
     title: 'The Hub API',
-    version: '1.6.0',
+    version: '1.7.0',
     description:
       'C9. Every operation calls the same core service as the screens, with the same permission and review rules. People sign in with a session cookie; programs and AI agents use an access token. Reading something you cannot see returns 404, not 403. Errors always use the Error shape with a code from C10.',
     license: { name: 'Proprietary', url: 'https://hub.local/terms' },
@@ -2732,6 +2936,12 @@ const tools = [
     'Link a playbook data requirement to company data in a fork.',
   ],
   [
+    'set_parameter_value',
+    'setParameterValue',
+    'write',
+    "Choose the company's value for a playbook parameter in a fork. Agents write in a draft they own.",
+  ],
+  [
     'propose_customisations',
     'proposeCustomisations',
     'write',
@@ -2743,6 +2953,7 @@ const tools = [
     'read',
     'Ask a question of a repository or the Company Brain; every statement cites its source.',
   ],
+  ['get_answer', 'getAnswer', 'read', 'An answer the user asked earlier, with its sources.'],
   ['list_automations', 'listAutomations', 'read', "Automations in the user's organisation."],
   ['get_automation', 'getAutomation', 'read', 'One automation with its workflow.'],
   [

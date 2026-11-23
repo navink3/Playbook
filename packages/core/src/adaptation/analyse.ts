@@ -2,13 +2,16 @@
  * Working out an adaptation from a version of the fork (pure: no database). The fork's entries
  * hold the playbook (data requirements, parameters, where it applies, automation recipes) and the
  * company's own entries beside them (data links and settings, C2 rule 2). What a link points at
- * is checked by the caller against the Company Brain, datasets and connections (load.ts).
+ * is checked by the caller against the Company Brain, datasets and connections (load.ts), and
+ * what each condition check (hub.applicability-check) rests on is read by the caller from its
+ * provenance.
  */
 import type { Basis, Entry } from '@hub/contracts';
 import type { TypeRegistry } from '@hub/ontology';
 import { entryView } from '../repositories/entries.js';
 import {
   ADAPTATION_TYPES,
+  CHECK_ANSWERS,
   type Adaptation,
   type AdaptationGap,
   type AdaptationParameter,
@@ -17,6 +20,7 @@ import {
   type AdaptationSummary,
   type ApplicabilityWarning,
   type AutomationOpportunity,
+  type CheckAnswer,
 } from './model.js';
 
 /** What the caller found about one data link's target. */
@@ -32,6 +36,11 @@ export interface AnalysisInput {
   state: ReadonlyMap<string, Entry>;
   /** By data link entry id. A link with no check counts as usable. */
   linkChecks: ReadonlyMap<string, LinkCheck>;
+  /**
+   * What each condition check rests on, by check entry id. A check with none counts as an
+   * assumption.
+   */
+  checkBases?: ReadonlyMap<string, Basis>;
 }
 
 export type Analysis = Pick<
@@ -125,13 +134,90 @@ function gapOf(requirement: AdaptationRequirement): AdaptationGap | null {
   };
 }
 
+/** A company check of a condition, with what its answer rests on. */
+interface ConditionCheck {
+  entryId: string;
+  holds: CheckAnswer;
+  basis: Basis;
+}
+
+/**
+ * A check's basis as a warning shows it: a check is the company's statement, so it is verified,
+ * an assumption, or industry knowledge; anything else (no stated basis) is an assumption.
+ */
+function checkBasis(basis: Basis | undefined): Basis {
+  return basis === 'verified-fact' || basis === 'industry-knowledge' ? basis : 'assumption';
+}
+
+/**
+ * What the company's answer means for a condition: null when it is met on a verified answer, a
+ * warning when it is not met or the answer is not confirmed, undefined when the answer ("not
+ * sure") settles nothing.
+ */
+function checkedWarning(
+  base: Omit<ApplicabilityWarning, 'kind' | 'reason' | 'basis'>,
+  check: ConditionCheck,
+): ApplicabilityWarning | null | undefined {
+  if (check.holds === 'not-sure') return undefined;
+  const failing = base.effect === 'fails-when' || base.effect === 'caution-when';
+  // Applies when: met if it is true of the company. Fails or take care when: met if it is not.
+  const met = failing ? check.holds === 'no' : check.holds === 'yes';
+  const basis = checkBasis(check.basis);
+  if (met) {
+    if (basis === 'verified-fact') return null;
+    return {
+      ...base,
+      kind: 'rests-on-assumption',
+      basis,
+      reason: `Your company answered that this is ${check.holds === 'yes' ? '' : 'not '}true of it, but the answer is not confirmed. Confirm it before relying on the playbook.`,
+    };
+  }
+  switch (base.effect) {
+    case 'fails-when':
+      return {
+        ...base,
+        kind: 'fails-here',
+        basis,
+        reason:
+          'Your company answered that this is true of it, and the author says the method does not work in this situation. Do not rely on the playbook as it stands.',
+      };
+    case 'caution-when':
+      return {
+        ...base,
+        kind: 'caution-here',
+        basis,
+        reason:
+          'Your company answered that this is true of it, and the author says to take care in this situation. Follow the playbook with care.',
+      };
+    default:
+      return {
+        ...base,
+        kind: 'does-not-apply',
+        basis,
+        reason:
+          'Your company answered that this is not true of it, and the method applies only when it is. The playbook may not suit your company.',
+      };
+  }
+}
+
 function warningOf(
   condition: { entry: Entry; title: string },
   requirements: ReadonlyMap<string, AdaptationRequirement>,
+  check: ConditionCheck | undefined,
 ): ApplicabilityWarning | null {
   const effect = typeof condition.entry.data.effect === 'string' ? condition.entry.data.effect : '';
   const inputs = referenceIds(condition.entry.data.inputs).filter((id) => requirements.has(id));
-  const base = { entryId: condition.entry.id, title: condition.title, effect, inputs };
+  const base = {
+    entryId: condition.entry.id,
+    title: condition.title,
+    effect,
+    inputs,
+    ...(check ? { check: { entryId: check.entryId, holds: check.holds } } : {}),
+  };
+  if (check) {
+    const checked = checkedWarning(base, check);
+    if (checked !== undefined) return checked;
+  }
   const unlinked = inputs.map((id) => requirements.get(id)!).filter((r) => !r.linked);
   if (unlinked.length > 0)
     return {
@@ -192,6 +278,7 @@ export function analyseAdaptation(input: AnalysisInput): Analysis {
   const { registry, state, linkChecks } = input;
   const links = groupBy(state, ADAPTATION_TYPES.link, 'requirement');
   const settings = groupBy(state, ADAPTATION_TYPES.setting, 'parameter');
+  const checks = groupBy(state, ADAPTATION_TYPES.check, 'condition');
 
   const requirements: AdaptationRequirement[] = entriesOf(
     registry,
@@ -243,8 +330,21 @@ export function analyseAdaptation(input: AnalysisInput): Analysis {
   });
   const setParameters = new Set(parameters.filter((p) => p.set).map((p) => p.entryId));
 
+  // A condition has one check (the first by entry id), as a requirement has one link.
+  const checkOf = (conditionId: string): ConditionCheck | undefined => {
+    const entry = checks
+      .get(conditionId)
+      ?.find((c) => CHECK_ANSWERS.includes(c.data.holds as CheckAnswer));
+    if (!entry) return undefined;
+    return {
+      entryId: entry.id,
+      holds: entry.data.holds as CheckAnswer,
+      basis: input.checkBases?.get(entry.id) ?? 'assumption',
+    };
+  };
+
   const warnings = entriesOf(registry, state, ADAPTATION_TYPES.condition)
-    .map((condition) => warningOf(condition, byRequirement))
+    .map((condition) => warningOf(condition, byRequirement, checkOf(condition.entry.id)))
     .filter((w): w is ApplicabilityWarning => w !== null);
 
   const opportunities: AutomationOpportunity[] = entriesOf(

@@ -15,7 +15,13 @@ export const ADAPTATION_TYPES = {
   recipe: 'hub.automation-recipe',
   link: 'hub.data-link',
   setting: 'hub.parameter-value',
+  /** The company's answer to whether a condition is true of it (change request 026 D). */
+  check: 'hub.applicability-check',
 } as const;
+
+/** The answers a condition check (hub.applicability-check) gives. */
+export const CHECK_ANSWERS = ['yes', 'no', 'not-sure'] as const;
+export type CheckAnswer = (typeof CHECK_ANSWERS)[number];
 
 /** What AI proposals may cover (C9 ProposalRequest scope), and the knowledge types each one targets. */
 export const PROPOSAL_SCOPES = {
@@ -79,10 +85,23 @@ export interface AdaptationParameter {
  * - rests-on-assumption: it is checked with company facts that are only assumptions;
  * - fails-when, caution-when: the author says the method fails, or needs care, in this situation;
  * - confirm-applies: the method applies only in this situation, and nothing links it to the
- *   company's data.
+ *   company's data;
+ * - does-not-apply: the company answered that an "applies when" condition is not true of it;
+ * - fails-here, caution-here: the company answered that a "does not work when" or "take care
+ *   when" condition is true of it.
+ *
+ * A condition the company has checked (hub.applicability-check) with a verified answer that it is
+ * met gives no warning; an answer that is not confirmed gives rests-on-assumption.
  */
 export type WarningKind =
-  'cannot-check' | 'rests-on-assumption' | 'fails-when' | 'caution-when' | 'confirm-applies';
+  | 'cannot-check'
+  | 'rests-on-assumption'
+  | 'fails-when'
+  | 'caution-when'
+  | 'confirm-applies'
+  | 'does-not-apply'
+  | 'fails-here'
+  | 'caution-here';
 
 /** A condition of where the playbook applies that the company is not shown to meet. */
 export interface ApplicabilityWarning {
@@ -96,6 +115,8 @@ export interface ApplicabilityWarning {
   basis: Basis;
   /** The data requirements used to check it. */
   inputs: string[];
+  /** The company's own check of the condition, when it has one. */
+  check?: { entryId: string; holds: CheckAnswer };
 }
 
 /** An automation recipe and whether the company's linked data makes it possible. */

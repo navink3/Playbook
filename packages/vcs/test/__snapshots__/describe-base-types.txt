@@ -1,3 +1,7 @@
+hub.applicability-check
+  Added "Customers buy on credit" (Condition checked).
+  Changed "Customers buy on credit (revised)" (Condition checked): Name, How the company knows.
+  Removed "Customers buy on credit (revised)" (Condition checked).
 hub.applicability-condition
   Added "Few large customers" (Where it applies).
   Changed "Few large customers (revised)" (Where it applies): Name, Situation.

@@ -10,7 +10,12 @@ import { withActor } from '@hub/db';
 import {
   ADAPTATION_PURPOSE,
   DATA_LINKS_DRAFT_TITLE,
+  SETTINGS_DRAFT_TITLE,
   acceptChangeRequest,
+  clearParameterValue,
+  declineCustomisation,
+  getChangeRequestChanges,
+  setParameterValue,
   createContribution,
   createDraft,
   createReview,
@@ -36,6 +41,7 @@ import {
   type Company,
   type Playbook,
 } from './adaptation-fixtures.js';
+import { stated } from './brain-fixtures.js';
 import { expectHubError } from './fixtures.js';
 import { createRepositoryHarness, type RepositoryHarness } from './repositories-fixtures.js';
 
@@ -716,5 +722,315 @@ describe('rules', () => {
       proposeCustomisations(h.db, c.org.editor, { repositoryId: c.forkId, scope: 'everything' }),
       'VALIDATION_FAILED',
     );
+  });
+});
+
+describe('condition checks (change request 026 D)', () => {
+  it('a condition the company has checked clears or strengthens its warning, and never travels in a contribution', async () => {
+    const c = await companyWithFork(h, playbook);
+    const { ids } = playbook;
+    const check = (condition: string, name: string, holds: string) => ({
+      typeId: 'hub.applicability-check',
+      data: { name, condition: { entryId: condition }, holds },
+      provenance: { basis: 'verified-fact' as const, sources: [stated(c.org.editor)] },
+    });
+    // A person answers for the company: customers buy on credit (yes), sales are mostly in cash
+    // (yes), and is not sure whether sales are seasonal.
+    const written = await h.write(c.org.editor, c.forkId, [
+      check(ids.credit, 'Customers buy on credit', 'yes'),
+      check(ids.cash, 'Sales are mostly in cash', 'yes'),
+      check(ids.seasonal, 'Sales are seasonal', 'not-sure'),
+    ]);
+    const [creditCheck, cashCheck, seasonalCheck] = written.entryIds;
+    const checked = await getAdaptation(h.db, c.org.viewer, { repositoryId: c.forkId });
+    // "Applies when", answered yes on a verified answer: no warning, even with nothing linked.
+    // "Does not work when", answered yes: the stronger warning, resting on the company's answer.
+    // "Not sure" settles nothing: the warning stays as it was, naming the check.
+    expect(checked.warnings.map((w) => [w.entryId, w.kind, w.basis, w.check])).toEqual([
+      [ids.cash, 'fails-here', 'verified-fact', { entryId: cashCheck, holds: 'yes' }],
+      [ids.seasonal, 'cannot-check', 'assumption', { entryId: seasonalCheck, holds: 'not-sure' }],
+    ]);
+    expect(checked.warnings[0]!.reason).toContain('does not work in this situation');
+
+    // The opposite answers: credit is not true of the company (the method may not apply), cash is
+    // not (the author's warning clears).
+    await h.write(c.org.editor, c.forkId, [
+      { entryId: creditCheck, ...check(ids.credit, 'Customers buy on credit', 'no') },
+      { entryId: cashCheck, ...check(ids.cash, 'Sales are mostly in cash', 'no') },
+    ]);
+    const answered = await getAdaptation(h.db, c.org.viewer, { repositoryId: c.forkId });
+    expect(answered.warnings.map((w) => [w.entryId, w.kind, w.basis])).toEqual([
+      [ids.credit, 'does-not-apply', 'verified-fact'],
+      [ids.seasonal, 'cannot-check', 'assumption'],
+    ]);
+
+    // An agent's answer in its draft is an assumption: the warning says it is not confirmed.
+    const agent = await h.agentFor(c.org.editor);
+    const draft = await createDraft(h.db, agent, { repositoryId: c.forkId, title: 'Agent checks' });
+    await putDraftEntry(h.db, agent, {
+      repositoryId: c.forkId,
+      draftId: draft.id,
+      entryId: seasonalCheck!,
+      entry: {
+        typeId: 'hub.applicability-check',
+        data: { name: 'Sales are seasonal', condition: { entryId: ids.seasonal }, holds: 'no' },
+      },
+      provenance: { basis: 'assumption', sources: [] },
+    });
+    const inDraft = await getAdaptation(h.db, c.org.editor, {
+      repositoryId: c.forkId,
+      draftId: draft.id,
+    });
+    expect(inDraft.warnings.find((w) => w.entryId === ids.seasonal)).toMatchObject({
+      kind: 'rests-on-assumption',
+      basis: 'assumption',
+      check: { entryId: seasonalCheck, holds: 'no' },
+    });
+
+    // Checks are company-private: a contribution leaves them out.
+    const preview = await previewContribution(h.db, c.org.editor, {
+      repositoryId: c.forkId,
+      entryIds: [creditCheck!, cashCheck!],
+    });
+    expect(preview.removed).toEqual(
+      expect.arrayContaining(
+        [creditCheck, cashCheck].map((entryId) =>
+          expect.objectContaining({ entryId, kind: 'company-private-entry' }),
+        ),
+      ),
+    );
+    expect(JSON.stringify(preview.payload)).not.toContain('hub.applicability-check');
+  });
+});
+
+describe('settings (change request 029)', () => {
+  /** The adaptations row's counts, as the owner connection reads them. */
+  async function recorded(c: Company) {
+    const result = await h.owner.query<{ status: string; summary: { set: number } }>(
+      'select status, summary from adaptations where fork_repository_id = $1',
+      [c.forkId],
+    );
+    return result.rows[0];
+  }
+
+  it('a person’s setting goes to the main version, rests on their statement, replaces the last one and can be cleared', async () => {
+    const c = await companyWithFork(h, playbook);
+    const { ids } = playbook;
+    const first = await setParameterValue(h.db, c.org.editor, {
+      repositoryId: c.forkId,
+      parameterId: ids.debtorDays,
+      value: { number: 50 },
+      rationale: 'Our board set it.',
+    });
+    expect(first).toMatchObject({
+      change: 'added',
+      versionId: expect.any(String),
+      setting: {
+        typeId: 'hub.parameter-value',
+        companyPrivate: true,
+        data: {
+          name: 'Target debtor days',
+          parameter: { entryId: ids.debtorDays },
+          number: 50,
+          rationale: 'Our board set it.',
+        },
+      },
+    });
+    expect(first.provenance).toMatchObject({ basis: 'verified-fact', ai: 'none' });
+    expect(first.provenance.sources).toEqual([
+      expect.objectContaining({ kind: 'person', userId: c.org.editor.id }),
+    ]);
+    expect(await listDrafts(h.db, c.org.editor, { repositoryId: c.forkId })).toEqual([]);
+    let adaptation = await getAdaptation(h.db, c.org.viewer, { repositoryId: c.forkId });
+    expect(adaptation.parameters.find((p) => p.entryId === ids.debtorDays)).toMatchObject({
+      set: true,
+      value: { id: first.setting.id },
+    });
+    // The adaptation is recorded after the write.
+    expect((await recorded(c))?.summary.set).toBe(1);
+
+    // The same value again changes nothing; another replaces it under the same entry.
+    const again = await setParameterValue(h.db, c.org.editor, {
+      repositoryId: c.forkId,
+      parameterId: ids.debtorDays,
+      value: { number: 50 },
+      rationale: 'Our board set it.',
+    });
+    expect(again).toMatchObject({ change: 'unchanged', setting: { id: first.setting.id } });
+    expect(again.versionId).toBeUndefined();
+    const changed = await setParameterValue(h.db, c.org.editor, {
+      repositoryId: c.forkId,
+      parameterId: ids.debtorDays,
+      value: { number: 40 },
+    });
+    expect(changed).toMatchObject({ change: 'changed', setting: { id: first.setting.id } });
+    expect(changed.setting.data.rationale).toBeUndefined();
+    await setParameterValue(h.db, c.org.editor, {
+      repositoryId: c.forkId,
+      parameterId: ids.tone,
+      value: { text: 'Firm' },
+    });
+    expect((await recorded(c))?.summary.set).toBe(2);
+
+    // Cleared, the playbook's suggestion applies again; clearing twice is NOT_FOUND.
+    const cleared = await clearParameterValue(h.db, c.org.editor, {
+      repositoryId: c.forkId,
+      parameterId: ids.debtorDays,
+    });
+    expect(cleared).toMatchObject({ removedSettingIds: [first.setting.id] });
+    adaptation = await getAdaptation(h.db, c.org.viewer, { repositoryId: c.forkId });
+    expect(adaptation.parameters.find((p) => p.entryId === ids.debtorDays)!.set).toBe(false);
+    expect((await recorded(c))?.summary.set).toBe(1);
+    await expectHubError(
+      clearParameterValue(h.db, c.org.editor, {
+        repositoryId: c.forkId,
+        parameterId: ids.debtorDays,
+      }),
+      'NOT_FOUND',
+    );
+    expect(await listDrafts(h.db, c.org.editor, { repositoryId: c.forkId })).toEqual([]);
+    expect(SETTINGS_DRAFT_TITLE).toBe('Settings');
+  });
+
+  it('a value must be of the parameter’s kind; viewers, outsiders, agents and review follow the link rules', async () => {
+    const c = await companyWithFork(h, playbook);
+    const { ids } = playbook;
+    const setting = { repositoryId: c.forkId, parameterId: ids.debtorDays, value: { number: 45 } };
+    // Text for a number, then a number with a flag beside it: refused at the value.
+    const wrongKind = await expectHubError(
+      setParameterValue(h.db, c.org.editor, { ...setting, value: { text: 'Fast' } }),
+      'VALIDATION_FAILED',
+    );
+    expect(wrongKind.details).toEqual({
+      issues: [
+        expect.objectContaining({ field: '/value/text', code: 'unknown-field' }),
+        expect.objectContaining({ field: '/value/number', code: 'required' }),
+      ],
+    });
+    const twoValues = await expectHubError(
+      setParameterValue(h.db, c.org.editor, { ...setting, value: { number: 4, flag: true } }),
+      'VALIDATION_FAILED',
+    );
+    expect(twoValues.details).toEqual({
+      issues: [expect.objectContaining({ field: '/value/flag', code: 'unknown-field' })],
+    });
+    await expectHubError(
+      setParameterValue(h.db, c.org.editor, { ...setting, parameterId: ids.review }),
+      'NOT_FOUND',
+    );
+    await expectHubError(setParameterValue(h.db, c.org.viewer, setting), 'FORBIDDEN');
+    for (const outsider of [h.org.owner, h.outside.owner]) {
+      await expectHubError(setParameterValue(h.db, outsider, setting), 'NOT_FOUND');
+      await expectHubError(
+        clearParameterValue(h.db, outsider, { repositoryId: c.forkId, parameterId: ids.tone }),
+        'NOT_FOUND',
+      );
+    }
+    const untouched = await getAdaptation(h.db, c.org.editor, { repositoryId: c.forkId });
+    expect(untouched.parameters.every((p) => !p.set)).toBe(true);
+
+    // An agent writes only in a draft it owns, and its value is an assumption.
+    const agent = await h.agentFor(c.org.editor);
+    await expectHubError(setParameterValue(h.db, agent, setting), 'AGENT_NOT_ALLOWED');
+    const draft = await createDraft(h.db, agent, { repositoryId: c.forkId, title: 'Settings' });
+    const proposed = await setParameterValue(h.db, agent, { ...setting, draftId: draft.id });
+    expect(proposed).toMatchObject({ change: 'added', draftId: draft.id });
+    expect(proposed.provenance).toMatchObject({ basis: 'assumption', sources: [] });
+    const inDraft = await getAdaptation(h.db, c.org.editor, {
+      repositoryId: c.forkId,
+      draftId: draft.id,
+    });
+    expect(inDraft.parameters.find((p) => p.entryId === ids.debtorDays)!.set).toBe(true);
+    const main = await getAdaptation(h.db, c.org.editor, { repositoryId: c.forkId });
+    expect(main.parameters.find((p) => p.entryId === ids.debtorDays)!.set).toBe(false);
+    await clearParameterValue(h.db, agent, {
+      repositoryId: c.forkId,
+      parameterId: ids.debtorDays,
+      draftId: draft.id,
+    });
+
+    // A fork that requires review is changed only in drafts.
+    await updateRepository(h.db, c.org.owner, { repositoryId: c.forkId, reviewRequired: true });
+    await expectHubError(setParameterValue(h.db, c.org.editor, setting), 'REVIEW_REQUIRED');
+  });
+
+  it('declining one AI-proposed customisation takes it out of the change request; only the person who asked may', async () => {
+    const c = await companyWithFork(h, playbook);
+    const { ids } = playbook;
+    setAiGateway(
+      createAiGateway({
+        provider: new AnsweringProvider((find) => ({
+          customisations: [
+            {
+              entryId: ids.debtorDays,
+              data: { number: 55 },
+              reason: 'Debtor days were 58 last quarter.',
+              citations: [find('Debtor days last quarter')],
+            },
+            {
+              entryId: ids.escalate,
+              data: { then: 'The finance lead calls the customer the same day.' },
+              reason: 'The playbook names the finance lead.',
+              citations: [find('Escalate late payers')],
+            },
+          ],
+        })),
+      }),
+    );
+    const out = await proposeCustomisations(h.db, c.org.editor, { repositoryId: c.forkId });
+    setAiGateway(undefined);
+    const number = out.changeRequest.number;
+    const setting = out.customisations.find((x) => x.targetEntryId === ids.debtorDays)!;
+    const decline = { repositoryId: c.forkId, number };
+
+    // Another person, a viewer, and another organisation may not decline it.
+    await expectHubError(
+      declineCustomisation(h.db, c.org.approver, { ...decline, entryId: ids.escalate }),
+      'FORBIDDEN',
+    );
+    await expectHubError(
+      declineCustomisation(h.db, c.org.viewer, { ...decline, entryId: ids.escalate }),
+      'FORBIDDEN',
+    );
+    await expectHubError(
+      declineCustomisation(h.db, h.outside.owner, { ...decline, entryId: ids.escalate }),
+      'NOT_FOUND',
+    );
+    // Something the proposal does not change is not a customisation.
+    await expectHubError(
+      declineCustomisation(h.db, c.org.editor, { ...decline, entryId: ids.review }),
+      'NOT_FOUND',
+    );
+
+    // The rule goes back to how it was; the setting stays proposed.
+    const restored = await declineCustomisation(h.db, c.org.editor, {
+      ...decline,
+      entryId: ids.escalate,
+    });
+    expect(restored).toMatchObject({
+      entryId: ids.escalate,
+      title: 'Escalate late payers',
+      change: 'restored',
+      versionId: expect.any(String),
+    });
+    let changes = await getChangeRequestChanges(h.db, c.org.editor, decline);
+    expect(changes.comparison.changes.map((x) => x.entryId)).toEqual([setting.entryId]);
+    await expectHubError(
+      declineCustomisation(h.db, c.org.editor, { ...decline, entryId: ids.escalate }),
+      'NOT_FOUND',
+    );
+    // The new setting is taken out: the proposal holds nothing, and the main version never moved.
+    const removed = await declineCustomisation(h.db, c.org.editor, {
+      ...decline,
+      entryId: setting.entryId,
+    });
+    expect(removed).toMatchObject({ change: 'removed', title: 'Target debtor days' });
+    changes = await getChangeRequestChanges(h.db, c.org.editor, decline);
+    expect(changes.comparison.changes).toEqual([]);
+    const rule = await getEntry(h.db, c.org.editor, {
+      repositoryId: c.forkId,
+      entryId: ids.escalate,
+    });
+    expect(rule.data.then).toBe('The finance lead calls the customer.');
   });
 });

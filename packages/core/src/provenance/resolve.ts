@@ -124,11 +124,14 @@ async function resolveEntry(
     source,
     label: title ? `${title} (${place})` : place,
     accessible: true,
+    // Both entry screens read ?at= (a version id, or a release number): the entry as cited
+    // (C4 point 3; for the Company Brain, change request 030 C).
     href:
       repository.kind === 'brain'
-        ? `/company/entries/${encodeURIComponent(source.entryId)}`
-        : // The entry screen reads ?at= (a version id or release number): the entry as cited.
-          `/repositories/${encodeURIComponent(source.repositoryId)}/entries/${encodeURIComponent(
+        ? `/company/entries/${encodeURIComponent(source.entryId)}?at=${encodeURIComponent(
+            source.commitId,
+          )}`
+        : `/repositories/${encodeURIComponent(source.repositoryId)}/entries/${encodeURIComponent(
             source.entryId,
           )}?at=${encodeURIComponent(source.commitId)}`,
   };

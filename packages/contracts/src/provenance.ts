@@ -4,7 +4,7 @@
  * travels with forks. The `provenance` table indexes it for queries.
  */
 
-export const CONTRACT_VERSION_PROVENANCE = '1.2.0';
+export const CONTRACT_VERSION_PROVENANCE = '1.3.0';
 
 export const ACTOR_KINDS = ['user', 'agent', 'system'] as const;
 export type ActorKind = (typeof ACTOR_KINDS)[number];
@@ -151,7 +151,7 @@ export interface ResolvedSource {
   /**
    * In-product link, for accessible sources only. An entry opens as cited
    * (`/repositories/<id>/entries/<entryId>?at=<commitId>`; a Company Brain entry at
-   * `/company/entries/<entryId>`). A person's statement has no page of its own: it opens the
+   * `/company/entries/<entryId>?at=<commitId>`, change request 030). A person's statement has no page of its own: it opens the
    * history of the entry it is attached to (`/repositories/<id>/entries/<entryId>/history`) when
    * the reader resolves it for that entry, and otherwise has no link (change request 020).
    */

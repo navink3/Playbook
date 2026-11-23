@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: The Hub API
-  version: 1.6.0
+  version: 1.7.0
   description: C9. Every operation calls the same core service as the screens, with the same permission and review rules. People sign in with a session cookie; programs and AI agents use an access token. Reading something you cannot see returns 404, not 403. Errors always use the Error shape with a code from C10.
   license:
     name: Proprietary
@@ -4024,6 +4024,7 @@ paths:
       tags:
         - Adaptation
       summary: What the playbook needs, what is linked and what is missing
+      description: Reads the main version, or with draftId a draft with its unsaved changes, so an agent sees which gaps its draft closes. Inside the forking organisation only.
       parameters:
         - name: repositoryId
           in: path
@@ -4031,6 +4032,12 @@ paths:
           schema:
             type: string
             format: uuid
+        - name: draftId
+          in: query
+          schema:
+            type: string
+            format: uuid
+          description: Read a draft, with its unsaved changes, instead of the main version.
       responses:
         '200':
           description: OK
@@ -4151,6 +4158,7 @@ paths:
       tags:
         - Adaptation
       summary: Ask AI to propose customisations as a change request
+      description: 'Answers with the change request and the customisations it holds, each with its basis and sources. Nothing reaches the main version until another person approves and someone accepts it. Without AI this is AI_NOT_CONNECTED (503): adapt the fork by hand with linkRequirement and setParameterValue.'
       parameters:
         - name: repositoryId
           in: path
@@ -4170,7 +4178,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ChangeRequest'
+                $ref: '#/components/schemas/CustomisationProposal'
         '400':
           $ref: '#/components/responses/E400'
         '401':
@@ -4183,6 +4191,148 @@ paths:
           $ref: '#/components/responses/E409'
         '422':
           $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+        '502':
+          $ref: '#/components/responses/E502'
+        '503':
+          $ref: '#/components/responses/E503'
+  /repositories/{repositoryId}/adaptation/parameters/{parameterId}:
+    put:
+      operationId: setParameterValue
+      tags:
+        - Adaptation
+      summary: Choose the company's value for a playbook parameter
+      description: People may write to the main version or a draft. AI agents must name a draft they own; a person then saves it (C7 agents-write-drafts). The setting (hub.parameter-value, company-private) replaces the parameter's setting if it has one. A person's value rests on their statement (verified-fact); an agent's is an assumption until a person saves it. A fork that requires review is changed only in drafts (REVIEW_REQUIRED).
+      parameters:
+        - name: repositoryId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: parameterId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ParameterValueInput'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Entry'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+    delete:
+      operationId: clearParameterValue
+      tags:
+        - Adaptation
+      summary: Clear the company's setting for a parameter
+      description: People may write to the main version or a draft. AI agents must name a draft they own; a person then saves it (C7 agents-write-drafts). The playbook's suggestion applies again. NOT_FOUND when the parameter has no setting.
+      parameters:
+        - name: repositoryId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: parameterId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: draftId
+          in: query
+          schema:
+            type: string
+            format: uuid
+          description: Write into this draft instead of the main version. Required for AI agents.
+      responses:
+        '204':
+          description: Done
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+  /repositories/{repositoryId}/change-requests/{number}/customisations/{entryId}/decline:
+    post:
+      operationId: declineCustomisation
+      tags:
+        - Adaptation
+      summary: Decline one customisation proposed by AI
+      description: 'Takes one customisation out of an open proposal: the entry goes back to how it was where the change request started, with the record kept there, or a new setting is removed; the proposal is saved. Only the person who asked for the proposal (it is their draft).'
+      parameters:
+        - name: repositoryId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: number
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+        - name: entryId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomisationDeclined'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
         '429':
           $ref: '#/components/responses/E429'
         '500':
@@ -4680,6 +4830,7 @@ paths:
       tags:
         - Answers
       summary: Ask a question; every statement in the answer cites its source
+      description: 'With a model, every statement cites the entries it rests on and statements citing nothing are dropped. Without one, and for an access token without the write scope (asking a model is ai.use), the answer is the matching entries themselves with their links, and the model is not asked: so this never answers 503. AI_OUTPUT_INVALID (502) when the model answers twice in the wrong format.'
       requestBody:
         required: true
         content:
@@ -4705,6 +4856,39 @@ paths:
           $ref: '#/components/responses/E409'
         '422':
           $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+        '502':
+          $ref: '#/components/responses/E502'
+  /answers/{answerId}:
+    get:
+      operationId: getAnswer
+      tags:
+        - Answers
+      summary: An answer asked earlier, its sources resolved now
+      description: Only the person who asked it (anyone else gets NOT_FOUND). A source the reader can no longer open shows only its label.
+      parameters:
+        - name: answerId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Answer'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '404':
+          $ref: '#/components/responses/E404'
         '429':
           $ref: '#/components/responses/E429'
         '500':
@@ -8220,6 +8404,58 @@ components:
         forkRepositoryId:
           type: string
           format: uuid
+        versionId:
+          type: string
+          description: "The version read: the fork's main version, or the draft's saved version."
+        draftId:
+          type: string
+          format: uuid
+          description: 'Set when a draft was read: its unsaved changes are included.'
+        status:
+          type: string
+          enum:
+            - in-progress
+            - complete
+        industry:
+          type: object
+          required:
+            - company
+            - playbook
+            - fits
+          properties:
+            company:
+              oneOf:
+                - $ref: '#/components/schemas/Industry'
+                - type: 'null'
+              description: The company's industry; null when it has chosen none.
+            playbook:
+              type: array
+              items:
+                type: string
+              description: The industries the playbook names.
+            fits:
+              oneOf:
+                - type: boolean
+                - type: 'null'
+              description: Null when either side names no industry.
+        lastProposal:
+          type: object
+          required:
+            - changeRequestId
+            - number
+            - status
+          properties:
+            changeRequestId:
+              type: string
+              format: uuid
+            number:
+              type: integer
+            status:
+              type: string
+              enum:
+                - open
+                - merged
+                - closed
         requirements:
           type: array
           items:
@@ -8239,8 +8475,33 @@ components:
                 type: boolean
               linked:
                 type: boolean
+              status:
+                type: string
+                enum:
+                  - linked
+                  - not-linked
+                  - link-broken
               link:
                 $ref: '#/components/schemas/Entry'
+              linkIds:
+                type: array
+                items:
+                  type: string
+                  format: uuid
+                description: Every data link of the requirement, by entry id.
+              problems:
+                type: array
+                items:
+                  type: string
+                description: What is wrong with a broken link.
+              evidenceBasis:
+                type: string
+                enum:
+                  - verified-fact
+                  - industry-knowledge
+                  - assumption
+                  - expert-knowledge
+                description: What the linked data rests on.
         gaps:
           type: array
           items:
@@ -8256,6 +8517,13 @@ components:
                 type: string
               essential:
                 type: boolean
+              reason:
+                type: string
+                enum:
+                  - not-linked
+                  - link-broken
+              message:
+                type: string
         parameters:
           type: array
           items:
@@ -8291,6 +8559,17 @@ components:
                 type: string
               effect:
                 type: string
+              kind:
+                type: string
+                enum:
+                  - cannot-check
+                  - rests-on-assumption
+                  - fails-when
+                  - caution-when
+                  - confirm-applies
+                  - does-not-apply
+                  - fails-here
+                  - caution-here
               reason:
                 type: string
               basis:
@@ -8300,6 +8579,28 @@ components:
                   - industry-knowledge
                   - assumption
                   - expert-knowledge
+              inputs:
+                type: array
+                items:
+                  type: string
+                  format: uuid
+                description: The data requirements used to check it.
+              check:
+                type: object
+                required:
+                  - entryId
+                  - holds
+                properties:
+                  entryId:
+                    type: string
+                    format: uuid
+                  holds:
+                    type: string
+                    enum:
+                      - yes
+                      - no
+                      - not-sure
+          description: Conditions of where the playbook applies that the company is not shown to meet. A condition the company has checked (C2 hub.applicability-check) is left out when its answer, resting on a verified fact, is that the condition is met; the opposite answer gives a stronger warning (does-not-apply, fails-here, caution-here) with the check's basis.
         opportunities:
           type: array
           items:
@@ -8321,6 +8622,12 @@ components:
                 items:
                   type: string
                   format: uuid
+              parametersNotSet:
+                type: array
+                items:
+                  type: string
+                  format: uuid
+                description: Parameters it uses that have no setting yet. They do not stop it being ready.
     RequirementLink:
       type: object
       required:
@@ -8334,6 +8641,36 @@ components:
           type: string
         note:
           type: string
+    ParameterValueInput:
+      type: object
+      properties:
+        draftId:
+          type: string
+          format: uuid
+          description: Write into this draft. Required for AI agents.
+        number:
+          type: number
+        quantity:
+          type: object
+          required:
+            - value
+            - unit
+          properties:
+            value:
+              type: number
+            unit:
+              type: string
+        text:
+          type: string
+          maxLength: 500
+        flag:
+          type: boolean
+        rationale:
+          type: string
+          minLength: 1
+          maxLength: 20000
+      description: "Exactly one value, of the parameter's kind: number, quantity (an amount with a unit), text (also for a choice, one of its options) or flag (yes or no)."
+      minProperties: 1
     ProposalRequest:
       type: object
       properties:
@@ -8347,6 +8684,100 @@ components:
         instructions:
           type: string
           maxLength: 2000
+    CustomisationProposal:
+      allOf:
+        - $ref: '#/components/schemas/ChangeRequest'
+        - type: object
+          required:
+            - customisations
+            - dropped
+          properties:
+            aiCallId:
+              type: string
+            customisations:
+              type: array
+              items:
+                type: object
+                required:
+                  - entryId
+                  - targetEntryId
+                  - typeId
+                  - title
+                  - change
+                  - basis
+                  - sources
+                  - reason
+                properties:
+                  entryId:
+                    type: string
+                    format: uuid
+                    description: 'The entry in the proposal: the one edited, or the setting written.'
+                  targetEntryId:
+                    type: string
+                    format: uuid
+                    description: The playbook entry it customises.
+                  typeId:
+                    type: string
+                  title:
+                    type: string
+                  change:
+                    type: string
+                    enum:
+                      - added
+                      - changed
+                  basis:
+                    type: string
+                    enum:
+                      - verified-fact
+                      - industry-knowledge
+                      - assumption
+                      - expert-knowledge
+                    description: Worked out from what it cites, never from the model.
+                  sources:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/SourceRef'
+                    minItems: 1
+                  reason:
+                    type: string
+            dropped:
+              type: array
+              items:
+                type: object
+                required:
+                  - entryId
+                  - reason
+                properties:
+                  entryId:
+                    type: string
+                  reason:
+                    type: string
+                    enum:
+                      - no-source
+                      - no-change
+                      - invalid
+              description: 'Proposals left out: no usable source, no change, or not valid for the entry.'
+    CustomisationDeclined:
+      type: object
+      required:
+        - entryId
+        - title
+        - change
+        - versionId
+      properties:
+        entryId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        change:
+          type: string
+          enum:
+            - restored
+            - removed
+        versionId:
+          type: string
+          description: The proposal's version after declining.
     CaptureSession:
       type: object
       required:
@@ -8645,6 +9076,10 @@ components:
         - statements
         - insufficient
       properties:
+        id:
+          type: string
+          format: uuid
+          description: The answer, to read again with getAnswer.
         statements:
           type: array
           items:
@@ -8660,8 +9095,17 @@ components:
                 items:
                   $ref: '#/components/schemas/SourceRef'
                 minItems: 1
+                description: 'Always entry sources at the version read: { kind: "entry", repositoryId, entryId, commitId }.'
+              resolvedSources:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ResolvedSource'
+                description: 'One per source, in the same order: its label and a link that opens the entry at the version cited (C4).'
         insufficient:
           type: boolean
+        message:
+          type: string
+          description: 'When insufficient: "Not enough information to answer this question." in plain language.'
         aiUsed:
           type: boolean
     AutomationSpec:

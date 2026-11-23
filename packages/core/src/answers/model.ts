@@ -48,8 +48,9 @@ export interface CitedAnswer {
 
 /**
  * A source of a statement as this reader sees it: resolveSources' label, and a link that opens
- * the entry at the version cited (`/repositories/<id>/entries/<entryId>?at=<versionId>`, also for
- * Company Brain entries). A source the reader can no longer open has no link.
+ * the entry at the version cited (`/repositories/<id>/entries/<entryId>?at=<versionId>`; a
+ * Company Brain entry `/company/entries/<entryId>?at=<versionId>`, change request 030 C). A source
+ * the reader can no longer open has no link.
  */
 export type AnswerSourceLink = ResolvedSource;
 

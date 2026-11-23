@@ -164,14 +164,27 @@ const ask = (actor: Actor, question: string, scope = { kind: 'repository', repos
 const askPlaybook = (actor: Actor, question: string) =>
   ask(actor, question, { kind: 'repository', repositoryId: playbook.id });
 
-/** The entry a link opens: its path and version, read back through getEntry as the reader. */
-async function open(actor: Actor, href: string) {
+/**
+ * The entry a link opens: its path and version, read back through getEntry as the reader. A
+ * Company Brain fact opens on its own screen, which reads ?at= too (change request 030 C), from
+ * the reader's own Company Brain.
+ */
+async function open(actor: Actor, href: string, brainId?: string) {
   const url = new URL(href, 'http://hub.invalid');
-  const match = /^\/repositories\/([^/]+)\/entries\/([^/]+)$/.exec(url.pathname);
-  expect(match, href).not.toBeNull();
+  const repository = /^\/repositories\/([^/]+)\/entries\/([^/]+)$/.exec(url.pathname);
+  const fact = /^\/company\/entries\/([^/]+)$/.exec(url.pathname);
+  expect(repository ?? fact, href).not.toBeNull();
   const at = url.searchParams.get('at');
   expect(at).toBeTruthy();
-  return getEntry(h.db, actor, { repositoryId: match![1]!, entryId: match![2]!, at: at! });
+  if (fact) {
+    expect(brainId, href).toBeTruthy();
+    return getEntry(h.db, actor, { repositoryId: brainId!, entryId: fact[1]!, at: at! });
+  }
+  return getEntry(h.db, actor, {
+    repositoryId: repository![1]!,
+    entryId: repository![2]!,
+    at: at!,
+  });
 }
 
 function sourcesOf(answer: AnswerView) {
@@ -387,10 +400,13 @@ describe('cited answers (WP-28)', () => {
         for (const [i, link] of statement.resolvedSources.entries()) {
           const source = statement.sources[i]!;
           expect(link).toMatchObject({ accessible: true, source });
+          // A Company Brain fact opens on its own screen at the version cited.
           expect(link.href).toBe(
-            `/repositories/${source.repositoryId}/entries/${source.entryId}?at=${source.commitId}`,
+            source.repositoryId === brainA.id
+              ? `/company/entries/${source.entryId}?at=${source.commitId}`
+              : `/repositories/${source.repositoryId}/entries/${source.entryId}?at=${source.commitId}`,
           );
-          const entry = await open(reader, link.href!);
+          const entry = await open(reader, link.href!, brainA.id);
           expect(entry).toMatchObject({ id: source.entryId, versionId: source.commitId });
           expect(link.label).toContain(entry.title);
           cited.set(link.href!, entry.data);
@@ -435,7 +451,7 @@ describe('cited answers (WP-28)', () => {
       for (const statement of again.statements)
         for (const link of statement.resolvedSources) {
           expect(cited.has(link.href!)).toBe(true);
-          expect((await open(reader, link.href!)).data).toEqual(cited.get(link.href!));
+          expect((await open(reader, link.href!, brainA.id)).data).toEqual(cited.get(link.href!));
         }
     }
     // Put the rule back as the later tests expect it.

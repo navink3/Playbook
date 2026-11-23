@@ -633,13 +633,21 @@ export async function BrainEntryScreen({
   searchParams: SearchParams;
 }) {
   const params = await searchParams;
-  const context = await brainContext(factHref(entryId));
-  const { brain, actor, canEdit } = context;
+  // ?at=<version>: the fact as it was at that version, as a citation of it opens (C4 point 3).
+  const at = param(params, 'at') || undefined;
+  const context = await brainContext(factHref(entryId, at ? `?at=${encodeURIComponent(at)}` : ''));
+  const { brain, actor } = context;
   if (!brain) return <NoBrain />;
+  // An earlier version is read only: changes are made to the fact as it is now.
+  const canEdit = context.canEdit && !at;
   const db = appDatabase();
   const brainId = brain.repository.id;
   const entry = await orNotFound(
-    getEntry(db, actor, { repositoryId: brainId, entryId: requireUuid(entryId) }),
+    getEntry(db, actor, {
+      repositoryId: brainId,
+      entryId: requireUuid(entryId),
+      ...(at ? { at } : {}),
+    }),
   );
   const [{ units, industries }, type, types, names, related] = await Promise.all([
     catalogue(actor),
@@ -698,6 +706,12 @@ export async function BrainEntryScreen({
   const assumption = entry.provenance?.basis === 'assumption';
   const actorName = (a: Actor) => nameOf(names, a, false);
   const badges: ReactNode = entry.provenance ? <BasisBadge basis={entry.provenance.basis} /> : null;
+  // When the version shown was last changed: its newest change by anyone.
+  const lastChanged = entry.authorship
+    ? [entry.authorship.createdAt, ...entry.authorship.contributors.map((c) => c.lastChangedAt)]
+        .sort()
+        .at(-1)
+    : undefined;
 
   return (
     <>
@@ -714,6 +728,18 @@ export async function BrainEntryScreen({
           ) : null
         }
       />
+      {at ? (
+        <p
+          role="note"
+          className="mb-6 rounded-lg border border-line bg-surface-muted p-3 text-base"
+        >
+          This is the fact as it was when it was cited
+          {lastChanged ? `, last changed on ${formatDate(lastChanged)}` : ''}.{' '}
+          <Link href={factHref(entry.id)} className="text-accent">
+            See the fact as it is now
+          </Link>
+        </p>
+      ) : null}
       {saved === 'changed' ? <Confirmation>Saved in the Company Brain.</Confirmation> : null}
       {saved === 'confirmed' ? (
         <Confirmation>Confirmed. This is now a verified fact.</Confirmation>
@@ -759,7 +785,7 @@ export async function BrainEntryScreen({
               <ConfirmFactForm entryId={entry.id} />
             </Section>
           ) : null}
-          {assumption && !canEdit ? (
+          {assumption && !canEdit && !at ? (
             <Section title="Not yet confirmed">
               <p className="flex items-start gap-1.5 text-sm text-ink-muted">
                 <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />

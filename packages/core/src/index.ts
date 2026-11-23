@@ -1002,7 +1002,7 @@ export {
 
 // ------------------------------------------------------------ adaptation (WP-25)
 export {
-  /** C2 types adaptation reads and writes: data requirements, parameters, conditions, recipes, data links, settings. */
+  /** C2 types adaptation reads and writes: data requirements, parameters, conditions, recipes, data links, settings, condition checks. */
   ADAPTATION_TYPES,
   /** What AI proposals may cover (C9 ProposalRequest scope) and the entry types of each. */
   PROPOSAL_SCOPES,
@@ -1038,6 +1038,24 @@ export {
   MAX_CUSTOMISATIONS,
   /** Most sources one proposal call may use. */
   MAX_PROPOSAL_SOURCES,
+  /** The answers a company's condition check gives: yes, no, not sure (change request 026 D). */
+  CHECK_ANSWERS,
+  /** Chooses the company's value for a playbook parameter as a setting in the fork (C9 setParameterValue). */
+  setParameterValue,
+  /** Removes the company's setting for a parameter from the fork (C9 clearParameterValue). */
+  clearParameterValue,
+  /** Declines one AI-proposed customisation, taking it out of its change request (C9 declineCustomisation). */
+  declineCustomisation,
+  /** The draft a change request on a fork was opened from, or null. */
+  proposalDraftId,
+  /** The settings of a parameter in a version of a fork, by entry id. */
+  settingsOf,
+  /** The value field a parameter's setting uses, by the parameter's kind of value. */
+  valueFieldOf,
+  /** The title of drafts started to apply a person's settings to the main version. */
+  SETTINGS_DRAFT_TITLE,
+  /** The setting value field for each kind of parameter value. */
+  SETTING_VALUE_FIELDS,
   type Adaptation,
   type AdaptationGap,
   type AdaptationParameter,
@@ -1048,7 +1066,15 @@ export {
   type AnalysisInput,
   type ApplicabilityWarning,
   type AutomationOpportunity,
+  type CheckAnswer,
+  type ClearParameterValueInput,
+  type DeclineCustomisationInput,
+  type DeclineCustomisationOutput,
   type GetAdaptationInput,
+  type SetParameterValueInput,
+  type SetParameterValueOutput,
+  type SettingValue,
+  type SettingValueField,
   type IndustryFit,
   type LastProposal,
   type LinkCheck,
