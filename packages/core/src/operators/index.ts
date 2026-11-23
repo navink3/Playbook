@@ -46,4 +46,13 @@ export {
   type SetLimitsInput,
   type Usage,
 } from './usage.js';
+export {
+  CONNECTOR_SETTING_PATTERN,
+  UNPUBLISHABLE_CONNECTOR_IDS,
+  connectorSettingIssues,
+  connectorSettingNames,
+  connectorSettingsFrom,
+  isConnectorSettingName,
+  usesOwnConnectorSettings,
+} from './connector-settings.js';
 export { queryPlatformAudit, type AuditEvent, type QueryPlatformAuditInput } from './audit.js';

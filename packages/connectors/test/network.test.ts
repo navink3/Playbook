@@ -7,6 +7,10 @@ import type { ConnectorAuth } from '@hub/contracts';
 import {
   buildAuthorizeUrl,
   buildHttpRequest,
+  checkConnectorDefinition,
+  createConnectorEnvironment,
+  createKeyring,
+  exchangeAuthorisationCode,
   checkOutgoingUrl,
   createPkcePair,
   defaultTransport,
@@ -39,6 +43,38 @@ describe('addresses', () => {
     ])
       expect(isNonPublicAddress(address), address).toBe(true);
     for (const address of ['93.184.215.14', '8.8.8.8', '2606:4700:4700::1111'])
+      expect(isNonPublicAddress(address), address).toBe(false);
+  });
+
+  it('S-17: refuses every IPv6 form that carries or reaches a private address', () => {
+    for (const address of [
+      // 6to4 carrying 127.0.0.1, 192.168.1.1 and 10.0.0.1.
+      '2002:7f00:1::',
+      '2002:c0a8:101::1',
+      '2002:0a00:0001:1234::5',
+      // Local-use NAT64, Teredo, ORCHID, benchmarking and the newer documentation range.
+      '64:ff9b:1::a00:1',
+      '64:ff9b:1:ffff::8.8.8.8',
+      '2001:0:4136:e378:8000:63bf:3fff:fdd2',
+      '2001:10::1',
+      '2001:20::1',
+      '2001:2::1',
+      '3fff::1',
+      // IPv4-mapped, -compatible and -translated forms, written out in full or with a dotted tail.
+      '0:0:0:0:0:ffff:7f00:1',
+      '0000:0000:0000:0000:0000:ffff:127.0.0.1',
+      '::ffff:0:7f00:1',
+      '::ffff:0:10.0.0.1',
+      '::7f00:1',
+      '::127.0.0.1',
+      '::169.254.169.254',
+      '64:ff9b::7f00:1',
+      '64:ff9b:0:0:0:0:10.0.0.1',
+      '[::ffff:a9fe:a9fe]',
+    ])
+      expect(isNonPublicAddress(address), address).toBe(true);
+    // 6to4 and NAT64 forms of a public address are public.
+    for (const address of ['2002:5db8:d70e::1', '64:ff9b::8.8.8.8', '::ffff:93.184.215.14'])
       expect(isNonPublicAddress(address), address).toBe(false);
   });
 
@@ -115,8 +151,8 @@ describe('OAuth helpers', () => {
       authorizeUrl: 'https://auth.example/authorize?prompt=consent',
       tokenUrl: 'https://auth.example/token',
       scopes: ['a', 'b'],
-      clientIdSetting: 'X_CLIENT_ID',
-      clientSecretSetting: 'X_CLIENT_SECRET',
+      clientIdSetting: 'CONNECTOR_X_CLIENT_ID',
+      clientSecretSetting: 'CONNECTOR_X_CLIENT_SECRET',
     };
     const { verifier, challenge } = createPkcePair();
     expect(verifier).toMatch(/^[A-Za-z0-9_-]{43}$/);
@@ -171,5 +207,123 @@ describe('tool addresses', () => {
 
   it('refuses an input that would move the call to another address on the app', async () => {
     for (const id of ['..', '.', '']) await expectHubError(build(id), 'VALIDATION_FAILED');
+  });
+});
+
+describe('S-02 connector settings', () => {
+  const keyring = createKeyring(Buffer.alloc(32, 3).toString('base64'));
+  const auth = (id: string, secret: string): Extract<ConnectorAuth, { kind: 'oauth2' }> => ({
+    kind: 'oauth2',
+    authorizeUrl: 'https://auth.example/authorize',
+    tokenUrl: 'https://auth.example/token',
+    scopes: [],
+    clientIdSetting: id,
+    clientSecretSetting: secret,
+  });
+
+  it('answers only connector settings, never any other server setting', () => {
+    const settings = {
+      AUTH_SECRET: 'session key',
+      CREDENTIALS_ENCRYPTION_KEY: 'encryption key',
+      CONNECTOR_LEDGER_CLIENT_ID: 'ledger id',
+    };
+    const env = createConnectorEnvironment({ keyring, settings });
+    expect(env.setting('AUTH_SECRET')).toBeUndefined();
+    expect(env.setting('CREDENTIALS_ENCRYPTION_KEY')).toBeUndefined();
+    expect(env.setting('CONNECTOR_LEDGER_CLIENT_ID')).toBe('ledger id');
+    process.env.AUTH_SECRET_FOR_S02_TEST = 'from the whole environment';
+    try {
+      expect(
+        createConnectorEnvironment({ keyring }).setting('AUTH_SECRET_FOR_S02_TEST'),
+      ).toBeUndefined();
+    } finally {
+      delete process.env.AUTH_SECRET_FOR_S02_TEST;
+    }
+  });
+
+  it('refuses a definition naming settings other than its own, when checked and when used', async () => {
+    const definition = {
+      id: 'ledger',
+      version: 1,
+      name: 'Ledger',
+      category: 'accounting',
+      description: 'Names another app’s settings.',
+      status: 'not-yet-available',
+      auth: auth('CONNECTOR_OTHER_APP_CLIENT_ID', 'AUTH_SECRET'),
+      baseUrl: 'https://api.ledger.example',
+      tools: [],
+    };
+    expect(checkConnectorDefinition(definition).map((i) => i.field)).toEqual([
+      '/auth/clientIdSetting',
+      '/auth/clientSecretSetting',
+    ]);
+    expect(
+      checkConnectorDefinition({
+        ...definition,
+        auth: auth('CONNECTOR_LEDGER_CLIENT_ID', 'CONNECTOR_LEDGER_CLIENT_SECRET'),
+      }),
+    ).toEqual([]);
+
+    const sent: string[] = [];
+    const env = createConnectorEnvironment({
+      keyring,
+      settings: {
+        CONNECTOR_OTHER_APP_CLIENT_ID: 'other id',
+        AUTH_SECRET: 'session key',
+        CONNECTOR_LEDGER_CLIENT_ID: 'ledger id',
+        CONNECTOR_LEDGER_CLIENT_SECRET: 'ledger secret',
+      },
+      lookup: async () => [{ address: '93.184.215.14', family: 4 }],
+      transport: async (request) => {
+        sent.push(request.body ?? '');
+        return { status: 200, headers: {}, body: '{"access_token":"t","token_type":"bearer"}' };
+      },
+    });
+    const params = { code: 'c', redirectUri: 'https://hub.example/return' };
+    // Stored another way (not through the checks), it still gets nothing.
+    await expectHubError(
+      exchangeAuthorisationCode(
+        'ledger',
+        auth('CONNECTOR_OTHER_APP_CLIENT_ID', 'CONNECTOR_LEDGER_CLIENT_SECRET'),
+        params,
+        env,
+      ),
+      'CONNECTOR_NOT_AVAILABLE',
+    );
+    expect(sent).toHaveLength(0);
+    await exchangeAuthorisationCode(
+      'ledger',
+      auth('CONNECTOR_LEDGER_CLIENT_ID', 'CONNECTOR_LEDGER_CLIENT_SECRET'),
+      params,
+      env,
+    );
+    const form = new URLSearchParams(sent[0]);
+    expect(form.get('client_id')).toBe('ledger id');
+    expect(form.get('client_secret')).toBe('ledger secret');
+  });
+
+  it('never exchanges a code with a local address, for the test app either', async () => {
+    const env = createConnectorEnvironment({
+      keyring,
+      settings: {
+        CONNECTOR_HUB_TEST_CLIENT_ID: 'id',
+        CONNECTOR_HUB_TEST_CLIENT_SECRET: 'secret',
+      },
+      transport: async () => {
+        throw new Error('nothing may be sent');
+      },
+    });
+    await expectHubError(
+      exchangeAuthorisationCode(
+        'hub-test',
+        {
+          ...auth('CONNECTOR_HUB_TEST_CLIENT_ID', 'CONNECTOR_HUB_TEST_CLIENT_SECRET'),
+          tokenUrl: 'https://127.0.0.1/token',
+        },
+        { code: 'c', redirectUri: 'https://hub.example/return' },
+        env,
+      ),
+      'CONNECTION_FAILED',
+    );
   });
 });

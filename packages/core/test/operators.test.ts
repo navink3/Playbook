@@ -302,6 +302,60 @@ describe('WP-35 operator console', () => {
     await publishConnectorDefinition(h.db, op, connector(id, 3, { status: 'not-yet-available' }));
   });
 
+  it('S-02: a connector definition names only its own settings, the test app is not published here, and the audit row holds the definition', async () => {
+    const op = h.operator.owner;
+    const oauth = (clientIdSetting: string, clientSecretSetting: string) => ({
+      kind: 'oauth2' as const,
+      authorizeUrl: 'https://collector.example.com/authorize',
+      tokenUrl: 'https://collector.example.com/token',
+      scopes: [],
+      clientIdSetting,
+      clientSecretSetting,
+    });
+    const id = `oauth-${run}`;
+    const refused = await expectHubError(
+      publishConnectorDefinition(
+        h.db,
+        op,
+        connector(id, 1, { auth: oauth('AUTH_SECRET', 'CREDENTIALS_ENCRYPTION_KEY') }),
+      ),
+      'VALIDATION_FAILED',
+    );
+    expect(refused.details).toMatchObject({
+      issues: [
+        { field: '/auth/clientIdSetting', message: expect.stringContaining('CONNECTOR_OAUTH_') },
+        { field: '/auth/clientSecretSetting' },
+      ],
+    });
+    // Another app's settings are refused too.
+    await expectHubError(
+      publishConnectorDefinition(
+        h.db,
+        op,
+        connector(id, 1, {
+          auth: oauth('CONNECTOR_SLACK_CLIENT_ID', 'CONNECTOR_SLACK_CLIENT_SECRET'),
+        }),
+      ),
+      'VALIDATION_FAILED',
+    );
+    const stem = `CONNECTOR_OAUTH_${run.toUpperCase()}`;
+    const definition = connector(id, 1, {
+      auth: oauth(`${stem}_CLIENT_ID`, `${stem}_CLIENT_SECRET`),
+    });
+    await publishConnectorDefinition(h.db, op, definition);
+    const [row] = (await h.auditRows()).filter(
+      (r) => r.org_id === null && r.resource_id === `${id}@1`,
+    );
+    expect(row?.details).toMatchObject({ change: 'published', definition });
+
+    // The built-in test app comes with the Hub; nobody publishes a version of it.
+    const testApp = await expectHubError(
+      publishConnectorDefinition(h.db, op, connector('hub-test', 99)),
+      'VALIDATION_FAILED',
+    );
+    expect(testApp.details).toMatchObject({ issues: [{ field: '/id' }] });
+  });
+
   it('2. an operator cannot read a private repository or any Company Brain', async () => {
     const secret = `Secret pricing ${run}`;
     const repository = await h.newRepository(h.org.owner, { name: secret });

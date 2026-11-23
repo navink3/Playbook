@@ -1,9 +1,12 @@
 /**
  * What the connector services and runtime need from outside: the encryption keys, the builtin
  * handlers, the platform settings that hold OAuth client ids and secrets, the OAuth return
- * address, and the network. The default reads process.env; tests pass their own.
+ * address, and the network. The default reads process.env; tests pass their own. Settings are
+ * read only from the connector settings (CONNECTOR_<APP_ID>_CLIENT_ID and _CLIENT_SECRET), never
+ * from the whole environment (S-02).
  */
 import type { BuiltinToolHandler } from '@hub/contracts';
+import { connectorSettingsFrom, isConnectorSettingName } from '@hub/core';
 import { keyringFromEnvironment, type Keyring } from './credentials/keyring.js';
 import { hubTestApp } from './hub-test/hub-test.js';
 import { defaultLookup, type AddressLookup } from './network/address-guard.js';
@@ -14,7 +17,10 @@ export interface ConnectorEnvironment {
   readonly keyring: Keyring;
   /** Builtin tool handlers by handler name. */
   readonly handlers: ReadonlyMap<string, BuiltinToolHandler>;
-  /** A platform setting by name, such as an OAuth client id named by a definition. */
+  /**
+   * A connector setting by name, such as an OAuth client id named by a definition. Only names of
+   * the form CONNECTOR_<APP_ID>_CLIENT_ID or _CLIENT_SECRET are ever answered.
+   */
   setting(name: string): string | undefined;
   /** Where apps send the person back after signing in (the completeOAuth route). */
   readonly redirectUri: string;
@@ -30,6 +36,7 @@ export interface ConnectorEnvironment {
 export interface ConnectorEnvironmentOptions {
   keyring?: Keyring;
   handlers?: readonly BuiltinToolHandler[];
+  /** Where connector settings are read from; process.env by default. Only connector settings are kept. */
   settings?: Readonly<Record<string, string | undefined>>;
   redirectUri?: string;
   transport?: HttpTransport;
@@ -74,7 +81,12 @@ export function createConnectorEnvironment(
       return keyring;
     },
     handlers,
-    setting: (name) => (settings ? settings[name] : process.env[name]) || undefined,
+    // The connector settings are taken out of the source each time (the web app's settings can be
+    // loaded after this is created); nothing outside that list is ever looked up.
+    setting: (name) =>
+      isConnectorSettingName(name)
+        ? connectorSettingsFrom(settings ?? process.env)[name]
+        : undefined,
     get redirectUri() {
       return (
         options.redirectUri ??

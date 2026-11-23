@@ -57,6 +57,8 @@ import {
 import { responseIssues } from './validation';
 
 const run = randomBytes(3).toString('hex');
+// Connector settings are named after the app (security review S-02).
+const OAUTH_SETTING = `CONNECTOR_API_TEST_OAUTH_${run.toUpperCase()}`;
 
 const OAUTH_DEFINITION: ConnectorDefinition = {
   id: `api-test-oauth-${run}`,
@@ -70,8 +72,8 @@ const OAUTH_DEFINITION: ConnectorDefinition = {
     authorizeUrl: 'https://auth.api-test.example/authorize',
     tokenUrl: 'https://auth.api-test.example/token',
     scopes: ['profile.read'],
-    clientIdSetting: 'API_TEST_OAUTH_CLIENT_ID',
-    clientSecretSetting: 'API_TEST_OAUTH_CLIENT_SECRET',
+    clientIdSetting: `${OAUTH_SETTING}_CLIENT_ID`,
+    clientSecretSetting: `${OAUTH_SETTING}_CLIENT_SECRET`,
   },
   baseUrl: 'https://api.api-test.example',
   tools: [
@@ -1769,8 +1771,8 @@ const world = {} as World;
 
 beforeAll(async () => {
   h = await createApiHarness();
-  process.env.API_TEST_OAUTH_CLIENT_ID = 'api-test-client';
-  process.env.API_TEST_OAUTH_CLIENT_SECRET = 'api-test-client-secret';
+  process.env[`${OAUTH_SETTING}_CLIENT_ID`] = 'api-test-client';
+  process.env[`${OAUTH_SETTING}_CLIENT_SECRET`] = 'api-test-client-secret';
   const seeder = createDatabase(h.tdb.ownerUrl, { max: 1 });
   try {
     await seedCatalogue(seeder.db, [OAUTH_DEFINITION]);
@@ -1799,8 +1801,8 @@ beforeAll(async () => {
 
 afterAll(async () => {
   setAiGateway(undefined);
-  delete process.env.API_TEST_OAUTH_CLIENT_ID;
-  delete process.env.API_TEST_OAUTH_CLIENT_SECRET;
+  delete process.env[`${OAUTH_SETTING}_CLIENT_ID`];
+  delete process.env[`${OAUTH_SETTING}_CLIENT_SECRET`];
   await stopJobQueue(h.db);
   await h.close();
 });

@@ -25,6 +25,7 @@ import { RESERVED_TYPE_PREFIX, mapAjvErrors, registerTypeInTransaction } from '@
 import type { Actor } from '@hub/contracts';
 import { defineService } from '../service/index.js';
 import { recordPlatformAudit, type PlatformResource } from './access.js';
+import { UNPUBLISHABLE_CONNECTOR_IDS, connectorSettingIssues } from './connector-settings.js';
 
 const addFormats = addFormatsModule as unknown as (ajv: Ajv2020) => Ajv2020;
 
@@ -304,8 +305,9 @@ function validateConnectorSchema() {
 
 /**
  * Every reason a connector definition is not valid: the C6 definition schema (with the C1 field
- * rules for tool inputs and outputs), unique tool ids, and a base address for tools that send web
- * requests. The same checks as @hub/connectors' checkConnectorDefinition, which core cannot import.
+ * rules for tool inputs and outputs), unique tool ids, a base address for tools that send web
+ * requests, and OAuth settings named after the app (S-02). The same checks as @hub/connectors'
+ * checkConnectorDefinition, which core cannot import.
  */
 export function connectorDefinitionIssues(definition: unknown): ValidationIssue[] {
   const validate = validateConnectorSchema();
@@ -328,6 +330,7 @@ export function connectorDefinitionIssues(definition: unknown): ValidationIssue[
         message: 'Base address: This is required when a tool sends web requests.',
       });
   });
+  issues.push(...connectorSettingIssues(def));
   return issues.filter(
     (issue, i) => issues.findIndex((other) => other.field === issue.field) === i,
   );
@@ -364,7 +367,9 @@ export async function listConnectorDefinitionVersions(
  * Publishes a connector definition, or a new version of one, as data (C9
  * publishConnectorDefinition). Checked against the C6 definition schema first; the version must
  * be higher than every stored version of the app, since connections keep the version they were
- * made with and a published version never changes. It appears in the catalogue at once.
+ * made with and a published version never changes. It appears in the catalogue at once. The
+ * built-in test app comes with the Hub and is never published here (S-02), and the platform audit
+ * row holds the whole definition, so the log shows exactly what was published.
  */
 export const publishConnectorDefinition = defineService<
   Record<string, unknown>,
@@ -389,6 +394,15 @@ export const publishConnectorDefinition = defineService<
     orgId: null,
   }),
   act: async ({ tx, actor, input }) => {
+    if (typeof input.id === 'string' && UNPUBLISHABLE_CONNECTOR_IDS.includes(input.id))
+      throw validationError([
+        {
+          field: '/id',
+          code: 'invalid',
+          message:
+            'Id: The built-in test app comes with the Hub and cannot be published here. Choose another id.',
+        },
+      ]);
     const issues = connectorDefinitionIssues(input);
     if (issues.length > 0) throw validationError(issues);
     const definition = input as unknown as ConnectorDefinition;
@@ -423,6 +437,7 @@ export const publishConnectorDefinition = defineService<
         connectorId: definition.id,
         version: definition.version,
         status: definition.status,
+        definition,
       },
     });
     return definition;
