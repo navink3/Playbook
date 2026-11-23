@@ -546,46 +546,42 @@ describe('acceptance criteria', () => {
     expect(fact?.authorship?.createdBy?.id).toBe(company.editor.id);
   });
 
-  it.fails(
-    'D-02 criterion 5: a Company Brain fact written through the API without a source never reaches the Company Brain',
-    async () => {
-      const brain = await h.call('GET', `/organisations/${company.id}/brain`, {
-        token: t.companyEditor,
-      });
-      expectStatus(brain, 200);
-      const brainId = (brain.body as { repository: { id: string } }).repository.id;
-      const draft = await h.call('POST', `/repositories/${brainId}/drafts`, {
-        token: t.companyEditor,
-        body: {},
-      });
-      expectStatus(draft, 201);
-      const path = `/repositories/${brainId}/drafts/${(draft.body as { id: string }).id}`;
-      // Through the API (and so MCP put_draft_entry) the fact goes in with no basis and no source:
-      // it is saved as an assumption with no source instead of being refused.
-      const put = await h.call('PUT', `${path}/entries/${randomUUID()}`, {
-        token: t.companyEditor,
-        body: {
-          typeId: 'hub.company.fact',
-          typeVersion: 1,
-          data: { name: 'Unsourced claim', statement: 'Nobody knows where this came from.' },
-        },
-      });
-      if (put.status === 422) return;
-      await h.call('POST', `${path}/versions`, {
-        token: t.companyEditor,
-        body: { message: 'Unsourced' },
-      });
-      const published = await h.call('POST', `${path}/publish`, { token: t.companyOwner });
-      if (published.status >= 400) return;
-      const facts = await h.call('GET', `/repositories/${brainId}/entries?withProvenance=true`, {
-        token: t.companyViewer,
-      });
-      const fact = (facts.body as { items: { title: string; sources?: unknown[] }[] }).items.find(
-        (e) => e.title === 'Unsourced claim',
-      );
-      expect(fact, 'the unsourced fact is in the Company Brain').toBeUndefined();
-    },
-  );
+  it('D-02 criterion 5: a Company Brain fact written through the API without a source never reaches the Company Brain', async () => {
+    const brain = await h.call('GET', `/organisations/${company.id}/brain`, {
+      token: t.companyEditor,
+    });
+    expectStatus(brain, 200);
+    const brainId = (brain.body as { repository: { id: string } }).repository.id;
+    const draft = await h.call('POST', `/repositories/${brainId}/drafts`, {
+      token: t.companyEditor,
+      body: {},
+    });
+    expectStatus(draft, 201);
+    const path = `/repositories/${brainId}/drafts/${(draft.body as { id: string }).id}`;
+    // Through the API (and so MCP put_draft_entry) a fact with no basis and no source is refused,
+    // as the Company Brain screens refuse it (D-02, fixed).
+    const put = await h.call('PUT', `${path}/entries/${randomUUID()}`, {
+      token: t.companyEditor,
+      body: {
+        typeId: 'hub.company.fact',
+        typeVersion: 1,
+        data: { name: 'Unsourced claim', statement: 'Nobody knows where this came from.' },
+      },
+    });
+    expectStatus(put, 422);
+    expect(
+      (put.body as { details?: { issues?: { field: string }[] } }).details?.issues?.map(
+        (i) => i.field,
+      ),
+    ).toEqual(['/provenance/basis', '/provenance/sources']);
+    const facts = await h.call('GET', `/repositories/${brainId}/entries?withProvenance=true`, {
+      token: t.companyViewer,
+    });
+    const fact = (facts.body as { items: { title: string; sources?: unknown[] }[] }).items.find(
+      (e) => e.title === 'Unsourced claim',
+    );
+    expect(fact, 'the unsourced fact is in the Company Brain').toBeUndefined();
+  });
 
   it('criterion 6: an automation is a versioned spec, cannot run before approval, and each run is logged and attributed', async () => {
     const repositoryId = await newRepository(h, t.companyOwner, { name: 'Saltash automations' });
