@@ -33,6 +33,8 @@ export default tseslint.config(
       'test-results/**',
       'playwright-report/**',
       'apps/web/next-env.d.ts',
+      // Agents' working copies; each is checked in its own folder.
+      '.claude/**',
     ],
   },
   js.configs.recommended,

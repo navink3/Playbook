@@ -194,6 +194,20 @@ AS $$
     AND public.rls_repository_org(target_repository) = public.rls_org_id()
 $$;
 
+-- The repositories shared with a group, for the group's owner and its active members only
+-- (change request 034 A). repository_shares stays readable only by the sharing organisation; this
+-- reveals which repositories a portfolio shares, and only those the actor can see. Nothing for a
+-- member that left or was removed, an invited one, or anyone else. Called by the portfolio library.
+CREATE OR REPLACE FUNCTION public.rls_group_library(target_group text) RETURNS SETOF text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $$
+  SELECT s.repository_id FROM public.repository_shares s
+  WHERE s.grantee_kind = 'group' AND s.grantee_id = target_group
+    AND (public.rls_group_owner(target_group) = public.rls_org_id()
+         OR public.rls_is_active_group_member(target_group, public.rls_org_id()))
+    AND public.rls_can_see_repository(s.repository_id)
+$$;
+
 -- ------------------------------------------------------------------ directory
 
 -- C7 rule 10: an organisation is visible to its own members, to organisations in a group with it

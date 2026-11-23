@@ -5,13 +5,18 @@
  * forked which release, and the release it is on now. No fork id, fork content, Company Brain,
  * data or runs is read or returned (C7 portfolio-limits).
  */
-import { and, eq, inArray, ne } from 'drizzle-orm';
+import { and, eq, inArray, ne, sql } from 'drizzle-orm';
 import { schema, type Transaction } from '@hub/db';
 import { defineService } from '../service/index.js';
 import { toReleaseSummary, toRepository } from '../repositories/model.js';
 import { readReleaseRows } from '../repositories/load.js';
 import type { ReleaseRow } from '../repositories/model.js';
-import { activeMembers, loadOwnedPortfolio, type PortfolioResource } from './load.js';
+import {
+  activeMembers,
+  loadOwnedPortfolio,
+  loadPortfolio,
+  type PortfolioResource,
+} from './load.js';
 import type {
   MemberAdoption,
   PortfolioAdoption,
@@ -37,28 +42,15 @@ export async function libraryOf(
   tx: Transaction,
   portfolio: PortfolioResource,
 ): Promise<{ row: typeof schema.repositories.$inferSelect; releases: ReleaseRow[] }[]> {
-  const s = schema.repositoryShares;
   const r = schema.repositories;
-  const shares = await tx
-    .select({ repositoryId: s.repositoryId })
-    .from(s)
-    .where(
-      and(
-        eq(s.orgId, portfolio.ownerOrgId),
-        eq(s.granteeKind, 'group'),
-        eq(s.granteeId, portfolio.id),
-      ),
-    );
-  if (shares.length === 0) return [];
+  // rls_group_library gives the shared repositories to the owner and active members only
+  // (change request 034 A); repository_shares itself is readable only by the owner.
   const rows = await tx
     .select()
     .from(r)
     .where(
       and(
-        inArray(
-          r.id,
-          shares.map((x) => x.repositoryId),
-        ),
+        sql`${r.id} IN (SELECT public.rls_group_library(${portfolio.id}))`,
         eq(r.orgId, portfolio.ownerOrgId),
         eq(r.kind, 'knowledge'),
         inArray(r.visibility, ['shared', 'public']),
@@ -74,8 +66,9 @@ export async function libraryOf(
 
 /**
  * The portfolio library: the owner's repositories shared with the portfolio, with their latest
- * release. Anyone in the owner organisation may read it (group.view); members get NOT_FOUND
- * (see change request 034 for a members' library).
+ * release. Anyone in the owner organisation, or in an active member organisation, may read it
+ * (group.view; change request 034 A). Invited, declined, departed and removed members, and
+ * everyone else, get NOT_FOUND.
  */
 export const listPortfolioLibrary = defineService<
   { groupId: string },
@@ -84,7 +77,8 @@ export const listPortfolioLibrary = defineService<
 >({
   action: 'group.view',
   input: GROUP_INPUT,
-  load: (tx, input, actor) => loadOwnedPortfolio(tx, input.groupId, actor.orgId),
+  load: (tx, input, actor) =>
+    loadPortfolio(tx, input.groupId, actor.orgId, { allowOwner: true, statuses: ['active'] }),
   act: async ({ tx, resource }) =>
     (await libraryOf(tx, resource)).map(({ row, releases }) => ({
       repository: toRepository(row, releases[0] ?? null),

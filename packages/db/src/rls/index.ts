@@ -33,6 +33,7 @@ export const RLS_HELPER_FUNCTIONS = [
   'rls_can_read_published',
   'rls_fork_count',
   'rls_watching_orgs',
+  'rls_group_library',
   'rls_can_see_organization',
   'rls_can_read_file',
   'rls_file_org',

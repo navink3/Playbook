@@ -229,6 +229,15 @@ test('A fund sees adoption and shared metrics, recommends an update, and loses a
   await visit(forker, `/portfolio/${group.id}`);
   await expect(forker.getByRole('heading', { level: 1, name: portfolioName })).toBeVisible();
   await expect(forker.getByText('Your fork is on 1.0')).toBeVisible();
+  // The library: what the portfolio shares with its members (change request 034 A).
+  const libraryTable = forker.getByRole('table', {
+    name: 'Repositories this portfolio shares with you',
+  });
+  await expect(libraryTable.getByRole('link', { name: playbook })).toHaveAttribute(
+    'href',
+    `/repositories/${repository.id}`,
+  );
+  await expect(libraryTable.getByText(/^1\.1, /)).toBeVisible();
   await expect(forker.getByText('Please take 1.1 before the quarter closes.')).toBeVisible();
   await expect(forker.getByRole('link', { name: 'Update your fork' })).toHaveAttribute(
     'href',

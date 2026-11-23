@@ -451,13 +451,63 @@ function releaseChoices(adoption: RepositoryAdoption) {
 async function MemberView({ group }: { group: GroupForOrganisation }) {
   const { actor } = await requireOrganisation(`${HOME}/${group.id}`);
   const db = appDatabase();
-  const [recommendations, metrics, units] = await Promise.all([
+  const [library, recommendations, metrics, units] = await Promise.all([
+    listPortfolioLibrary(db, actor, { groupId: group.id }),
     listUpdateRecommendations(db, actor, { groupId: group.id }),
     listSharedMetrics(db, actor, { groupId: group.id }),
     listUnits(db, actor),
   ]);
   return (
     <div className="space-y-8">
+      <Section
+        title="Library"
+        description={
+          <>
+            Repositories <span data-user-content>{group.ownerName}</span> shares with this
+            portfolio. Open one to read its releases or fork it.
+          </>
+        }
+      >
+        <DataTable
+          caption="Repositories this portfolio shares with you"
+          captionHidden
+          rowKey={(x) => x.repository.id}
+          rows={library}
+          empty={
+            <EmptyState
+              title="Nothing shared with this portfolio yet"
+              explanation={
+                <>
+                  <span data-user-content>{group.ownerName}</span> has not shared a repository with
+                  this portfolio.
+                </>
+              }
+            />
+          }
+          columns={[
+            {
+              key: 'name',
+              header: TERMS.repository.label,
+              cell: (x) => (
+                <Link
+                  href={`/repositories/${x.repository.id}`}
+                  className="font-medium text-ink hover:underline"
+                >
+                  <span data-user-content>{x.repository.name}</span>
+                </Link>
+              ),
+            },
+            {
+              key: 'release',
+              header: 'Latest release',
+              cell: (x) =>
+                x.latestRelease
+                  ? `${x.latestRelease.version}, ${formatDate(x.latestRelease.createdAt)}`
+                  : 'Nothing released yet',
+            },
+          ]}
+        />
+      </Section>
       <Section
         title="Recommended updates"
         description={
