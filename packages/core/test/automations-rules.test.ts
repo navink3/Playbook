@@ -21,6 +21,7 @@ import {
 import {
   activateAutomation,
   approveAutomation,
+  automationsAffectedBy,
   createAutomation,
   explainAutomation,
   getAutomation,
@@ -238,7 +239,7 @@ describe('WP-31 automation rules', () => {
       }),
       'AUTOMATION_INVALID',
     );
-    const issues = (error.details as { issues: { rule: string; message: string }[] }).issues;
+    const issues = (error.details as unknown as { issues: { rule: string }[] }).issues;
     expect(issues.map((i) => i.rule).sort()).toEqual(['inputs-resolve', 'step-ids-unique']);
     expect(await automationRows(h.org.owner)).toBe(before);
     expect((await listVersions(h.db, h.org.owner, { repositoryId: home })).length).toBe(versions);
@@ -323,6 +324,46 @@ describe('WP-31 automation rules', () => {
       'FORBIDDEN',
     );
     await expectHubError(testRunAutomation(h.db, h.org.viewer, id), 'FORBIDDEN');
+  });
+
+  it('names the recipe it was built from, and says which automations a change affects', async () => {
+    // A recipe that is not in the repository is refused at the field the caller gave.
+    const missing = await expectHubError(
+      createAutomation(h.db, h.org.editor, {
+        repositoryId: home,
+        name: 'From a recipe',
+        recipeEntryId: '00000000-0000-4000-8000-000000000001',
+        spec: workflow('From a recipe'),
+      }),
+      'VALIDATION_FAILED',
+    );
+    expect(missing.field).toBe('/recipeEntryId');
+
+    const written = await h.write(h.org.editor, home, [
+      { typeId: 'hub.principle', data: { name: 'Cash first', statement: 'Cash before profit.' } },
+    ]);
+    const principleId = written.entryIds[0]!;
+    const based = await createAutomation(h.db, h.org.editor, {
+      repositoryId: home,
+      name: 'Cash watch',
+      spec: {
+        ...workflow('Cash watch'),
+        basedOn: [{ repositoryId: home, entryId: principleId, commitId: written.version.id }],
+      },
+    });
+    const affected = await withActor(h.db, h.org.viewer, (tx) =>
+      automationsAffectedBy(tx, h.org.viewer, {
+        repositoryId: home,
+        entryIds: [principleId, based.entryId],
+      }),
+    );
+    expect(affected.get(principleId)?.map((a) => [a.row.id, a.own])).toEqual([[based.id, false]]);
+    expect(affected.get(based.entryId)?.map((a) => [a.row.id, a.own])).toEqual([[based.id, true]]);
+    // Another organisation's automations are never among them.
+    const outside = await withActor(h.db, h.outside.owner, (tx) =>
+      automationsAffectedBy(tx, h.outside.owner, { repositoryId: home, entryIds: [principleId] }),
+    );
+    expect(outside.size).toBe(0);
   });
 
   it('builds automations in the Company Brain, with a person as the source', async () => {

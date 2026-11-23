@@ -62,11 +62,65 @@ async function specsOf(tx: Transaction, row: AutomationRow): Promise<AutomationS
   return specs;
 }
 
+export interface AffectedInput {
+  /** The repository whose entries change (for a fork update: the fork). */
+  repositoryId: string;
+  /** Also match automations based on entries of this repository (a fork's source). */
+  sourceRepositoryId?: string;
+  entryIds: readonly string[];
+  /** Only automations in these states. Defaults to every state but retired. */
+  states?: readonly AutomationRow['state'][];
+  /** Lock the matching rows for the rest of the transaction. */
+  forUpdate?: boolean;
+}
+
+/** An automation a change to an entry affects; `own` when the entry is the automation's own. */
+export interface AffectedAutomation {
+  row: AutomationRow;
+  own: boolean;
+}
+
+/**
+ * For each entry, the automations of the actor's organisation that a change to it affects: the
+ * automation whose own entry it is, and those based on it (C5 basedOn, in the approved, tested or
+ * current workflow). For C9 UpdatePreview affectsAutomations, and for sending them back to draft.
+ */
+export async function automationsAffectedBy(
+  tx: Transaction,
+  actor: Actor,
+  input: AffectedInput,
+): Promise<Map<string, AffectedAutomation[]>> {
+  const out = new Map<string, AffectedAutomation[]>();
+  const ids = [...new Set(input.entryIds)];
+  if (ids.length === 0) return out;
+  const repositories = new Set(
+    [input.repositoryId, input.sourceRepositoryId].filter((r): r is string => !!r),
+  );
+  const a = schema.automations;
+  const states = input.states ?? (['draft', 'tested', 'approved', 'active', 'paused'] as const);
+  const query = tx
+    .select()
+    .from(a)
+    .where(and(eq(a.orgId, actor.orgId), inArray(a.state, [...states])));
+  const rows = input.forUpdate ? await query.for('update') : await query;
+  for (const row of rows) {
+    const specs = await specsOf(tx, row);
+    for (const entryId of ids) {
+      const own = row.repositoryId === input.repositoryId && row.entryId === entryId;
+      const based = specs.some((spec) =>
+        (spec.basedOn ?? []).some((b) => repositories.has(b.repositoryId) && b.entryId === entryId),
+      );
+      if (own || based) out.set(entryId, [...(out.get(entryId) ?? []), { row, own }]);
+    }
+  }
+  return out;
+}
+
 /**
  * Inside the caller's transaction, sends back to draft every automation of the actor's
  * organisation that needs approval again because these entries changed: one whose own entry is
- * among them (edited), or one based on any of them (C5 basedOn, in the approved, tested or current
- * workflow). Each is audited. Automations already in draft or retired are left as they are.
+ * among them (edited), or one based on any of them (the reason given). Each is audited.
+ * Automations already in draft or retired are left as they are.
  *
  * Called by core/forks applyUpdate with the entries an adopted update changed or removed. The
  * job queue's schedule is not touched inside the transaction: a schedule left behind fires once,
@@ -77,30 +131,22 @@ export async function returnAutomationsToDraft(
   actor: Actor,
   input: ReturnToDraftInput,
 ): Promise<ReturnedToDraft[]> {
-  const ids = new Set(input.entryIds);
-  if (ids.size === 0) return [];
-  const repositories = new Set(
-    [input.repositoryId, input.sourceRepositoryId].filter((r): r is string => !!r),
-  );
-  const a = schema.automations;
-  const candidates = await tx
-    .select()
-    .from(a)
-    .where(and(eq(a.orgId, actor.orgId), inArray(a.state, [...NEEDS_APPROVAL_AGAIN_FROM])))
-    .for('update');
+  const affected = await automationsAffectedBy(tx, actor, {
+    repositoryId: input.repositoryId,
+    ...(input.sourceRepositoryId ? { sourceRepositoryId: input.sourceRepositoryId } : {}),
+    entryIds: input.entryIds,
+    states: NEEDS_APPROVAL_AGAIN_FROM,
+    forUpdate: true,
+  });
+  const reasons = new Map<string, { row: AutomationRow; reason: InvalidationReason }>();
+  for (const found of affected.values())
+    for (const { row, own } of found)
+      if (own || !reasons.has(row.id))
+        reasons.set(row.id, { row, reason: own ? 'edited' : input.reason });
 
+  const a = schema.automations;
   const returned: ReturnedToDraft[] = [];
-  for (const row of candidates) {
-    let reason: InvalidationReason | null = null;
-    if (row.repositoryId === input.repositoryId && ids.has(row.entryId)) reason = 'edited';
-    else {
-      const specs = await specsOf(tx, row);
-      const based = specs.some((spec) =>
-        (spec.basedOn ?? []).some((b) => repositories.has(b.repositoryId) && ids.has(b.entryId)),
-      );
-      if (based) reason = input.reason;
-    }
-    if (!reason) continue;
+  for (const { row, reason } of reasons.values()) {
     await tx.update(a).set(draftValues(reason)).where(eq(a.id, row.id));
     await recordAudit(tx, {
       actor,

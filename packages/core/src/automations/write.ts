@@ -57,7 +57,8 @@ export interface WrittenEntry {
 /**
  * Writes one entry as a new version of the repository's main version. The entry is checked as
  * any entry is (its type, that it is allowed here, company information only in a private
- * repository, its data), with issues at `/data/...`. Main moves by compare-and-swap, so a
+ * repository, its data), with issues at the entry's field paths (`/name`, `/spec/...`; the recipe
+ * at `/recipeEntryId`). Main moves by compare-and-swap, so a
  * concurrent change gives CONFLICT_STALE and nothing is written.
  */
 export async function writeEntryToMain(
@@ -75,7 +76,11 @@ export async function writeEntryToMain(
   const state = new Map(Object.entries(version.entries).map(([id, e]) => [id, e as Entry]));
   state.set(entry.id, entry);
   await checkEntries(tx, actor, registry, repository, state, [entry.id], {
-    pathOf: (_id, path, part) => (part === 'data' ? `/data${path}` : path),
+    // Issues at the service's input: /name, /description, /spec/..., and the recipe it names.
+    pathOf: (_id, path, part) =>
+      part === 'data' && (path === '/recipe' || path.startsWith('/recipe/'))
+        ? '/recipeEntryId'
+        : path,
     provenanceOf: () => provenance,
   });
 

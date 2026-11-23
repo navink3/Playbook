@@ -25,7 +25,10 @@ export {
 } from './services.js';
 export {
   NEEDS_APPROVAL_AGAIN_FROM,
+  automationsAffectedBy,
   returnAutomationsToDraft,
+  type AffectedAutomation,
+  type AffectedInput,
   type ReturnToDraftInput,
   type ReturnedToDraft,
 } from './invalidate.js';

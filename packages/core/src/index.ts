@@ -1328,8 +1328,12 @@ export {
   retireAutomation,
   /** Sends back to draft the automations that changed entries make need approval again. */
   returnAutomationsToDraft,
+  /** For each entry, the automations a change to it affects (its own, or based on it). */
+  automationsAffectedBy,
   /** Loads an automation as an access resource, optionally with everyone who authored it. */
   loadAutomation,
+  type AffectedAutomation,
+  type AffectedInput as AutomationsAffectedInput,
   type AutomationExplanation,
   type AutomationValidation,
   type AutomationVersion,
