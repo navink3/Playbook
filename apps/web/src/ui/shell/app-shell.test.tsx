@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { AppShell } from './app-shell';
+import { HiddenNavSections } from './hidden-sections';
 import { ErrorMessage, toHubErrorShape } from '../primitives/error-message';
 
 afterEach(cleanup);
@@ -31,6 +32,50 @@ describe('AppShell', () => {
     );
     expect(within(nav).queryByRole('link', { name: 'Library' })).toBeNull();
     expect(screen.getByRole('main').textContent).toContain('Content');
+  });
+
+  it('shows the Operators link only when the layout does not hide it (change request 035)', () => {
+    const shell = (
+      <AppShell
+        organisations={organisations}
+        currentOrganisationId="one"
+        pathname="/"
+        shippedPackages={['WP-04', 'WP-35']}
+      >
+        <p>Content</p>
+      </AppShell>
+    );
+    // Someone outside an operator organisation: the root layout hides the section.
+    const { unmount } = render(
+      <HiddenNavSections sections={['operators']}>{shell}</HiddenNavSections>,
+    );
+    let nav = screen.getByRole('navigation', { name: 'Main' });
+    expect(within(nav).queryByRole('link', { name: 'Operator console' })).toBeNull();
+    expect(within(nav).queryByText('Operators')).toBeNull();
+    unmount();
+
+    // An operator: nothing hidden.
+    render(<HiddenNavSections sections={[]}>{shell}</HiddenNavSections>);
+    nav = screen.getByRole('navigation', { name: 'Main' });
+    expect(within(nav).getByRole('link', { name: 'Operator console' }).getAttribute('href')).toBe(
+      '/operators',
+    );
+    cleanup();
+
+    // A shell given its own hidden sections uses them.
+    render(
+      <AppShell
+        organisations={organisations}
+        currentOrganisationId="one"
+        pathname="/"
+        shippedPackages={['WP-04', 'WP-35']}
+        hiddenSections={['operators']}
+      >
+        <p>Content</p>
+      </AppShell>,
+    );
+    nav = screen.getByRole('navigation', { name: 'Main' });
+    expect(within(nav).queryByRole('link', { name: 'Operator console' })).toBeNull();
   });
 
   it('gives signed-out screens a plain frame without navigation', () => {

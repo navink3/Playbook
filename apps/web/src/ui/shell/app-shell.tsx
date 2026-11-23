@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import type { ComponentType, ReactNode, SVGProps } from 'react';
+import { useContext, type ComponentType, type ReactNode, type SVGProps } from 'react';
 import {
   BookOpen,
   Brain,
@@ -22,7 +22,8 @@ import {
 } from 'lucide-react';
 import { cn } from '../cn';
 import { activeNavItemId, buildNavigation, isScreenShipped, matchScreen } from './navigation';
-import { SCREENS } from '@hub/contracts';
+import { SCREENS, type NavSection } from '@hub/contracts';
+import { HiddenNavSectionsContext } from './hidden-sections';
 import { SHIPPED_PACKAGES } from './shipped-packages';
 import { OrganisationSwitcher, type OrganisationOption } from './organisation-switcher';
 
@@ -54,6 +55,11 @@ export interface AppShellProps {
   onSwitchOrganisation?: (organisationId: string) => void;
   /** Packages whose screens are shown. Defaults to SHIPPED_PACKAGES. */
   shippedPackages?: readonly string[];
+  /**
+   * Navigation sections left out, such as operators for people outside an operator organisation.
+   * Defaults to those set by the nearest HiddenNavSections (the root layout's).
+   */
+  hiddenSections?: readonly NavSection[];
   /** The current path. Defaults to the browser's; set in tests. */
   pathname?: string;
 }
@@ -82,12 +88,15 @@ export function AppShell({
   currentOrganisationId,
   onSwitchOrganisation,
   shippedPackages = SHIPPED_PACKAGES,
+  hiddenSections: hiddenOverride,
   pathname: pathnameOverride,
 }: AppShellProps) {
   const browserPathname = usePathname();
+  const hiddenFromLayout = useContext(HiddenNavSectionsContext);
+  const hiddenSections = hiddenOverride ?? hiddenFromLayout;
   const pathname = pathnameOverride ?? browserPathname ?? '/';
   const screen = matchScreen(pathname);
-  const groups = buildNavigation(shippedPackages);
+  const groups = buildNavigation(shippedPackages, SCREENS, hiddenSections);
   const activeId = activeNavItemId(groups, pathname);
   const newOrganisation = SCREENS.find((s) => s.id === 'new-organisation');
   const newOrganisationHref =

@@ -108,6 +108,12 @@ test('the operator console is not found for anyone outside an operator organisat
 }) => {
   test.setTimeout(300_000);
   await signUpWithOrganisation(page, 'Nadia Nobody', address('outsider'), `Plain Co ${run}`);
+  // No Operators link in the navigation either (change request 035).
+  await visit(page, '/');
+  const navigation = page.getByRole('navigation', { name: 'Main' });
+  await expect(navigation.getByRole('link', { name: 'Home' })).toBeVisible();
+  await expect(navigation.getByRole('link', { name: 'Operator console' })).toHaveCount(0);
+  await expect(navigation.getByText('Operators', { exact: true })).toHaveCount(0);
   await visit(page, '/operators');
   await expect(page.getByText('We could not find that.')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Operator console' })).toHaveCount(0);
@@ -136,6 +142,10 @@ test('an entry type, unit, industry and app published in the console are usable 
     // Entry types: publish one written as structured text.
     await visit(ops, '/operators?section=types');
     await expect(ops.getByRole('heading', { level: 1, name: 'Operator console' })).toBeVisible();
+    // An operator has the Operators link in the navigation (change request 035).
+    await expect(
+      ops.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Operator console' }),
+    ).toHaveAttribute('href', '/operators');
     await expect(ops.getByRole('link', { name: 'Entry types' })).toHaveAttribute(
       'aria-current',
       'page',

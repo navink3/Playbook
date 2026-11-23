@@ -9,6 +9,7 @@ import { asc, eq, gt } from 'drizzle-orm';
 import { PATTERNS, validationError, type Actor, type ValidationIssue } from '@hub/contracts';
 import { schema, withActor, type Database, type Transaction } from '@hub/db';
 import { canSeeOrganization, type AccessResource } from '../access/index.js';
+import { recordPlatformAudit } from '../operators/access.js';
 import { defineService, inputSchema } from '../service/index.js';
 
 /** Whether an industry can still be chosen. Deprecated industries stay readable. */
@@ -227,7 +228,7 @@ export const upsertIndustry = defineService<UpsertIndustryInput, IndustryResourc
     },
   },
   load: async (_tx, input) => ({ kind: 'industry', id: input.code, orgId: null }),
-  act: async ({ tx, input }) => {
+  act: async ({ tx, actor, input }) => {
     const issues = await parentIssues(tx, input.code, input.parent);
     if (issues.length > 0) throw validationError(issues);
     const values = {
@@ -241,6 +242,13 @@ export const upsertIndustry = defineService<UpsertIndustryInput, IndustryResourc
       .values({ code: input.code, ...values })
       .onConflictDoUpdate({ target: schema.industries.code, set: values })
       .returning();
+    // The platform-level row the operator console's audit viewer shows (change request 035).
+    await recordPlatformAudit(tx, actor, {
+      action: 'operator.manage-industries',
+      resourceKind: 'industry',
+      resourceId: input.code,
+      details: { status: values.status },
+    });
     return toIndustry(row!);
   },
   auditDetails: (output) => ({ code: output.code, status: output.status }),
