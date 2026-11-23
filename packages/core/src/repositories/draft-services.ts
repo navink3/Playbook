@@ -316,7 +316,8 @@ export function brainSourceIssues(input: ProvenanceInput | undefined): Validatio
 /**
  * The provenance of a change. Left out, a person's change is "from the author" (knowledge), or
  * industry knowledge (industry packs); a person typing into the Company Brain is the source of an
- * assumption (C4 decision 1). Agents get no default sources.
+ * assumption (C4 decision 1), although putDraftEntry now asks for the basis and source of a
+ * Company Brain fact explicitly (D-02). Agents get no default sources.
  */
 function provenanceFor(
   actor: Actor,

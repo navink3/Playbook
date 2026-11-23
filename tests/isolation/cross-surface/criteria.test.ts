@@ -573,7 +573,7 @@ describe('acceptance criteria', () => {
       (put.body as { details?: { issues?: { field: string }[] } }).details?.issues?.map(
         (i) => i.field,
       ),
-    ).toEqual(['/provenance/basis', '/provenance/sources']);
+    ).toEqual(['/basis', '/sources']);
     const facts = await h.call('GET', `/repositories/${brainId}/entries?withProvenance=true`, {
       token: t.companyViewer,
     });
