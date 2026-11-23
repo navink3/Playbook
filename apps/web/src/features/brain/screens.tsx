@@ -735,7 +735,7 @@ export async function BrainEntryScreen({
         >
           This is the fact as it was when it was cited
           {lastChanged ? `, last changed on ${formatDate(lastChanged)}` : ''}.{' '}
-          <Link href={factHref(entry.id)} className="text-accent">
+          <Link href={factHref(entry.id)} className="text-accent underline">
             See the fact as it is now
           </Link>
         </p>
@@ -749,6 +749,8 @@ export async function BrainEntryScreen({
       ) : null}
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-4">
+          {/* The fact's own heading, for the headings inside it (its title is the page's). */}
+          <h2 className="sr-only">The fact</h2>
           <Panel>
             {type ? (
               <EntryView
