@@ -26,7 +26,8 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "check": "npm run typecheck && npm run lint && npm run lint:api && npm run format:check && npm run test",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "worker": "npm run start -w @hub/worker"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

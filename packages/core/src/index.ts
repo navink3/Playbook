@@ -1169,3 +1169,129 @@ export {
   type SendRunEmailInput,
   type SendRunMessageInput,
 } from './reports/index.js';
+// ------------------------------------------------------------ automation runs (C5 run record, WP-29)
+export {
+  /** Starts a run: live (the approved version of an active automation) or test (the spec given); queued for the worker. */
+  startRun,
+  /** One run with every step, input, output and decision (C9 getRun). */
+  getRun,
+  /** An automation's runs, newest first, paged (C9 listRuns). */
+  listRuns,
+  /** Cancels a run that has not ended; the runner stops before its next step (C9 cancelRun). */
+  cancelRun,
+  /** Approvals waiting for the person in their organisation, oldest first (C9 listPendingApprovals). */
+  listPendingApprovals,
+  /** Approves or rejects a waiting approval step, by one of its approvers; the run carries on (C9 decideApproval). */
+  decideApproval,
+  /** Makes the job queue's schedule for an automation match its state and approved trigger. */
+  syncAutomationSchedule,
+  /** The pause switch per organisation: pauses every active automation, stopping runs before their next step. */
+  pauseOrganisationAutomations,
+  /** Runner: opens a run, checking it may go on, and returns it with its spec and step records. */
+  openRun,
+  /** Runner: checks the run may take its next step (ending it if not) and records the step as running. */
+  startStep,
+  /** Runner: records a step's result, the steps it skipped, a retry, and an AI call's cost. */
+  recordStep,
+  /** Runner: pauses a run at an approval step and tells the approvers. */
+  requestApproval,
+  /** Runner: whether a waiting approval was decided; one past its time is marked expired. */
+  checkApproval,
+  /** Runner: ends a run as succeeded, failed or cancelled, emitting the C9 run events. */
+  finishRun,
+  /** Runner: who a job's run acts as, its mode and status, read as the platform. */
+  runJobContext,
+  /** Runner: stops a run whose person may no longer run it, pausing an unattended run's automation. */
+  stopRunForLostActor,
+  /** Starts the live run of an automation's schedule for one period, at most once per period. */
+  startScheduledRun,
+  /** Starts the runs of every active automation an event triggers, following chains up to their limit. */
+  startTriggeredRuns,
+  /** Wraps an event delivery so committed trigger events are queued for the worker. */
+  withAutomationTriggers,
+  /** Why a run may not take its next step (not approved and active, paused, cancelled), or null. */
+  continuationProblem,
+  /** Whether an organisation's automations are paused (its runs a day set to 0). */
+  organisationPaused,
+  /** Runs an organisation may start a day. */
+  runsPerDayLimit,
+  /** LIMIT_REACHED when the organisation has started its runs for the day. */
+  checkDailyLimit,
+  /** The C7 action a run of a mode is taken under. */
+  runAction,
+  /** The C7 action that cancels a run of a mode. */
+  cancelAction,
+  /** The platform's actor for the runner's bookkeeping in an organisation. */
+  runnerIn,
+  /** The hash of a spec, as stored in RunRecord.specHash and automations.approved_spec_hash. */
+  specHash,
+  /** JSON with keys sorted at every level, which specHash hashes. */
+  canonicalJson,
+  /** Whether a value has the outline of a C5 spec. */
+  isSpecShaped,
+  /** An automation's approved spec, or AUTOMATION_NOT_APPROVED. */
+  readApprovedSpec,
+  /** The spec in an automation's entry at a version. */
+  readSpecAt,
+  /** Every step of a spec, for-each steps followed by the steps inside them. */
+  allSteps,
+  /** One step of a spec by id, at any level. */
+  findStep,
+  /** Run statuses that have ended. */
+  FINISHED_RUN_STATUSES,
+  /** Step statuses after which a step does not run again. */
+  SETTLED_STEP_STATUSES,
+  /** The longest an approval waits, in hours (30 days). */
+  MAX_APPROVAL_HOURS,
+  /** The message on a run stopped because its person may no longer run it. */
+  LOST_ACTOR_MESSAGE,
+  /** The job queue's schema. */
+  JOB_SCHEMA,
+  /** The job queues the runner uses. */
+  JOB_QUEUES,
+  /** The job queue (pg-boss) for a database, started on first use. */
+  jobQueue,
+  /** Stops the job queue of a database, or of all. */
+  stopJobQueue,
+  /** Sends a job, inside a transaction when one is given. */
+  sendJob,
+  /** Wakes a run now (at most one wake-up waits per run). */
+  wakeRun,
+  /** Wakes a run at a time. */
+  wakeRunAt,
+  /** Works every automation queue with the given handlers (a worker). */
+  workJobs,
+  /** Registers or replaces an automation's schedule in the job queue. */
+  setSchedule,
+  /** Removes an automation's schedule from the job queue. */
+  removeSchedule,
+  /** The schedule registered for an automation, if any. */
+  scheduleOf,
+  type ApprovalState as RunApprovalState,
+  type ApprovalView,
+  type AutomationResource,
+  type DecideApprovalInput,
+  type EventJob,
+  type FinishRunInput,
+  type JobHandlers,
+  type JobQueueOptions,
+  type ListApprovalsInput,
+  type ListRunsInput,
+  type OpenedRun,
+  type Page as RunPage,
+  type RecordStepInput,
+  type RequestApprovalInput,
+  type RunForExecution,
+  type RunJob,
+  type RunJobContext,
+  type RunStop,
+  type RunView,
+  type ScheduleJob,
+  type StartRunInput,
+  type StartStepInput,
+  type StartedStep,
+  type StepKey,
+  type StepRecordFields,
+  type TimerJob,
+  type WorkOptions as JobWorkOptions,
+} from './runs/index.js';
