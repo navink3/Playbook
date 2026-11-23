@@ -1358,3 +1358,39 @@ export {
   type TestRunAutomationInput,
   type UpdateAutomationSpecInput,
 } from './automations/index.js';
+// ------------------------------------------------------------ portfolio (C7 portfolio-limits, WP-34)
+export {
+  /** The portfolio library: the owner's repositories shared with the portfolio, with their latest release. */
+  listPortfolioLibrary,
+  /** Which active members forked which release of each library repository, and how far behind they are. */
+  getPortfolioAdoption,
+  /** Recommends a release of a library repository to every member; members are told in the inbox and by email. */
+  recommendUpdate,
+  /** A portfolio's recommendations, newest first; a member also sees whether its own fork took each one. */
+  listUpdateRecommendations,
+  /** The metric values in the organisation's own Company Brain that it could share. */
+  listMetricChoices,
+  /** Shares a Company Brain metric value with a portfolio's owner by copying its current value. */
+  shareMetric,
+  /** Stops sharing a metric: the portfolio owner loses access to it and its values at once. */
+  revokeSharedMetric,
+  /** The owner: metrics active members chose to share. A member: its own shares in the portfolio. */
+  listSharedMetrics,
+  /** Loads a portfolio the acting organisation owns as an access resource; null otherwise. */
+  loadOwnedPortfolio,
+  /** Loads a portfolio as the acting organisation's own membership (or, if allowed, as its owner). */
+  loadPortfolio,
+  /** The Company Brain type whose entries can be shared with a portfolio owner. */
+  SHAREABLE_METRIC_TYPE,
+  type MemberAdoption,
+  type MetricChoice,
+  type PortfolioAdoption,
+  type PortfolioRepository,
+  type PortfolioResource,
+  type RecommendUpdateInput,
+  type RepositoryAdoption,
+  type ShareMetricInput,
+  type SharedMetric,
+  type SharedMetricValue,
+  type UpdateRecommendation,
+} from './portfolio/index.js';

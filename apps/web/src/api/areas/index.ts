@@ -1,8 +1,8 @@
 /**
  * Every mapped C9 operation, one mapping file per area. Operations of areas not listed here
- * (automation generation and recommendations, portfolio adoption and metrics, audit queries,
- * and most operator tools) answer NOT_FOUND, "not available yet", until the package that builds
- * their service adds its mapping (PLAN 8.10).
+ * (automation generation and recommendations, audit queries, and most operator tools) answer
+ * NOT_FOUND, "not available yet", until the package that builds their service adds its mapping
+ * (PLAN 8.10).
  */
 import type { OperationMap } from '../types';
 import { accessOperations } from './access';
@@ -23,6 +23,7 @@ import { industryOperations } from './industry';
 import { notificationOperations } from './notifications';
 import { platformOperations } from './platform';
 import { reportOperations } from './reports';
+import { portfolioOperations } from './portfolio';
 import { repositoryOperations } from './repositories';
 import { runOperations } from './runs';
 
@@ -47,4 +48,5 @@ export const MAPPED_OPERATIONS: OperationMap = {
   ...runOperations,
   ...approvalOperations,
   ...reportOperations,
+  ...portfolioOperations,
 };

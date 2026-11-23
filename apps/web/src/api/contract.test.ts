@@ -24,15 +24,19 @@ import {
   ADAPTATION_PURPOSE,
   EXTRACTION_PURPOSE,
   activateAutomation,
+  addShare,
   approveAutomation,
   createAutomation,
   createDraft,
   createRelease,
   createRepository,
+  inviteGroupMember,
   notify,
   publishDraft,
+  putBrainEntry,
   putDraftEntry,
   saveReport,
+  respondToGroupInvitation,
   saveVersion,
   setAiGateway,
   startRun,
@@ -1367,6 +1371,84 @@ const SCENARIOS: Scenario[] = [
     then: (body) => {
       expect(body).toMatchObject({ state: 'retired' });
     },
+  },
+
+  // ------------------------------------------------------------ portfolio (WP-34)
+  {
+    operationId: 'getPortfolioAdoption',
+    as: 'aOwner',
+    path: (w) => ({ groupId: w.ids.group! }),
+    before: async (w, h) => {
+      // The company removed earlier joins again; the playbook it forked is shared with the portfolio.
+      await inviteGroupMember(h.db, w.a.owner, { groupId: w.ids.group!, orgSlug: w.b.slug });
+      await respondToGroupInvitation(h.db, w.b.owner, { groupId: w.ids.group!, accept: true });
+      await addShare(h.db, w.a.owner, {
+        repositoryId: w.ids.repository!,
+        granteeKind: 'group',
+        granteeId: w.ids.group!,
+      });
+    },
+    then: (body, w) => {
+      const [repository] = body.repositories as {
+        members: { orgId: string; forked: boolean }[];
+      }[];
+      expect(repository!.members).toEqual([
+        expect.objectContaining({ orgId: w.b.id, forked: true }),
+      ]);
+    },
+  },
+  {
+    operationId: 'recommendUpdate',
+    as: 'aOwner',
+    path: (w) => ({ groupId: w.ids.group! }),
+    body: (w) => ({
+      repositoryId: w.ids.repository,
+      releaseId: w.ids.release10,
+      message: 'Take this before the quarter closes.',
+    }),
+  },
+  {
+    operationId: 'shareMetric',
+    as: 'bOwner',
+    path: (w) => ({ groupId: w.ids.group! }),
+    before: async (w, h) => {
+      const put = await putBrainEntry(h.db, w.b.owner, {
+        entry: {
+          typeId: 'hub.company.metric',
+          data: { name: 'Gross margin', value: { value: 31, unit: 'percent' }, asOf: '2026-10-31' },
+        },
+        provenance: {
+          basis: 'assumption',
+          sources: [{ kind: 'person', userId: w.b.owner.id, statedAt: new Date().toISOString() }],
+        },
+      });
+      await saveVersion(h.db, w.b.owner, {
+        repositoryId: put.repositoryId,
+        draftId: put.draftId,
+        message: 'Gross margin',
+      });
+      await publishDraft(h.db, w.b.owner, { repositoryId: put.repositoryId, draftId: put.draftId });
+      w.ids.brainMetric = put.entryId;
+    },
+    body: (w) => ({ brainEntryId: w.ids.brainMetric, label: 'Gross margin' }),
+    then: (body, w) => {
+      w.ids.sharedMetric = body.id as string;
+    },
+  },
+  {
+    operationId: 'listSharedMetrics',
+    as: 'aOwner',
+    path: (w) => ({ groupId: w.ids.group! }),
+    then: (body, w) => {
+      expect(body.items).toEqual([
+        expect.objectContaining({ id: w.ids.sharedMetric, orgId: w.b.id, label: 'Gross margin' }),
+      ]);
+    },
+  },
+  {
+    operationId: 'revokeSharedMetric',
+    as: 'bOwner',
+    path: (w) => ({ groupId: w.ids.group!, sharedMetricId: w.ids.sharedMetric! }),
   },
 ];
 
