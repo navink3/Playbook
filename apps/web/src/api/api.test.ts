@@ -6,9 +6,10 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createAiGateway } from '@hub/ai';
+import { ScriptedProvider, createAiGateway } from '@hub/ai';
 import { API_FILES } from '@hub/contracts/data';
 import {
+  ANSWER_PURPOSE,
   API_REQUESTS_PER_TOKEN,
   FAILED_TOKEN_SIGN_INS_PER_ADDRESS,
   createDraft,
@@ -25,6 +26,7 @@ import {
   takeTokenRequest,
 } from '@hub/core';
 import { ADAPTATION_MCP_TOOLS, adaptationOperations } from './areas/adaptation';
+import { ANSWER_MCP_TOOLS, answerOperations } from './areas/answers';
 import { apiDocument, operationById } from './openapi';
 import {
   createApiHarness,
@@ -1190,5 +1192,125 @@ describe('WP-25: adapting a fork through the API', () => {
       ['link_requirement', 'write'],
       ['propose_customisations', 'write'],
     ]);
+  });
+});
+
+describe('WP-28: asking questions through the API', () => {
+  const askBody = (repositoryId: string, question: string, kind = 'repository') => ({
+    scope: { kind, repositoryId },
+    question,
+  });
+
+  it('another organisation gets NOT_FOUND asking a private repository or Company Brain, and learns nothing', async () => {
+    const { repositoryId } = await repositoryWithEntry(aOwner);
+    const brain = await h.call('GET', `/organisations/${a.id}/brain`, { token: aOwner });
+    expect(brain.status).toBe(200);
+    const brainId = (brain.body as { repository: { id: string } }).repository.id;
+    const notFound = { code: 'NOT_FOUND', message: 'We could not find that.' };
+    for (const body of [
+      askBody(repositoryId, 'Cash before profit'),
+      askBody(brainId, 'Cash before profit', 'brain'),
+      askBody(brainId, 'Cash before profit'),
+      askBody(randomUUID(), 'Cash before profit'),
+    ]) {
+      const result = await h.call('POST', '/answers', { token: bOwner, body });
+      expect({ status: result.status, body: result.body }).toEqual({ status: 404, body: notFound });
+    }
+  });
+
+  it('without AI the answer is the matching entries with links; with a model, a read token still gets only those', async () => {
+    const { repositoryId, entryId } = await repositoryWithEntry(aOwner);
+    const operation = operationById('askQuestion');
+    const plain = await h.call('POST', '/answers', {
+      token: aEditor,
+      body: askBody(repositoryId, 'Why cash before profit?'),
+    });
+    expect(plain.status).toBe(200);
+    expect(responseIssues(operation, 200, plain.body)).toEqual([]);
+    const statement = (plain.body as { statements: Record<string, unknown>[] }).statements[0]!;
+    expect(plain.body).toMatchObject({ insufficient: false, aiUsed: false });
+    expect(statement).toMatchObject({
+      text: 'Cash before profit',
+      sources: [{ kind: 'entry', repositoryId, entryId }],
+    });
+    const commitId = (statement.sources as { commitId: string }[])[0]!.commitId;
+    expect(statement.resolvedSources).toEqual([
+      expect.objectContaining({
+        accessible: true,
+        href: `/repositories/${repositoryId}/entries/${entryId}?at=${commitId}`,
+      }),
+    ]);
+    // The link's version reads back through the API as the entry cited.
+    const opened = await h.call(
+      'GET',
+      `/repositories/${repositoryId}/entries/${entryId}?at=${commitId}`,
+      { token: aEditor },
+    );
+    expect(opened).toMatchObject({ status: 200, body: { id: entryId } });
+
+    // Nothing matching: not enough information, said in plain words.
+    const nothing = await h.call('POST', '/answers', {
+      token: aEditor,
+      body: askBody(repositoryId, 'Which warehouse is in Leeds?'),
+    });
+    expect(nothing).toMatchObject({
+      status: 200,
+      body: { statements: [], insufficient: true, message: expect.stringContaining('Not enough') },
+    });
+    expect(responseIssues(operation, 200, nothing.body)).toEqual([]);
+
+    // An empty question is refused at its field.
+    const empty = await h.call('POST', '/answers', {
+      token: aEditor,
+      body: askBody(repositoryId, ''),
+    });
+    expect(empty).toMatchObject({ body: { code: 'VALIDATION_FAILED' } });
+    expect(JSON.stringify(empty.body)).toContain('/question');
+
+    // With a model: a person's token gets the model's cited statements; a read token does not
+    // reach the model at all.
+    const provider = new ScriptedProvider().queue(ANSWER_PURPOSE, {
+      output: {
+        statements: [{ text: 'Fix the cash cycle before profit.', citations: ['source-1'] }],
+      },
+    });
+    setAiGateway(createAiGateway({ provider }));
+    try {
+      const cited = await h.call('POST', '/answers', {
+        token: aEditor,
+        body: askBody(repositoryId, 'Why cash before profit?'),
+      });
+      expect(cited).toMatchObject({
+        status: 200,
+        body: {
+          aiUsed: true,
+          statements: [
+            { text: 'Fix the cash cycle before profit.', sources: [{ repositoryId, entryId }] },
+          ],
+        },
+      });
+      expect(responseIssues(operation, 200, cited.body)).toEqual([]);
+      const readOnly = await h.token(a.editor, ['read']);
+      const read = await h.call('POST', '/answers', {
+        token: readOnly,
+        body: askBody(repositoryId, 'Why cash before profit?'),
+      });
+      expect(read).toMatchObject({ status: 200, body: { aiUsed: false } });
+      expect(provider.requests).toHaveLength(1);
+    } finally {
+      setAiGateway(undefined);
+    }
+  });
+
+  it('the MCP tool C9 lists for answers calls the mapped operation', () => {
+    const { tools } = JSON.parse(readFileSync(API_FILES.mcpTools, 'utf8')) as {
+      tools: { name: string; operationId: string; access: string }[];
+    };
+    const operations = new Set(Object.keys(answerOperations));
+    const listed = tools.filter((t) => operations.has(t.operationId));
+    expect(Object.fromEntries(listed.map((t) => [t.name, t.operationId]))).toEqual(
+      ANSWER_MCP_TOOLS,
+    );
+    expect(listed.map((t) => t.access)).toEqual(['read']);
   });
 });

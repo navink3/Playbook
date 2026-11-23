@@ -309,6 +309,10 @@ describe('acceptance 1: every MCP tool refuses another organisation’s content'
       createChangeRequest: { draftId: own.draftId, title: 'From outside' },
       createComment: { body: 'From outside' },
       previewUpdate: { toReleaseId: own.releaseId },
+      askQuestion: {
+        scope: { kind: 'repository', repositoryId: own.repositoryId },
+        question: 'Harbourline private playbook principle',
+      },
     };
     const secrets = [own.repositoryId, own.entryId, own.draftId, 'Harbourline private playbook'];
 
@@ -355,6 +359,17 @@ describe('acceptance 1: every MCP tool refuses another organisation’s content'
         error: (await callTool(tokens.aViewer!, name, args)).isError ?? false,
       }).toEqual({ name, error: false });
     }
+    // Asking a question of it: refused from outside, answered from its entries inside (WP-28).
+    const question = bodies.askQuestion;
+    expect(errorOf(await callTool(tokens.bOwner!, 'ask_question', { body: question })).code).toBe(
+      'NOT_FOUND',
+    );
+    const answer = valueOf<{ statements: { sources: { repositoryId: string }[] }[] }>(
+      await callTool(tokens.aViewer!, 'ask_question', { body: question }),
+    );
+    expect(answer.statements.length).toBeGreaterThan(0);
+    for (const statement of answer.statements)
+      expect(statement.sources.map((s) => s.repositoryId)).toEqual([own.repositoryId]);
     // And searching from outside never finds it.
     const search = valueOf<{ items: unknown[] }>(
       await callTool(tokens.bOwner!, 'search_library', { q: 'Harbourline' }),

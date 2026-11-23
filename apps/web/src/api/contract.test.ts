@@ -1085,6 +1085,40 @@ const SCENARIOS: Scenario[] = [
     as: 'bEditor',
     path: (w) => ({ repositoryId: w.ids.fork!, requirementId: w.ids.requirement! }),
   },
+
+  // ------------------------------------------------------------ answers (WP-28)
+  {
+    operationId: 'askQuestion',
+    as: 'bViewer',
+    // No model is registered here, so the answer is the matching entries of B's fork, each with
+    // a link that opens it at the version read.
+    body: (w) => ({
+      scope: { kind: 'repository', repositoryId: w.ids.fork! },
+      question: 'What is the target margin?',
+    }),
+    then: (body, w) => {
+      expect(body).toMatchObject({ insufficient: false, aiUsed: false });
+      expect(body.statements).toContainEqual({
+        text: 'Target margin',
+        sources: [
+          {
+            kind: 'entry',
+            repositoryId: w.ids.fork,
+            entryId: w.ids.parameter,
+            commitId: expect.any(String),
+          },
+        ],
+        resolvedSources: [
+          expect.objectContaining({
+            accessible: true,
+            href: expect.stringMatching(
+              new RegExp(`^/repositories/${w.ids.fork}/entries/${w.ids.parameter}\\?at=`),
+            ),
+          }),
+        ],
+      });
+    },
+  },
 ];
 
 let h: ApiHarness;
