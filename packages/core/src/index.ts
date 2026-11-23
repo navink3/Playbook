@@ -1384,6 +1384,43 @@ export {
   type TestRunAutomationInput,
   type UpdateAutomationSpecInput,
 } from './automations/index.js';
+// ------------------------------------------------------------ automation generation (WP-33)
+export {
+  /** Proposes a draft automation from a recipe of an adapted playbook or a description, validated first. */
+  generateAutomation,
+  /** Every recipe of the organisation's forks, with whether its linked data makes it possible. */
+  listAutomationRecommendations,
+  /** A recipe's workflow template with each requirement binding replaced by the company's data link. */
+  resolveTemplate,
+  /** The binding that reads what a data link points at. */
+  bindingForLink,
+  /** The requirements a workflow's requirement bindings name. */
+  requirementIdsOf,
+  /** The playbook entries a generated automation is based on, at the version read. */
+  basedOnFor,
+  /** The source readers a generation call passes to the AI gateway, showing the ids a workflow uses. */
+  GENERATION_SOURCE_READERS,
+  /** What generation calls are logged as in the AI call log. */
+  GENERATION_PURPOSE,
+  /** Where a proposal starts from: a recipe or a description. */
+  GENERATION_SOURCES,
+  /** The instructions a model is given when it proposes an automation. */
+  GENERATION_INSTRUCTIONS,
+  /** The format of a model's proposal. */
+  GENERATION_OUTPUT_SCHEMA,
+  /** Most assumptions a proposal may list. */
+  MAX_ASSUMPTIONS,
+  /** Longest description a person may give. */
+  MAX_DESCRIPTION_LENGTH,
+  /** Most sources one generation call places in the prompt. */
+  MAX_GENERATION_SOURCES,
+  type AutomationRecommendation,
+  type GenerateAutomationInput,
+  type GeneratedAutomation,
+  type GenerationOutput,
+  type GenerationSource,
+  type ListAutomationRecommendationsInput,
+} from './automation-generation/index.js';
 // ------------------------------------------------------------ portfolio (C7 portfolio-limits, WP-34)
 export {
   /** The portfolio library: the owner's repositories shared with the portfolio, with their latest release. */
