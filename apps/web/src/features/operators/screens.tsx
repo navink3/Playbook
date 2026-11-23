@@ -221,7 +221,7 @@ async function PublishersSection({ actor, params }: { actor: Actor; params: Para
                 <ButtonLink
                   size="sm"
                   href={consoleHref('publishers', { org: p.organisation.id })}
-                  aria-label={`Change the status of ${p.organisation.name}`}
+                  aria-label={`Change status of ${p.organisation.name}`}
                 >
                   Change status
                 </ButtonLink>
@@ -229,7 +229,7 @@ async function PublishersSection({ actor, params }: { actor: Actor; params: Para
                   size="sm"
                   variant="quiet"
                   href={consoleHref('usage', { org: p.organisation.id })}
-                  aria-label={`Set the limits of ${p.organisation.name}`}
+                  aria-label={`Limits for ${p.organisation.name}`}
                 >
                   Limits
                 </ButtonLink>
@@ -716,7 +716,7 @@ async function UsageSection({ actor, params }: { actor: Actor; params: Params })
                 <ButtonLink
                   size="sm"
                   href={consoleHref('usage', { org: o.orgId })}
-                  aria-label={`Set the limits of ${o.name}`}
+                  aria-label={`Set limits for ${o.name}`}
                 >
                   Set limits
                 </ButtonLink>
