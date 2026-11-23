@@ -116,3 +116,38 @@ export {
   type SpecExplanation,
   type StepExplanation,
 } from './explain/explain.js';
+
+// ------------------------------------------------------------ runner (WP-29)
+export {
+  /** A runner: advances runs step by step through registered step executors, recording everything. */
+  createRunner,
+  /** A registry of one step executor per kind. */
+  createStepRegistry,
+  /** Whether a value is a step executor registry. */
+  isStepRegistry,
+  /** Wraps step services with a run's limits on AI calls, cost and app calls. */
+  limitedServices,
+  /** A run's limits: the spec's, never above DEFAULT_LIMITS. */
+  limitsOf,
+  /** Step services with formulas only, for a runner given no others. */
+  formulaOnlyServices,
+  /** The error a run limit raises; the run ends whatever the step's error path says. */
+  RunLimitReached,
+  /** Whether an error is a run limit. */
+  isRunLimit,
+  /** The latest minute at or before a time when a cron schedule was due, in its time zone. */
+  previousFiring,
+  /** The worker's handlers for each job queue, for a database and runner. */
+  automationJobHandlers,
+  /** Starts working every automation job queue with a runner. */
+  startAutomationWorker,
+  type AdvanceOutcome,
+  type AdvanceResult,
+  type CreateStepServices,
+  type RunContext,
+  type RunLimits,
+  type RunUsage,
+  type Runner,
+  type RunnerOptions,
+  type StepExecutorRegistry,
+} from './runner/index.js';
