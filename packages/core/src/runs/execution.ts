@@ -48,10 +48,7 @@ export interface RunResource extends AccessResource {
   automationName: string;
 }
 
-export async function loadRunResource(
-  tx: Transaction,
-  runId: string,
-): Promise<RunResource | null> {
+export async function loadRunResource(tx: Transaction, runId: string): Promise<RunResource | null> {
   const found = await readRun(tx, runId);
   if (!found) return null;
   return {
@@ -174,7 +171,10 @@ async function writeStep(
 async function setRunStatus(tx: Transaction, run: RunRow, status: RunRow['status']): Promise<void> {
   await tx
     .update(schema.automationRuns)
-    .set({ status, ...(status === 'running' && !run.startedAt ? { startedAt: new Date().toISOString() } : {}) })
+    .set({
+      status,
+      ...(status === 'running' && !run.startedAt ? { startedAt: new Date().toISOString() } : {}),
+    })
     .where(eq(schema.automationRuns.id, run.id));
 }
 
@@ -273,7 +273,14 @@ const startStepServices = forModes((mode) =>
       const name = resource.automationName;
       if (!finished(run)) {
         const stop = await continuationProblem(tx, run);
-        if (stop) run = await endRun(tx, run, name, { ...stop, error: { ...stop.error, stepId: input.stepId } }, emit);
+        if (stop)
+          run = await endRun(
+            tx,
+            run,
+            name,
+            { ...stop, error: { ...stop.error, stepId: input.stepId } },
+            emit,
+          );
       }
       if (finished(run))
         return { ok: false, stopped: runViewOf(run, name, await readStepRows(tx, run.id)) };
@@ -351,8 +358,8 @@ const recordStepServices = (db: Database) =>
       load: (tx, input) => loadRunResource(tx, input.runId),
       act: async ({ tx, input, resource }) => {
         const run = resource.run;
-        if (finished(run))
-          throw new HubError('CONFLICT_STALE', { message: 'This run has already ended.' });
+        // A step that finished after its run was cancelled is still recorded: it happened.
+        const ended = finished(run);
         const now = new Date().toISOString();
         await writeStep(tx, run, input, input.attempt, input.status, {
           ...(input.status !== 'running' ? { endedAt: now } : {}),
@@ -367,7 +374,10 @@ const recordStepServices = (db: Database) =>
           await writeStep(
             tx,
             run,
-            { stepId: skipped.stepId, ...(input.itemIndex !== undefined ? { itemIndex: input.itemIndex } : {}) },
+            {
+              stepId: skipped.stepId,
+              ...(input.itemIndex !== undefined ? { itemIndex: input.itemIndex } : {}),
+            },
             1,
             'skipped',
             {
@@ -376,11 +386,16 @@ const recordStepServices = (db: Database) =>
               decision: { matched: 'Skipped', explanation: skipped.explanation },
             },
           );
-        if (input.retry) {
+        if (input.retry && !ended) {
           await writeStep(tx, run, input, input.retry.attempt, 'pending', {
             startedAt: input.retry.at,
           });
-          await wakeRunAt(db, tx, { orgId: run.orgId, runId: run.id, reason: 'retry' }, new Date(input.retry.at));
+          await wakeRunAt(
+            db,
+            tx,
+            { orgId: run.orgId, runId: run.id, reason: 'retry' },
+            new Date(input.retry.at),
+          );
         }
         let costUsd = Number(run.costUsd);
         if (input.aiCallId) {
@@ -458,7 +473,10 @@ const requestApprovalServices = (db: Database) =>
             type: 'object',
             additionalProperties: false,
             properties: {
-              roles: { type: 'array', items: { enum: ['owner', 'admin', 'approver', 'editor', 'viewer'] } },
+              roles: {
+                type: 'array',
+                items: { enum: ['owner', 'admin', 'approver', 'editor', 'viewer'] },
+              },
               userIds: { type: 'array', items: { type: 'string' } },
             },
           },
@@ -535,8 +553,7 @@ export function requestApproval(
 }
 
 export type ApprovalState =
-  | { status: 'pending'; expiresAt?: string }
-  | { status: 'approved' | 'rejected' | 'expired' };
+  { status: 'pending'; expiresAt?: string } | { status: 'approved' | 'rejected' | 'expired' };
 
 const checkApprovalServices = forModes((mode) =>
   defineService<StepKey & { runId: string }, RunResource, ApprovalState>({
@@ -559,7 +576,10 @@ const checkApprovalServices = forModes((mode) =>
       if (!approval) throw new HubError('NOT_FOUND');
       if (approval.status !== 'pending') return { status: approval.status };
       if (!approval.expiresAt || Date.parse(approval.expiresAt) > Date.now())
-        return { status: 'pending', ...(approval.expiresAt ? { expiresAt: new Date(approval.expiresAt).toISOString() } : {}) };
+        return {
+          status: 'pending',
+          ...(approval.expiresAt ? { expiresAt: new Date(approval.expiresAt).toISOString() } : {}),
+        };
       // C5 decision 3: an expired approval counts as rejected.
       await tx.update(p).set({ status: 'expired' }).where(eq(p.id, approval.id));
       await writeStep(tx, run, input, step.attempt, 'failed', {
@@ -573,7 +593,11 @@ const checkApprovalServices = forModes((mode) =>
       if (!finished(run)) await setRunStatus(tx, run, 'running');
       return { status: 'expired' };
     },
-    auditDetails: (out, { input }) => ({ runId: input.runId, stepId: input.stepId, status: out.status }),
+    auditDetails: (out, { input }) => ({
+      runId: input.runId,
+      stepId: input.stepId,
+      status: out.status,
+    }),
   }),
 );
 

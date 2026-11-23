@@ -5,14 +5,13 @@
  */
 import { appendFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { StepExecutor } from '@hub/contracts';
 import { createDatabase } from '@hub/db';
-import { createRunner } from '../src/index.js';
+import { createRunner, type AnyStepExecutor } from '../src/index.js';
 
 const [url, orgId, runId, directory] = process.argv.slice(2) as [string, string, string, string];
 const log = (line: string) => appendFileSync(join(directory, 'calls.log'), `${line}\n`);
 
-const executors: StepExecutor[] = [
+const executors: AnyStepExecutor[] = [
   {
     kind: 'notify',
     async execute(step) {

@@ -7,10 +7,10 @@ import { createAiGateway } from '@hub/ai';
 import {
   createRunner,
   startAutomationWorker,
+  type AnyStepExecutor,
   type CreateStepServices,
   type Runner,
 } from '@hub/automation';
-import type { StepExecutor } from '@hub/contracts';
 import { appDatabase, setAiGateway, type JobWorkOptions } from '@hub/core';
 import { stepExecutors, stepServices } from './steps.js';
 
@@ -20,7 +20,7 @@ export interface WorkerOptions {
   /** The database. Defaults to the application's (DATABASE_URL, hub_app). */
   db?: Database;
   /** The step executors. Defaults to the built-in steps. */
-  executors?: readonly StepExecutor[];
+  executors?: readonly AnyStepExecutor[];
   /** The step services. Defaults to the built-in ones. */
   createServices?: CreateStepServices;
   /** Leave the AI gateway as it is (tests register their own). */

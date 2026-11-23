@@ -77,8 +77,7 @@ describe('WP-29 automation runner: acceptance', () => {
     const tampered = await h.automation(org, workflow);
     await h.setAutomation(tampered.id, { approved_spec_hash: `sha256:${'0'.repeat(64)}` });
     expect(
-      (await refusal(startRun(h.db, org.editor, { automationId: tampered.id, mode: 'live' })))
-        .code,
+      (await refusal(startRun(h.db, org.editor, { automationId: tampered.id, mode: 'live' }))).code,
     ).toBe('AUTOMATION_NOT_APPROVED');
     // Active, with an approved commit that is not where the entry is.
     const wrongVersion = await h.automation(org, workflow);
@@ -122,7 +121,14 @@ describe('WP-29 automation runner: acceptance', () => {
     const automation = await h.automation(org, workflow);
     const run = await startRun(h.db, org.editor, { automationId: automation.id, mode: 'live' });
 
-    const directory = join(import.meta.dirname, '..', '..', '..', 'test-results', `wp29-crash-${run.id}`);
+    const directory = join(
+      import.meta.dirname,
+      '..',
+      '..',
+      '..',
+      'test-results',
+      `wp29-crash-${run.id}`,
+    );
     mkdirSync(directory, { recursive: true });
     try {
       const child = spawn(
@@ -202,8 +208,11 @@ describe('WP-29 automation runner: acceptance', () => {
     });
     expect((await listPendingApprovals(h.db, org.editor, {})).items).toEqual([]);
     expect(
-      (await refusal(decideApproval(h.db, org.editor, { approvalId: waiting.id, decision: 'approved' })))
-        .code,
+      (
+        await refusal(
+          decideApproval(h.db, org.editor, { approvalId: waiting.id, decision: 'approved' }),
+        )
+      ).code,
     ).toBe('FORBIDDEN');
 
     await decideApproval(h.db, org.approver, {
@@ -222,8 +231,11 @@ describe('WP-29 automation runner: acceptance', () => {
       comment: 'Figures match the invoices.',
     });
     expect(
-      (await refusal(decideApproval(h.db, org.approver, { approvalId: waiting.id, decision: 'rejected' })))
-        .code,
+      (
+        await refusal(
+          decideApproval(h.db, org.approver, { approvalId: waiting.id, decision: 'rejected' }),
+        )
+      ).code,
     ).toBe('CONFLICT_STALE');
 
     // Rejection ends it.
@@ -329,7 +341,9 @@ describe('WP-29 automation runner: acceptance', () => {
     });
     const automation = await h.automation(org, workflow);
     // Activation registers the schedule in the job queue.
-    expect((await syncAutomationSchedule(h.db, org.approver, { automationId: automation.id })).schedule).toEqual({
+    expect(
+      (await syncAutomationSchedule(h.db, org.approver, { automationId: automation.id })).schedule,
+    ).toEqual({
       cron: '0 * * * *',
       timezone: 'Europe/London',
     });
@@ -339,7 +353,12 @@ describe('WP-29 automation runner: acceptance', () => {
     });
 
     const jobs = automationJobHandlers(h.db, runner);
-    const job = { orgId: org.id, automationId: automation.id, cron: '0 * * * *', timezone: 'Europe/London' };
+    const job = {
+      orgId: org.id,
+      automationId: automation.id,
+      cron: '0 * * * *',
+      timezone: 'Europe/London',
+    };
     // The same period, delivered three times (a retry, a second worker, a late job).
     await jobs.schedule(job, new Date('2026-11-23T10:00:04Z'));
     await jobs.schedule(job, new Date('2026-11-23T10:00:04Z'));
@@ -364,16 +383,18 @@ describe('WP-29 automation runner: acceptance', () => {
     );
     expect(rows.map((r) => r.at)).toEqual(['2026-11-23T10:00:00.000Z', '2026-11-23T11:00:00.000Z']);
     const ids = (
-      await h.owner.query(`select id from automation_runs where automation_id = $1`, [automation.id])
+      await h.owner.query(`select id from automation_runs where automation_id = $1`, [
+        automation.id,
+      ])
     ).rows.map((r) => r.id as string);
     for (const runId of ids)
       expect((await runner.advance(h.db, { orgId: org.id, runId })).outcome).toBe('succeeded');
     expect(s.calls.get('stock')).toBe(2);
 
     // When it fires, it is due at the latest matching minute in its own time zone.
-    expect(previousFiring('30 9 * * 1-5', 'Europe/London', new Date('2026-07-06T09:00:00Z'))).toEqual(
-      new Date('2026-07-06T08:30:00Z'),
-    );
+    expect(
+      previousFiring('30 9 * * 1-5', 'Europe/London', new Date('2026-07-06T09:00:00Z')),
+    ).toEqual(new Date('2026-07-06T08:30:00Z'));
     expect(previousFiring('0 * * * *', 'UTC', new Date('2026-11-23T10:59:59Z'))).toEqual(
       new Date('2026-11-23T10:00:00Z'),
     );
@@ -425,8 +446,12 @@ describe('WP-29 automation runner: acceptance', () => {
     ).toBe('AUTOMATION_PAUSED');
     // Nothing in the first organisation was paused.
     expect(
-      (await startRun(h.db, org.editor, { automationId: (await h.automation(org, workflow)).id, mode: 'live' }))
-        .status,
+      (
+        await startRun(h.db, org.editor, {
+          automationId: (await h.automation(org, workflow)).id,
+          mode: 'live',
+        })
+      ).status,
     ).toBe('queued');
 
     // An operator's limit of no runs a day pauses an organisation's runs too.

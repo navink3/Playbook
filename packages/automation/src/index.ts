@@ -143,6 +143,7 @@ export {
   startAutomationWorker,
   type AdvanceOutcome,
   type AdvanceResult,
+  type AnyStepExecutor,
   type CreateStepServices,
   type RunContext,
   type RunLimits,

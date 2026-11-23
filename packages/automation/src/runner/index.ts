@@ -8,7 +8,12 @@ export {
   type Runner,
   type RunnerOptions,
 } from './runner.js';
-export { createStepRegistry, isStepRegistry, type StepExecutorRegistry } from './registry.js';
+export {
+  createStepRegistry,
+  isStepRegistry,
+  type AnyStepExecutor,
+  type StepExecutorRegistry,
+} from './registry.js';
 export {
   RunLimitReached,
   formulaOnlyServices,

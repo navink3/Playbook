@@ -28,6 +28,7 @@ import {
   stopJobQueue,
 } from '@hub/core';
 import { createDatabase, type Database } from '@hub/db';
+import type { AnyStepExecutor } from '../src/index.js';
 import { createTestDatabase, type TestDatabase } from '@hub/db/testing';
 import { seedPlatformData } from '@hub/ontology';
 
@@ -218,7 +219,11 @@ export async function createRunnerHarness(): Promise<RunnerHarness> {
 
 // ------------------------------------------------------------------ specs
 
-export function spec(name: string, steps: Step[], extra: Partial<AutomationSpec> = {}): AutomationSpec {
+export function spec(
+  name: string,
+  steps: Step[],
+  extra: Partial<AutomationSpec> = {},
+): AutomationSpec {
   return { specVersion: 1, name, trigger: { kind: 'manual' }, inputs: [], steps, ...extra };
 }
 
@@ -271,7 +276,7 @@ function count(s: Script, stepId: string, itemIndex?: unknown): number {
 }
 
 /** Calculate, choose a path, for each and notify, as simple test executors. */
-export function testExecutors(s: Script): StepExecutor[] {
+export function testExecutors(s: Script): AnyStepExecutor[] {
   const calculate: StepExecutor<'calculate'> = {
     kind: 'calculate',
     async execute(step, ctx): Promise<StepResult> {
@@ -314,7 +319,10 @@ export function testExecutors(s: Script): StepExecutor[] {
     kind: 'for-each',
     async execute(step, ctx): Promise<StepResult> {
       count(s, step.id);
-      return { status: 'succeeded', output: await ctx.services.evaluate(step.config.items, ctx.scope) };
+      return {
+        status: 'succeeded',
+        output: await ctx.services.evaluate(step.config.items, ctx.scope),
+      };
     },
   };
   const notify: StepExecutor<'notify'> = {
@@ -347,6 +355,7 @@ export async function eventually<T>(
 /** The run's step statuses, as `stepId:status` (with `#item` inside a for-each). */
 export function statuses(rows: StepRowView[]): string[] {
   return rows.map(
-    (r) => `${r.step_id}${r.item_index === null ? '' : `#${r.item_index}`}:${r.attempt}:${r.status}`,
+    (r) =>
+      `${r.step_id}${r.item_index === null ? '' : `#${r.item_index}`}:${r.attempt}:${r.status}`,
   );
 }

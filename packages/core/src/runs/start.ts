@@ -75,17 +75,35 @@ async function lockAutomation(tx: Transaction, automationId: string): Promise<vo
 }
 
 function runTriggerOf(input: StartRunInput): RunTrigger {
-  const trigger: RunTrigger = { ...(input.trigger ?? { kind: input.mode === 'test' ? 'test' : 'manual' }) };
+  const trigger: RunTrigger = {
+    ...(input.trigger ?? { kind: input.mode === 'test' ? 'test' : 'manual' }),
+  };
   if (input.inputs && Object.keys(input.inputs).length > 0) trigger.runInputs = input.inputs;
   const issues: ValidationIssue[] = [];
   if (input.mode === 'test' && trigger.kind !== 'test')
-    issues.push({ field: '/trigger/kind', code: 'not-an-option', message: 'A test run is started as a test.' });
+    issues.push({
+      field: '/trigger/kind',
+      code: 'not-an-option',
+      message: 'A test run is started as a test.',
+    });
   if (input.mode === 'live' && trigger.kind === 'test')
-    issues.push({ field: '/trigger/kind', code: 'not-an-option', message: 'A live run cannot be started as a test.' });
+    issues.push({
+      field: '/trigger/kind',
+      code: 'not-an-option',
+      message: 'A live run cannot be started as a test.',
+    });
   if (trigger.kind === 'schedule' && !trigger.scheduledFor)
-    issues.push({ field: '/trigger/scheduledFor', code: 'required', message: 'A scheduled run says which time it is for.' });
+    issues.push({
+      field: '/trigger/scheduledFor',
+      code: 'required',
+      message: 'A scheduled run says which time it is for.',
+    });
   if (trigger.kind === 'event' && !trigger.event)
-    issues.push({ field: '/trigger/event', code: 'required', message: 'An event run says which event started it.' });
+    issues.push({
+      field: '/trigger/event',
+      code: 'required',
+      message: 'An event run says which event started it.',
+    });
   if (issues.length > 0) throw validationError(issues);
   return trigger;
 }
@@ -138,9 +156,17 @@ function defineStart(mode: RunMode, db: Database): Service<StartRunInput, RunVie
           });
         const issues: ValidationIssue[] = [];
         if (!isSpecShaped(input.spec))
-          issues.push({ field: '/spec', code: 'required', message: 'A test run needs the workflow to test.' });
+          issues.push({
+            field: '/spec',
+            code: 'required',
+            message: 'A test run needs the workflow to test.',
+          });
         if (!input.specCommitId)
-          issues.push({ field: '/specCommitId', code: 'required', message: 'A test run says which version it tests.' });
+          issues.push({
+            field: '/specCommitId',
+            code: 'required',
+            message: 'A test run says which version it tests.',
+          });
         if (issues.length > 0) throw validationError(issues);
         spec = input.spec!;
         commitId = input.specCommitId!;
@@ -162,7 +188,8 @@ function defineStart(mode: RunMode, db: Database): Service<StartRunInput, RunVie
             ),
           )
           .limit(1);
-        if (existing) return runViewOf(existing, automation.name, await readStepRows(tx, existing.id));
+        if (existing)
+          return runViewOf(existing, automation.name, await readStepRows(tx, existing.id));
       }
 
       const base = {

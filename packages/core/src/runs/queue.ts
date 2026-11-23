@@ -70,8 +70,7 @@ const instances = new Map<string, Instance>();
 
 /** The connection string of the database a Database handle uses (its pg pool). */
 function connectionStringOf(db: Database): string {
-  const pool = (db as unknown as { $client?: { options?: { connectionString?: string } } })
-    .$client;
+  const pool = (db as unknown as { $client?: { options?: { connectionString?: string } } }).$client;
   const url = pool?.options?.connectionString;
   if (!url) throw new Error('The job queue needs a database created from a connection string.');
   return url;
@@ -120,7 +119,10 @@ export async function jobQueue(db: Database, options: JobQueueOptions = {}): Pro
 }
 
 /** Stops the job queue of one database, or of every database; waits for active jobs up to the timeout. */
-export async function stopJobQueue(db?: Database, options: { timeout?: number } = {}): Promise<void> {
+export async function stopJobQueue(
+  db?: Database,
+  options: { timeout?: number } = {},
+): Promise<void> {
   const urls = db ? [connectionStringOf(db)] : [...instances.keys()];
   await Promise.all(
     urls.map(async (url) => {
@@ -154,9 +156,15 @@ export async function sendJob(
 
 /** Wakes a run: one job per run waits at most, so a wake-up for a run already queued is dropped. */
 export function wakeRun(db: Database, tx: Transaction | null, job: RunJob): Promise<string | null> {
-  return sendJob(db, tx, JOB_QUEUES.run, { orgId: job.orgId, runId: job.runId }, {
-    singletonKey: job.runId,
-  });
+  return sendJob(
+    db,
+    tx,
+    JOB_QUEUES.run,
+    { orgId: job.orgId, runId: job.runId },
+    {
+      singletonKey: job.runId,
+    },
+  );
 }
 
 /** Wakes a run at a time: a timer job, which wakes the run when it comes due. */
@@ -233,10 +241,15 @@ export async function workJobs(
 /** Registers (or replaces) an automation's schedule. Fires into the schedule queue. */
 export async function setSchedule(db: Database, job: ScheduleJob): Promise<void> {
   const boss = await jobQueue(db);
-  await boss.schedule(JOB_QUEUES.schedule, job.cron, { ...job }, {
-    tz: job.timezone,
-    key: job.automationId,
-  });
+  await boss.schedule(
+    JOB_QUEUES.schedule,
+    job.cron,
+    { ...job },
+    {
+      tz: job.timezone,
+      key: job.automationId,
+    },
+  );
 }
 
 /** Removes an automation's schedule, if it has one. */

@@ -4,11 +4,10 @@
  * registered here at integration. Until then the runner has no executors, and a live run fails
  * at its first step saying that kind of step cannot run yet. Approval steps need no executor.
  */
-import type { CreateStepServices } from '@hub/automation';
-import type { StepExecutor } from '@hub/contracts';
+import type { AnyStepExecutor, CreateStepServices } from '@hub/automation';
 
 /** The step executors, one per kind. */
-export function stepExecutors(): StepExecutor[] {
+export function stepExecutors(): AnyStepExecutor[] {
   return [];
 }
 

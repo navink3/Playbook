@@ -5,6 +5,9 @@
  */
 import { STEP_KINDS, type StepExecutor, type StepKind } from '@hub/contracts';
 
+/** A step executor of any one kind (C5 StepExecutor<K> for some K). */
+export type AnyStepExecutor = { [K in StepKind]: StepExecutor<K> }[StepKind];
+
 export interface StepExecutorRegistry {
   /** The executor for a kind, if one is registered. */
   get<K extends StepKind>(kind: K): StepExecutor<K> | undefined;
@@ -13,8 +16,8 @@ export interface StepExecutorRegistry {
 }
 
 /** A registry of one executor per kind. Two for the same kind, or an unknown kind, is an error. */
-export function createStepRegistry(executors: readonly StepExecutor[]): StepExecutorRegistry {
-  const byKind = new Map<StepKind, StepExecutor>();
+export function createStepRegistry(executors: readonly AnyStepExecutor[]): StepExecutorRegistry {
+  const byKind = new Map<StepKind, AnyStepExecutor>();
   for (const executor of executors) {
     if (!STEP_KINDS.includes(executor.kind))
       throw new Error(`There is no step kind "${String(executor.kind)}".`);

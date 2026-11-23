@@ -4,12 +4,7 @@
  * pause switch for a whole organisation.
  */
 import { and, desc, eq, inArray, lt, or, sql } from 'drizzle-orm';
-import {
-  HubError,
-  type Actor,
-  type RunMode,
-  type Recipients,
-} from '@hub/contracts';
+import { HubError, type Actor, type RunMode, type Recipients } from '@hub/contracts';
 import { schema, withActor, type Database, type Transaction } from '@hub/db';
 import { principalFor, type AccessResource } from '../access/index.js';
 import { ownOrganisation, type OrganisationResource } from '../files/files.js';
@@ -201,7 +196,12 @@ export async function cancelRun(
 // ------------------------------------------------------------------ approvals
 
 /** Whether the person is one of an approval's approvers (anyone allowed to decide, when none are named). */
-async function isApprover(tx: Transaction, actor: Actor, orgId: string, approvers: Recipients): Promise<boolean> {
+async function isApprover(
+  tx: Transaction,
+  actor: Actor,
+  orgId: string,
+  approvers: Recipients,
+): Promise<boolean> {
   const roles = approvers.roles ?? [];
   const userIds = approvers.userIds ?? [];
   if (roles.length === 0 && userIds.length === 0) return true;
@@ -258,7 +258,8 @@ export const listPendingApprovals = defineService<
       .orderBy(p.requestedAt, p.id);
     const mine = [];
     for (const row of rows) {
-      if (await isApprover(tx, actor, resource.id, row.approval.approvers as Recipients)) mine.push(row);
+      if (await isApprover(tx, actor, resource.id, row.approval.approvers as Recipients))
+        mine.push(row);
       if (mine.length > limit) break;
     }
     const page = mine.slice(0, limit);
@@ -324,13 +325,17 @@ function defineDecide(db: Database): Service<DecideApprovalInput, ApprovalView> 
     act: async ({ tx, actor, input, resource }) => {
       const { approval, run } = resource;
       if (approval.status !== 'pending' || run.status !== 'waiting-for-approval')
-        throw new HubError('CONFLICT_STALE', { message: 'This approval has already been decided.' });
+        throw new HubError('CONFLICT_STALE', {
+          message: 'This approval has already been decided.',
+        });
       if (approval.expiresAt && Date.parse(approval.expiresAt) <= Date.now())
         throw new HubError('CONFLICT_STALE', {
           message: 'This approval has expired, so it counts as rejected.',
         });
       if (!(await isApprover(tx, actor, run.orgId, approval.approvers as Recipients)))
-        throw new HubError('FORBIDDEN', { message: 'You are not one of the approvers of this step.' });
+        throw new HubError('FORBIDDEN', {
+          message: 'You are not one of the approvers of this step.',
+        });
 
       const now = new Date().toISOString();
       const [decided] = await tx
@@ -440,7 +445,9 @@ export async function syncScheduleFor(
   return schedule;
 }
 
-function defineSync(db: Database): Service<{ automationId: string }, { schedule: { cron: string; timezone: string } | null }> {
+function defineSync(
+  db: Database,
+): Service<{ automationId: string }, { schedule: { cron: string; timezone: string } | null }> {
   return defineService<
     { automationId: string },
     AutomationResource,
@@ -456,7 +463,10 @@ function defineSync(db: Database): Service<{ automationId: string }, { schedule:
     },
     load: (tx, input) => loadAutomationResource(tx, input.automationId),
     act: async ({ tx, resource }) => ({ schedule: await syncScheduleFor(db, tx, resource.row) }),
-    auditDetails: (out, { input }) => ({ automationId: input.automationId, scheduled: !!out.schedule }),
+    auditDetails: (out, { input }) => ({
+      automationId: input.automationId,
+      scheduled: !!out.schedule,
+    }),
   });
 }
 
@@ -511,7 +521,10 @@ export const pauseOrganisationAutomations = defineService<
       .returning({ id: a.id });
     return { pausedAutomationIds: paused.map((p) => p.id) };
   },
-  auditDetails: (out) => ({ paused: out.pausedAutomationIds.length, automationIds: out.pausedAutomationIds }),
+  auditDetails: (out) => ({
+    paused: out.pausedAutomationIds.length,
+    automationIds: out.pausedAutomationIds,
+  }),
 });
 
 /** Ids of an organisation's active automations (for the trigger handling), read as the platform. */
@@ -520,6 +533,8 @@ export async function activeAutomations(db: Database, orgId: string): Promise<Au
     tx
       .select()
       .from(schema.automations)
-      .where(and(eq(schema.automations.orgId, orgId), inArray(schema.automations.state, ['active']))),
+      .where(
+        and(eq(schema.automations.orgId, orgId), inArray(schema.automations.state, ['active'])),
+      ),
   );
 }

@@ -111,10 +111,7 @@ export async function checkDailyLimit(tx: Transaction, orgId: string): Promise<v
  * active, with the approved version the run is executing, and its organisation not paused. A test
  * run needs its automation not retired.
  */
-export async function continuationProblem(
-  tx: Transaction,
-  run: RunRow,
-): Promise<RunStop | null> {
+export async function continuationProblem(tx: Transaction, run: RunRow): Promise<RunStop | null> {
   if (run.status === 'cancelled')
     return {
       status: 'cancelled',
@@ -137,12 +134,18 @@ export async function continuationProblem(
   if (await organisationPaused(tx, run.orgId))
     return {
       status: 'cancelled',
-      error: { code: 'AUTOMATION_PAUSED', message: 'Automations are paused for your organisation.' },
+      error: {
+        code: 'AUTOMATION_PAUSED',
+        message: 'Automations are paused for your organisation.',
+      },
     };
   if (automation.state === 'paused')
     return {
       status: 'cancelled',
-      error: { code: 'AUTOMATION_PAUSED', message: 'This automation was paused, so the run stopped.' },
+      error: {
+        code: 'AUTOMATION_PAUSED',
+        message: 'This automation was paused, so the run stopped.',
+      },
     };
   if (
     automation.state !== 'active' ||

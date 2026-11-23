@@ -48,7 +48,12 @@ import type { Database } from '@hub/db';
 import { analyseFormula } from '../formulas/analyse.js';
 import { expressionsOf, isExpression } from '../validate/rules.js';
 import { indexSteps, type StepInfo } from '../validate/steps.js';
-import { createStepRegistry, isStepRegistry, type StepExecutorRegistry } from './registry.js';
+import {
+  createStepRegistry,
+  isStepRegistry,
+  type AnyStepExecutor,
+  type StepExecutorRegistry,
+} from './registry.js';
 import {
   formulaOnlyServices,
   isRunLimit,
@@ -77,7 +82,7 @@ export type CreateStepServices = (
 
 export interface RunnerOptions {
   /** The step executors, by kind. */
-  executors?: StepExecutorRegistry | readonly StepExecutor[];
+  executors?: StepExecutorRegistry | readonly AnyStepExecutor[];
   /** Step services for a run. Defaults to formulas only. */
   createServices?: CreateStepServices;
   /** Longest wait before a retry, in seconds. Default one hour. */
@@ -91,12 +96,7 @@ export interface RunnerOptions {
 
 /** Where advance() left a run. */
 export type AdvanceOutcome =
-  | 'succeeded'
-  | 'failed'
-  | 'cancelled'
-  | 'waiting-for-approval'
-  | 'waiting-to-retry'
-  | 'not-found';
+  'succeeded' | 'failed' | 'cancelled' | 'waiting-for-approval' | 'waiting-to-retry' | 'not-found';
 
 export interface AdvanceResult {
   outcome: AdvanceOutcome;
@@ -122,6 +122,13 @@ class LostActor extends Error {
   }
 }
 
+/** The run ended (cancelled) while the runner was working on it. */
+class RunEnded extends Error {
+  constructor() {
+    super('The run has already ended.');
+  }
+}
+
 type Outcome =
   | { kind: 'done' }
   | { kind: 'waiting' }
@@ -139,6 +146,8 @@ interface Level {
   /** This level's own outputs, by step id: a for-each item's result. */
   own: Record<string, unknown>;
 }
+
+const seconds = (n: number) => `${n} ${n === 1 ? 'second' : 'seconds'}`;
 
 const keyOf = (stepId: string, itemIndex?: number) => `${stepId}#${itemIndex ?? ''}`;
 
@@ -231,6 +240,7 @@ class Execution {
     } catch (error) {
       if (error instanceof HubError && LOST_ACTOR_CODES.has(error.code))
         throw new LostActor(error.code);
+      if (error instanceof HubError && error.code === 'CONFLICT_STALE') throw new RunEnded();
       throw error;
     }
   }
@@ -246,11 +256,15 @@ class Execution {
     try {
       outcome = await this.runLevel(this.run.spec.steps, { outputs: {}, own: {} });
     } catch (error) {
-      if (!isRunLimit(error)) throw error;
-      outcome = {
-        kind: 'failed',
-        error: { code: 'LIMIT_REACHED', message: error.message, stepId: this.current ?? '' },
-      };
+      if (error instanceof RunEnded) {
+        const stopped = await this.reload();
+        outcome = stopped ?? { kind: 'retrying' };
+      } else if (isRunLimit(error)) {
+        outcome = {
+          kind: 'failed',
+          error: { code: 'LIMIT_REACHED', message: error.message, stepId: this.current ?? '' },
+        };
+      } else throw error;
     }
     const runId = this.run.id;
     switch (outcome.kind) {
@@ -305,9 +319,9 @@ class Execution {
         continue;
       } else if (record?.status === 'succeeded' || record?.status === 'simulated') {
         this.keep(level, step, record.output);
-        flow = { kind: 'next', index: this.routeAfterSettled(steps, i, level, step.next) };
+        flow = await this.routeAfterSettled(steps, i, level, record, step.next);
       } else if (record?.status === 'failed') {
-        flow = this.afterFailure(steps, i, level, record.error ?? errorOf(null));
+        flow = await this.afterFailure(steps, i, level, record);
       } else if (
         record?.status === 'pending' &&
         record.startedAt &&
@@ -342,40 +356,72 @@ class Execution {
   }
 
   /**
-   * The next step after a settled one. Jumps the runner took are recorded as skipped steps; a
-   * step settled outside the runner (an approval decided) follows its own `next`.
+   * The next step after a settled one. Jumps the runner took are already recorded as skipped
+   * steps. A step settled outside the runner (an approval decided, or expired) follows its own
+   * `next` or error path, and the steps it jumps over are recorded as skipped now.
    */
-  private routeAfterSettled(
+  private async routeAfterSettled(
     steps: readonly Step[],
     i: number,
     level: Level,
+    record: StepRunRecord,
     staticNext: string | undefined,
-  ): number {
+  ): Promise<Flow> {
     let j = i + 1;
     while (j < steps.length && this.latest(steps[j]!.id, level.itemIndex)?.status === 'skipped')
       j++;
     if (j === i + 1 && staticNext !== undefined) {
       const target = targetIndex(steps, staticNext, i);
-      const untouched = steps
-        .slice(j, target)
-        .every((s) => this.latest(s.id, level.itemIndex) === undefined);
-      if (untouched) j = target;
+      const between = steps.slice(j, target);
+      if (
+        between.length > 0 &&
+        between.every((s) => this.latest(s.id, level.itemIndex) === undefined)
+      ) {
+        const status =
+          record.status === 'simulated'
+            ? 'simulated'
+            : record.status === 'failed'
+              ? 'failed'
+              : 'succeeded';
+        const skipped = this.skippedBetween(
+          steps,
+          i,
+          target,
+          this.jumpExplanation(steps, i, target),
+        );
+        await this.core(() =>
+          recordStep(this.db, this.actor, this.mode, {
+            ...this.stepKey(steps[i]!, level, record.attempt),
+            status,
+            skipped,
+          }),
+        );
+        for (const s of skipped)
+          this.remember({
+            stepId: s.stepId,
+            ...(level.itemIndex !== undefined ? { itemIndex: level.itemIndex } : {}),
+            attempt: 1,
+            status: 'skipped',
+          });
+        j = target;
+      }
     }
-    return j;
+    return { kind: 'next', index: j };
   }
 
   /** What follows a failure that will not be retried: the step's error path, or the end of the run. */
-  private afterFailure(
+  private async afterFailure(
     steps: readonly Step[],
     i: number,
     level: Level,
-    error: { code: string; message: string },
-  ): Flow {
+    record: StepRunRecord,
+  ): Promise<Flow> {
     const step = steps[i]!;
+    const error = record.error ?? errorOf(null);
     const then = step.onError?.then ?? 'fail';
     if (then === 'fail') return { kind: 'failed', error: { ...error, stepId: step.id } };
     const next = then === 'continue' ? step.next : then.goto;
-    return { kind: 'next', index: this.routeAfterSettled(steps, i, level, next) };
+    return this.routeAfterSettled(steps, i, level, record, next);
   }
 
   private skippedBetween(
@@ -426,7 +472,14 @@ class Execution {
       inputs = await this.inputsFor(step);
     } catch (error) {
       if (isRunLimit(error)) {
-        await this.settle(steps, i, level, attempt, { status: 'failed', error: errorOf(error), retryable: false }, {});
+        await this.settle(
+          steps,
+          i,
+          level,
+          attempt,
+          { status: 'failed', error: errorOf(error), retryable: false },
+          {},
+        );
         throw error;
       }
       return this.settle(
@@ -434,7 +487,11 @@ class Execution {
         i,
         level,
         attempt,
-        { status: 'failed', error: errorOf(error), retryable: TRANSIENT_CODES.has(errorOf(error).code) },
+        {
+          status: 'failed',
+          error: errorOf(error),
+          retryable: TRANSIENT_CODES.has(errorOf(error).code),
+        },
         {},
       );
     }
@@ -451,7 +508,14 @@ class Execution {
       result = await this.execute(step, attempt, scope);
     } catch (error) {
       if (!isRunLimit(error)) throw error;
-      await this.settle(steps, i, level, attempt, { status: 'failed', error: errorOf(error), retryable: false }, inputs);
+      await this.settle(
+        steps,
+        i,
+        level,
+        attempt,
+        { status: 'failed', error: errorOf(error), retryable: false },
+        inputs,
+      );
       throw error;
     }
     if (step.kind === 'for-each' && result.status === 'succeeded') {
@@ -464,7 +528,10 @@ class Execution {
           attempt,
           {
             status: 'failed',
-            error: { code: 'VALIDATION_FAILED', message: 'The items to go through are not a list.' },
+            error: {
+              code: 'VALIDATION_FAILED',
+              message: 'The items to go through are not a list.',
+            },
             retryable: false,
           },
           inputs,
@@ -555,7 +622,7 @@ class Execution {
     if (remainingMs <= 0)
       throw new RunLimitReached(
         'maxDurationSeconds',
-        `This run has used the ${this.limits.maxDurationSeconds} seconds it may take, so it stopped.`,
+        `This run has used the ${seconds(this.limits.maxDurationSeconds)} it may take, so it stopped.`,
       );
     const stepMs =
       step.timeoutSeconds !== undefined
@@ -593,13 +660,13 @@ class Execution {
         if (runOut)
           throw new RunLimitReached(
             'maxDurationSeconds',
-            `This run has used the ${this.limits.maxDurationSeconds} seconds it may take, so it stopped.`,
+            `This run has used the ${seconds(this.limits.maxDurationSeconds)} it may take, so it stopped.`,
           );
         return {
           status: 'failed',
           error: {
             code: 'LIMIT_REACHED',
-            message: `This step took longer than its ${step.timeoutSeconds} seconds, so it was stopped.`,
+            message: `This step took longer than its time limit (${seconds(step.timeoutSeconds ?? 0)}), so it was stopped.`,
           },
           retryable: true,
         };
@@ -652,9 +719,7 @@ class Execution {
           : { decision: { matched: 'Simulated', explanation: result.description } }),
         ...(skipped.length > 0 ? { skipped } : {}),
       };
-      const { costUsd } = await this.core(() =>
-        recordStep(this.db, this.actor, this.mode, fields),
-      );
+      const { costUsd } = await this.core(() => recordStep(this.db, this.actor, this.mode, fields));
       this.usage.costUsd = costUsd;
       this.remember(this.recordOf(fields));
       for (const s of skipped)
@@ -699,13 +764,16 @@ class Execution {
 
     const then = step.onError?.then ?? 'fail';
     const target =
-      then === 'fail'
-        ? i + 1
-        : targetIndex(steps, then === 'continue' ? step.next : then.goto, i);
+      then === 'fail' ? i + 1 : targetIndex(steps, then === 'continue' ? step.next : then.goto, i);
     const skipped =
       then === 'fail'
         ? []
-        : this.skippedBetween(steps, i, target, `Not needed: ${this.name(step)} failed, and its error path went on from there.`);
+        : this.skippedBetween(
+            steps,
+            i,
+            target,
+            `Not needed: ${this.name(step)} failed, and its error path went on from there.`,
+          );
     await this.core(() =>
       recordStep(this.db, this.actor, this.mode, {
         ...key,
@@ -771,7 +839,14 @@ class Execution {
         shown[key] = await this.value(value, scope);
     } catch (error) {
       if (isRunLimit(error)) throw error;
-      return this.settle(steps, i, level, attempt, { status: 'failed', error: errorOf(error), retryable: false }, inputs);
+      return this.settle(
+        steps,
+        i,
+        level,
+        attempt,
+        { status: 'failed', error: errorOf(error), retryable: false },
+        inputs,
+      );
     }
     await this.core(() =>
       requestApproval(this.db, this.actor, this.mode, {
@@ -855,7 +930,11 @@ export function createRunner(options: RunnerOptions = {}): Runner {
     async advance(db, job) {
       const context = await runJobContext(db, job);
       if (!context) return { outcome: 'not-found', runId: job.runId };
-      if (context.status === 'succeeded' || context.status === 'failed' || context.status === 'cancelled')
+      if (
+        context.status === 'succeeded' ||
+        context.status === 'failed' ||
+        context.status === 'cancelled'
+      )
         return { outcome: context.status, runId: job.runId };
       const { actor, mode } = context;
       try {
