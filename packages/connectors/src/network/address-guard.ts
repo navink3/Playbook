@@ -37,7 +37,16 @@ for (const [network, prefix] of [
   ['::', 128],
   ['::1', 128],
   ['100::', 64],
+  // Local-use NAT64 (RFC 8215): translated to an address on the operator's own network.
+  ['64:ff9b:1::', 48],
+  // Teredo (RFC 4380) carries an IPv4 server and client address; never an app's own host.
+  ['2001::', 32],
+  ['2001:2::', 48],
+  // ORCHID and ORCHIDv2: identifiers, not routable addresses.
+  ['2001:10::', 28],
+  ['2001:20::', 28],
   ['2001:db8::', 32],
+  ['3fff::', 20],
   ['fc00::', 7],
   ['fe80::', 10],
   ['fec0::', 10],
@@ -45,17 +54,54 @@ for (const [network, prefix] of [
 ] as const)
   blocked.addSubnet(network, prefix, 'ipv6');
 
-/** The IPv4 address inside an IPv4-mapped, IPv4-compatible or NAT64 IPv6 address, if any. */
-function embeddedIpv4(address: string): string | undefined {
-  const lower = address.toLowerCase();
-  const dotted = /^(?:::ffff:|::|64:ff9b::)(\d+\.\d+\.\d+\.\d+)$/.exec(lower);
-  if (dotted) return dotted[1];
-  const hex = /^(?:::ffff:|64:ff9b::)([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(lower);
-  if (hex) {
-    const high = parseInt(hex[1]!, 16);
-    const low = parseInt(hex[2]!, 16);
-    return `${high >> 8}.${high & 255}.${low >> 8}.${low & 255}`;
+/** The 16 bytes of an IPv6 address in any of its written forms, or undefined. */
+function ipv6Bytes(address: string): number[] | undefined {
+  let text = address.toLowerCase();
+  const tail: number[] = [];
+  const dotted = /^(.*:)(\d+\.\d+\.\d+\.\d+)$/.exec(text);
+  if (dotted) {
+    if (isIP(dotted[2]!) !== 4) return undefined;
+    tail.push(...dotted[2]!.split('.').map(Number));
+    text = dotted[1]!.endsWith('::') ? dotted[1]! : dotted[1]!.slice(0, -1);
   }
+  const halves = text.split('::');
+  if (halves.length > 2) return undefined;
+  const groups = (part: string) => (part === '' ? [] : part.split(':'));
+  const head = groups(halves[0]!);
+  const rest = halves.length === 2 ? groups(halves[1]!) : [];
+  const total = 8 - tail.length / 2;
+  const missing = total - head.length - rest.length;
+  if (halves.length === 1 ? missing !== 0 : missing < 0) return undefined;
+  const all = [...head, ...Array<string>(halves.length === 2 ? missing : 0).fill('0'), ...rest];
+  const bytes: number[] = [];
+  for (const group of all) {
+    if (!/^[0-9a-f]{1,4}$/.test(group)) return undefined;
+    const value = parseInt(group, 16);
+    bytes.push(value >> 8, value & 255);
+  }
+  bytes.push(...tail);
+  return bytes.length === 16 ? bytes : undefined;
+}
+
+const v4 = (b: readonly number[]) => b.join('.');
+const zero = (b: readonly number[]) => b.every((x) => x === 0);
+
+/**
+ * The IPv4 address an IPv6 address carries, if it carries one that decides where it goes:
+ * IPv4-mapped (::ffff:0:0/96), IPv4-compatible (::/96), IPv4-translated (::ffff:0:0:0/96),
+ * well-known NAT64 (64:ff9b::/96) and 6to4 (2002::/16), in any written form.
+ */
+function embeddedIpv4(address: string): string | undefined {
+  const b = ipv6Bytes(address);
+  if (!b) return undefined;
+  const last = b.slice(12, 16);
+  if (zero(b.slice(0, 10)) && b[10] === 0xff && b[11] === 0xff) return v4(last);
+  if (zero(b.slice(0, 12))) return v4(last);
+  if (zero(b.slice(0, 8)) && b[8] === 0xff && b[9] === 0xff && zero(b.slice(10, 12)))
+    return v4(last);
+  if (b[0] === 0 && b[1] === 0x64 && b[2] === 0xff && b[3] === 0x9b && zero(b.slice(4, 12)))
+    return v4(last);
+  if (b[0] === 0x20 && b[1] === 0x02) return v4(b.slice(2, 6));
   return undefined;
 }
 
@@ -65,9 +111,11 @@ export function isNonPublicAddress(address: string): boolean {
   const family = isIP(bare);
   if (family === 4) return blocked.check(bare, 'ipv4');
   if (family === 6) {
-    const v4 = embeddedIpv4(bare);
-    if (v4) return blocked.check(v4, 'ipv4');
-    return blocked.check(bare, 'ipv6');
+    if (blocked.check(bare, 'ipv6')) return true;
+    const carried = embeddedIpv4(bare);
+    if (carried) return blocked.check(carried, 'ipv4');
+    // An address this check cannot read is treated as not public.
+    return ipv6Bytes(bare) === undefined;
   }
   return true;
 }

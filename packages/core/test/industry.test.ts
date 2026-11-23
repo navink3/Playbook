@@ -287,9 +287,10 @@ describe('acceptance', () => {
     );
     expect(await withActor(h.db, stranger.owner, (tx) => industryOf(tx, randomUUID()))).toBeNull();
 
-    // Operators can read every settings row to curate publishers, but are held to the
+    // Operators read the directory fields to curate publishers, never the settings row itself
+    // (it holds who paused the company's automations, security review S-13). They are held to the
     // organisation-directory rule here, and cannot list the company's knowledge.
-    expect(await readSettings(h.operator.owner)).toHaveLength(1);
+    expect(await readSettings(h.operator.owner)).toEqual([]);
     expect(await withActor(h.db, h.operator.owner, (tx) => industryOf(tx, company.id))).toBeNull();
     await expectHubError(
       listIndustryKnowledge(h.db, h.operator.owner, { organizationId: company.id }),

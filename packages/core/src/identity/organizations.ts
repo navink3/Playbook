@@ -11,7 +11,7 @@ import { recordAudit } from '../audit/index.js';
 import { organisationPauseOf } from '../runs/checks.js';
 import { defineService, inputSchema } from '../service/index.js';
 import { identity, organizationStore } from './auth.js';
-import { platformStatusOf } from './platform.js';
+import { organisationDirectoryOf, platformStatusOf } from './platform.js';
 import type { MyOrganisation, Organisation, PersonRef, SignedInPerson } from './types.js';
 
 /** An organisation as the resource of org.* and member.* actions. */
@@ -49,24 +49,19 @@ export async function readOrganisation(
   tx: Transaction,
   organizationId: string,
 ): Promise<Organisation | null> {
-  const [row] = await tx
+  const [found] = await tx
     .select({
       id: schema.organization.id,
       name: schema.organization.name,
       slug: schema.organization.slug,
       logo: schema.organization.logo,
       createdAt: schema.organization.createdAt,
-      industryCode: schema.organizationSettings.industryCode,
-      publisherBio: schema.organizationSettings.publisherBio,
     })
     .from(schema.organization)
-    .leftJoin(
-      schema.organizationSettings,
-      eq(schema.organizationSettings.orgId, schema.organization.id),
-    )
     .where(eq(schema.organization.id, organizationId))
     .limit(1);
-  if (!row) return null;
+  if (!found) return null;
+  const row = { ...found, ...(await organisationDirectoryOf(tx, organizationId)) };
   const platform = await platformStatusOf(tx, organizationId);
   const automationsPaused = (await actingIn(tx, organizationId))
     ? await organisationPauseOf(tx, organizationId)

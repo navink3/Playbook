@@ -446,24 +446,22 @@ describe('http tools', () => {
     expect(sent).toHaveLength(0);
   });
 
-  it('allows a local address only for the test connector', async () => {
+  it('S-02: a new version of the test app with web tools gets the same address checks as any app', async () => {
     const localTestApp: ConnectorDefinition = {
       ...WEB_DEFINITION,
       id: TEST_CONNECTOR_ID,
       version: 2,
-      baseUrl: 'https://local.hub-test.example',
+      baseUrl: 'https://10.0.0.1:8443',
     };
     await h.addDefinitions([localTestApp]);
     try {
       const connection = await connect(TEST_CONNECTOR_ID, ['get-invoice'], { token: 'web-token' });
-      reply = {
-        status: 200,
-        body: JSON.stringify({
-          data: { invoice: { number: '1', total: { value: 1, unit: 'GBP' } } },
-        }),
-      };
-      await h.runtime(owner).callTool(orgId, connection.id, 'get-invoice', { invoiceId: '1' });
-      expect(sent[0]!.allowLocal).toBe(true);
+      const error = await expectHubError(
+        h.runtime(owner).callTool(orgId, connection.id, 'get-invoice', { invoiceId: '1' }),
+        'CONNECTION_FAILED',
+      );
+      expect(error.message).toMatch(/address is not allowed/);
+      expect(sent).toHaveLength(0);
     } finally {
       await h.owner.query(
         `delete from connections where connector_version = 2 and connector_id = $1`,

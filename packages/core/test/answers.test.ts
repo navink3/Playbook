@@ -70,6 +70,11 @@ class AnsweringProvider implements AiProvider {
   }
 }
 
+/** A Company Brain fact needs an explicit basis and source (test report D-02): the person states it. */
+const statedBy = (userId: string) => ({
+  basis: 'assumption' as const,
+  sources: [{ kind: 'person' as const, userId, statedAt: new Date().toISOString() }],
+});
 let h: RepositoryHarness;
 /** Org A's public playbook: released 1.0, then changed on its main version. */
 let playbook: {
@@ -140,6 +145,7 @@ beforeAll(async () => {
         name: 'Zebra supplier contract',
         statement: 'Our zebra supplier contract renews in March.',
       },
+      provenance: statedBy(h.org.owner.id),
     },
   ]);
   brainA = { id: a.id, factId: aFact.entryIds[0]! };
@@ -148,6 +154,7 @@ beforeAll(async () => {
     {
       typeId: 'hub.company.fact',
       data: { name: 'Discount policy', statement: 'We never give discounts above 15%.' },
+      provenance: statedBy(h.outside.owner.id),
     },
   ]);
   brainB = { id: b.id, factId: bFact.entryIds[0]! };
@@ -432,6 +439,7 @@ describe('cited answers (WP-28)', () => {
           name: 'Zebra supplier contract',
           statement: 'Our zebra supplier contract renews in June.',
         },
+        provenance: statedBy(h.org.owner.id),
       },
     ]);
     expect(

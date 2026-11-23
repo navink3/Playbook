@@ -45,6 +45,13 @@ afterAll(async () => {
   await h?.close();
 });
 
+const STATED = {
+  basis: 'assumption' as const,
+  sources: [
+    { kind: 'person' as const, userId: 'stated-in-test', statedAt: '2026-11-23T00:00:00Z' },
+  ],
+};
+
 const dataOf = (entries: { id: string; data: Record<string, unknown> }[]) =>
   Object.fromEntries(entries.map((e) => [e.id, e.data]));
 
@@ -72,6 +79,9 @@ describe('repository service', () => {
             draftId: draft.id,
             entryId,
             entry: { typeId: example.typeId, typeVersion: example.typeVersion, data: invalid.data },
+            // A Company Brain entry needs an explicit basis and source (D-02); given here so only
+            // the entry's own problems are reported.
+            ...(repository === brain ? { provenance: STATED } : {}),
           }),
           'VALIDATION_FAILED',
         );

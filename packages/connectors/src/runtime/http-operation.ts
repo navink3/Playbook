@@ -5,10 +5,13 @@
  * - in query and body values, a value that is exactly `{fieldKey}` becomes the input value as it
  *   is (left out when the input has none), and other text has each placeholder replaced.
  * With no declared body, POST, PUT and PATCH send the whole input as JSON.
+ *
+ * Every request goes to a public https address, for every app (S-02). The built-in test app is no
+ * exception: its own tools are builtin and run inside the Hub, so it never needs a local address,
+ * and a new version of it with web tools gets the same checks as any other app.
  */
 import {
   HubError,
-  TEST_CONNECTOR_ID,
   validationError,
   type ConnectorDefinition,
   type Credentials,
@@ -97,8 +100,7 @@ export async function buildHttpRequest(
     if (value !== undefined) url.searchParams.set(name, text(value));
   }
 
-  const allowLocal = definition.id === TEST_CONNECTOR_ID;
-  await checkOutgoingUrl(url, { allowLocal, lookup: env.lookup });
+  await checkOutgoingUrl(url, { allowLocal: false, lookup: env.lookup });
 
   const headers: Record<string, string> = {
     accept: 'application/json',
@@ -115,7 +117,7 @@ export async function buildHttpRequest(
     headers,
     ...(body !== undefined ? { body } : {}),
     signal,
-    allowLocal,
+    allowLocal: false,
   };
 }
 

@@ -211,8 +211,8 @@ export const FAKE_OAUTH_DEFINITION: ConnectorDefinition = {
     authorizeUrl: `https://${FAKE_AUTH_HOST}/authorize`,
     tokenUrl: `https://${FAKE_AUTH_HOST}/token`,
     scopes: ['profile.read'],
-    clientIdSetting: 'FAKE_APP_CLIENT_ID',
-    clientSecretSetting: 'FAKE_APP_CLIENT_SECRET',
+    clientIdSetting: 'CONNECTOR_FAKE_OAUTH_APP_CLIENT_ID',
+    clientSecretSetting: 'CONNECTOR_FAKE_OAUTH_APP_CLIENT_SECRET',
   },
   baseUrl: `https://${FAKE_API_HOST}`,
   tools: [
@@ -229,8 +229,8 @@ export const FAKE_OAUTH_DEFINITION: ConnectorDefinition = {
 };
 
 export const FAKE_OAUTH_SETTINGS = {
-  FAKE_APP_CLIENT_ID: FAKE_CLIENT_ID,
-  FAKE_APP_CLIENT_SECRET: FAKE_CLIENT_SECRET,
+  CONNECTOR_FAKE_OAUTH_APP_CLIENT_ID: FAKE_CLIENT_ID,
+  CONNECTOR_FAKE_OAUTH_APP_CLIENT_SECRET: FAKE_CLIENT_SECRET,
 };
 
 export interface FakeAuthorisationServer {

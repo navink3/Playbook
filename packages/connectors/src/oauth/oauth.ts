@@ -1,9 +1,12 @@
 /**
  * Generic OAuth 2 authorisation code sign-in with PKCE (RFC 6749, RFC 7636). No provider is
- * configured: the client id and secret come from the platform settings a definition names.
+ * configured: the client id and secret come from the connector settings named after the app,
+ * CONNECTOR_<APP_ID>_CLIENT_ID and _CLIENT_SECRET (S-02). The token address is always checked:
+ * no app, the built-in test app included, may exchange a code with a local or private address.
  */
 import { createHash, randomBytes } from 'node:crypto';
-import { HubError, TEST_CONNECTOR_ID, type ConnectorAuth, type Credentials } from '@hub/contracts';
+import { HubError, type ConnectorAuth, type Credentials } from '@hub/contracts';
+import { usesOwnConnectorSettings } from '@hub/core';
 import type { ConnectorEnvironment } from '../environment.js';
 import { checkOutgoingUrl } from '../network/address-guard.js';
 
@@ -34,13 +37,19 @@ export function usesPkce(auth: OAuth2Auth): boolean {
   return auth.pkce !== false;
 }
 
-/** The client id and secret from the settings the definition names, or CONNECTOR_NOT_AVAILABLE. */
+/**
+ * The client id and secret from the settings the definition names, or CONNECTOR_NOT_AVAILABLE.
+ * The names are checked again here: a definition naming any setting but the two called after its
+ * own app id (however it was stored) gets nothing.
+ */
 export function oauthClient(
+  connectorId: string,
   auth: OAuth2Auth,
   env: ConnectorEnvironment,
 ): { clientId: string; clientSecret: string } {
-  const clientId = env.setting(auth.clientIdSetting);
-  const clientSecret = env.setting(auth.clientSecretSetting);
+  const own = usesOwnConnectorSettings(connectorId, auth);
+  const clientId = own ? env.setting(auth.clientIdSetting) : undefined;
+  const clientSecret = own ? env.setting(auth.clientSecretSetting) : undefined;
   if (!clientId || !clientSecret)
     throw new HubError('CONNECTOR_NOT_AVAILABLE', {
       message: 'This app has not been set up on this Hub yet, so it cannot be connected.',
@@ -82,10 +91,9 @@ export async function exchangeAuthorisationCode(
   params: { code: string; verifier?: string; redirectUri: string },
   env: ConnectorEnvironment,
 ): Promise<Extract<Credentials, { kind: 'oauth2' }>> {
-  const { clientId, clientSecret } = oauthClient(auth, env);
+  const { clientId, clientSecret } = oauthClient(connectorId, auth, env);
   const url = new URL(auth.tokenUrl);
-  const allowLocal = connectorId === TEST_CONNECTOR_ID;
-  await checkOutgoingUrl(url, { allowLocal, lookup: env.lookup });
+  await checkOutgoingUrl(url, { allowLocal: false, lookup: env.lookup });
 
   const form = new URLSearchParams({
     grant_type: 'authorization_code',
@@ -107,7 +115,7 @@ export async function exchangeAuthorisationCode(
       },
       body: form.toString(),
       signal: AbortSignal.timeout(env.callTimeoutMs),
-      allowLocal,
+      allowLocal: false,
     });
   } catch {
     throw signInFailed();

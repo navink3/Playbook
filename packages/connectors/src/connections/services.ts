@@ -311,7 +311,7 @@ export function createConnectionServices(
         }),
       };
 
-    const { clientId } = oauthClient(auth, env);
+    const { clientId } = oauthClient(record.connectorId, auth, env);
     const state = newOAuthState();
     const stateHash = hashOAuthState(state);
     const pkce = usesPkce(auth) ? createPkcePair() : undefined;

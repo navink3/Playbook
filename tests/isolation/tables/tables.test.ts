@@ -148,9 +148,10 @@ const OPERATOR_TABLES = ['organization_platform', 'organization_limits'];
 
 /** What an outsider may read of the target's rows (any organisation column), by table. Others: 0. */
 function expectedOutsideReads(reader: string): Record<string, number> {
+  // organization_settings is the organisation's own (S-13); outsiders read its directory fields
+  // through rls_organization_directory, never the row.
   const releasesOnly = {
     organization: 1,
-    organization_settings: 1,
     organization_platform: 1,
     repositories: 1,
     objects: 2,
@@ -205,7 +206,6 @@ describe('WP-01 tenancy and isolation', () => {
         s.b,
         {
           organization: 1,
-          organization_settings: 1,
           organization_platform: 1,
           group_members: 1,
           fork_adoptions: 1,

@@ -498,12 +498,17 @@ export {
   composeEmail,
   /** Escapes text for an HTML email body. */
   escapeHtml,
-  /** The SMTP settings in use, from SMTP_HOST, SMTP_PORT and EMAIL_FROM. */
+  /** The SMTP settings in use, from SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_SECURE and EMAIL_FROM. */
   emailSettings,
   /** Overrides the SMTP settings. */
   configureEmail,
+  /** How the Hub connects to the mail server: signed in, and encrypted unless it is on this machine. */
+  smtpTransportOptions,
+  /** Whether a mail server name is this machine (localhost), where encryption is not required. */
+  isLocalMailHost,
   type EmailMessage,
   type EmailSettings,
+  type SmtpOptions,
 } from './email/index.js';
 
 // ------------------------------------------------------------ industry intelligence (WP-17)
@@ -1490,6 +1495,20 @@ export {
   publishConnectorDefinition,
   /** Every problem with a connector definition under the C6 definition schema. */
   connectorDefinitionIssues,
+  /** The form of every connector setting: CONNECTOR_<APP_ID>_CLIENT_ID or _CLIENT_SECRET. */
+  CONNECTOR_SETTING_PATTERN,
+  /** Connector ids never published from the console: the built-in test app. */
+  UNPUBLISHABLE_CONNECTOR_IDS,
+  /** Every problem with the OAuth settings a connector definition names (only its own two). */
+  connectorSettingIssues,
+  /** The two settings an app may use for its OAuth client id and secret, named after its id. */
+  connectorSettingNames,
+  /** Only the connector settings of an environment (by default process.env). */
+  connectorSettingsFrom,
+  /** Whether a name is a connector setting (CONNECTOR_…_CLIENT_ID or _CLIENT_SECRET). */
+  isConnectorSettingName,
+  /** Whether a definition names exactly the two settings called after its app id. */
+  usesOwnConnectorSettings,
   /** Reads a definition written as structured text into an object, or VALIDATION_FAILED at /definition. */
   parseDefinitionText,
   /** AI calls, tokens, cost and automation runs by organisation for a month, with limits; totals only (operator.view-usage). */
