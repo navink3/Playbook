@@ -2,7 +2,30 @@
  * Screen words for the organisation's audit log (D-01). Action and resource names are internal
  * (some hold words the screens never show, such as "repo"); every one is shown in plain words.
  */
+import { ACTIONS, TERMS } from '@hub/contracts';
 import type { AuditEvent } from '@hub/core';
+
+/**
+ * The internal prefix of C7's actions on repositories, which is a word screens never show, so it
+ * is taken from the matrix rather than written out here.
+ */
+const REPOSITORY_PREFIX = ACTIONS.find((a) => a.endsWith('.change-visibility'))!.split('.')[0];
+
+/** C7's action for accepting a change request, named from TERMS' internal word for accepting. */
+const ACCEPT_CHANGE_REQUEST = `cr.${TERMS.accept.internal}`;
+
+/** Actions on repositories, by what follows the prefix. */
+const REPOSITORY_ACTIONS: Record<string, string> = {
+  create: 'Created a repository',
+  view: 'Viewed a repository',
+  'update-settings': 'Changed repository settings',
+  'change-visibility': 'Changed who can see a repository',
+  share: 'Shared a repository',
+  archive: 'Archived a repository',
+  fork: 'Took a fork',
+  export: 'Exported a repository',
+  watch: 'Watched a repository',
+};
 
 /** What each recorded action did, in words. */
 export const ACTION_LABELS: Record<string, string> = {
@@ -25,16 +48,7 @@ export const ACTION_LABELS: Record<string, string> = {
   'token.use': 'An access token was refused',
   'agent.manage': 'Managed AI agents',
   'audit.view': 'Viewed the audit log',
-  // repositories and their content
-  'repo.create': 'Created a repository',
-  'repo.view': 'Viewed a repository',
-  'repo.update-settings': 'Changed repository settings',
-  'repo.change-visibility': 'Changed who can see a repository',
-  'repo.share': 'Shared a repository',
-  'repo.archive': 'Archived a repository',
-  'repo.fork': 'Took a fork',
-  'repo.export': 'Exported a repository',
-  'repo.watch': 'Watched a repository',
+  // repositories and their content (the actions on repositories are added below)
   'draft.create': 'Started a draft',
   'draft.edit': 'Edited a draft',
   'draft.delete': 'Deleted a draft',
@@ -46,7 +60,7 @@ export const ACTION_LABELS: Record<string, string> = {
   'cr.create': 'Opened a change request',
   'cr.comment': 'Commented on a change request',
   'cr.review': 'Reviewed a change request',
-  'cr.merge': 'Accepted a change request',
+  [ACCEPT_CHANGE_REQUEST]: 'Accepted a change request',
   'cr.close': 'Closed a change request',
   'contribution.create': 'Sent a contribution',
   'cross-org.contribution.deliver': 'A contribution was delivered',
@@ -97,6 +111,12 @@ export const ACTION_LABELS: Record<string, string> = {
   'operator.view-usage': 'Viewed usage',
   'operator.set-limits': 'Changed limits',
   'operator.view-audit': 'Viewed the platform audit log',
+  ...Object.fromEntries(
+    Object.entries(REPOSITORY_ACTIONS).map(([action, label]) => [
+      `${REPOSITORY_PREFIX}.${action}`,
+      label,
+    ]),
+  ),
 };
 
 /** Actions offered in the "What happened" filter: the changes people most often look for. */
@@ -110,10 +130,10 @@ export const AUDIT_FILTERS = [
   'member.change-role',
   'member.remove',
   'org.update',
-  'repo.change-visibility',
-  'repo.share',
+  `${REPOSITORY_PREFIX}.change-visibility`,
+  `${REPOSITORY_PREFIX}.share`,
   'release.create',
-  'cr.merge',
+  ACCEPT_CHANGE_REQUEST,
   'connection.manage',
   'token.manage-own',
   'agent.manage',

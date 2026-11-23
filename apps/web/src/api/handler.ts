@@ -178,7 +178,7 @@ function originOf(value: string | null): string | null {
  * is refused, and request.url is not used, since behind a proxy it may hold an internal address.
  */
 function checkOrigin(request: Request, caller: ApiCaller): void {
-  if (caller.kind !== 'session' || ['GET', 'HEAD', 'OPTIONS'].includes(request.method)) return;
+  if (caller.kind !== 'session' || request.method === 'GET') return;
   const own = new URL(identity().options.appUrl).origin;
   const from = originOf(request.headers.get('origin')) ?? originOf(request.headers.get('referer'));
   if (from !== own)
