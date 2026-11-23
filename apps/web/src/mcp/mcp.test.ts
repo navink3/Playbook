@@ -320,6 +320,11 @@ describe('acceptance 1: every MCP tool refuses another organisation’s content'
           steps: [],
         },
       },
+      generateAutomation: {
+        from: 'description',
+        forkRepositoryId: own.repositoryId,
+        description: 'From outside',
+      },
       askQuestion: {
         scope: { kind: 'repository', repositoryId: own.repositoryId },
         question: 'Harbourline private playbook principle',
