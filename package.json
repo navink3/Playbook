@@ -5,7 +5,7 @@
   "type": "module",
   "description": "The Hub: GitHub for business knowledge.",
   "engines": {
-    "node": ">=24"
+    "node": "24.x"
   },
   "workspaces": [
     "packages/*",
