@@ -303,8 +303,9 @@ async function gatherSources(
     ordered.push(entrySource(entry));
   };
 
-  // The recipe and what it needs, uses and sets; then the company's own entries (data links,
-  // settings, notes); then the rest of the repository.
+  // Most relevant first, as sources beyond the limit are left out: the recipe and what it needs,
+  // uses and sets; the company's own entries (data links, settings, notes); its datasets and app
+  // actions; the rest of the repository; then its Company Brain.
   if (recipe) {
     addEntry(recipe);
     for (const key of ['requires', 'parameters', 'uses'])
@@ -314,8 +315,6 @@ async function gatherSources(
   for (const entry of entries)
     if (isCompanyPrivateEntry(registry, entry) && entry.typeId !== 'hub.automation')
       addEntry(entry);
-  for (const entry of entries)
-    if (!isCompanyPrivateEntry(registry, entry) && entry.typeId !== RECIPE_TYPE) addEntry(entry);
 
   for (const source of await datasetSources(tx, actor)) ordered.push({ use: 'dataset', source });
   const retrievedAt = new Date().toISOString();
@@ -329,6 +328,8 @@ async function gatherSources(
         retrievedAt,
       },
     });
+  for (const entry of entries)
+    if (!isCompanyPrivateEntry(registry, entry) && entry.typeId !== RECIPE_TYPE) addEntry(entry);
   if (!isBrain) {
     const brain = await brainReader(tx, actor)();
     if (brain)
@@ -707,26 +708,35 @@ export async function generateAutomation(
           ]
         : []),
     ];
-    const statement: SourceRef = {
-      kind: 'person',
-      userId: plan.requestedBy,
-      statedAt: new Date().toISOString(),
-    };
+    // What it rests on: the recipe, what the person asked for, and the sources the workflow uses.
+    const sources: SourceRef[] = [
+      ...(plan.recipe
+        ? [
+            {
+              kind: 'entry' as const,
+              repositoryId: plan.repositoryId,
+              entryId: plan.recipe.id,
+              commitId: plan.versionId,
+            },
+          ]
+        : []),
+      ...(input.description
+        ? [
+            {
+              kind: 'person' as const,
+              userId: plan.requestedBy,
+              statedAt: new Date().toISOString(),
+            },
+          ]
+        : []),
+      ...usedSources(proposed as unknown as AutomationSpec, work.sources),
+    ];
     provenance = {
       basis: 'assumption',
-      sources: [
-        ...(plan.recipe
-          ? [
-              {
-                kind: 'entry' as const,
-                repositoryId: plan.repositoryId,
-                entryId: plan.recipe.id,
-                commitId: plan.versionId,
-              },
-            ]
-          : [statement]),
-        ...usedSources(proposed as unknown as AutomationSpec, work.sources),
-      ].slice(0, MAX_PROVENANCE_SOURCES),
+      sources: [...new Map(sources.map((s) => [JSON.stringify(s), s])).values()].slice(
+        0,
+        MAX_PROVENANCE_SOURCES,
+      ),
       ai: 'ai-proposed',
       aiCallId,
       // The person who asked; the draft still needs a test run and another person's approval.
