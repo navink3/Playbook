@@ -22,7 +22,6 @@ import {
   getAutomation,
   getEntry,
   getRun,
-  listAutomationRecommendations,
   listAutomations,
   setAiGateway,
   startRun,
