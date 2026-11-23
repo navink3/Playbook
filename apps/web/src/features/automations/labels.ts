@@ -247,3 +247,14 @@ export function valueText(value: unknown, depth = 0): string {
 export function shortVersion(versionId: string): string {
   return versionId.slice(0, 8);
 }
+
+/** A step of the life cycle a person takes on the automation's screen. */
+export type LifecycleStep = 'approve' | 'activate' | 'pause' | 'retire';
+
+/** What is confirmed once a step of the life cycle is done. */
+export const LIFECYCLE_DONE: Record<LifecycleStep, string> = {
+  approve: 'Approved. It can be switched on now.',
+  activate: 'Switched on. It now runs as approved.',
+  pause: 'Paused. It does not run until it is switched on.',
+  retire: 'Retired. It never runs again.',
+};

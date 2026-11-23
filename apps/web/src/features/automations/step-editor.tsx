@@ -1321,27 +1321,32 @@ export function AutomationEditor({
       <input type="hidden" name="name" value={name} />
       <input type="hidden" name="home" value={home} />
       <input type="hidden" name="description" value={description} />
-      <div className="grid gap-3 sm:grid-cols-2">
-        {automationId ? null : (
+      {automationId ? null : (
+        <>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <TextField
+              label="Automation name"
+              required
+              value={name}
+              issues={issuesUnder(error, '/name')}
+              onChange={setName}
+            />
+            <SelectField
+              label="Keep it in"
+              hint="A private repository of your organisation, or the Company Brain. Each change is a new version there."
+              value={home}
+              options={[{ value: '', label: 'Choose where' }, ...homeOptions]}
+              onChange={setHome}
+            />
+          </div>
           <TextField
-            label="Automation name"
-            required
-            value={name}
-            issues={issuesUnder(error, '/name')}
-            onChange={setName}
+            label="What it is for"
+            multiline
+            value={description}
+            onChange={setDescription}
           />
-        )}
-        {automationId ? null : (
-          <SelectField
-            label="Keep it in"
-            hint="A private repository of your organisation, or the Company Brain. Each change is a new version there."
-            value={home}
-            options={[{ value: '', label: 'Choose where' }, ...homeOptions]}
-            onChange={setHome}
-          />
-        )}
-      </div>
-      <TextField label="What it is for" multiline value={description} onChange={setDescription} />
+        </>
+      )}
       <TriggerEditor
         trigger={spec.trigger}
         choices={choices}

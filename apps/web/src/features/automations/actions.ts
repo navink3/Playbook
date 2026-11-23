@@ -28,6 +28,7 @@ import { toHubErrorShape } from '../../ui';
 import type { FormState } from '../identity/form-state';
 import { requireOrganisation } from '../identity/server';
 import { APPROVALS_PATH, AUTOMATIONS_PATH, automationHref, runHref } from './links';
+import type { LifecycleStep } from './labels';
 import { runInputsFromForm } from './run-inputs';
 
 function text(form: FormData, name: string): string {
@@ -137,29 +138,30 @@ export async function runNowAction(_previous: FormState, form: FormData): Promis
   redirect(`${runHref(automationId, runId)}?started=1`);
 }
 
-type LifecycleStep = 'approve' | 'activate' | 'pause' | 'retire';
-
 const LIFECYCLE = {
-  approve: { service: approveAutomation, done: 'Approved. It can be switched on now.' },
-  activate: { service: activateAutomation, done: 'Switched on. It now runs as approved.' },
-  pause: { service: pauseAutomation, done: 'Paused. It does not run until it is switched on.' },
-  retire: { service: retireAutomation, done: 'Retired. It never runs again.' },
+  approve: approveAutomation,
+  activate: activateAutomation,
+  pause: pauseAutomation,
+  retire: retireAutomation,
 } as const;
 
-/** Approves, switches on, pauses or retires an automation, as the form's `step` says. */
-export async function lifecycleAction(previous: FormState, form: FormData): Promise<FormState> {
+/**
+ * Approves, switches on, pauses or retires an automation, as the form's `step` says. The screen
+ * then offers the next steps, so it comes back with a confirmation of what was done.
+ */
+export async function lifecycleAction(_previous: FormState, form: FormData): Promise<FormState> {
   const automationId = text(form, 'automationId');
   const step = text(form, 'step') as LifecycleStep;
-  const chosen = LIFECYCLE[step];
-  if (!chosen) return failed(new HubError('VALIDATION_FAILED'));
+  const service = LIFECYCLE[step];
+  if (!service) return failed(new HubError('VALIDATION_FAILED'));
   try {
     const { actor } = await requireOrganisation(automationHref(automationId));
-    await chosen.service(appDatabase(), actor, { automationId });
+    await service(appDatabase(), actor, { automationId });
   } catch (error) {
     return failed(error);
   }
   refresh(automationId);
-  return { done: chosen.done, version: (previous.version ?? 0) + 1 };
+  redirect(automationHref(automationId, `?done=${step}`));
 }
 
 /** Cancels a run that has not ended. */
@@ -182,7 +184,7 @@ export async function cancelRunAction(previous: FormState, form: FormData): Prom
 
 /** Approves or rejects a run waiting at an approval step; the run carries on either way. */
 export async function decideApprovalAction(
-  previous: FormState,
+  _previous: FormState,
   form: FormData,
 ): Promise<FormState> {
   const decision = text(form, 'decision');
@@ -206,13 +208,8 @@ export async function decideApprovalAction(
   }
   revalidatePath(APPROVALS_PATH);
   refresh(text(form, 'automationId') || undefined);
-  return {
-    done:
-      decision === 'approved'
-        ? 'Approved. The run carries on.'
-        : 'Rejected. The run does not take the steps this approval covers.',
-    version: (previous.version ?? 0) + 1,
-  };
+  // The decided approval leaves the inbox, so the confirmation is shown on the inbox itself.
+  redirect(`${APPROVALS_PATH}?decided=${decision}`);
 }
 
 /** Turns the organisation's pause switch on or off (owners and admins). */

@@ -60,6 +60,8 @@ import {
 } from './forms';
 import {
   INVALIDATION_LABELS,
+  LIFECYCLE_DONE,
+  type LifecycleStep,
   PAUSED_REASON_LABELS,
   RISK_TEXT,
   RUN_MODE_LABELS,
@@ -652,6 +654,9 @@ export async function AutomationScreen({
           Saved as a draft. Run a test next; it cannot run for real until it is approved.
         </Confirmation>
       ) : null}
+      {Object.hasOwn(LIFECYCLE_DONE, param(params, 'done')) ? (
+        <Confirmation>{LIFECYCLE_DONE[param(params, 'done') as LifecycleStep]}</Confirmation>
+      ) : null}
       {param(params, 'saved') ? (
         <Confirmation>The workflow is saved as a new version.</Confirmation>
       ) : null}
@@ -715,7 +720,7 @@ export async function AutomationScreen({
                   <Detail term="Last test run">
                     <Link
                       href={runHref(automation.id, automation.lastTestRun.id)}
-                      className="text-accent"
+                      className="text-accent underline underline-offset-2"
                     >
                       {STATUS_LABELS.run[automation.lastTestRun.status]},{' '}
                       {formatDateTime(automation.lastTestRun.queuedAt)}
@@ -735,7 +740,10 @@ export async function AutomationScreen({
                   </Detail>
                 ) : null}
                 <Detail term="Kept in">
-                  <Link href={`/repositories/${automation.repositoryId}`} className="text-accent">
+                  <Link
+                    href={`/repositories/${automation.repositoryId}`}
+                    className="text-accent underline underline-offset-2"
+                  >
                     Its repository
                   </Link>
                 </Detail>
@@ -828,7 +836,7 @@ function StepRecord({
         {record.startedAt ? (
           <Detail term="When">
             {formatDateTime(record.startedAt)}
-            {record.endedAt && record.endedAt !== record.startedAt
+            {record.endedAt && formatDateTime(record.endedAt) !== formatDateTime(record.startedAt)
               ? ` to ${formatDateTime(record.endedAt)}`
               : ''}
           </Detail>
@@ -982,7 +990,7 @@ export async function RunScreen({
               <Detail term="Workflow version">
                 <Link
                   href={versionHref(automation.repositoryId, run.specCommitId)}
-                  className="text-accent"
+                  className="text-accent underline underline-offset-2"
                 >
                   Version {shortVersion(run.specCommitId)}
                 </Link>
@@ -1014,7 +1022,7 @@ export async function RunScreen({
                       <li key={`${b.entryId}-${b.commitId}`}>
                         <Link
                           href={versionHref(b.repositoryId, b.commitId)}
-                          className="text-accent"
+                          className="text-accent underline underline-offset-2"
                         >
                           Version {shortVersion(b.commitId)}
                         </Link>
@@ -1046,7 +1054,9 @@ export async function RunScreen({
 
 // ------------------------------------------------------------ approvals inbox
 
-export async function ApprovalsScreen() {
+export async function ApprovalsScreen({ searchParams }: { searchParams: SearchParams }) {
+  const params = await searchParams;
+  const decided = param(params, 'decided');
   const { actor, organisation } = await requireOrganisation(APPROVALS_PATH);
   const page = await listPendingApprovals(appDatabase(), actor, {});
   const canDecide = automationAllows(organisation.role, 'decide');
@@ -1056,6 +1066,11 @@ export async function ApprovalsScreen() {
         title="Approvals"
         description="Runs waiting for your approval before they continue. Approving lets the run take the steps listed; rejecting stops them."
       />
+      {decided === 'approved' ? (
+        <Confirmation>Approved. The run carries on.</Confirmation>
+      ) : decided === 'rejected' ? (
+        <Confirmation>Rejected. The run does not take the steps this approval covers.</Confirmation>
+      ) : null}
       {page.items.length === 0 ? (
         <EmptyState
           title="Nothing is waiting for your approval"
@@ -1070,7 +1085,10 @@ export async function ApprovalsScreen() {
                 <Panel className="space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="text-lg font-semibold text-ink">
-                      <Link href={automationHref(approval.automationId)} className="text-accent">
+                      <Link
+                        href={automationHref(approval.automationId)}
+                        className="text-accent underline underline-offset-2"
+                      >
                         <span data-user-content>{approval.automationName}</span>
                       </Link>
                     </h2>

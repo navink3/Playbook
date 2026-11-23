@@ -84,7 +84,7 @@ async function approver(browser: Browser, of: Actor, name: string, label: string
   const email = address(label);
   const context = await browser.newContext();
   const page = await context.newPage();
-  await signUpWithOrganisation(page, name, email, `${name}'s own ${run}`);
+  await signUpWithOrganisation(page, name, email, `${name} home ${run}`);
   const invitation = await inviteMember(appDatabase(), of, {
     organizationId: of.orgId,
     email,
@@ -202,33 +202,41 @@ test('1. Build by hand, test, approve, activate, run, read the run record', asyn
 
   await page.getByRole('button', { name: 'Add an input' }).click();
   const input = page.getByRole('group', { name: /^Input 1/ });
-  await input.getByLabel('Name', { exact: true }).fill('Invoice total');
-  await expect(input.getByLabel('Name in formulas')).toHaveValue('invoiceTotal');
+  await input.getByRole('textbox', { name: 'Name', exact: true }).fill('Invoice total');
+  await expect(input.getByRole('textbox', { name: 'Name in formulas', exact: true })).toHaveValue(
+    'invoiceTotal',
+  );
   await expect(input.getByLabel('Comes from')).toHaveValue('run-input');
 
   await addStep(page, 'Calculate');
   const vat = stepCard(page, 'Step 1: Calculate');
-  await vat.getByLabel('Name', { exact: true }).fill('Work out the VAT');
-  await vat.getByLabel('Name in formulas').fill('vat');
-  await vat.getByLabel('Formula').fill('inputs.invoiceTotal * 0.2');
+  await vat.getByRole('textbox', { name: 'Name', exact: true }).fill('Work out the VAT');
+  await vat.getByRole('textbox', { name: 'Name in formulas', exact: true }).fill('vat');
+  await vat
+    .getByRole('textbox', { name: 'Formula', exact: true })
+    .fill('inputs.invoiceTotal * 0.2');
 
   await addStep(page, 'Apply rules');
   const signOff = stepCard(page, 'Step 2: Apply rules');
-  await signOff.getByLabel('Name', { exact: true }).fill('Decide who signs off');
-  await signOff.getByLabel('Name in formulas').fill('signOff');
+  await signOff.getByRole('textbox', { name: 'Name', exact: true }).fill('Decide who signs off');
+  await signOff.getByRole('textbox', { name: 'Name in formulas', exact: true }).fill('signOff');
   await signOff.getByLabel('Rule 1: name').fill('Large invoice');
   await signOff.getByLabel('Rule 1: condition').fill('inputs.invoiceTotal > 1000');
-  await signOff.getByLabel('Rule 1: result', { exact: true }).fill('Finance director');
+  await signOff
+    .getByRole('textbox', { name: 'Rule 1: result', exact: true })
+    .fill('Finance director');
   await signOff.getByLabel('Give a result when no rule holds').check();
-  await signOff.getByLabel('Result when no rule holds', { exact: true }).fill('Team lead');
+  await signOff
+    .getByRole('textbox', { name: 'Result when no rule holds', exact: true })
+    .fill('Team lead');
 
   await addStep(page, 'Notify');
   const tell = stepCard(page, 'Step 3: Notify');
-  await tell.getByLabel('Name', { exact: true }).fill('Tell the owners');
+  await tell.getByRole('textbox', { name: 'Name', exact: true }).fill('Tell the owners');
   await expect(tell.getByRole('checkbox', { name: 'Owners' })).toBeChecked();
   await tell.getByLabel('Message is').selectOption({ label: 'Worked out with a formula' });
   await tell
-    .getByLabel('Message', { exact: true })
+    .getByRole('textbox', { name: 'Message', exact: true })
     .fill('"VAT due: " & $string(steps.vat.output) & ". Signed off by: " & steps.signOff.output');
   await screenIsClean(page);
 
@@ -249,8 +257,9 @@ test('1. Build by hand, test, approve, activate, run, read the run record', asyn
   await expect(steps.getByRole('listitem').nth(0)).toContainText('Calculate');
   await expect(steps.getByRole('listitem').nth(1)).toContainText('Apply rules');
   await expect(steps.getByRole('listitem').nth(2)).toContainText('Notify');
-  for (const kind of ['calculate', 'rule', 'notify']) expect(steps).not.toContainText(kind);
-  await expect(page.getByText('Runs when someone starts it.')).toBeVisible();
+  // Step kinds are named in screen words, never by their internal names.
+  expect(await steps.innerText()).not.toMatch(/\b(read-data|ai-task|connector-tool|for-each)\b/);
+  await expect(page.locator('p', { hasText: 'Runs when someone starts it.' })).toBeVisible();
   // Not approved: nothing runs it for real.
   await expect(page.getByRole('button', { name: 'Run now' })).toHaveCount(0);
   await screenIsClean(page);
@@ -271,7 +280,7 @@ test('1. Build by hand, test, approve, activate, run, read the run record', asyn
   await expect(ran.getByRole('listitem').nth(0)).toContainText('Work out the VAT');
   await expect(ran.getByRole('listitem').nth(0)).toContainText('300');
   await expect(ran.getByRole('listitem').nth(0)).toContainText('invoiceTotal: 1,500');
-  await expect(ran.getByRole('listitem').nth(1)).toContainText('Large invoice applied');
+  await expect(ran.getByRole('listitem').nth(1)).toContainText('("Large invoice") applied');
   await expect(ran.getByRole('listitem').nth(1)).toContainText('Finance director');
   await expect(ran.getByRole('listitem').nth(2)).toContainText('Simulated in a test run');
   await expect(ran.getByRole('listitem').nth(2)).toContainText('Test run: would');
@@ -281,7 +290,7 @@ test('1. Build by hand, test, approve, activate, run, read the run record', asyn
   await visit(page, `/automations/${automationId}`);
   await expect(page.getByText('Ready for approval', { exact: true }).first()).toBeVisible();
   await expect(page.getByText(/You built or changed this automation/)).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Approve' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Approve', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Run now' })).toHaveCount(0);
 
   // The approver approves and switches it on.
@@ -290,7 +299,7 @@ test('1. Build by hand, test, approve, activate, run, read the run record', asyn
   await expect(apage.getByRole('heading', { level: 1, name: 'Invoice VAT check' })).toBeVisible();
   await expect(apage.getByRole('button', { name: 'Run now' })).toHaveCount(0);
   await apage.waitForLoadState('networkidle');
-  await apage.getByRole('button', { name: 'Approve' }).click();
+  await apage.getByRole('button', { name: 'Approve', exact: true }).click();
   await expect(apage.getByText('Approved. It can be switched on now.')).toBeVisible();
   await expect(apage.getByRole('button', { name: 'Run now' })).toHaveCount(0);
   await apage.getByRole('button', { name: 'Switch on' }).click();
@@ -338,7 +347,7 @@ test('1. Build by hand, test, approve, activate, run, read the run record', asyn
   // The runs appear on the automation, and the list shows its last run.
   await visit(page, `/automations/${automationId}`);
   await expect(page.getByRole('link', { name: /^Version [0-9a-f]{8}$/ }).first()).toBeVisible();
-  await expect(page.getByText('Approved version')).toBeVisible();
+  await expect(page.getByText('Approved version', { exact: true })).toBeVisible();
   await visit(page, '/automations');
   const row = page.getByRole('row').filter({ hasText: 'Invoice VAT check' });
   await expect(row).toContainText('Active');
@@ -386,13 +395,13 @@ test('2. No "run" action exists before approval', async ({ browser }) => {
   await expect(builder.page.getByRole('button', { name: 'Switch on' })).toHaveCount(0);
   await screenIsClean(builder.page);
   await noRunAction(checker.page, 'Draft');
-  await expect(checker.page.getByRole('button', { name: 'Approve' })).toHaveCount(0);
+  await expect(checker.page.getByRole('button', { name: 'Approve', exact: true })).toHaveCount(0);
 
   // Tested, then approved: still no run, until it is switched on.
   const tested = await testRunAutomation(db, builder.actor, { automationId: created.id });
   expect(await advance(builder.actor.orgId, tested.id)).toBe('succeeded');
   await noRunAction(checker.page, 'Ready for approval');
-  await expect(checker.page.getByRole('button', { name: 'Approve' })).toBeVisible();
+  await expect(checker.page.getByRole('button', { name: 'Approve', exact: true })).toBeVisible();
   await approveAutomation(db, checker.actor, { automationId: created.id });
   await noRunAction(builder.page, 'Approved');
   await expect(builder.page.getByRole('button', { name: 'Switch on' })).toBeVisible();
@@ -407,6 +416,34 @@ test('2. No "run" action exists before approval', async ({ browser }) => {
     builder.page.getByRole('row').filter({ hasText: 'Monthly stock count' }),
   ).toContainText('Active');
   await expect(builder.page.getByRole('button', { name: 'Run now' })).toHaveCount(0);
+
+  // The organisation's pause switch: the approver may not use it; with it on, nothing runs and
+  // the automation says why; turned off, the automation is as it was.
+  await visit(checker.page, '/automations');
+  await expect(
+    checker.page.getByText('Only owners and admins use the pause switch.'),
+  ).toBeVisible();
+  const opage = builder.page;
+  await opage.waitForLoadState('networkidle');
+  await opage.getByRole('button', { name: 'Pause all automations' }).click();
+  await expect(opage.getByText('All automations are paused.')).toBeVisible();
+  await expect(opage.getByRole('row').filter({ hasText: 'Monthly stock count' })).toContainText(
+    'Paused for the organisation',
+  );
+  await visit(opage, path);
+  await expect(opage.getByText('Why it is paused')).toBeVisible();
+  await expect(
+    opage.getByText(/The organisation's automations are paused\. It keeps its own state/),
+  ).toBeVisible();
+  await expect(opage.getByRole('button', { name: 'Run now' })).toHaveCount(0);
+  await screenIsClean(opage);
+  await visit(opage, '/automations');
+  await opage.waitForLoadState('networkidle');
+  await opage.getByRole('button', { name: 'Resume all automations' }).click();
+  await expect(opage.getByText('Automations that are switched on are running.')).toBeVisible();
+  await visit(opage, path);
+  await expect(opage.getByText('Active', { exact: true }).first()).toBeVisible();
+  await expect(opage.getByRole('button', { name: 'Run now' })).toBeVisible();
   await checker.context.close();
   await builder.context.close();
 });
@@ -476,7 +513,7 @@ test('3. A waiting approval appears in the inbox and resumes the run when approv
   await expect(waiting).toContainText('Tell the owners it is approved');
   await screenIsClean(apage);
   await waiting.getByLabel('Comment on Supplier payment run').fill('Checked against the ledger.');
-  await waiting.getByRole('button', { name: 'Approve' }).click();
+  await waiting.getByRole('button', { name: 'Approve', exact: true }).click();
   await expect(apage.getByText('Approved. The run carries on.')).toBeVisible();
 
   // The run carries on to the end, with the approver and their comment in the record.
@@ -565,9 +602,10 @@ test('4. A failed run shows the failing step and reason', async ({ browser }) =>
   await page.reload();
   await expect(page.getByText('Failed', { exact: true }).first()).toBeVisible();
   const reason = 'None of the 1 rules applied, and this step has no default result.';
-  const summary = page.getByRole('alert').filter({ hasText: 'This run failed.' });
-  await expect(summary).toContainText('Decide who signs it off');
-  await expect(summary).toContainText(reason);
+  await expect(page.getByText('This run failed.')).toBeVisible();
+  await expect(
+    page.getByText(`Decide who signs it off: Some information is missing or not valid. ${reason}`),
+  ).toBeVisible();
   const failed = page
     .getByRole('list', { name: 'Steps as they ran' })
     .getByRole('listitem')
@@ -587,7 +625,8 @@ test('4. A failed run shows the failing step and reason', async ({ browser }) =>
   await visit(page, `/automations/${created.id}`);
   const runRow = page.getByRole('row').filter({ hasText: 'Test run' });
   await expect(runRow).toContainText('Failed');
-  await expect(runRow).toContainText(`Decide who signs it off: ${reason}`);
+  await expect(runRow).toContainText('Decide who signs it off: Some information is missing');
+  await expect(runRow).toContainText(reason);
   await visit(page, '/automations');
   const attention = page.getByRole('list', { name: 'Automations that need attention' });
   await expect(attention).toContainText('Discount sign-off');
