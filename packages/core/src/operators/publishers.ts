@@ -40,6 +40,8 @@ export interface Publisher {
 }
 
 export interface ListPublishersInput {
+  /** Only this organisation. */
+  orgId?: string;
   status?: PublisherStatus;
   /** Words in the organisation's name or web address. */
   q?: string;
@@ -150,6 +152,7 @@ export const listPublishers = defineService<
     type: 'object',
     additionalProperties: false,
     properties: {
+      orgId: { type: 'string', minLength: 1, maxLength: 100 },
       status: { enum: [...PUBLISHER_STATUSES] },
       q: { type: 'string', maxLength: 200 },
       cursor: { type: 'string', maxLength: 200 },
@@ -167,6 +170,7 @@ export const listPublishers = defineService<
     const offset = after ?? 0;
     const words = input.q?.trim();
     const conditions: SQL[] = [];
+    if (input.orgId) conditions.push(eq(o.id, input.orgId));
     if (input.status === 'none')
       conditions.push(sql`coalesce(${p.publisherStatus}, 'none') = 'none'`);
     else if (input.status) conditions.push(eq(p.publisherStatus, input.status));

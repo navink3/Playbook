@@ -1388,6 +1388,8 @@ export {
   setLimits,
   /** An organisation's limits as stored, without defaults. */
   storedLimits,
+  /** One organisation's stored limits and the platform defaults, for the limits form (operator.view-usage). */
+  getOrganisationLimits,
   /** The current month as YYYY-MM in UTC. */
   currentPeriod,
   /** Platform-level audit rows (no organisation), newest first (operator.view-audit). */
@@ -1400,6 +1402,7 @@ export {
   type Limits,
   type ListPublishersInput,
   type OperatorPage,
+  type OrganisationLimitsView,
   type OrganisationUsage,
   type PlatformAuditEntry,
   type PlatformResource,

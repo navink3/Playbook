@@ -35,11 +35,13 @@ export {
 } from './platform-data.js';
 export {
   currentPeriod,
+  getOrganisationLimits,
   getUsage,
   setLimits,
   storedLimits,
   type GetUsageInput,
   type Limits,
+  type OrganisationLimitsView,
   type OrganisationUsage,
   type SetLimitsInput,
   type Usage,

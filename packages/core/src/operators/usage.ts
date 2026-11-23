@@ -7,10 +7,15 @@
  */
 import { asc, eq, inArray, isNotNull, or, sql } from 'drizzle-orm';
 import { schema, type Transaction } from '@hub/db';
-import { limitsOf } from '../identity/index.js';
+import { defaultLimits, limitsOf, type OrganisationLimits } from '../identity/index.js';
 import { defineService } from '../service/index.js';
 import { loadTargetOrganisation } from './publishers.js';
-import { operatorConsole, recordPlatformAudit, type PlatformResource } from './access.js';
+import {
+  actorIsOperator,
+  operatorConsole,
+  recordPlatformAudit,
+  type PlatformResource,
+} from './access.js';
 
 /** One organisation's use in a month, with the limits that apply to it. */
 export interface OrganisationUsage {
@@ -134,6 +139,46 @@ export async function storedLimits(tx: Transaction, orgId: string): Promise<Limi
     ...(row?.runs != null ? { automationRunsPerDay: row.runs } : {}),
   };
 }
+
+/** One organisation's limits for the limits form: as stored, and the defaults that fill gaps. */
+export interface OrganisationLimitsView {
+  orgId: string;
+  name: string;
+  /** What an operator stored; a limit left out uses the default. */
+  limits: Limits;
+  defaults: OrganisationLimits;
+}
+
+/**
+ * One organisation's limits as stored, with the platform defaults (operator.view-usage).
+ * Operators only; anyone else gets NOT_FOUND.
+ */
+export const getOrganisationLimits = defineService<
+  { orgId: string },
+  { kind: 'organisation'; id: string; orgId: string },
+  OrganisationLimitsView
+>({
+  action: 'operator.view-usage',
+  resourceKind: 'organisation',
+  input: {
+    type: 'object',
+    required: ['orgId'],
+    additionalProperties: false,
+    properties: { orgId: { type: 'string', minLength: 1, maxLength: 100 } },
+  },
+  load: async (tx, input) =>
+    (await actorIsOperator(tx)) ? loadTargetOrganisation(tx, input.orgId) : null,
+  act: async ({ tx, input }) => {
+    const o = schema.organization;
+    const [row] = await tx.select({ name: o.name }).from(o).where(eq(o.id, input.orgId)).limit(1);
+    return {
+      orgId: input.orgId,
+      name: row!.name,
+      limits: await storedLimits(tx, input.orgId),
+      defaults: defaultLimits(),
+    };
+  },
+});
 
 /**
  * Sets an organisation's usage limits (C9 setLimits). The body replaces what is stored: a limit
