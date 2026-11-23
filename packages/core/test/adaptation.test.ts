@@ -242,6 +242,13 @@ describe('acceptance', () => {
     });
     expect(provider.requests).toHaveLength(1);
     expect(provider.requests[0]!.task).toContain('We sell to large retailers.');
+    // S-06: the targets are named by id and type only; their titles reach the model as sources.
+    const task = provider.requests[0]!.task;
+    expect(task).toContain(`- ${ids.debtorDays}: `);
+    for (const title of ['Target debtor days', 'Chasing tone', 'Review debtors']) {
+      expect(task).not.toContain(title);
+      expect(provider.requests[0]!.context).toContain(title);
+    }
     expect(out.dropped).toEqual([{ entryId: ids.escalate, reason: 'no-source' }]);
     expect(out.customisations.map((x) => [x.targetEntryId, x.typeId, x.change, x.basis])).toEqual([
       [ids.debtorDays, 'hub.parameter-value', 'added', 'assumption'],
