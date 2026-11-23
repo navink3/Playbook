@@ -46,6 +46,7 @@ export const RLS_HELPER_FUNCTIONS = [
   'rls_cross_org_allows',
   'rls_token_resolution',
   'rls_audit_unknown_token',
+  'rls_usage_totals',
 ] as const;
 
 export type PolicyCommand = 'SELECT' | 'INSERT' | 'UPDATE' | 'DELETE';
