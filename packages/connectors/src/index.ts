@@ -80,6 +80,15 @@ export {
   /** Re-encrypts with the current key every credential an older key wrote, in the actor's organisation. */
   reencryptCredentials,
 } from './credentials/store.js';
+export {
+  /** Re-encrypts every organisation's credentials as its system actor, audits it, and reports what still uses an old key (S-11). */
+  rotateCredentialKeys,
+  /** The system actor the re-encryption runs as in each organisation. */
+  REENCRYPT_ACTOR_ID,
+  /** The audit action recorded for a re-encryption, per organisation and platform-wide. */
+  REENCRYPT_AUDIT_ACTION,
+  type CredentialRotationResult,
+} from './credentials/rotation.js';
 
 // ------------------------------------------------------------ environment
 export {

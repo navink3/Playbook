@@ -29,6 +29,7 @@
     "test:e2e": "playwright test",
     "worker": "npm run start -w @hub/worker",
     "grant-operator": "node scripts/grant-operator.mjs",
+    "reencrypt-credentials": "node scripts/reencrypt-credentials.mjs",
     "backup": "node scripts/backup.mjs",
     "restore": "node scripts/restore.mjs",
     "evaluate": "node scripts/evaluate.mjs",
