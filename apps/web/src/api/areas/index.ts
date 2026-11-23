@@ -1,6 +1,6 @@
 /**
  * Every mapped C9 operation, one mapping file per area. Operations of areas not listed here
- * (automation generation and recommendations, audit queries, and most operator tools) answer
+ * (audit queries and most operator tools) answer
  * NOT_FOUND, "not available yet", until the package that builds their service adds its mapping
  * (PLAN 8.10).
  */
@@ -10,6 +10,7 @@ import { adaptationOperations } from './adaptation';
 import { answerOperations } from './answers';
 import { approvalOperations } from './approvals';
 import { authoringOperations } from './authoring';
+import { automationGenerationOperations } from './automation-generation';
 import { automationOperations } from './automations';
 import { brainOperations } from './brain';
 import { changeRequestOperations } from './change-requests';
@@ -45,6 +46,7 @@ export const MAPPED_OPERATIONS: OperationMap = {
   ...adaptationOperations,
   ...answerOperations,
   ...automationOperations,
+  ...automationGenerationOperations,
   ...runOperations,
   ...approvalOperations,
   ...reportOperations,

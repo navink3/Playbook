@@ -23,6 +23,7 @@ import {
 import {
   ADAPTATION_PURPOSE,
   EXTRACTION_PURPOSE,
+  GENERATION_PURPOSE,
   activateAutomation,
   addShare,
   approveAutomation,
@@ -1466,6 +1467,80 @@ const SCENARIOS: Scenario[] = [
     path: (w) => ({ automationId: w.ids.automation! }),
     then: (body) => {
       expect(body).toMatchObject({ state: 'retired' });
+    },
+  },
+
+  // ------------------------------------------------------------ automation generation (WP-33)
+  {
+    operationId: 'generateAutomation',
+    as: 'aEditor',
+    // The model is the scripted one, reached through the AI gateway as the server would.
+    before: async () => {
+      setAiGateway(
+        createAiGateway({
+          provider: new ScriptedProvider().queue(GENERATION_PURPOSE, {
+            output: {
+              name: 'Monthly totals',
+              spec: automationSpec('Monthly totals', '1200 + 300'),
+              assumptions: ['The owners are the ones to tell.'],
+            },
+          }),
+        }),
+      );
+    },
+    path: (w) => ({ orgId: w.a.id }),
+    body: (w) => ({
+      from: 'description',
+      forkRepositoryId: w.ids.automationRepository!,
+      description: 'Each month, work out the totals and tell the owners.',
+    }),
+    then: (body, w) => {
+      setAiGateway(undefined);
+      expectAllDeclared('generateAutomation', body, /^\/(explanation|assumptions|aiUsed)/);
+      expect(body).toMatchObject({
+        automation: {
+          state: 'draft',
+          generated: true,
+          repositoryId: w.ids.automationRepository,
+        },
+        assumptions: ['The owners are the ones to tell.'],
+        aiUsed: true,
+      });
+      expect((body.explanation as string[]).length).toBeGreaterThan(0);
+    },
+  },
+  {
+    operationId: 'listAutomationRecommendations',
+    as: 'bViewer',
+    // B's fork gains a recipe needing its revenue, which is no longer linked.
+    before: async (w, h) => {
+      const repositoryId = w.ids.fork!;
+      const draft = await createDraft(h.db, w.b.editor, { repositoryId, title: 'Recipe' });
+      await putDraftEntry(h.db, w.b.editor, {
+        repositoryId,
+        draftId: draft.id,
+        entry: {
+          typeId: 'hub.automation-recipe',
+          data: {
+            name: 'Revenue alert',
+            purpose: 'Warn when revenue falls.',
+            requires: [{ entryId: w.ids.requirement }],
+          },
+        },
+      });
+      await saveVersion(h.db, w.b.editor, { repositoryId, draftId: draft.id, message: 'Recipe' });
+      await publishDraft(h.db, w.b.editor, { repositoryId, draftId: draft.id });
+    },
+    path: (w) => ({ orgId: w.b.id }),
+    then: (body, w) => {
+      expectAllDeclared('listAutomationRecommendations', body);
+      expect(body.items).toContainEqual({
+        title: 'Revenue alert',
+        forkRepositoryId: w.ids.fork,
+        recipeEntryId: expect.any(String),
+        ready: false,
+        missing: ['Monthly revenue'],
+      });
     },
   },
 
