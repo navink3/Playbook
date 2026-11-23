@@ -18,7 +18,7 @@
     "db:generate": "npm run generate -w @hub/db",
     "db:migrate": "npm run migrate -w @hub/db",
     "dev": "npm run dev -w @hub/web",
-    "typecheck": "tsc -p tsconfig.json && npm run typecheck --workspaces --if-present --silent",
+    "typecheck": "tsc -p tsconfig.json && tsc -p scripts/tsconfig.json && npm run typecheck --workspaces --if-present --silent",
     "lint": "eslint . --max-warnings=0",
     "lint:api": "node scripts/contracts/build-api.mjs --check && redocly lint packages/contracts/api/openapi.yaml",
     "contracts:api": "node scripts/contracts/build-api.mjs",
@@ -28,7 +28,11 @@
     "check": "npm run typecheck && npm run lint && npm run lint:api && npm run format:check && npm run test",
     "test:e2e": "playwright test",
     "worker": "npm run start -w @hub/worker",
-    "grant-operator": "node scripts/grant-operator.mjs"
+    "grant-operator": "node scripts/grant-operator.mjs",
+    "backup": "node scripts/backup.mjs",
+    "restore": "node scripts/restore.mjs",
+    "evaluate": "node scripts/evaluate.mjs",
+    "test:readiness": "vitest run --config scripts/readiness.vitest.config.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
