@@ -12,6 +12,7 @@ import {
   type Basis,
   type DataSourceValue,
   type Entry,
+  type EntryProvenance,
 } from '@hub/contracts';
 import { schema, type Transaction } from '@hub/db';
 import type { TypeRegistry } from '@hub/ontology';
@@ -48,6 +49,8 @@ export interface ForkState {
   /** The main version, or the draft's saved version. */
   versionId: string;
   draftId?: string;
+  /** For a draft: the provenance of its unsaved changes, by entry id. */
+  pending?: Map<string, EntryProvenance>;
 }
 
 /** The fork's entries at its main version, or in a draft with its unsaved changes. */
@@ -61,7 +64,10 @@ export async function readForkState(
     const draft = await loadDraft(tx, resource.id, draftId);
     if (!draft) throw new HubError('NOT_FOUND');
     const read = await readDraftState(tx, resource.id, draft.ref.name, draft.ref.commitId);
-    return { registry, state: read.state, versionId: draft.ref.commitId, draftId };
+    const pending = new Map<string, EntryProvenance>();
+    for (const change of read.changes)
+      if (change.entry && change.provenance) pending.set(change.entryId, change.provenance);
+    return { registry, state: read.state, versionId: draft.ref.commitId, draftId, pending };
   }
   const main = await readRef(tx, resource.id, 'main');
   const version = await readVersion(tx, resource.id, main.commitId);
@@ -157,6 +163,29 @@ export async function checkLinks(
       evidenceBasis = (await brain())?.basisOf(source.entryId) ?? 'assumption';
     if (!referenceId(link.data.requirement)) problems.push('It names no data requirement.');
     out.set(link.id, { problems, evidenceBasis });
+  }
+  return out;
+}
+
+/**
+ * What each condition check (hub.applicability-check) of a version rests on: the basis recorded
+ * for it in that version, or for an unsaved change in a draft, the basis it was put with.
+ */
+export async function checkBases(
+  tx: Transaction,
+  resource: ForkResource,
+  fork: ForkState,
+): Promise<Map<string, Basis>> {
+  const checks = [...fork.state.values()].filter((e) => e.typeId === ADAPTATION_TYPES.check);
+  const out = new Map<string, Basis>();
+  if (checks.length === 0) return out;
+  const records = entryProvenanceOf(
+    await loadHistoryIndex(tx, resource.id, fork.versionId),
+    resource.row.kind,
+  );
+  for (const check of checks) {
+    const basis = fork.pending?.get(check.id)?.basis ?? records[check.id]?.basis;
+    if (basis) out.set(check.id, basis);
   }
   return out;
 }

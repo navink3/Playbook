@@ -523,10 +523,12 @@ CREATE POLICY notification_preferences_delete ON public.notification_preferences
 -- ------------------------------------------------------------------ portfolio
 
 -- shared_metrics: written by the sharing (member) organisation, to its group's owner only; the
--- owner reads it while it is not revoked.
+-- owner reads it while it is not revoked and the sharing organisation is still an active member
+-- (change request 034 B: a company that leaves or is removed stops sharing at once).
 CREATE POLICY shared_metrics_select ON public.shared_metrics FOR SELECT TO hub_app
   USING (org_id = (SELECT public.rls_org_id())
-    OR (owner_org_id = (SELECT public.rls_org_id()) AND revoked_at IS NULL));
+    OR (owner_org_id = (SELECT public.rls_org_id()) AND revoked_at IS NULL
+        AND public.rls_is_active_group_member(group_id, org_id)));
 CREATE POLICY shared_metrics_insert ON public.shared_metrics FOR INSERT TO hub_app
   WITH CHECK (org_id = (SELECT public.rls_org_id())
     AND owner_org_id = public.rls_group_owner(group_id)

@@ -46,7 +46,7 @@ import {
 } from '@hub/core';
 import { createDatabase } from '@hub/db';
 import { MAPPED_OPERATIONS } from './areas';
-import { apiOperations, operationById, type ApiOperation } from './openapi';
+import { apiOperations, deref, operationById, type ApiOperation } from './openapi';
 import {
   createApiHarness,
   textUpload,
@@ -112,6 +112,50 @@ interface Scenario {
   form?: (w: World) => FormData;
   before?: (w: World, h: ApiHarness) => Promise<void>;
   then?: (body: Record<string, unknown>, w: World) => void;
+}
+
+type Schema = Record<string, unknown>;
+
+/** A schema's declared properties and items, through $ref, allOf, oneOf and anyOf. */
+function shapeOf(schema: unknown): { properties?: Schema; items?: unknown; open: boolean } {
+  const s = deref<Schema>(schema) ?? {};
+  let properties = s.properties ? { ...(s.properties as Schema) } : undefined;
+  let items = s.items;
+  // Objects that allow any property (entry data, source references) are not looked into.
+  let open = s.additionalProperties === true || Object.keys(s).length === 0;
+  for (const key of ['allOf', 'oneOf', 'anyOf'])
+    for (const branch of (s[key] as unknown[] | undefined) ?? []) {
+      const inner = shapeOf(branch);
+      if (inner.properties) properties = { ...(properties ?? {}), ...inner.properties };
+      items ??= inner.items;
+      open ||= inner.open && (deref<Schema>(branch) ?? {}).type !== 'null';
+    }
+  return { ...(properties ? { properties } : {}), ...(items ? { items } : {}), open };
+}
+
+/**
+ * Fields of a body its documented schema does not declare, as JSON Pointers: what programs could
+ * not rely on (change requests 026 C and 030 B).
+ */
+function undeclaredFields(schema: unknown, value: unknown, at = ''): string[] {
+  if (value === null || typeof value !== 'object') return [];
+  const shape = shapeOf(schema);
+  if (Array.isArray(value))
+    return shape.items
+      ? value.flatMap((v, i) => undeclaredFields(shape.items, v, `${at}/${i}`))
+      : [];
+  if (shape.open) return [];
+  return Object.entries(value as Record<string, unknown>).flatMap(([key, inner]) =>
+    shape.properties && key in shape.properties
+      ? undeclaredFields(shape.properties[key], inner, `${at}/${key}`)
+      : [`${at}/${key}`],
+  );
+}
+
+/** Every field of the operation's success body (or of the part `within` matches) is declared in C9. */
+function expectAllDeclared(operationId: string, body: unknown, within?: RegExp) {
+  const fields = undeclaredFields(operationById(operationId).success!.schema, body);
+  expect(within ? fields.filter((f) => within.test(f)) : fields).toEqual([]);
 }
 
 const principle = (name: string) => ({
@@ -1030,6 +1074,7 @@ const SCENARIOS: Scenario[] = [
     },
     path: (w) => ({ repositoryId: w.ids.fork! }),
     then: (body, w) => {
+      expectAllDeclared('getAdaptation', body);
       expect(body.requirements).toEqual([
         expect.objectContaining({ entryId: w.ids.requirement, essential: true, linked: false }),
       ]);
@@ -1082,6 +1127,10 @@ const SCENARIOS: Scenario[] = [
     body: () => ({ scope: 'parameters' }),
     then: (body, w) => {
       setAiGateway(undefined);
+      w.numbers.proposal = body.number as number;
+      w.ids.customisation = (body.customisations as { entryId: string }[])[0]!.entryId;
+      // What change request 026 C declared beside the change request.
+      expectAllDeclared('proposeCustomisations', body, /^\/(customisations|dropped|aiCallId)/);
       expect(body).toMatchObject({
         status: 'open',
         aiProposed: true,
@@ -1096,6 +1145,42 @@ const SCENARIOS: Scenario[] = [
         }),
       ]);
     },
+  },
+  {
+    operationId: 'declineCustomisation',
+    as: 'bEditor',
+    path: (w) => ({
+      repositoryId: w.ids.fork!,
+      number: w.numbers.proposal!,
+      entryId: w.ids.customisation!,
+    }),
+    then: (body, w) => {
+      expectAllDeclared('declineCustomisation', body);
+      expect(body).toMatchObject({
+        entryId: w.ids.customisation,
+        title: 'Target margin',
+        change: 'removed',
+      });
+    },
+  },
+  {
+    operationId: 'setParameterValue',
+    as: 'bEditor',
+    path: (w) => ({ repositoryId: w.ids.fork!, parameterId: w.ids.parameter! }),
+    body: () => ({ number: 28, rationale: 'Our first-year target.' }),
+    then: (body, w) => {
+      expect(body).toMatchObject({
+        typeId: 'hub.parameter-value',
+        companyPrivate: true,
+        basis: 'verified-fact',
+        data: { parameter: { entryId: w.ids.parameter }, number: 28 },
+      });
+    },
+  },
+  {
+    operationId: 'clearParameterValue',
+    as: 'bEditor',
+    path: (w) => ({ repositoryId: w.ids.fork!, parameterId: w.ids.parameter! }),
   },
   {
     operationId: 'unlinkRequirement',
@@ -1114,6 +1199,8 @@ const SCENARIOS: Scenario[] = [
       question: 'What is the target margin?',
     }),
     then: (body, w) => {
+      expectAllDeclared('askQuestion', body);
+      w.ids.answer = body.id as string;
       expect(body).toMatchObject({ insufficient: false, aiUsed: false });
       expect(body.statements).toContainEqual({
         text: 'Target margin',
@@ -1134,6 +1221,15 @@ const SCENARIOS: Scenario[] = [
           }),
         ],
       });
+    },
+  },
+  {
+    operationId: 'getAnswer',
+    as: 'bViewer',
+    path: (w) => ({ answerId: w.ids.answer! }),
+    then: (body, w) => {
+      expectAllDeclared('getAnswer', body);
+      expect(body).toMatchObject({ id: w.ids.answer, insufficient: false, aiUsed: false });
     },
   },
 

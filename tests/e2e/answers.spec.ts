@@ -259,11 +259,46 @@ test('an AI answer lists statements with their sources, each opening the cited v
   await expect(factLink).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
   expect(findBannedTerms(await productText(page))).toEqual([]);
-  await factLink.click();
-  await expect(page).toHaveURL(
-    new RegExp(`/repositories/${brain.id}/entries/${fact.entryId}\\?at=`),
-  );
-  await expect(page.getByRole('main')).toContainText('renews in March');
+  const answerAddress = page.url();
+
+  // The fact changes afterwards. Its link opens the fact's own screen as it was when asked
+  // (change request 030 C), and leads on to the fact as it is now.
+  const changed = await putBrainEntry(db, actor, {
+    entryId: fact.entryId,
+    entry: {
+      typeId: 'hub.company.fact',
+      data: {
+        name: 'Packaging supplier contract',
+        statement: 'Our packaging supplier contract renews in June.',
+      },
+    },
+    provenance: {
+      basis: 'verified-fact',
+      sources: [{ kind: 'person', userId: actor.id, statedAt: new Date().toISOString() }],
+    },
+  });
+  await saveVersion(db, actor, {
+    repositoryId: brain.id,
+    draftId: changed.draftId,
+    message: 'The contract moved',
+  });
+  await publishDraft(db, actor, { repositoryId: brain.id, draftId: changed.draftId });
+  await visit(page, answerAddress);
+  await page
+    .getByRole('region', { name: 'Answer' })
+    .getByRole('link', { name: 'Packaging supplier contract (Company Brain)' })
+    .click();
+  await expect(page).toHaveURL(new RegExp(`/company/entries/${fact.entryId}\\?at=`));
+  const main = page.getByRole('main');
+  await expect(main).toContainText('renews in March');
+  await expect(main).not.toContainText('renews in June');
+  await expect(main.getByRole('note')).toContainText('as it was when it was cited');
+  await expect(main.getByRole('link', { name: 'Change this fact' })).toHaveCount(0);
+  expect(await axeViolations(page)).toEqual([]);
+  expect(findBannedTerms(await productText(page))).toEqual([]);
+  await main.getByRole('link', { name: 'See the fact as it is now' }).click();
+  await expect(page).toHaveURL(new RegExp(`/company/entries/${fact.entryId}$`));
+  await expect(page.getByRole('main')).toContainText('renews in June');
 });
 
 test('another company is answered from released content only, and never sees the publisher’s private material', async ({

@@ -45,6 +45,7 @@ import { defineService, type ServiceOptions } from '../service/index.js';
 import { analyseAdaptation, summaryOf } from './analyse.js';
 import {
   brainReader,
+  checkBases,
   checkLinks,
   industryFit,
   loadAdaptationFork,
@@ -80,7 +81,12 @@ export async function buildAdaptation(
   const fork = await readForkState(tx, resource, draftId);
   const brain = brainReader(tx, actor);
   const linkChecks = await checkLinks(tx, actor, fork, brain);
-  const analysis = analyseAdaptation({ registry: fork.registry, state: fork.state, linkChecks });
+  const analysis = analyseAdaptation({
+    registry: fork.registry,
+    state: fork.state,
+    linkChecks,
+    checkBases: await checkBases(tx, resource, fork),
+  });
   const row = await readAdaptationRow(tx, resource.id);
   const lastProposal = await readLastProposal(tx, row?.lastProposalChangeRequestId ?? null);
   return {
@@ -144,7 +150,12 @@ export const recordAdaptation = defineService<
   act: async ({ tx, actor, input, resource }) => {
     const fork = await readForkState(tx, resource);
     const linkChecks = await checkLinks(tx, actor, fork, brainReader(tx, actor));
-    const analysis = analyseAdaptation({ registry: fork.registry, state: fork.state, linkChecks });
+    const analysis = analyseAdaptation({
+      registry: fork.registry,
+      state: fork.state,
+      linkChecks,
+      checkBases: await checkBases(tx, resource, fork),
+    });
     const summary = summaryOf(analysis, fork.versionId) as unknown as Record<string, unknown>;
     const a = schema.adaptations;
     await tx
@@ -180,13 +191,17 @@ export const recordAdaptation = defineService<
  * People may write to the main version or to a draft; agents only to a draft they own. A fork
  * that requires review moves its main version only through a change request (C3).
  */
-export function assertWritable(actor: Actor, resource: ForkResource, draftId?: string): void {
+export function assertWritable(
+  actor: Actor,
+  resource: ForkResource,
+  draftId?: string,
+  what = 'data links',
+): void {
   assertActive(resource.row);
   if (draftId !== undefined) return;
   if (actor.kind !== 'user')
     throw new HubError('AGENT_NOT_ALLOWED', {
-      message:
-        'An AI agent writes data links in a draft it owns. Name the draft; a person then saves it.',
+      message: `An AI agent writes ${what} in a draft it owns. Name the draft; a person then saves it.`,
     });
   if (resource.row.reviewRequired)
     throw new HubError('REVIEW_REQUIRED', {
@@ -199,10 +214,10 @@ export function assertWritable(actor: Actor, resource: ForkResource, draftId?: s
  * Writes to the main version for a person: starts a draft, makes the change, saves it and applies
  * it, then discards the draft. Nothing is applied if any step fails, and the draft is discarded.
  */
-async function writeToMain<T>(
+export async function writeToMain<T>(
   db: Database,
   actor: Actor,
-  plan: { repositoryId: string; message: string },
+  plan: { repositoryId: string; message: string; draftTitle?: string },
   write: (draftId: string) => Promise<T>,
   changed: (result: T) => boolean,
   options: ServiceOptions,
@@ -211,7 +226,7 @@ async function writeToMain<T>(
   const draft = await createDraft(
     db,
     actor,
-    { repositoryId, title: DATA_LINKS_DRAFT_TITLE },
+    { repositoryId, title: plan.draftTitle ?? DATA_LINKS_DRAFT_TITLE },
     options,
   );
   const discard = () =>
@@ -241,7 +256,7 @@ async function writeToMain<T>(
 }
 
 /** Validation issues of a repository write, at the paths of this service's input. */
-function remapped(error: unknown, from: string, to: string): unknown {
+export function remapped(error: unknown, from: string, to: string): unknown {
   if (!(error instanceof HubError) || error.code !== 'VALIDATION_FAILED') return error;
   const issues = (error.details as { issues?: ValidationIssue[] } | undefined)?.issues;
   if (!issues) return error;
@@ -289,7 +304,7 @@ interface LinkPlan {
 }
 
 /** JSON with keys in order, so the same data compares equal however it was built. */
-function canonical(value: unknown): string {
+export function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
   if (value !== null && typeof value === 'object')
     return `{${Object.entries(value as Record<string, unknown>)

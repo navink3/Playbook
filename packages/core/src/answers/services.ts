@@ -84,7 +84,11 @@ interface Prepared {
   matches: RetrievedEntry[];
 }
 
-/** Where an entry opens as cited: the entry screen at that version (it reads ?at=). */
+/**
+ * Where a repository entry opens as cited: the entry screen at that version (it reads ?at=).
+ * Answers take their links from resolveSources, which gives a Company Brain entry its own screen
+ * at the version cited (change request 030 C).
+ */
 export function entryAtVersionHref(source: EntrySource): string {
   return `/repositories/${encodeURIComponent(source.repositoryId)}/entries/${encodeURIComponent(
     source.entryId,
@@ -244,13 +248,13 @@ async function answerView(tx: Transaction, actor: Actor, row: AnswerRow): Promis
   const statements = await Promise.all(
     row.answer.statements.map(async (statement) => {
       const sources = statement.sources as EntrySource[];
-      const resolved = await resolveSources(tx, actor, sources as SourceRef[]);
-      const resolvedSources: AnswerSourceLink[] = resolved.map((r) => {
-        const { href: _href, ...rest } = r;
-        return r.accessible && r.source.kind === 'entry'
-          ? { ...rest, href: entryAtVersionHref(r.source) }
-          : rest;
-      });
+      // Each entry opens at the version cited: a repository's on its entry screen, the Company
+      // Brain's on the fact's own screen (resolveSources, C4 point 3).
+      const resolvedSources: AnswerSourceLink[] = await resolveSources(
+        tx,
+        actor,
+        sources as SourceRef[],
+      );
       return { text: statement.text, sources, resolvedSources };
     }),
   );

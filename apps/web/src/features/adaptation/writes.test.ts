@@ -180,11 +180,24 @@ describe('WP-27 adaptation screen writes', () => {
       saveSetting(company.editor, {
         repositoryId: forkId,
         parameterId,
-        value: { number: 'lots' },
+        value: { number: 'lots' as unknown as number },
       }),
     ).rejects.toMatchObject({
       code: 'VALIDATION_FAILED',
       details: { issues: [expect.objectContaining({ field: '/value' })] },
+    });
+    // The setting's rules are core's (change request 029), the API's too: a value of another
+    // kind than the parameter's is refused, though the setting type itself would hold it.
+    await expect(
+      saveSetting(company.editor, { repositoryId: forkId, parameterId, value: { text: '42' } }),
+    ).rejects.toMatchObject({
+      code: 'VALIDATION_FAILED',
+      details: {
+        issues: [
+          expect.objectContaining({ field: '/value', code: 'unknown-field' }),
+          expect.objectContaining({ field: '/value', code: 'required' }),
+        ],
+      },
     });
     // A viewer may not choose settings.
     await expect(

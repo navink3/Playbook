@@ -1,0 +1,53 @@
+{
+  "id": "hub.applicability-check",
+  "version": 1,
+  "label": "Condition checked",
+  "pluralLabel": "Conditions checked",
+  "description": "The company's answer to whether one of the playbook's conditions of where it applies is true of it. Private to the company.",
+  "category": "adaptation",
+  "sharingClass": "company-private",
+  "allowedIn": ["knowledge"],
+  "titleField": "name",
+  "status": "active",
+  "fields": [
+    {
+      "key": "name",
+      "label": "Name",
+      "kind": "text",
+      "required": true,
+      "maxLength": 200
+    },
+    {
+      "key": "condition",
+      "label": "Condition",
+      "kind": "reference",
+      "targetTypes": ["hub.applicability-condition"],
+      "required": true
+    },
+    {
+      "key": "holds",
+      "label": "True of the company",
+      "kind": "choice",
+      "options": [
+        {
+          "value": "yes",
+          "label": "Yes"
+        },
+        {
+          "value": "no",
+          "label": "No"
+        },
+        {
+          "value": "not-sure",
+          "label": "Not sure"
+        }
+      ],
+      "required": true
+    },
+    {
+      "key": "evidence",
+      "label": "How the company knows",
+      "kind": "richText"
+    }
+  ]
+}

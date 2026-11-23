@@ -269,7 +269,10 @@ CREATE OR REPLACE FUNCTION public.rls_shared_metric_active(target_metric text) R
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
 AS $$
   SELECT EXISTS (
-    SELECT 1 FROM public.shared_metrics m WHERE m.id = target_metric AND m.revoked_at IS NULL
+    SELECT 1 FROM public.shared_metrics m
+     WHERE m.id = target_metric AND m.revoked_at IS NULL
+       -- Change request 034 B: only while the sharing organisation is still an active member.
+       AND public.rls_is_active_group_member(m.group_id, m.org_id)
   )
 $$;
 

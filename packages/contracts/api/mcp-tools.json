@@ -165,6 +165,12 @@
       "description": "Link a playbook data requirement to company data in a fork."
     },
     {
+      "name": "set_parameter_value",
+      "operationId": "setParameterValue",
+      "access": "write",
+      "description": "Choose the company's value for a playbook parameter in a fork. Agents write in a draft they own."
+    },
+    {
       "name": "propose_customisations",
       "operationId": "proposeCustomisations",
       "access": "write",
@@ -175,6 +181,12 @@
       "operationId": "askQuestion",
       "access": "read",
       "description": "Ask a question of a repository or the Company Brain; every statement cites its source."
+    },
+    {
+      "name": "get_answer",
+      "operationId": "getAnswer",
+      "access": "read",
+      "description": "An answer the user asked earlier, with its sources."
     },
     {
       "name": "list_automations",

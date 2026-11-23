@@ -1047,7 +1047,7 @@ describe('WP-25: adapting a fork through the API', () => {
         },
       },
     });
-    await putDraftEntry(h.db, a.editor, {
+    const parameter = await putDraftEntry(h.db, a.editor, {
       repositoryId: repository.id,
       draftId: draft.id,
       entry: {
@@ -1070,7 +1070,11 @@ describe('WP-25: adapting a fork through the API', () => {
       releaseId: release.id,
       acceptLicence: true,
     });
-    return { forkId: fork.id, requirementId: requirement.entryId };
+    return {
+      forkId: fork.id,
+      requirementId: requirement.entryId,
+      parameterId: parameter.entryId,
+    };
   }
 
   /** A dataset of B with a revenue column, uploaded through the API. */
@@ -1086,9 +1090,13 @@ describe('WP-25: adapting a fork through the API', () => {
   }
 
   it('another organisation gets NOT_FOUND from every adaptation operation, and learns nothing', async () => {
-    const { forkId, requirementId } = await forkOfPlaybook();
+    const { forkId, requirementId, parameterId } = await forkOfPlaybook();
     const calls: [string, string, unknown?][] = [
       ['GET', `/repositories/${forkId}/adaptation`],
+      ['GET', `/repositories/${forkId}/adaptation?draftId=${randomUUID()}`],
+      ['PUT', `/repositories/${forkId}/adaptation/parameters/${parameterId}`, { number: 30 }],
+      ['DELETE', `/repositories/${forkId}/adaptation/parameters/${parameterId}`],
+      ['POST', `/repositories/${forkId}/change-requests/1/customisations/${parameterId}/decline`],
       [
         'PUT',
         `/repositories/${forkId}/adaptation/links/${requirementId}`,
@@ -1190,8 +1198,122 @@ describe('WP-25: adapting a fork through the API', () => {
     expect(listed.map((t) => [t.name, t.access])).toEqual([
       ['get_adaptation', 'read'],
       ['link_requirement', 'write'],
+      ['set_parameter_value', 'write'],
       ['propose_customisations', 'write'],
     ]);
+  });
+
+  it('change request 026: an agent reads its own draft, and the AI errors and fields are documented', async () => {
+    const { forkId, requirementId } = await forkOfPlaybook();
+    const datasetId = await datasetOfB();
+    const agentId = await h.agent(b);
+    const agentToken = await h.token(b.owner, ['read', 'write'], agentId);
+    const draft = await h.call('POST', `/repositories/${forkId}/drafts`, {
+      token: agentToken,
+      body: { title: 'Agent links' },
+    });
+    const draftId = (draft.body as { id: string }).id;
+    const link = { source: { kind: 'dataset-column', datasetId, column: 'revenue' } };
+    const linked = await h.call(
+      'PUT',
+      `/repositories/${forkId}/adaptation/links/${requirementId}?draftId=${draftId}`,
+      { token: agentToken, body: link },
+    );
+    expect(linked.status).toBe(200);
+    // A: the agent sees the gap its draft closes; the main version still has it.
+    const inDraft = await h.call('GET', `/repositories/${forkId}/adaptation?draftId=${draftId}`, {
+      token: agentToken,
+    });
+    expect(inDraft).toMatchObject({
+      status: 200,
+      body: { draftId, requirements: [{ entryId: requirementId, linked: true }], gaps: [] },
+    });
+    expect(responseIssues(operationById('getAdaptation'), 200, inDraft.body)).toEqual([]);
+    const main = await h.call('GET', `/repositories/${forkId}/adaptation`, { token: agentToken });
+    expect(main.body).toMatchObject({
+      requirements: [{ entryId: requirementId, linked: false, status: 'not-linked' }],
+    });
+    expect((main.body as { draftId?: string }).draftId).toBeUndefined();
+    // C: the fields programs rely on, as documented; industry.company is null, not left out.
+    expect(main.body).toMatchObject({
+      versionId: expect.any(String),
+      status: 'in-progress',
+      industry: { company: null, fits: null },
+      gaps: [{ entryId: requirementId, reason: 'not-linked', message: expect.any(String) }],
+    });
+    // B: without a model, proposing is 503 as documented (and 502 is documented beside it).
+    const offline = await h.call('POST', `/repositories/${forkId}/adaptation/proposals`, {
+      token: await h.token(b.editor),
+      body: {},
+    });
+    expect(offline.status).toBe(503);
+    const propose = operationById('proposeCustomisations');
+    expect(responseIssues(propose, 503, offline.body)).toEqual([]);
+    expect(propose.responses.has(502)).toBe(true);
+  });
+
+  it('change request 029: settings through the API follow the same rules as the screen', async () => {
+    const { forkId, parameterId } = await forkOfPlaybook();
+    const path = `/repositories/${forkId}/adaptation/parameters/${parameterId}`;
+    const operation = operationById('setParameterValue');
+    const bEditor = await h.token(b.editor);
+    const set = await h.call('PUT', path, {
+      token: bEditor,
+      body: { number: 32, rationale: 'Agreed with the board.' },
+    });
+    expect(set).toMatchObject({
+      status: 200,
+      body: {
+        typeId: 'hub.parameter-value',
+        companyPrivate: true,
+        basis: 'verified-fact',
+        data: { parameter: { entryId: parameterId }, number: 32 },
+      },
+    });
+    expect(responseIssues(operation, 200, set.body)).toEqual([]);
+    const settingId = (set.body as { id: string }).id;
+    const adaptation = await h.call('GET', `/repositories/${forkId}/adaptation`, {
+      token: bEditor,
+    });
+    expect(adaptation.body).toMatchObject({
+      parameters: [{ entryId: parameterId, set: true, value: { id: settingId } }],
+    });
+    // A value of the wrong kind is refused at the body's own fields.
+    const wrong = await h.call('PUT', path, { token: bEditor, body: { text: 'High' } });
+    expect(wrong).toMatchObject({ status: 422, body: { code: 'VALIDATION_FAILED' } });
+    expect((wrong.body as ErrorBody).details!.issues!.map((i) => [i.field, i.code])).toEqual([
+      ['/text', 'unknown-field'],
+      ['/number', 'required'],
+    ]);
+    // A read token and a viewer cannot choose settings; an agent must name its draft.
+    const readOnly = await h.token(b.editor, ['read']);
+    expect((await h.call('PUT', path, { token: readOnly, body: { number: 1 } })).status).toBe(403);
+    const viewer = await h.token(b.viewer);
+    expect((await h.call('PUT', path, { token: viewer, body: { number: 1 } })).status).toBe(403);
+    const agentToken = await h.token(b.owner, ['read', 'write'], await h.agent(b));
+    const refused = await h.call('PUT', path, { token: agentToken, body: { number: 1 } });
+    expect(refused).toMatchObject({ status: 403, body: { code: 'AGENT_NOT_ALLOWED' } });
+    const draft = await h.call('POST', `/repositories/${forkId}/drafts`, {
+      token: agentToken,
+      body: { title: 'Agent settings' },
+    });
+    const draftId = (draft.body as { id: string }).id;
+    const drafted = await h.call('PUT', path, { token: agentToken, body: { draftId, number: 28 } });
+    expect(drafted).toMatchObject({ status: 200, body: { basis: 'assumption' } });
+    const clearedInDraft = await h.call('DELETE', `${path}?draftId=${draftId}`, {
+      token: agentToken,
+    });
+    expect(clearedInDraft.status).toBe(204);
+    // A person clears the main version's setting; clearing again is NOT_FOUND.
+    expect((await h.call('DELETE', path, { token: bEditor })).status).toBe(204);
+    expect((await h.call('DELETE', path, { token: bEditor })).status).toBe(404);
+    // Declining needs an AI proposal: a change request that is none has no customisations.
+    const decline = await h.call(
+      'POST',
+      `/repositories/${forkId}/change-requests/1/customisations/${parameterId}/decline`,
+      { token: bEditor },
+    );
+    expect(decline.status).toBe(404);
   });
 });
 
@@ -1311,6 +1433,59 @@ describe('WP-28: asking questions through the API', () => {
     expect(Object.fromEntries(listed.map((t) => [t.name, t.operationId]))).toEqual(
       ANSWER_MCP_TOOLS,
     );
-    expect(listed.map((t) => t.access)).toEqual(['read']);
+    expect(listed.map((t) => [t.name, t.access])).toEqual([
+      ['ask_question', 'read'],
+      ['get_answer', 'read'],
+    ]);
+  });
+
+  it('change request 030: a model answering in the wrong format is 502 as documented; an answer is read again by its asker only', async () => {
+    const { repositoryId } = await repositoryWithEntry(aOwner);
+    const operation = operationById('askQuestion');
+    // A: 502 is documented; 503 never happens, since without a model the entries are the answer.
+    expect(operation.responses.has(503)).toBe(false);
+    setAiGateway(
+      createAiGateway({
+        provider: new ScriptedProvider().queue(
+          ANSWER_PURPOSE,
+          { text: 'Not the answer format.' },
+          { text: 'Still not it.' },
+        ),
+      }),
+    );
+    try {
+      const invalid = await h.call('POST', '/answers', {
+        token: aEditor,
+        body: askBody(repositoryId, 'Why cash before profit?'),
+      });
+      expect(invalid).toMatchObject({ status: 502, body: { code: 'AI_OUTPUT_INVALID' } });
+      expect(responseIssues(operation, 502, invalid.body)).toEqual([]);
+    } finally {
+      setAiGateway(undefined);
+    }
+
+    // E: the asker reads the answer again; colleagues, other organisations and wrong ids cannot.
+    const asked = await h.call('POST', '/answers', {
+      token: aEditor,
+      body: askBody(repositoryId, 'Why cash before profit?'),
+    });
+    const answerId = (asked.body as { id: string }).id;
+    const again = await h.call('GET', `/answers/${answerId}`, { token: aEditor });
+    expect(again).toMatchObject({ status: 200, body: { id: answerId, aiUsed: false } });
+    expect((again.body as { statements: unknown }).statements).toEqual(
+      (asked.body as { statements: unknown }).statements,
+    );
+    expect(responseIssues(operationById('getAnswer'), 200, again.body)).toEqual([]);
+    for (const token of [aOwner, bOwner]) {
+      const refused = await h.call('GET', `/answers/${answerId}`, { token });
+      expect({ status: refused.status, body: refused.body }).toEqual({
+        status: 404,
+        body: { code: 'NOT_FOUND', message: 'We could not find that.' },
+      });
+    }
+    expect((await h.call('GET', `/answers/${randomUUID()}`, { token: aEditor })).status).toBe(404);
+    // A read-only token reads it too (getAnswer is read, like ask_question).
+    const readOnly = await h.token(a.editor, ['read']);
+    expect((await h.call('GET', `/answers/${answerId}`, { token: readOnly })).status).toBe(200);
   });
 });

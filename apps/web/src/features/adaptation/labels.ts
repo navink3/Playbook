@@ -10,6 +10,7 @@ import {
   type QuantityValue,
   type ValidationIssue,
 } from '@hub/contracts';
+import type { WarningKind } from '@hub/core';
 
 /** Paths of the adaptation screen (C10 screen map: /repositories/[id]/adapt). */
 export const adaptationPaths = {
@@ -38,7 +39,10 @@ export const WARNING_KIND_LABELS = {
   'fails-when': 'Does not work when',
   'caution-when': 'Take care when',
   'confirm-applies': 'Confirm this applies',
-} as const;
+  'does-not-apply': 'May not apply to you',
+  'fails-here': 'Does not work for you',
+  'caution-here': 'Take care: this is true of you',
+} as const satisfies Record<WarningKind, string>;
 
 /** What AI may propose customisations for (C9 ProposalRequest scope). */
 export const PROPOSAL_SCOPE_CHOICES = [

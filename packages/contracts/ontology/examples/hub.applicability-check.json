@@ -1,0 +1,50 @@
+{
+  "typeId": "hub.applicability-check",
+  "typeVersion": 1,
+  "valid": [
+    {
+      "name": "Customers buy on credit",
+      "condition": {
+        "entryId": "00000000-0000-4000-8000-000000000005"
+      },
+      "holds": "yes",
+      "evidence": "Nine in ten of our customers pay on 30-day terms."
+    },
+    {
+      "name": "Sales are mostly in cash",
+      "condition": {
+        "entryId": "00000000-0000-4000-8000-000000000006"
+      },
+      "holds": "not-sure"
+    }
+  ],
+  "invalid": [
+    {
+      "description": "Missing required field \"holds\"",
+      "data": {
+        "name": "Customers buy on credit",
+        "condition": {
+          "entryId": "00000000-0000-4000-8000-000000000005"
+        }
+      },
+      "expect": {
+        "path": "/holds",
+        "code": "required"
+      }
+    },
+    {
+      "description": "An answer that is not one of the options",
+      "data": {
+        "name": "Customers buy on credit",
+        "condition": {
+          "entryId": "00000000-0000-4000-8000-000000000005"
+        },
+        "holds": "mostly"
+      },
+      "expect": {
+        "path": "/holds",
+        "code": "not-an-option"
+      }
+    }
+  ]
+}

@@ -252,9 +252,11 @@ export async function AdaptScreen({
                     </span>
                     <Badge
                       tone={
-                        warning.kind === 'fails-when'
+                        warning.kind === 'fails-when' ||
+                        warning.kind === 'fails-here' ||
+                        warning.kind === 'does-not-apply'
                           ? 'critical'
-                          : warning.kind === 'caution-when'
+                          : warning.kind === 'caution-when' || warning.kind === 'caution-here'
                             ? 'caution'
                             : 'neutral'
                       }

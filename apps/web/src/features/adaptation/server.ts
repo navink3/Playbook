@@ -23,6 +23,7 @@ import {
   getChangeRequestChanges,
   getDraft,
   listEntries,
+  proposalDraftId,
   type ChangeRequestDetails,
   type EntryView as EntryRecord,
   type LastProposal,
@@ -196,8 +197,7 @@ export interface ProposalView {
 
 /** The draft id in a change request's draft name, or null for a contribution. */
 export function draftIdOfRequest(request: Pick<ChangeRequestDetails, 'kind' | 'sourceRef'>) {
-  const match = /^draft\/([0-9a-f-]{36})$/i.exec(request.sourceRef);
-  return request.kind === 'internal' && match ? match[1]! : null;
+  return proposalDraftId(request);
 }
 
 /**
