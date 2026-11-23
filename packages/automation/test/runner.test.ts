@@ -131,23 +131,30 @@ describe('WP-29 automation runner: acceptance', () => {
     );
     mkdirSync(directory, { recursive: true });
     try {
+      // One process (tsx as a loader, not its command line, which runs the script in a child).
       const child = spawn(
         process.execPath,
         [
-          join(import.meta.dirname, '..', '..', '..', 'node_modules', 'tsx', 'dist', 'cli.mjs'),
+          '--import',
+          'tsx',
           join(import.meta.dirname, 'crash-child.ts'),
           h.tdb.appUrl,
           org.id,
           run.id,
           directory,
         ],
-        { stdio: 'ignore' },
+        { stdio: 'ignore', cwd: join(import.meta.dirname, '..', '..', '..') },
       );
-      const exited = new Promise<void>((resolve) => child.on('exit', () => resolve()));
-      await eventually(async () => existsSync(join(directory, 'hanging')), 60_000);
-      // The worker dies in the middle of the second step.
-      child.kill('SIGKILL');
-      await exited;
+      const exited = new Promise<NodeJS.Signals | null>((resolve) =>
+        child.on('exit', (_code, signal) => resolve(signal)),
+      );
+      try {
+        await eventually(async () => existsSync(join(directory, 'hanging')), 60_000);
+      } finally {
+        // The worker dies in the middle of the second step.
+        child.kill('SIGKILL');
+      }
+      expect(await exited).toBe('SIGKILL');
 
       expect(statuses(await h.stepRows(run.id))).toEqual(['first:1:succeeded', 'slow:1:running']);
       expect(readFileSync(join(directory, 'calls.log'), 'utf8').trim().split('\n')).toEqual([
