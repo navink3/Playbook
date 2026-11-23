@@ -38,6 +38,7 @@ import {
   type RepositoryDetails,
   type RepositoryResource,
 } from '../repositories/index.js';
+import { brainSourceIssues } from '../repositories/draft-services.js';
 import { readDraftState, type VersionState } from '../repositories/entries.js';
 import { defineService, type ServiceOptions } from '../service/index.js';
 import { entriesOf, loadBrain, readBrainDraft, readBrainMain } from './load.js';
@@ -326,19 +327,8 @@ const ENTRY_INPUT = {
 
 /** The provenance problems of a brain fact, at /provenance in the input. */
 function brainProvenanceIssues(entryId: string, input: ProvenanceInput | undefined) {
-  const issues: ValidationIssue[] = [];
-  if (!input?.basis)
-    issues.push({
-      field: '/provenance/basis',
-      code: 'required',
-      message: 'Say what this rests on: verified, industry knowledge or an assumption.',
-    });
-  if (!input?.sources || input.sources.length === 0)
-    issues.push({
-      field: '/provenance/sources',
-      code: 'required',
-      message: 'Add at least one source, so everyone can see where this comes from.',
-    });
+  // The same rule putDraftEntry applies to every Company Brain write (D-02).
+  const issues: ValidationIssue[] = brainSourceIssues(input);
   const record: EntryProvenance = {
     entryId,
     basis: input?.basis ?? 'assumption',

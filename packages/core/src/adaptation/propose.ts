@@ -341,17 +341,22 @@ Rules:
 - The reason says in one or two sentences why the change fits this company, naming the information used.
 - Write plainly, in British English.`;
 
+/**
+ * The task: the entries to customise, by id and entry type only. Their titles are the publisher's
+ * words and reach the model only inside the source blocks, as data, never among its instructions
+ * (security review S-06).
+ */
 function taskFor(prepared: Prepared): string {
   const instructions = prepared.instructions;
-  const lines = prepared.targets.map(({ entry, title }) => {
+  const lines = prepared.targets.map(({ entry }) => {
     const label = prepared.registry.latestType(entry.typeId)?.label ?? entry.typeId;
     const set = prepared.settings.has(entry.id)
       ? ' (the company has a setting for it already)'
       : '';
-    return `- ${entry.id}: ${label} "${title}"${set}`;
+    return `- ${entry.id}: ${label}${set}`;
   });
   return [
-    'Propose customisations of these entries of the playbook, by entryId:',
+    'Propose customisations of these entries of the playbook, by entryId. Each is in the sources with its title and content:',
     ...lines,
     '',
     'Leave out any entry the company’s information gives no reason to change.',

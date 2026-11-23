@@ -35,6 +35,7 @@ export const RLS_HELPER_FUNCTIONS = [
   'rls_watching_orgs',
   'rls_group_library',
   'rls_can_see_organization',
+  'rls_organization_directory',
   'rls_can_read_file',
   'rls_file_org',
   'rls_change_request_org',

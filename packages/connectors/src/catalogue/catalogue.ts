@@ -11,6 +11,7 @@ import {
   type ValidationIssue,
 } from '@hub/contracts';
 import { loadConnectorCatalogue } from '@hub/contracts/data';
+import { connectorSettingIssues } from '@hub/core';
 import { schema, type Database, type Transaction } from '@hub/db';
 import { mapAjvErrors } from '@hub/ontology';
 import { CONNECTOR_DEFINITION_SCHEMA_ID, connectorAjv } from '../validation/ajv.js';
@@ -27,7 +28,8 @@ function canonical(value: unknown): string {
 
 /**
  * Every reason a connector definition is not valid: the C6 definition schema (which includes the
- * C1 field rules for tool inputs and outputs), unique tool ids, and a base URL for http tools.
+ * C1 field rules for tool inputs and outputs), unique tool ids, a base URL for http tools, and
+ * OAuth settings named after the app (CONNECTOR_<APP_ID>_CLIENT_ID and _CLIENT_SECRET, S-02).
  */
 export function checkConnectorDefinition(definition: unknown): ValidationIssue[] {
   const validate = connectorAjv().getSchema(CONNECTOR_DEFINITION_SCHEMA_ID);
@@ -51,6 +53,7 @@ export function checkConnectorDefinition(definition: unknown): ValidationIssue[]
         message: 'Base address: This is required when a tool sends web requests.',
       });
   });
+  issues.push(...connectorSettingIssues(def));
   return issues;
 }
 

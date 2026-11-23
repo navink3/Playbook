@@ -1,14 +1,17 @@
 name: hub
 
+# Local development only. The ports are published on this Mac's loopback address, never the
+# network, and the passwords are development defaults: a hosted copy generates its own
+# (docs/operations/hosting.md). Images are pinned to exact versions.
 services:
   postgres:
-    image: postgres:17
+    image: postgres:17.12
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: hub
     ports:
-      - '5432:5432'
+      - '127.0.0.1:5432:5432'
     volumes:
       - hub-postgres:/var/lib/postgresql/data
       - ./docker/postgres/roles.sql:/docker-entrypoint-initdb.d/01-roles.sql:ro
@@ -21,10 +24,10 @@ services:
       retries: 30
 
   mailpit:
-    image: axllent/mailpit:latest
+    image: axllent/mailpit:v1.33.1
     ports:
-      - '1025:1025'
-      - '8025:8025'
+      - '127.0.0.1:1025:1025'
+      - '127.0.0.1:8025:8025'
     healthcheck:
       test: ['CMD', '/mailpit', 'readyz']
       interval: 2s

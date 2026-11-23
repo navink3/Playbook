@@ -182,11 +182,29 @@ describe('entries in drafts', () => {
       }),
       'TYPE_NOT_ALLOWED_HERE',
     );
-    // A person typing into the Company Brain is its source (C4 decision 1).
+    // A Company Brain fact needs an explicit basis and source, through this service as through
+    // the Company Brain screens (test report D-02).
+    const unstated = await expectHubError(
+      putDraftEntry(h.db, h.org.editor, {
+        repositoryId: brain.id,
+        draftId: brainDraft.id,
+        entry: fact('Largest customer'),
+      }),
+      'VALIDATION_FAILED',
+    );
+    expect(unstated.details?.issues?.map((i) => i.field)).toEqual([
+      '/provenance/basis',
+      '/provenance/sources',
+    ]);
+    // A person stating it is its source (C4 decision 1), when they say so.
     const stated = await putDraftEntry(h.db, h.org.editor, {
       repositoryId: brain.id,
       draftId: brainDraft.id,
       entry: fact('Largest customer'),
+      provenance: {
+        basis: 'assumption',
+        sources: [{ kind: 'person', userId: h.org.editor.id, statedAt: new Date().toISOString() }],
+      },
     });
     expect(stated.provenance).toMatchObject({
       basis: 'assumption',

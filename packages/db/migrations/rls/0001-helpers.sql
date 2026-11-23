@@ -231,6 +231,20 @@ AS $$
   FROM me
 $$;
 
+-- The directory fields of an organisation's settings, its industry and publisher text, wherever
+-- the organisation is visible (C7 rule 10) and to operators. The rest of the row, who paused the
+-- organisation's automations and when (change request 027), is readable only inside the
+-- organisation (security review S-13), so the row itself has the organisation-only rule.
+CREATE OR REPLACE FUNCTION public.rls_organization_directory(target_org text)
+RETURNS TABLE (industry_code text, publisher_bio text)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $$
+  SELECT s.industry_code, s.publisher_bio
+  FROM public.organization_settings s
+  WHERE s.org_id = target_org
+    AND (public.rls_can_see_organization(target_org) OR public.rls_is_operator())
+$$;
+
 -- ------------------------------------------------------------------ files
 
 -- Whether a file is readable: inside its organisation, or outside once a release of the repository

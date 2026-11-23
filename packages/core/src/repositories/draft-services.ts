@@ -22,6 +22,8 @@ import {
   type EntryProvenance,
   type Resolution,
   type SourceRef,
+  type TreeObject,
+  type ValidationIssue,
 } from '@hub/contracts';
 import { schema, type Transaction } from '@hub/db';
 import type { TypeRegistry } from '@hub/ontology';
@@ -290,9 +292,32 @@ const PROVENANCE_INPUT = {
 } as const;
 
 /**
+ * The Company Brain rule (the WP-16 decision, test report D-02): a fact is saved only with an
+ * explicit basis and at least one source, whichever way it is written (the Company Brain screens,
+ * the API, MCP). The problems, at /provenance in the input.
+ */
+export function brainSourceIssues(input: ProvenanceInput | undefined): ValidationIssue[] {
+  const issues: ValidationIssue[] = [];
+  if (!input?.basis)
+    issues.push({
+      field: '/provenance/basis',
+      code: 'required',
+      message: 'Say what this rests on: verified, industry knowledge or an assumption.',
+    });
+  if (!input?.sources || input.sources.length === 0)
+    issues.push({
+      field: '/provenance/sources',
+      code: 'required',
+      message: 'Add at least one source, so everyone can see where this comes from.',
+    });
+  return issues;
+}
+
+/**
  * The provenance of a change. Left out, a person's change is "from the author" (knowledge), or
  * industry knowledge (industry packs); a person typing into the Company Brain is the source of an
- * assumption (C4 decision 1). Agents get no default sources.
+ * assumption (C4 decision 1), although putDraftEntry now asks for the basis and source of a
+ * Company Brain fact explicitly (D-02). Agents get no default sources.
  */
 function provenanceFor(
   actor: Actor,
@@ -393,9 +418,18 @@ export const putDraftEntry = defineService<PutDraftEntryInput, DraftResource, Pu
     const change = draft.state.has(entryId) ? 'changed' : 'added';
     draft.state.set(entryId, entry);
     const provenance = provenanceFor(actor, resource.row, entryId, input.provenance);
-    await checkEntries(tx, actor, registry, resource.row, draft.state, [entryId], {
-      provenanceOf: () => provenance,
-    });
+    // A Company Brain fact needs an explicit basis and source, as checkBrainEntry demands (D-02).
+    const brainIssues = resource.row.kind === 'brain' ? brainSourceIssues(input.provenance) : [];
+    try {
+      await checkEntries(tx, actor, registry, resource.row, draft.state, [entryId], {
+        provenanceOf: () => provenance,
+      });
+    } catch (error) {
+      if (brainIssues.length > 0 && error instanceof HubError && error.code === 'VALIDATION_FAILED')
+        throw validationError([...(error.details?.issues ?? []), ...brainIssues]);
+      throw error;
+    }
+    if (brainIssues.length > 0) throw validationError(brainIssues);
     // Put back exactly as the draft's saved version holds it: there is nothing to save, so drop
     // any unsaved change instead of keeping one that saving would skip. Unless the caller gave
     // provenance that differs from the record behind the saved content: that is a change of its
@@ -777,6 +811,36 @@ function removedEntryIds(
 }
 
 /**
+ * Refuses to apply a Company Brain draft that adds or changes an entry with no source (test
+ * report D-02): every fact in the Company Brain links to where it comes from, however it was
+ * written. VALIDATION_FAILED at /entries/<entry id>/provenance/sources for each such entry.
+ */
+async function refuseUnsourcedBrainEntries(
+  tx: Transaction,
+  repositoryId: string,
+  draftCommitId: string,
+  draftTree: TreeObject,
+  mainTree: TreeObject,
+): Promise<void> {
+  const changed = changedEntryIds(draftTree, mainTree);
+  if (changed.length === 0) return;
+  const records = entryProvenanceOf(
+    await loadHistoryIndex(tx, repositoryId, draftCommitId),
+    'brain',
+  );
+  const unsourced = changed.filter((id) => (records[id]?.sources.length ?? 0) === 0);
+  if (unsourced.length > 0)
+    throw validationError(
+      unsourced.map((entryId) => ({
+        field: `/entries/${entryId}/provenance/sources`,
+        code: 'required' as const,
+        message:
+          'This Company Brain entry has no source. Add at least one source, so everyone can see where it comes from.',
+      })),
+    );
+}
+
+/**
  * Applies a saved draft to the main version (C7 version.save-to-main): the main version moves to
  * the draft's version when it has not moved meanwhile, and otherwise a new version takes both,
  * with every overlap resolved. REVIEW_REQUIRED, for every actor, when the repository requires
@@ -840,6 +904,8 @@ export const publishDraft = defineService<PublishDraftInput, RepositoryResource,
 
     const scope = await openRepository(tx, row.id);
     const mainTree = await readTreeAt(tx, row.id, main.commitId);
+    if (row.kind === 'brain')
+      await refuseUnsourcedBrainEntries(tx, row.id, draftRef.commitId, draft.head.tree, mainTree);
     if (await isAncestor(tx, row.id, main.commitId, draftRef.commitId)) {
       await moveRef(tx, {
         repositoryId: row.id,
