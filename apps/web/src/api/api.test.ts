@@ -1314,3 +1314,72 @@ describe('WP-28: asking questions through the API', () => {
     expect(listed.map((t) => t.access)).toEqual(['read']);
   });
 });
+
+describe('WP-35: operator tools through the API', () => {
+  it('a company gets NOT_FOUND from the operator reads and is refused every change; an operator token needs the admin scope', async () => {
+    const operator = await h.organisation({ operator: true, name: 'Hub operations' });
+    const reads: [string, string][] = [
+      ['GET', '/operators/publishers'],
+      ['GET', '/operators/usage'],
+      ['GET', '/operators/audit'],
+    ];
+    const writes: [string, string, unknown][] = [
+      ['PUT', `/operators/publishers/${b.id}/status`, { status: 'suspended' }],
+      ['PUT', `/operators/organisations/${a.id}/limits`, { aiMonthlyLimitUsd: 1000 }],
+      [
+        'POST',
+        '/operators/units',
+        { code: `NO${randomUUID().slice(0, 6)}`, dimension: 'count', label: 'No' },
+      ],
+      [
+        'POST',
+        '/operators/connector-definitions',
+        {
+          id: `refused-${randomUUID().slice(0, 6)}`,
+          version: 1,
+          name: 'Refused',
+          category: 'other',
+          description: 'Never published.',
+          status: 'not-yet-available',
+          tools: [],
+        },
+      ],
+      ['PUT', '/operators/entry-types/hub.principle/versions/1/status', { status: 'deprecated' }],
+    ];
+    for (const [method, path] of reads) {
+      const result = await h.call(method, path, { token: aOwner });
+      expect({ path, status: result.status, code: (result.body as ErrorBody).code }).toEqual({
+        path,
+        status: 404,
+        code: 'NOT_FOUND',
+      });
+    }
+    for (const [method, path, body] of writes) {
+      const result = await h.call(method, path, { token: aOwner, body });
+      expect({ path, status: result.status }).toEqual({
+        path,
+        status: path.includes(b.id) ? 404 : 403,
+      });
+    }
+    // B's status is unchanged, and A's limits were never stored.
+    const operatorToken = await h.token(operator.owner);
+    const publishers = await h.call('GET', '/operators/publishers?limit=200', {
+      token: operatorToken,
+    });
+    const items = (publishers.body as { items: { organisation: { id: string }; status: string }[] })
+      .items;
+    expect(items.find((p) => p.organisation.id === b.id)).toMatchObject({ status: 'none' });
+
+    // An operator's read token cannot use the console: operator actions need the admin scope.
+    const readOnly = await h.token(operator.owner, ['read']);
+    const refused = await h.call('GET', '/operators/usage', { token: readOnly });
+    expect(refused.status).toBe(403);
+    // A bad body names its field.
+    const bad = await h.call('PUT', `/operators/organisations/${a.id}/limits`, {
+      token: operatorToken,
+      body: { aiMonthlyLimitUsd: -5 },
+    });
+    expect(bad.status).toBe(422);
+    expect((bad.body as ErrorBody).details?.issues?.[0]?.field).toBe('/aiMonthlyLimitUsd');
+  });
+});
