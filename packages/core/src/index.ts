@@ -1290,6 +1290,10 @@ export {
   runJobContext,
   /** Runner: stops a run whose person may no longer run it, pausing an unattended run's automation. */
   stopRunForLostActor,
+  /** Runner: ends a run the worker could not carry on, on the job queue's last try, and tells the people told of failed runs. */
+  stopRunAfterWorkerFailures,
+  /** What a run record says when the worker gave up on the run after trying many times. */
+  RUN_ABANDONED_MESSAGE,
   /** Starts the live run of an automation's schedule for one period, at most once per period. */
   startScheduledRun,
   /** Starts the runs of every active automation an event triggers, following chains up to their limit. */
@@ -1361,6 +1365,7 @@ export {
   type EventJob,
   type FinishRunInput,
   type JobHandlers,
+  type JobTry,
   type JobQueueOptions,
   type ListApprovalsInput,
   type ListRunsInput,

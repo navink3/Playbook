@@ -5,6 +5,7 @@
 import {
   startScheduledRun,
   startTriggeredRuns,
+  stopRunAfterWorkerFailures,
   wakeRun,
   workJobs,
   type JobHandlers,
@@ -17,8 +18,21 @@ import { previousFiring } from './schedule-time.js';
 /** The job handlers for a database and a runner. */
 export function automationJobHandlers(db: Database, runner: Runner): JobHandlers {
   return {
-    run: async (job) => {
-      await runner.advance(db, job);
+    run: async (job, attempt) => {
+      try {
+        await runner.advance(db, job);
+      } catch (error) {
+        // Logged every time, so the cause is on record (review after Wave 9, finding 6).
+        console.error(
+          `Automation run ${job.runId}: try ${attempt?.number ?? 1} could not carry it on: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+        // Left to the queue, which tries again after a wait, until its last try: then the run
+        // is ended as failed and its people told, instead of staying "Running" for ever.
+        if (!attempt?.last) throw error;
+        await stopRunAfterWorkerFailures(db, job, attempt.number);
+      }
     },
     timer: async (job) => {
       await wakeRun(db, null, job);
