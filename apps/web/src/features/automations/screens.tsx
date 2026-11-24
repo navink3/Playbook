@@ -26,6 +26,7 @@ import {
   explainAutomation,
   getOrganisationAutomationsPause,
   getRun,
+  listAutomationRecommendations,
   listAutomationVersions,
   listAutomations,
   listPendingApprovals,
@@ -47,10 +48,12 @@ import {
   StatusBadge,
   formatDateTime,
 } from '../../ui';
+import { aiConnected } from '../authoring/server';
 import { requireOrganisation } from '../identity/server';
 import { Confirmation, param } from '../repository/screens';
 import { nameOf, orNotFound, peopleNames, requireUuid } from '../repository/server';
 import { layoutWorkflow } from './diagram-layout';
+import { DescribeAutomationForm, GenerateFromRecipeForm } from './generate-forms';
 import {
   CancelRunForm,
   DecideApprovalForm,
@@ -277,7 +280,7 @@ export async function AutomationsScreen({ searchParams }: { searchParams: Search
                   title="No automations yet"
                   explanation={
                     canEdit
-                      ? 'Build one by hand with New automation. It runs only once it has been tested and approved.'
+                      ? 'Build one by hand with New automation, or generate one below. It runs only once it has been tested and approved.'
                       : 'Editors build automations; none has been built yet.'
                   }
                 />
@@ -330,9 +333,89 @@ export async function AutomationsScreen({ searchParams }: { searchParams: Search
             />
           </Panel>
         </Section>
+        {canEdit ? <GenerateSection actor={actor} /> : null}
         <PauseSwitchSection actor={actor} canSwitch={automationAllows(role, 'pauseAll')} />
       </div>
     </>
+  );
+}
+
+/**
+ * Generating an automation (WP-33's service on screen): the recipes of the organisation's
+ * adapted playbooks, each with what it still needs or the way to create it, and a description
+ * in plain language for AI to propose from.
+ */
+async function GenerateSection({ actor }: { actor: Actor }) {
+  const db = appDatabase();
+  const [recommendations, choices, connected] = await Promise.all([
+    optional(listAutomationRecommendations(db, actor, {})),
+    editorChoices(actor),
+    aiConnected(),
+  ]);
+  const recipes = recommendations ?? [];
+  return (
+    <Section
+      title="Generate an automation"
+      description="Start from a playbook you adapted, or describe what you want. Either way it arrives as a draft: you check it, test it, and someone else approves it before it can run."
+    >
+      <div className="space-y-6">
+        <div className="space-y-2">
+          <h3 className="text-base font-semibold text-ink">From your adapted playbooks</h3>
+          {recipes.length === 0 ? (
+            <p className="text-base text-ink-muted">
+              None of your playbooks describes an automation yet. Fork a playbook with automation
+              recipes and adapt it to your company; its recipes appear here.
+            </p>
+          ) : (
+            <ul aria-label="Automation recipes" className="space-y-2">
+              {recipes.map((r) => (
+                <li
+                  key={`${r.forkRepositoryId}:${r.recipeEntryId}`}
+                  aria-label={r.title}
+                  className="space-y-2 rounded-md border border-line bg-surface px-3 py-2"
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium text-ink" data-user-content>
+                      {r.title}
+                    </span>
+                    <span className="text-sm text-ink-muted">
+                      from <span data-user-content>{r.forkName}</span>
+                    </span>
+                    {r.ready ? (
+                      <Badge tone="positive">Ready: your data is linked</Badge>
+                    ) : (
+                      <Badge tone="caution">Needs more data</Badge>
+                    )}
+                  </div>
+                  {r.ready ? (
+                    <GenerateFromRecipeForm
+                      repositoryId={r.forkRepositoryId}
+                      recipeEntryId={r.recipeEntryId}
+                      recipeTitle={r.title}
+                      usesAi={!r.hasTemplate}
+                    />
+                  ) : (
+                    <p className="text-sm text-ink-muted">
+                      Link first: <span data-user-content>{r.missing.join(', ')}</span>.{' '}
+                      <Link
+                        href={`/repositories/${r.forkRepositoryId}/adapt`}
+                        className="font-medium text-accent"
+                      >
+                        Adapt the playbook
+                      </Link>
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <div className="space-y-2">
+          <h3 className="text-base font-semibold text-ink">From a description</h3>
+          <DescribeAutomationForm homes={choices.homes} aiConnected={connected} />
+        </div>
+      </div>
+    </Section>
   );
 }
 
@@ -694,6 +777,15 @@ export async function AutomationScreen({
           <Section title="Status">
             <div className="space-y-3">
               <p className="text-sm text-ink">{STATE_EXPLANATIONS[automation.state]}</p>
+              {automation.generated && automation.state === 'draft' ? (
+                <Notice tone="caution">
+                  <p className="font-medium">Proposed for you</p>
+                  <p className="text-sm">
+                    This automation was generated, not built by hand. Read every step and what
+                    it reads, then run a test before asking for approval.
+                  </p>
+                </Notice>
+              ) : null}
               {automation.state === 'draft' && automation.invalidatedReason ? (
                 <Notice tone="caution">
                   <p className="font-medium">{STATUS_LABELS.automationInvalidated}</p>
