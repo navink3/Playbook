@@ -16,6 +16,7 @@ import {
   createAutomation,
   decideApproval,
   ensureBrain,
+  generateAutomation,
   pauseAutomation,
   pauseOrganisationAutomations,
   resumeOrganisationAutomations,
@@ -30,6 +31,7 @@ import { requireOrganisation } from '../identity/server';
 import { APPROVALS_PATH, AUTOMATIONS_PATH, automationHref, runHref } from './links';
 import type { LifecycleStep } from './labels';
 import { runInputsFromForm } from './run-inputs';
+import type { GenerationState } from './generation-state';
 
 function text(form: FormData, name: string): string {
   const value = form.get(name);
@@ -229,4 +231,55 @@ export async function pauseSwitchAction(previous: FormState, form: FormData): Pr
       : 'Automations run again. Paused ones stay paused.',
     version: (previous.version ?? 0) + 1,
   };
+}
+
+/**
+ * Proposes a draft automation (C9 generateAutomation): from a recipe of an adapted playbook, built
+ * from the company's data links, or from what the person describes, proposed by AI. The proposal
+ * comes back with what it does and what it assumes, to be shown before the person opens the
+ * draft; a draft is never run until it has been tested and approved by someone else.
+ */
+export async function generateAutomationAction(
+  previous: GenerationState,
+  form: FormData,
+): Promise<GenerationState> {
+  const from = text(form, 'from');
+  const repositoryId = text(form, 'repositoryId');
+  const recipeEntryId = text(form, 'recipeEntryId');
+  const description = text(form, 'description').trim();
+  try {
+    const { actor } = await requireOrganisation(AUTOMATIONS_PATH);
+    if (from === 'description' && !description)
+      throw new HubError('VALIDATION_FAILED', {
+        field: '/description',
+        details: {
+          issues: [
+            {
+              field: '/description',
+              code: 'required',
+              message: 'Say what the automation should do.',
+            },
+          ],
+        },
+      });
+    const proposal = await generateAutomation(appDatabase(), actor, {
+      from: from === 'recipe' ? 'recipe' : 'description',
+      ...(repositoryId ? { forkRepositoryId: repositoryId } : {}),
+      ...(from === 'recipe' && recipeEntryId ? { recipeEntryId } : {}),
+      ...(description ? { description } : {}),
+    });
+    refresh(proposal.automation.id);
+    return {
+      version: (previous.version ?? 0) + 1,
+      proposal: {
+        automationId: proposal.automation.id,
+        name: proposal.automation.name,
+        explanation: proposal.explanation,
+        assumptions: proposal.assumptions,
+        aiUsed: proposal.aiUsed,
+      },
+    };
+  } catch (error) {
+    return failed(error);
+  }
 }

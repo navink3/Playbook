@@ -14,6 +14,7 @@ import { ERROR_CODES, TERMS, type QuantityValue, type UnitsRegistry } from '@hub
 import {
   appDatabase,
   getAdaptation,
+  listAutomationRecommendations,
   type Adaptation,
   type AdaptationRequirement,
   type EntryView as EntryRecord,
@@ -33,6 +34,8 @@ import {
   type BadgeTone,
 } from '../../ui';
 import { aiConnected } from '../authoring/server';
+import { GenerateFromRecipeForm } from '../automations/generate-forms';
+import { automationAllows } from '../automations/labels';
 import { EntryFields, FieldChanges } from '../collaboration/entry-fields';
 import { collaborationPaths } from '../collaboration/labels';
 import type { ValueContext } from '../history/field-value';
@@ -127,13 +130,22 @@ export async function AdaptScreen({
       ...(context.draftId ? { draftId: context.draftId } : {}),
     }),
   );
-  const [entries, groups, values, connected, proposal] = await Promise.all([
+  // Automations are made from the fork's main version, so only there, and only by people who
+  // may build automations.
+  const canGenerate = !context.draftId && automationAllows(context.organisation.role, 'edit');
+  const [entries, groups, values, connected, proposal, recipes] = await Promise.all([
     forkEntries(context),
     dataChoices(actor),
     valueContext(actor),
     aiConnected(),
     proposalView(context, adaptation.lastProposal),
+    canGenerate
+      ? listAutomationRecommendations(appDatabase(), actor, {
+          forkRepositoryId: repository.id,
+        }).catch(() => [])
+      : Promise.resolve([]),
   ]);
+  const withTemplate = new Set(recipes.filter((r) => r.hasTemplate).map((r) => r.recipeEntryId));
   const types = await entryTypes(actor, [
     'hub.data-requirement',
     'hub.parameter',
@@ -319,6 +331,19 @@ export async function AdaptScreen({
                       {opportunity.parametersNotSet.map(parameterTitle).join(', ')}
                     </UserText>
                     .
+                  </p>
+                ) : null}
+                {opportunity.ready && canGenerate ? (
+                  <GenerateFromRecipeForm
+                    repositoryId={repository.id}
+                    recipeEntryId={opportunity.recipeEntryId}
+                    recipeTitle={opportunity.title}
+                    usesAi={!withTemplate.has(opportunity.recipeEntryId)}
+                  />
+                ) : null}
+                {opportunity.ready && context.draftId ? (
+                  <p className="text-sm text-ink-muted">
+                    Once this draft is applied, create the automation from the main version.
                   </p>
                 ) : null}
               </li>
