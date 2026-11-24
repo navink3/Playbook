@@ -131,6 +131,8 @@ test('browser test: D-01 owners read the audit log under Settings; an editor can
       .getByRole('link', { name: 'Audit log' }),
   ).toHaveCount(0);
   await visit(editorPage, '/settings/audit');
-  await expect(editorPage.getByText('This page could not be found.')).toBeVisible();
+  // "Not found", in the Hub's own words (review after Wave 9, finding 8), and no audit rows.
+  await expect(editorPage.getByRole('main').getByText('We could not find that.')).toBeVisible();
+  await expect(editorPage.getByRole('table')).toHaveCount(0);
   await editor.close();
 });
