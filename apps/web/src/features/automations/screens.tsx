@@ -781,8 +781,8 @@ export async function AutomationScreen({
                 <Notice tone="caution">
                   <p className="font-medium">Proposed for you</p>
                   <p className="text-sm">
-                    This automation was generated, not built by hand. Read every step and what
-                    it reads, then run a test before asking for approval.
+                    This automation was generated, not built by hand. Read every step and what it
+                    reads, then run a test before asking for approval.
                   </p>
                 </Notice>
               ) : null}
