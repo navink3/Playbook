@@ -57,6 +57,56 @@ export interface ApiOptions {
 
 const NO_STORE = { 'cache-control': 'no-store' };
 
+/**
+ * The largest request bodies the API reads, in bytes (review after Wave 9, finding 4): 1 MB of
+ * JSON, and for a file upload just over the largest file core accepts (documents, 25 MB).
+ * Anything larger is refused before it is read into memory.
+ */
+export const API_BODY_LIMITS = {
+  jsonBytes: 1024 * 1024,
+  uploadBytes: 26 * 1024 * 1024,
+} as const;
+
+function megabytes(bytes: number): string {
+  return `${Math.round(bytes / (1024 * 1024))} MB`;
+}
+
+function tooLarge(maxBytes: number): HubError {
+  return new HubError('FILE_TOO_LARGE', {
+    message: `This request is too large. The most this address reads is ${megabytes(maxBytes)}.`,
+  });
+}
+
+/**
+ * The request's body, read a piece at a time and never past the limit: refused by the size it
+ * declares, and again while reading, since the declared size can be missing or wrong.
+ */
+async function readLimited(request: Request, maxBytes: number): Promise<Uint8Array> {
+  const declared = Number(request.headers.get('content-length') ?? '');
+  if (Number.isFinite(declared) && declared > maxBytes) throw tooLarge(maxBytes);
+  if (!request.body) return new Uint8Array();
+  const reader = request.body.getReader();
+  const pieces: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel();
+      throw tooLarge(maxBytes);
+    }
+    pieces.push(value);
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const piece of pieces) {
+    bytes.set(piece, offset);
+    offset += piece.byteLength;
+  }
+  return bytes;
+}
+
 const TOKEN_REFUSED =
   'This access token is not valid. It may have expired or been revoked. Create a new one in Settings, AI tools and access.';
 const NO_ORGANISATION = 'You are not working in an organisation yet. Create or join one first.';
@@ -194,9 +244,14 @@ async function readBody(
 ): Promise<{ body: Record<string, unknown>; file?: UploadedFile }> {
   if (!operation.body) return { body: {} };
   if (operation.body.contentType === 'multipart/form-data') {
+    const upload = await readLimited(request, API_BODY_LIMITS.uploadBytes);
     let form: FormData;
     try {
-      form = await request.formData();
+      form = await new Request(request.url, {
+        method: 'POST',
+        headers: { 'content-type': request.headers.get('content-type') ?? '' },
+        body: Buffer.from(upload),
+      }).formData();
     } catch {
       throw validationError([
         { field: '/file', code: 'required', message: 'Send the file as multipart form data.' },
@@ -215,7 +270,7 @@ async function readBody(
       ]);
     return { body, file };
   }
-  const text = await request.text();
+  const text = new TextDecoder().decode(await readLimited(request, API_BODY_LIMITS.jsonBytes));
   if (text.trim() === '') {
     if (operation.body.required && !acceptsEmpty(operation))
       throw validationError([

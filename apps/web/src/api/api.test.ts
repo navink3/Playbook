@@ -28,6 +28,7 @@ import {
 } from '@hub/core';
 import { ADAPTATION_MCP_TOOLS, adaptationOperations } from './areas/adaptation';
 import { ANSWER_MCP_TOOLS, answerOperations } from './areas/answers';
+import { API_BODY_LIMITS, handleApiRequest } from './handler';
 import { apiDocument, operationById } from './openapi';
 import {
   createApiHarness,
@@ -1637,5 +1638,63 @@ describe('WP-35: operator tools through the API', () => {
     });
     expect(bad.status).toBe(422);
     expect((bad.body as ErrorBody).details?.issues?.[0]?.field).toBe('/aiMonthlyLimitUsd');
+  });
+});
+
+describe('review finding 4: the API does not read a request of any size', () => {
+  const repository = () => ({
+    name: 'Size limit',
+    slug: `size-limit-${randomUUID().slice(0, 8)}`,
+  });
+
+  it('a JSON body over 1 MB is refused with 413 in the documented shape, by its declared size', async () => {
+    const big = { ...repository(), description: 'y'.repeat(API_BODY_LIMITS.jsonBytes + 1) };
+    const refused = await h.call('POST', '/repositories', { token: aOwner, body: big });
+    expect(refused.status).toBe(413);
+    expect((refused.body as ErrorBody).code).toBe('FILE_TOO_LARGE');
+    expect((refused.body as ErrorBody).message).toContain('1 MB');
+    expect(responseIssues(operationById('createRepository'), 413, refused.body)).toEqual([]);
+    // A body within the limit still works.
+    expect(
+      (await h.call('POST', '/repositories', { token: aOwner, body: repository() })).status,
+    ).toBe(201);
+  });
+
+  it('a body that declares no size, or a false one, is refused while it is read', async () => {
+    const piece = new TextEncoder().encode('y'.repeat(64 * 1024));
+    let sent = 0;
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        // Far more than the limit if nobody stops it.
+        if (sent >= 64 * 1024 * 1024) return controller.close();
+        sent += piece.byteLength;
+        controller.enqueue(piece);
+      },
+    });
+    const request = new Request('http://localhost:3000/api/v1/repositories', {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${aOwner}`,
+        'content-type': 'application/json',
+        'content-length': '10',
+      },
+      body: stream,
+      duplex: 'half',
+    } as RequestInit);
+    const response = await handleApiRequest(request, { db: h.db as never });
+    expect(response.status).toBe(413);
+    expect(((await response.json()) as ErrorBody).code).toBe('FILE_TOO_LARGE');
+    // It stopped reading soon after the limit, not at the end.
+    expect(sent).toBeLessThan(API_BODY_LIMITS.jsonBytes + 4 * piece.byteLength);
+  });
+
+  it('a file upload over 26 MB is refused with 413 before it is parsed', async () => {
+    const form = textUpload('big.txt', 'x'.repeat(API_BODY_LIMITS.uploadBytes + 1));
+    const refused = await h.call('POST', `/organisations/${a.id}/files`, {
+      token: aOwner,
+      form,
+    });
+    expect(refused.status).toBe(413);
+    expect((refused.body as ErrorBody).message).toContain('26 MB');
   });
 });

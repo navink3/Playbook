@@ -2896,7 +2896,11 @@ for (const [method, path, operationId, tag, summary, o = {}] of ops) {
     responses['403'] = { $ref: '#/components/responses/E403' };
     responses['409'] = { $ref: '#/components/responses/E409' };
   }
-  if (o.body || o.upload) responses['422'] = { $ref: '#/components/responses/E422' };
+  if (o.body || o.upload) {
+    // The request itself is too large to read (1.10.0): 1 MB of JSON, 26 MB for a file upload.
+    responses['413'] = { $ref: '#/components/responses/E413' };
+    responses['422'] = { $ref: '#/components/responses/E422' };
+  }
   responses['429'] = { $ref: '#/components/responses/E429' };
   if (o.ai) {
     responses['502'] = { $ref: '#/components/responses/E502' };
@@ -2919,7 +2923,7 @@ const doc = {
   openapi: '3.1.0',
   info: {
     title: 'The Hub API',
-    version: '1.9.0',
+    version: '1.10.0',
     description:
       'C9. Every operation calls the same core service as the screens, with the same permission and review rules. People sign in with a session cookie; programs and AI agents use an access token. Reading something you cannot see returns 404, not 403. Errors always use the Error shape with a code from C10.',
     license: { name: 'Proprietary', url: 'https://hub.local/terms' },
@@ -2946,6 +2950,9 @@ const doc = {
       E404: errorResponse('Not found, or not visible to you (NOT_FOUND).'),
       E409: errorResponse(
         'The current state does not allow this (CONFLICT_STALE, MERGE_CONFLICTS, REVIEW_REQUIRED, AUTOMATION_NOT_APPROVED and others).',
+      ),
+      E413: errorResponse(
+        'The request body, or the file in it, is too large (FILE_TOO_LARGE). The API reads at most 1 MB of JSON and 26 MB for a file upload.',
       ),
       E422: errorResponse('Validation failed (VALIDATION_FAILED with an issue per field).'),
       E429: errorResponse(
