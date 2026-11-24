@@ -545,6 +545,8 @@ export {
   smtpTransportOptions,
   /** Whether a mail server name is this machine (localhost), where encryption is not required. */
   isLocalMailHost,
+  /** How long sending one email may take at each stage, so a silent mail server fails within seconds. */
+  EMAIL_TIME_LIMITS,
   type EmailMessage,
   type EmailSettings,
   type SmtpOptions,

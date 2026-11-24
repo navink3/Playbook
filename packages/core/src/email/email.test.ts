@@ -1,6 +1,18 @@
 /** Security review S-04: the mail sender signs in to a hosted service and requires encryption. */
 import { afterEach, describe, expect, it } from 'vitest';
-import { emailSettings, isLocalMailHost, smtpTransportOptions } from './email.js';
+import {
+  EMAIL_TIME_LIMITS,
+  emailSettings,
+  isLocalMailHost,
+  smtpTransportOptions,
+} from './email.js';
+
+/** The time limits every connection to the mail server carries (review finding 7). */
+const LIMITS = {
+  connectionTimeout: EMAIL_TIME_LIMITS.connectionMs,
+  greetingTimeout: EMAIL_TIME_LIMITS.greetingMs,
+  socketTimeout: EMAIL_TIME_LIMITS.socketMs,
+};
 
 const NAMES = ['SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASSWORD', 'SMTP_SECURE'] as const;
 const saved = Object.fromEntries(NAMES.map((name) => [name, process.env[name]]));
@@ -25,6 +37,7 @@ describe('S-04 email settings', () => {
       port: 587,
       secure: false,
       requireTLS: true,
+      ...LIMITS,
       auth: { user: 'hub-sender', pass: 'app password' },
     });
   });
@@ -55,10 +68,17 @@ describe('S-04 email settings', () => {
       port: 1025,
       secure: false,
       requireTLS: false,
+      ...LIMITS,
     });
     for (const host of ['localhost', 'LOCALHOST', '127.0.0.1', '::1', '[::1]'])
       expect(isLocalMailHost(host), host).toBe(true);
     for (const host of ['localhost.example', 'mail', '10.0.0.5'])
       expect(isLocalMailHost(host), host).toBe(false);
+  });
+  it('review finding 7: a mail server that does not answer fails within seconds, not minutes', () => {
+    const options = smtpTransportOptions(emailSettings());
+    expect(options.connectionTimeout).toBe(10_000);
+    expect(options.greetingTimeout).toBe(10_000);
+    expect(options.socketTimeout).toBe(20_000);
   });
 });

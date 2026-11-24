@@ -106,11 +106,48 @@ export function surviveConnectionErrors(pool: pg.Pool, label: string): void {
   });
 }
 
+/**
+ * Time limits on every connection of a pool, in milliseconds (review after Wave 9, finding 7):
+ * without them one stuck statement, or a transaction left open, holds a connection for ever, and
+ * ten of them stop the whole application.
+ */
+export const DATABASE_TIME_LIMITS = {
+  /** The longest one statement may run before the server cancels it. */
+  statementMs: 60_000,
+  /** The longest a transaction may sit open with nothing happening before the server ends it. */
+  idleInTransactionMs: 60_000,
+  /** The longest to wait for a connection, from the pool or the server. */
+  connectionMs: 30_000,
+} as const;
+
+export interface DatabaseOptions {
+  /** The most connections the pool opens. Default 10. */
+  max?: number;
+  /** Replaces DATABASE_TIME_LIMITS.statementMs. */
+  statementTimeoutMs?: number;
+  /** Replaces DATABASE_TIME_LIMITS.idleInTransactionMs. */
+  idleInTransactionTimeoutMs?: number;
+  /** Replaces DATABASE_TIME_LIMITS.connectionMs. */
+  connectionTimeoutMs?: number;
+}
+
+/** The node-postgres pool settings for a connection string: its size and time limits. */
+export function poolSettings(url: string, opts: DatabaseOptions = {}): pg.PoolConfig {
+  return {
+    connectionString: url,
+    max: opts.max ?? 10,
+    statement_timeout: opts.statementTimeoutMs ?? DATABASE_TIME_LIMITS.statementMs,
+    idle_in_transaction_session_timeout:
+      opts.idleInTransactionTimeoutMs ?? DATABASE_TIME_LIMITS.idleInTransactionMs,
+    connectionTimeoutMillis: opts.connectionTimeoutMs ?? DATABASE_TIME_LIMITS.connectionMs,
+  };
+}
+
 export function createDatabase(
   url: string,
-  opts: { max?: number } = {},
+  opts: DatabaseOptions = {},
 ): { db: Database; pool: pg.Pool; close(): Promise<void> } {
-  const pool = new pg.Pool({ connectionString: url, max: opts.max ?? 10 });
+  const pool = new pg.Pool(poolSettings(url, opts));
   surviveConnectionErrors(pool, 'Database');
   const db = drizzle(pool, { schema });
   return { db, pool, close: () => pool.end() };
@@ -137,9 +174,10 @@ async function applySettings(
     [SESSION_SETTINGS.crossOrgTarget, cross?.targetOrgId ?? ''],
   ];
   const client = (tx as unknown as { session: { client: pg.PoolClient } }).session.client;
-  for (const [name, value] of values) {
-    await client.query('select set_config($1, $2, true)', [name, value]);
-  }
+  // One statement for all the settings: one round trip at the start of every transaction, not
+  // six (review after Wave 9, finding 14).
+  const calls = values.map((_, n) => `set_config($${2 * n + 1}, $${2 * n + 2}, true)`);
+  await client.query(`select ${calls.join(', ')}`, values.flat());
 }
 
 /** Runs fn in a transaction as the actor. The way every service reads and writes. */
