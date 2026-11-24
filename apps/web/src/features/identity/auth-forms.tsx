@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useActionState } from 'react';
 import { Button, Field, Input, Panel, describedBy } from '../../ui';
 import {
+  confirmEmailAction,
   requestPasswordResetAction,
   resetPasswordAction,
   signInAction,
@@ -62,9 +63,12 @@ function TextField({
 export function SignInForm({
   next,
   passwordWasReset,
+  emailConfirmed,
 }: {
   next: string;
   passwordWasReset?: boolean;
+  /** Came from a confirmation link for an address already confirmed. */
+  emailConfirmed?: boolean;
 }) {
   const [state, action, pending] = useActionState(signInAction, EMPTY_FORM_STATE);
   const query = next !== '/' ? `?next=${encodeURIComponent(next)}` : '';
@@ -77,6 +81,11 @@ export function SignInForm({
       {passwordWasReset ? (
         <p role="status" className="text-sm font-medium text-positive">
           Your password has been changed. Sign in with your new password.
+        </p>
+      ) : null}
+      {emailConfirmed ? (
+        <p role="status" className="text-sm font-medium text-positive">
+          Your email address is confirmed. Sign in to carry on.
         </p>
       ) : null}
       <form action={action} className="space-y-4" noValidate>
@@ -112,6 +121,24 @@ export function SignInForm({
 export function SignUpForm({ next }: { next: string }) {
   const [state, action, pending] = useActionState(signUpAction, EMPTY_FORM_STATE);
   const query = next !== '/organisations/new' ? `?next=${encodeURIComponent(next)}` : '';
+  // EMAIL_VERIFICATION required: the same answer whether or not the address had an account.
+  if (state.done)
+    return (
+      <Panel className="space-y-4">
+        <h1 className="text-2xl font-semibold tracking-tight text-ink">Check your email</h1>
+        <p role="status" className="text-base text-ink">
+          We have sent an email to <span data-user-content>{state.done}</span>. Open the link in it
+          within 24 hours to confirm your address and start using The Hub.
+        </p>
+        <p className="text-base text-ink-muted">
+          If the address already has an account, the email says how to sign in instead. Nothing
+          arrived? Check your spam folder, or sign in to have a new link sent.
+        </p>
+        <p className="text-sm">
+          <Link href={`/sign-in${query}`}>Sign in</Link>
+        </p>
+      </Panel>
+    );
   return (
     <Panel className="space-y-5">
       <div className="space-y-1">
@@ -212,6 +239,35 @@ export function NewPasswordForm({ token }: { token: string }) {
         <FormFeedback state={state} fields={['/password']} />
         <SubmitButton pending={pending}>Save new password</SubmitButton>
       </form>
+    </Panel>
+  );
+}
+
+/** Confirms an email address from its link: a button, so opening the link alone confirms nothing. */
+export function ConfirmEmailForm({ token, next }: { token: string; next: string }) {
+  const [state, action, pending] = useActionState(confirmEmailAction, EMPTY_FORM_STATE);
+  return (
+    <Panel className="space-y-5">
+      <div className="space-y-1">
+        <h1 className="text-2xl font-semibold tracking-tight text-ink">
+          Confirm your email address
+        </h1>
+        <p className="text-base text-ink-muted">
+          Confirm that this address is yours to start using The Hub. You will be signed in.
+        </p>
+      </div>
+      <form action={action} className="space-y-4" noValidate>
+        <input type="hidden" name="token" value={token} />
+        <input type="hidden" name="next" value={next} />
+        <FormFeedback state={state} fields={[]} />
+        <SubmitButton pending={pending}>Confirm my email address</SubmitButton>
+      </form>
+      {state.error ? (
+        <p className="text-sm">
+          To get a new link, <Link href="/sign-in">sign in</Link> with your email address and
+          password.
+        </p>
+      ) : null}
     </Panel>
   );
 }

@@ -2,7 +2,7 @@
  * Reading automations as the actor: their rows, the workflow as it stands in the repository's
  * main version, who authored it, and the view services return.
  */
-import { desc, eq } from 'drizzle-orm';
+import { and, desc, eq } from 'drizzle-orm';
 import { HubError, type Actor, type AutomationSpec, type Entry } from '@hub/contracts';
 import { schema, type Transaction } from '@hub/db';
 import { entryHistory, readEntryAt, readRef } from '@hub/vcs';
@@ -131,12 +131,20 @@ export async function settleTested(
   const run = await readRunRow(tx, row.lastTestRunId);
   if (!run || run.mode !== 'test' || run.status !== 'succeeded' || run.specHash !== current.hash)
     return row;
+  // Only while it is still the draft waiting on that test run: the row was read without a lock,
+  // so an approval (or an edit) may have committed since, and must never be overwritten.
   const [updated] = await tx
     .update(schema.automations)
     .set({ state: 'tested', invalidatedReason: null, updatedAt: new Date().toISOString() })
-    .where(eq(schema.automations.id, row.id))
+    .where(
+      and(
+        eq(schema.automations.id, row.id),
+        eq(schema.automations.state, 'draft'),
+        eq(schema.automations.lastTestRunId, run.id),
+      ),
+    )
     .returning();
-  return updated ?? row;
+  return updated ?? (await readAutomationRow(tx, row.id)) ?? row;
 }
 
 function iso(value: string | Date | null | undefined): string | undefined {

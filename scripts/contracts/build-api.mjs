@@ -970,6 +970,7 @@ const schemas = {
   Automation: obj(['id', 'name', 'state', 'repositoryId', 'entryId'], {
     id: uuid,
     name: str(),
+    description: str(),
     state: en('draft', 'tested', 'approved', 'active', 'paused', 'retired'),
     invalidatedReason: en('edited', 'source-updated', 'connection-changed'),
     pausedReason: {
@@ -1029,6 +1030,14 @@ const schemas = {
     },
   }),
   SpecUpdate: obj(['spec'], { spec: $('AutomationSpec'), message: str() }),
+  AutomationUpdate: obj([], {
+    name: str({ minLength: 1, maxLength: 200 }),
+    description: {
+      ...str({ maxLength: 50000 }),
+      description: 'An empty description removes it. Left out, the description stays.',
+    },
+    message: str(),
+  }),
   Explanation: obj(['steps'], {
     trigger: str(),
     steps: arr(
@@ -2477,6 +2486,19 @@ const ops = [
     { res: 'Automation' },
   ],
   [
+    'patch',
+    '/automations/{automationId}',
+    'updateAutomation',
+    'Automations',
+    'Change the name or description (the workflow, test run and approval stand)',
+    {
+      body: 'AutomationUpdate',
+      res: 'Automation',
+      description:
+        'Change request 039. Saved as a new version of the automation entry. The workflow is not changed, so the automation keeps its state, test run and approval; the person who made the change cannot approve it later. A retired automation answers AUTOMATION_NOT_APPROVED (409).',
+    },
+  ],
+  [
     'put',
     '/automations/{automationId}/spec',
     'updateAutomationSpec',
@@ -2923,7 +2945,7 @@ const doc = {
   openapi: '3.1.0',
   info: {
     title: 'The Hub API',
-    version: '1.10.0',
+    version: '1.11.0',
     description:
       'C9. Every operation calls the same core service as the screens, with the same permission and review rules. People sign in with a session cookie; programs and AI agents use an access token. Reading something you cannot see returns 404, not 403. Errors always use the Error shape with a code from C10.',
     license: { name: 'Proprietary', url: 'https://hub.local/terms' },
@@ -3121,6 +3143,12 @@ const tools = [
     'updateAutomationSpec',
     'write',
     "Edit an automation's workflow. Returns it to draft.",
+  ],
+  [
+    'rename_automation',
+    'updateAutomation',
+    'write',
+    "Change an automation's name or description. Its workflow and approval stand.",
   ],
   [
     'generate_automation',

@@ -390,6 +390,12 @@ export {
   resetAttemptLimits,
   /** The visitor's network address from a request's headers, by TRUSTED_PROXY_HOPS, or null. */
   clientAddress,
+  /** At server start: every request carries its connection's own address (CONNECTION_ADDRESS_HEADER). */
+  readConnectionAddresses,
+  /** Whether readConnectionAddresses() has run in this process. */
+  connectionAddressesRead,
+  /** The header readConnectionAddresses() sets to a request's connection address. */
+  CONNECTION_ADDRESS_HEADER,
   /** How many proxies in front of the Hub add to X-Forwarded-For (TRUSTED_PROXY_HOPS). */
   trustedProxyHops,
   /** Overrides TRUSTED_PROXY_HOPS, or goes back to it with undefined. For tests only. */
@@ -446,8 +452,16 @@ export {
   actorFor,
   /** Whether a person is a member of an organisation, checked under row-level security. */
   isMemberOf,
-  /** Creates an account with email and password and signs the person in. */
+  /** Creates an account; with EMAIL_VERIFICATION required, emails a link to confirm it first. */
   signUp,
+  /** Confirms an email address from its link and signs the person in. */
+  confirmEmail,
+  /** What signing in with an address not yet confirmed says: a new link has been sent. */
+  EMAIL_NOT_CONFIRMED,
+  /** Whether new accounts must confirm their email address before they can sign in. */
+  emailVerificationRequired,
+  /** EMAIL_VERIFICATION read as a mode ("required" or "off"). */
+  emailVerificationMode,
   /** The answer for a sign-up whose email already has an account. */
   SIGN_UP_REFUSED,
   /** Signs a person in with email and password, in their first organisation. */
@@ -528,6 +542,10 @@ export {
   type HubAuth,
   type Identity,
   type IdentityOptions,
+  type ConfirmEmailResult,
+  type SignUpResult,
+  type LandingOptions,
+  type EmailVerificationMode,
   type Invitation,
   type InvitationForPerson,
   type InviteGroupMemberInput,
@@ -1419,6 +1437,8 @@ export {
   explainAutomation,
   /** Edits the workflow as a new version; any change sends the automation back to draft. */
   updateAutomationSpec,
+  /** Changes an automation's name or description; its workflow, test run and approval stand. */
+  updateAutomation,
   /** Starts a test run of the workflow as it stands, every side effect simulated. */
   testRunAutomation,
   /** Approves the tested version: never its author, never an AI agent. */
@@ -1453,6 +1473,7 @@ export {
   type ReturnedToDraft,
   type RunSummary as AutomationRunSummary,
   type TestRunAutomationInput,
+  type UpdateAutomationInput,
   type UpdateAutomationSpecInput,
 } from './automations/index.js';
 // ------------------------------------------------------------ automation generation (WP-33)
@@ -1577,6 +1598,8 @@ export {
   usesOwnConnectorSettings,
   /** Reads a definition written as structured text into an object, or VALIDATION_FAILED at /definition. */
   parseDefinitionText,
+  /** Reads an app's tools written as structured text (a list) for the console's app form. */
+  parseToolsText,
   /** AI calls, tokens, cost and automation runs by organisation for a month, with limits; totals only (operator.view-usage). */
   getUsage,
   /** Sets an organisation's AI spending and daily run limits; one left out goes back to the default (operator.set-limits). */

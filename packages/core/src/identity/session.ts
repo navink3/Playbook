@@ -6,13 +6,13 @@
  * Inside a Next.js server action, Better Auth's nextCookies plugin sets and clears the session
  * cookie for sign-up, sign-in and sign-out.
  */
-import { and, eq } from 'drizzle-orm';
+import { and, desc, eq } from 'drizzle-orm';
 import { isAPIError } from 'better-auth/api';
 import { HubError, validationError, type Actor, type ValidationIssue } from '@hub/contracts';
 import { schema, withActor, type Database } from '@hub/db';
 import { inputSchema } from '../service/index.js';
 import { composeEmail, sendEmail } from '../email/index.js';
-import { identity } from './auth.js';
+import { emailVerificationRequired, identity } from './auth.js';
 import { appDatabase } from './database.js';
 import type { SignedInPerson } from './types.js';
 import {
@@ -50,6 +50,28 @@ function waitWords(seconds: number): string {
   if (seconds < 60) return `${seconds} ${seconds === 1 ? 'second' : 'seconds'}`;
   const minutes = Math.ceil(seconds / 60);
   return `${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`;
+}
+
+/** Signing in with an address not yet confirmed: a new link has been sent. */
+export const EMAIL_NOT_CONFIRMED =
+  'Confirm your email address first. We have sent you a new link; it works for 24 hours.';
+
+/** Where a person lands after signing up or confirming their address: a path inside the Hub. */
+export interface LandingOptions {
+  /** A path inside the Hub, such as an invitation, kept through the confirmation link. */
+  next?: string;
+}
+
+/** The result of signing up. */
+export interface SignUpResult {
+  /**
+   * The new account, signed in at once (EMAIL_VERIFICATION off). Null when the address must be
+   * confirmed first: then nobody is signed in, and the answer is the same whether or not the
+   * address already had an account.
+   */
+  userId: string | null;
+  /** A link to confirm the address has been sent, or its owner has been told it has an account. */
+  checkEmail: boolean;
 }
 
 /** The answer for a sign-up whose email already has an account (security review S-14). */
@@ -132,6 +154,12 @@ const parseSignIn = inputSchema<SignInInput>({
   properties: { email, password: { type: 'string', minLength: 1, maxLength: 128 } },
   additionalProperties: false,
 });
+const parseConfirmEmail = inputSchema<{ token: string }>({
+  type: 'object',
+  required: ['token'],
+  properties: { token: { type: 'string', minLength: 1, maxLength: 4096 } },
+  additionalProperties: false,
+});
 const parseResetRequest = inputSchema<{ email: string }>({
   type: 'object',
   required: ['email'],
@@ -172,9 +200,13 @@ function fromAuthError(error: unknown): HubError {
         message: 'The email address or password is not right.',
       });
     case 'INVALID_TOKEN':
+    case 'TOKEN_EXPIRED':
+    case 'USER_NOT_FOUND':
       return validationError([
         issue('/token', 'invalid', 'This link has expired or was already used. Ask for a new one.'),
       ]);
+    case 'EMAIL_NOT_VERIFIED':
+      return new HubError('FORBIDDEN', { message: EMAIL_NOT_CONFIRMED });
     default:
       if (error.status === 'TOO_MANY_REQUESTS') return new HubError('RATE_LIMITED');
       return new HubError('INTERNAL', { cause: error });
@@ -219,17 +251,36 @@ async function sendAccountExistsEmail(email: string): Promise<void> {
   }
 }
 
+/** Whether an address already has an account, read on the sign-in connection. */
+async function accountExists(email: string): Promise<boolean> {
+  const [row] = await identity()
+    .authDb.select({ id: schema.user.id })
+    .from(schema.user)
+    .where(eq(schema.user.email, email))
+    .limit(1);
+  return !!row;
+}
+
 /**
- * Creates an account with email and password and signs the person in. An email that already has
- * an account is refused with SIGN_UP_REFUSED, which does not say so outright, and its owner is
- * emailed; such refusals are limited per network address (security review S-14). With
- * SIGN_UP=invited, an address with no invitation waiting and not listed in SIGN_UP_ALLOWED is
- * refused (FORBIDDEN, SIGN_UP_BY_INVITATION).
+ * Creates an account with email and password.
+ *
+ * With EMAIL_VERIFICATION required (the setting's default), nobody is signed in: a link to
+ * confirm the address is emailed, and the answer is "check your email" (checkEmail) whether or
+ * not the address already has an account, so the form cannot be used to find out who has one
+ * (security review S-14). An address that has one is not changed; its owner is emailed to say
+ * someone tried, and such attempts count towards the per-address limit.
+ *
+ * With it off, the person is signed in at once, and an address that already has an account is
+ * refused with SIGN_UP_REFUSED, which does not say so outright, and its owner is emailed.
+ *
+ * With SIGN_UP=invited, an address with no invitation waiting and not listed in SIGN_UP_ALLOWED
+ * is refused (FORBIDDEN, SIGN_UP_BY_INVITATION).
  */
 export async function signUp(
   raw: unknown,
   source: HeaderSource = new Headers(),
-): Promise<{ userId: string }> {
+  landing: LandingOptions = {},
+): Promise<SignUpResult> {
   const input = parseSignUp(raw);
   const email = input.email.toLowerCase();
   const headers = toHeaders(source);
@@ -244,12 +295,27 @@ export async function signUp(
     recordSignUpRefusal(address);
     throw new HubError('FORBIDDEN', { message: SIGN_UP_BY_INVITATION });
   }
+  const confirming = emailVerificationRequired();
+  if (confirming && (await accountExists(email))) {
+    recordSignUpRefusal(address);
+    await sendAccountExistsEmail(email);
+    // Takes about as long as creating an account does, so the time cannot tell them apart.
+    await (await identity().auth.$context).password.hash(input.password);
+    return { userId: null, checkEmail: true };
+  }
   try {
     const result = await identity().auth.api.signUpEmail({
-      body: { name: input.name.trim(), email, password: input.password },
+      body: {
+        name: input.name.trim(),
+        email,
+        password: input.password,
+        ...(landing.next ? { callbackURL: landing.next } : {}),
+      },
       headers,
     });
-    return { userId: result.user.id };
+    return confirming
+      ? { userId: null, checkEmail: true }
+      : { userId: result.user.id, checkEmail: false };
   } catch (error) {
     const mapped = fromAuthError(error);
     if (mapped.details?.issues?.some((i) => i.code === 'not-unique')) {
@@ -264,6 +330,7 @@ export async function signUp(
 export async function signIn(
   raw: unknown,
   source: HeaderSource = new Headers(),
+  landing: LandingOptions = {},
 ): Promise<{ userId: string; sessionToken: string }> {
   const input = parseSignIn(raw);
   const email = input.email.toLowerCase();
@@ -279,7 +346,12 @@ export async function signIn(
     });
   try {
     const result = await identity().auth.api.signInEmail({
-      body: { email, password: input.password },
+      body: {
+        email,
+        password: input.password,
+        // Where the new confirmation link leads, for an address not yet confirmed.
+        ...(landing.next ? { callbackURL: landing.next } : {}),
+      },
       headers,
     });
     attempt.succeeded();
@@ -290,6 +362,75 @@ export async function signIn(
     if (mapped.code !== 'UNAUTHENTICATED') attempt.abandoned();
     throw mapped;
   }
+}
+
+/** The account a confirmation link is for, read from the link before Better Auth checks it. */
+function confirmationUserId(token: string): string | null {
+  try {
+    const payload = JSON.parse(Buffer.from(token.split('.')[1] ?? '', 'base64url').toString()) as {
+      userId?: unknown;
+    };
+    return typeof payload.userId === 'string' ? payload.userId : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The result of confirming an email address. */
+export interface ConfirmEmailResult {
+  /** The account confirmed. */
+  userId: string;
+  /** Signed in by confirming; false when the address had already been confirmed. */
+  signedIn: boolean;
+  /** The person already belongs to an organisation (their first is now active). */
+  hasOrganisation: boolean;
+}
+
+/**
+ * Confirms an email address from the link emailed at sign-up (EMAIL_VERIFICATION required) and
+ * signs the person in, in their first organisation if they have one. A link that has expired, was
+ * changed or is for an account that no longer exists is VALIDATION_FAILED at /token. A link for an
+ * address already confirmed signs nobody in, so an old link cannot be used to sign in again.
+ */
+export async function confirmEmail(
+  raw: unknown,
+  source: HeaderSource = new Headers(),
+): Promise<ConfirmEmailResult> {
+  const input = parseConfirmEmail(raw);
+  const userId = confirmationUserId(input.token);
+  if (!userId)
+    throw validationError([
+      issue('/token', 'invalid', 'This link has expired or was already used. Ask for a new one.'),
+    ]);
+  const { auth, authDb } = identity();
+  const [before] = await authDb
+    .select({ verified: schema.user.emailVerified })
+    .from(schema.user)
+    .where(eq(schema.user.id, userId))
+    .limit(1);
+  try {
+    await auth.api.verifyEmail({ query: { token: input.token }, headers: toHeaders(source) });
+  } catch (error) {
+    throw fromAuthError(error);
+  }
+  const signedIn = !!before && !before.verified;
+  let hasOrganisation = false;
+  if (signedIn) {
+    const [latest] = await authDb
+      .select({ token: schema.session.token })
+      .from(schema.session)
+      .where(eq(schema.session.userId, userId))
+      .orderBy(desc(schema.session.createdAt))
+      .limit(1);
+    if (latest) await startInFirstOrganisation(userId, latest.token);
+    const [membership] = await authDb
+      .select({ orgId: schema.member.organizationId })
+      .from(schema.member)
+      .where(eq(schema.member.userId, userId))
+      .limit(1);
+    hasOrganisation = !!membership;
+  }
+  return { userId, signedIn, hasOrganisation };
 }
 
 /** Signs the person on this request out. */

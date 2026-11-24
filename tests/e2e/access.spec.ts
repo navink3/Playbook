@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { expect as baseExpect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { confirmSignUp } from './email-confirmation.js';
 
 /** The development server compiles each screen on first visit, which can take a while. */
 const expect = baseExpect.configure({ timeout: 60_000 });
@@ -45,6 +46,7 @@ async function signUpWithOrganisation(page: Page, organisation: string) {
   await page.getByLabel('Work email address').fill(`wp21-e2e-owner-${run}@example.test`);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Create account' }).click();
+  await confirmSignUp(page, `wp21-e2e-owner-${run}@example.test`);
   await expect(page).toHaveURL(/\/organisations\/new$/);
   await expect(page.getByRole('heading', { level: 1, name: 'New organisation' })).toBeVisible();
   await page.waitForLoadState('networkidle');

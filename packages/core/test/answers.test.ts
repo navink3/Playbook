@@ -251,6 +251,11 @@ describe('cited answers (WP-28)', () => {
     setAiGateway(createAiGateway({ provider }));
     const answer = await askPlaybook(h.org.editor, 'Who approves large discounts?');
     expect(provider.requests).toHaveLength(1);
+    // The publisher's repository name never reaches the model's instructions (security review
+    // S-06, the answers part): only the asker's own question does.
+    const request = provider.requests[0]!;
+    expect(`${request.system}\n${request.task}`).not.toContain('Discount playbook');
+    expect(request.task).toContain('Who approves large discounts?');
     expect(answer).toMatchObject({ insufficient: false, aiUsed: true });
     expect(answer.statements.map((s) => s.text)).toEqual([
       'The finance director approves discounts above 10%.',

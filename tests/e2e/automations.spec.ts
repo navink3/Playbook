@@ -272,9 +272,13 @@ test('1. Build by hand, test, approve, activate, run, read the run record', asyn
     page.getByRole('heading', { level: 1, name: 'Test run of Invoice VAT check' }),
   ).toBeVisible();
   const testRunId = runIdOf(page);
+  await expect(page.getByText('This page updates by itself as each step completes.')).toBeVisible();
   expect(await advance(builder.actor.orgId, testRunId)).toBe('succeeded');
-  await page.reload();
-  await expect(page.getByText('Completed', { exact: true }).first()).toBeVisible();
+  // No reload: the record updates by itself while the run is in progress, then stops.
+  await expect(page.getByText('Completed', { exact: true }).first()).toBeVisible({
+    timeout: 20_000,
+  });
+  await expect(page.getByText('This page updates by itself', { exact: false })).toHaveCount(0);
   const ran = page.getByRole('list', { name: 'Steps as they ran' });
   await expect(ran.getByRole('listitem')).toHaveCount(3);
   await expect(ran.getByRole('listitem').nth(0)).toContainText('Work out the VAT');
@@ -444,6 +448,32 @@ test('2. No "run" action exists before approval', async ({ browser }) => {
   await visit(opage, path);
   await expect(opage.getByText('Active', { exact: true }).first()).toBeVisible();
   await expect(opage.getByRole('button', { name: 'Run now' })).toBeVisible();
+
+  // Its name and description change without touching the workflow (change request 039): it
+  // stays switched on and can still be run.
+  await opage.getByRole('link', { name: 'Change the name or description' }).click();
+  await expect(
+    opage.getByRole('heading', { level: 1, name: 'Name and description' }),
+  ).toBeVisible();
+  const details = opage.getByRole('form', { name: 'Name and description' });
+  await expect(details.getByLabel('Name')).toHaveValue('Monthly stock count');
+  await screenIsClean(opage);
+  await details.getByLabel('Name').fill('');
+  await details.getByRole('button', { name: 'Save' }).click();
+  await expect(details.getByText('Give the automation a name.')).toBeVisible();
+  await details.getByLabel('Name').fill('Monthly warehouse stock count');
+  await details.getByLabel('Description').fill('Counts the stock in every warehouse.');
+  await details.getByRole('button', { name: 'Save' }).click();
+  await expect(
+    opage.getByRole('heading', { level: 1, name: 'Monthly warehouse stock count' }),
+  ).toBeVisible();
+  await expect(
+    opage.getByText('The name and description are saved.', { exact: false }),
+  ).toBeVisible();
+  await expect(opage.getByText('Counts the stock in every warehouse.').first()).toBeVisible();
+  await expect(opage.getByText('Active', { exact: true }).first()).toBeVisible();
+  await expect(opage.getByRole('button', { name: 'Run now' })).toBeVisible();
+  await screenIsClean(opage);
   await checker.context.close();
   await builder.context.close();
 });

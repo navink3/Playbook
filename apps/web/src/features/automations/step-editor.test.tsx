@@ -14,6 +14,7 @@ vi.mock('./actions', () => ({
   cancelRunAction: vi.fn(),
   decideApprovalAction: vi.fn(),
   pauseSwitchAction: vi.fn(),
+  saveDetailsAction: vi.fn(),
 }));
 
 const { AutomationEditor } = await import('./step-editor');

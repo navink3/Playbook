@@ -111,8 +111,11 @@ function DefinitionForm({
   hint,
   submit,
   example,
+  name,
 }: {
   action: (previous: FormState, form: FormData) => Promise<FormState>;
+  /** The form's accessible name. */
+  name: string;
   label: string;
   hint: string;
   submit: string;
@@ -122,7 +125,7 @@ function DefinitionForm({
   const { state, pending, formProps } = useFormAction(action);
   const issues = issuesUnder(state, '/definition');
   return (
-    <form {...formProps} key={state.version ?? 0} className="space-y-4">
+    <form {...formProps} key={state.version ?? 0} className="space-y-4" aria-label={name}>
       <Field id={`${id}-definition`} label={label} hint={hint} required issues={issues}>
         <Textarea
           id={`${id}-definition`}
@@ -161,6 +164,7 @@ export function PublishEntryTypeForm() {
   return (
     <DefinitionForm
       action={publishEntryTypeAction}
+      name="Write an entry type as structured text"
       label="Entry type definition"
       hint="Written as structured text (YAML): its id, version, labels, sharing class, where it may be used, its title field and its fields. To change a type, publish its next version; versions never change once published."
       submit="Publish entry type"
@@ -182,6 +186,7 @@ export function PublishConnectorForm() {
   return (
     <DefinitionForm
       action={publishConnectorAction}
+      name="Write an app as structured text"
       label="App definition"
       hint="Written as structured text (YAML): its id, version, name, category, description, status, how to sign in and its tools. Connections keep the version they were made with, so publish a higher version to change an app."
       submit="Publish app"

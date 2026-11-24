@@ -23,6 +23,7 @@ import {
   retireAutomation,
   startRun,
   testRunAutomation,
+  updateAutomation,
   updateAutomationSpec,
 } from '@hub/core';
 import { toHubErrorShape } from '../../ui';
@@ -99,6 +100,37 @@ export async function saveAutomationAction(
   }
   refresh(automationId || undefined);
   redirect(target);
+}
+
+/**
+ * Saves an automation's name and description. The workflow is not changed, so its test run and
+ * approval stand.
+ */
+export async function saveDetailsAction(_previous: FormState, form: FormData): Promise<FormState> {
+  const automationId = text(form, 'automationId');
+  try {
+    const { actor } = await requireOrganisation(automationHref(automationId));
+    const name = text(form, 'name').trim();
+    if (!name)
+      return {
+        error: {
+          code: 'VALIDATION_FAILED',
+          message: 'Some details need attention.',
+          details: {
+            issues: [{ field: '/name', code: 'required', message: 'Give the automation a name.' }],
+          },
+        },
+      };
+    await updateAutomation(appDatabase(), actor, {
+      automationId,
+      name,
+      description: text(form, 'description'),
+    });
+  } catch (error) {
+    return failed(error);
+  }
+  refresh(automationId);
+  redirect(automationHref(automationId, '?renamed=1'));
 }
 
 /** Starts a test run of the workflow as it stands; every side effect is simulated. */

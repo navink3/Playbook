@@ -6,8 +6,10 @@
  * pause switch. Each calls one server action; problems appear beside the form.
  */
 import { useId } from 'react';
+import Link from 'next/link';
 import type { AutomationInput } from '@hub/contracts';
 import { Button, Checkbox, Field, Input, Textarea } from '../../ui';
+import { issuesFor } from '../identity/form-state';
 import { FormFeedback } from '../identity/form-feedback';
 import { useFormAction } from '../repository/use-form-action';
 import {
@@ -16,6 +18,7 @@ import {
   lifecycleAction,
   pauseSwitchAction,
   runNowAction,
+  saveDetailsAction,
   testRunAction,
 } from './actions';
 import { VALUE_KIND_LABELS } from './labels';
@@ -204,6 +207,65 @@ export function PauseSwitchForm({ paused }: { paused: boolean }) {
         {paused ? 'Resume all automations' : 'Pause all automations'}
       </Button>
       <FormFeedback state={state} />
+    </form>
+  );
+}
+
+/** Changes an automation's name and description; the workflow, test run and approval stand. */
+export function DetailsForm({
+  automationId,
+  name,
+  description,
+  cancelHref,
+}: {
+  automationId: string;
+  name: string;
+  description?: string;
+  cancelHref: string;
+}) {
+  const id = useId();
+  const { state, pending, formProps } = useFormAction(saveDetailsAction);
+  const nameIssues = issuesFor(state, '/name');
+  const descriptionIssues = issuesFor(state, '/description');
+  return (
+    <form {...formProps} className="max-w-2xl space-y-4" aria-label="Name and description">
+      <input type="hidden" name="automationId" value={automationId} />
+      <Field id={`${id}-name`} label="Name" required issues={nameIssues}>
+        <Input
+          id={`${id}-name`}
+          name="name"
+          defaultValue={name}
+          maxLength={200}
+          disabled={pending}
+          invalid={nameIssues.length > 0}
+        />
+      </Field>
+      <Field
+        id={`${id}-description`}
+        label="Description"
+        hint="What it is for, in a sentence or two. Leave it empty to have none."
+        issues={descriptionIssues}
+      >
+        <Textarea
+          id={`${id}-description`}
+          name="description"
+          rows={3}
+          defaultValue={description ?? ''}
+          maxLength={50_000}
+          disabled={pending}
+          invalid={descriptionIssues.length > 0}
+          aria-describedby={`${id}-description-hint`}
+        />
+      </Field>
+      <FormFeedback state={state} fields={['/name', '/description']} />
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" variant="primary" disabled={pending}>
+          {pending ? 'Saving…' : 'Save'}
+        </Button>
+        <Link href={cancelHref} className="text-sm font-medium text-accent">
+          Cancel
+        </Link>
+      </div>
     </form>
   );
 }

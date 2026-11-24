@@ -1,6 +1,10 @@
 export {
   closeIdentity,
   configureIdentity,
+  EMAIL_CONFIRMATION_LIFETIME_SECONDS,
+  EMAIL_VERIFICATION_MODES,
+  emailVerificationMode,
+  emailVerificationRequired,
   getAuth,
   handleAuthRequest,
   identity,
@@ -11,6 +15,7 @@ export {
   WEB_AUTH_PATHS,
   type HubAuth,
   type Identity,
+  type EmailVerificationMode,
   type IdentityOptions,
 } from './auth.js';
 export { appDatabase } from './database.js';
@@ -37,14 +42,19 @@ export {
 } from './attempts.js';
 export {
   CLIENT_ADDRESS_HEADER,
+  CONNECTION_ADDRESS_HEADER,
   UNKNOWN_ADDRESS,
   addressKey,
   clientAddress,
+  connectionAddressesRead,
+  readConnectionAddresses,
   setTrustedProxyHops,
   trustedProxyHops,
 } from './client-address.js';
 export {
   actorFor,
+  confirmEmail,
+  EMAIL_NOT_CONFIRMED,
   getActor,
   getSignedInPerson,
   isMemberOf,
@@ -54,7 +64,10 @@ export {
   signOut,
   signUp,
   SIGN_UP_REFUSED,
+  type ConfirmEmailResult,
   type HeaderSource,
+  type LandingOptions,
+  type SignUpResult,
 } from './session.js';
 export {
   createOrganization,

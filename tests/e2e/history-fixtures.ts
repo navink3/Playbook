@@ -17,6 +17,7 @@ import {
   removeDraftEntry,
   saveVersion,
 } from '@hub/core';
+import { confirmSignUp } from './email-confirmation.js';
 
 /** The development server compiles each screen on first visit, which can take a while. */
 export const expect = baseExpect.configure({ timeout: 60_000 });
@@ -57,6 +58,7 @@ export async function signUpWithOrganisation(
   await page.getByLabel('Work email address').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Create account' }).click();
+  await confirmSignUp(page, email);
   await expect(page).toHaveURL(/\/organisations\/new$/);
   await expect(page.getByRole('heading', { level: 1, name: 'New organisation' })).toBeVisible();
   await page.waitForLoadState('networkidle');

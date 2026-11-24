@@ -192,6 +192,8 @@ async function organisation(label: string): Promise<Actor> {
     email,
     password: randomBytes(18).toString('base64url'),
   });
+  // Identity is configured here without email verification, so the account is made at once.
+  if (!userId) throw new Error('The evaluation needs EMAIL_VERIFICATION off for its own accounts.');
   const name = `Evaluation ${label} ${randomBytes(2).toString('hex')}`;
   const org = await createOrganization(
     db,

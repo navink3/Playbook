@@ -4,6 +4,7 @@
  */
 import { randomBytes } from 'node:crypto';
 import { expect as baseExpect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { confirmSignUp } from './email-confirmation.js';
 
 /** The development server compiles each screen on first visit, which can take a while. */
 const expect = baseExpect.configure({ timeout: 60_000 });
@@ -23,7 +24,7 @@ async function invitationPath(request: APIRequestContext, to: string): Promise<s
     .poll(
       async () => {
         const search = await request.get(
-          `${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${to}"`)}`,
+          `${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${to}" subject:"invited you to join"`)}`,
         );
         const { messages } = (await search.json()) as { messages: { ID: string }[] };
         if (!messages[0]) return undefined;
@@ -56,6 +57,7 @@ async function signUpWithOrganisation(page: Page, name: string, email: string, o
   await page.getByLabel('Work email address').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Create account' }).click();
+  await confirmSignUp(page, email);
   await expect(page).toHaveURL(/\/organisations\/new$/);
   await expect(page.getByRole('heading', { level: 1, name: 'New organisation' })).toBeVisible();
   await page.waitForLoadState('networkidle');

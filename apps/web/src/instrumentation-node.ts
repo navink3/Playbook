@@ -6,7 +6,7 @@
  * call with AI_NOT_CONNECTED, logged, and the screens offer the manual path.
  */
 import { createAiGateway } from '@hub/ai';
-import { checkStartupSettings, setAiGateway } from '@hub/core';
+import { checkStartupSettings, readConnectionAddresses, setAiGateway } from '@hub/core';
 
 /**
  * Refuses to start with unsafe settings (review after Wave 9, finding 9): an https APP_URL with
@@ -26,4 +26,13 @@ export function checkSettings(): void {
 /** Registers the AI gateway once for this server. */
 export function registerAiGateway(): void {
   setAiGateway(createAiGateway());
+}
+
+/**
+ * Makes each request's connection address known to core (its sign-in limits, the API and MCP),
+ * so with TRUSTED_PROXY_HOPS at 0 every visitor is counted under their own address rather than
+ * one shared one. A value a visitor sends under the same header is replaced.
+ */
+export function readVisitorAddresses(): void {
+  readConnectionAddresses();
 }

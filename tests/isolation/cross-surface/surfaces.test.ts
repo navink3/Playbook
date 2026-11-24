@@ -412,6 +412,87 @@ describe('notifications', () => {
   });
 });
 
+describe('emails', () => {
+  const MAILPIT = process.env.MAILPIT_URL ?? 'http://localhost:8025';
+
+  /** Every email sent to an address, subject, text and HTML together. */
+  async function mailTo(address: string): Promise<string[]> {
+    const search = await fetch(
+      `${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${address}"`)}`,
+    );
+    const { messages } = (await search.json()) as { messages: { ID: string }[] };
+    return Promise.all(
+      messages.map(async (m) => {
+        const full = (await (await fetch(`${MAILPIT}/api/v1/message/${m.ID}`)).json()) as {
+          Subject: string;
+          Text: string;
+          HTML: string;
+        };
+        return `${full.Subject}\n${full.Text}\n${full.HTML}`;
+      }),
+    );
+  }
+
+  it('no email to anyone in another organisation names a company’s private things; each company’s own people were emailed', async () => {
+    const everyone = [world.a.org, world.b.org, world.fund.org];
+    const mail = new Map<string, string[]>();
+    // Emails are sent after their notification is saved: wait until each company has had some.
+    await expect
+      .poll(
+        async () => {
+          for (const org of everyone)
+            for (const person of roles(org)) mail.set(person.email, await mailTo(person.email));
+          return [world.a.org, world.b.org].every((org) =>
+            roles(org).some((p) => (mail.get(p.email) ?? []).length > 0),
+          );
+        },
+        { timeout: 20_000 },
+      )
+      .toBe(true);
+    let read = 0;
+    for (const victim of [world.a, world.b])
+      for (const org of everyone.filter((o) => o.id !== victim.org.id))
+        for (const person of roles(org))
+          for (const message of mail.get(person.email) ?? []) {
+            read += 1;
+            expect(leaks(message, victim), `${person.name} of ${org.name}`).toEqual([]);
+          }
+    expect(read).toBeGreaterThan(0);
+  });
+});
+
+describe('the audit log', () => {
+  it('another company and the portfolio owner cannot read a company’s audit log; the company can', async () => {
+    for (const { victim, other } of pairs()) {
+      const path = `/organisations/${victim.org.id}/audit`;
+      const own = await h.call('GET', path, { token: victim.ownerToken });
+      expect(own.status).toBe(200);
+      expect((own.body as { items: unknown[] }).items.length).toBeGreaterThan(0);
+      for (const person of [...roles(other.org), ...roles(world.fund.org)]) {
+        const seen = await h.call('GET', path, { token: await h.token(person) });
+        expect({ status: seen.status, body: seen.body }, person.name).toEqual({
+          status: 404,
+          body: { code: 'NOT_FOUND', message: expect.any(String) },
+        });
+        expect(leaks(seen.text, victim), person.name).toEqual([]);
+      }
+      // Through every page of its own log, the other company finds nothing of this one.
+      let cursor: string | undefined;
+      const token = await h.token(other.org.owner);
+      do {
+        const page = await h.call(
+          'GET',
+          `/organisations/${other.org.id}/audit${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`,
+          { token },
+        );
+        expect(page.status).toBe(200);
+        expect(leaks(page.text, victim)).toEqual([]);
+        cursor = (page.body as { nextCursor?: string }).nextCursor;
+      } while (cursor);
+    }
+  });
+});
+
 describe('export', () => {
   it('another organisation cannot export a company’s fork, private playbook or Company Brain', async () => {
     for (const { victim, other } of pairs()) {

@@ -37,12 +37,15 @@ export interface IdentityHarness extends Harness {
 const run = randomBytes(4).toString('hex');
 let counter = 0;
 
-export async function createIdentityHarness(): Promise<IdentityHarness> {
+export async function createIdentityHarness(
+  options: { emailVerification?: 'required' | 'off' } = {},
+): Promise<IdentityHarness> {
   const base = await createHarness();
   const identity = configureIdentity({
     authUrl: base.tdb.authUrl,
     appUrl: TEST_APP_URL,
     secret: randomBytes(32).toString('base64'),
+    ...(options.emailVerification ? { emailVerification: options.emailVerification } : {}),
   });
 
   const harness: IdentityHarness = {

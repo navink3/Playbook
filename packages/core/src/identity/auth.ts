@@ -30,6 +30,32 @@ export interface IdentityOptions {
   appUrl: string;
   /** Signs session cookies (AUTH_SECRET). */
   secret: string;
+  /**
+   * EMAIL_VERIFICATION: "required" (the setting's default) means a new account confirms its
+   * email address from a link before it can sign in, and signing up says "check your email"
+   * whether or not the address already has an account. Left out here, it is off: tests and
+   * scripts that configure identity themselves sign people up and in at once.
+   */
+  emailVerification?: EmailVerificationMode;
+}
+
+export const EMAIL_VERIFICATION_MODES = ['required', 'off'] as const;
+export type EmailVerificationMode = (typeof EMAIL_VERIFICATION_MODES)[number];
+
+/** EMAIL_VERIFICATION read as a mode, or a clear error naming the setting. */
+export function emailVerificationMode(raw: string): EmailVerificationMode {
+  const mode = raw.trim().toLowerCase();
+  if (!(EMAIL_VERIFICATION_MODES as readonly string[]).includes(mode))
+    throw new Error(`EMAIL_VERIFICATION must be "required" or "off", not "${raw}".`);
+  return mode as EmailVerificationMode;
+}
+
+/** A link to confirm an email address lasts a day. */
+export const EMAIL_CONFIRMATION_LIFETIME_SECONDS = 24 * 60 * 60;
+
+/** Whether new accounts must confirm their email address before they can sign in. */
+export function emailVerificationRequired(): boolean {
+  return identity().options.emailVerification === 'required';
 }
 
 /** Invitations to join an organisation last a week. */
@@ -129,6 +155,7 @@ function buildAuth(options: IdentityOptions, pool: pg.Pool, disabledPaths: strin
     emailAndPassword: {
       enabled: true,
       autoSignIn: true,
+      requireEmailVerification: options.emailVerification === 'required',
       minPasswordLength: 10,
       resetPasswordTokenExpiresIn: PASSWORD_RESET_LIFETIME_SECONDS,
       revokeSessionsOnPasswordReset: true,
@@ -145,6 +172,35 @@ function buildAuth(options: IdentityOptions, pool: pg.Pool, disabledPaths: strin
             ],
             action: { label: 'Choose a new password', url },
             footer: 'If you did not ask for this, you can ignore this email.',
+          }),
+        });
+      },
+    },
+    emailVerification: {
+      // Sent at sign-up, and again on signing in with an address not yet confirmed. The link
+      // opens the Hub's own page (/verify-email), where a button confirms it: following a link
+      // alone confirms nothing, so a mail scanner opening it cannot.
+      sendOnSignUp: options.emailVerification === 'required',
+      sendOnSignIn: true,
+      autoSignInAfterVerification: true,
+      expiresIn: EMAIL_CONFIRMATION_LIFETIME_SECONDS,
+      async sendVerificationEmail({ user, url, token }) {
+        const next = new URL(url).searchParams.get('callbackURL') ?? '/';
+        const link = `${options.appUrl}/verify-email?token=${encodeURIComponent(token)}${
+          next && next !== '/' ? `&next=${encodeURIComponent(next)}` : ''
+        }`;
+        await sendEmail({
+          to: user.email,
+          subject: 'Confirm your email address for The Hub',
+          ...composeEmail({
+            heading: 'Confirm your email address',
+            paragraphs: [
+              `Someone created an account on The Hub with ${user.email}.`,
+              'If it was you, confirm your email address with the button below to start using it. The link works for 24 hours.',
+            ],
+            action: { label: 'Confirm my email address', url: link },
+            footer:
+              'If it was not you, you can ignore this email. Nothing happens until the address is confirmed.',
           }),
         });
       },
@@ -198,12 +254,13 @@ export interface Identity {
 let configured: IdentityOptions | undefined;
 let current: Identity | undefined;
 
-/** The settings from DATABASE_AUTH_URL, APP_URL and AUTH_SECRET. */
+/** The settings from DATABASE_AUTH_URL, APP_URL, AUTH_SECRET and EMAIL_VERIFICATION. */
 export function identityOptionsFromEnvironment(): IdentityOptions {
   return {
     authUrl: requiredSetting('DATABASE_AUTH_URL'),
     appUrl: setting('APP_URL', 'http://localhost:3000').replace(/\/$/, ''),
     secret: requiredSetting('AUTH_SECRET'),
+    emailVerification: emailVerificationMode(setting('EMAIL_VERIFICATION', 'required')),
   };
 }
 

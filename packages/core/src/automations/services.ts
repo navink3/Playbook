@@ -584,6 +584,92 @@ export async function updateAutomationSpec(
   return out.automation;
 }
 
+// ------------------------------------------------------------ name and description
+
+export interface UpdateAutomationInput {
+  automationId: string;
+  /** The new name. Left out, the name stays. */
+  name?: string;
+  /** The new description; an empty one removes it. Left out, the description stays. */
+  description?: string;
+  /** Version message. Defaults to "Renamed ..." or "Changed the description of ...". */
+  message?: string;
+}
+
+const detailsFor = defineService<UpdateAutomationInput, LifecycleResource, Changed>({
+  action: 'automation.edit',
+  resourceKind: 'automation',
+  input: {
+    type: 'object',
+    required: ['automationId'],
+    additionalProperties: false,
+    properties: {
+      automationId: UUID,
+      name: { ...NAME, pattern: '\\S' },
+      description: { type: 'string', maxLength: 50_000 },
+      message: MESSAGE,
+    },
+  },
+  load: (tx, input) => loadAutomation(tx, input.automationId, { forUpdate: true }),
+  act: async ({ tx, actor, input, resource }) => {
+    const before = resource.row;
+    if (before.state === 'retired') throw retired();
+    const current = await currentSpecOf(tx, before);
+    const { entry } = requireSpec(current);
+    const name = input.name?.trim() ?? before.name;
+    const oldDescription =
+      typeof entry.data.description === 'string' ? entry.data.description : undefined;
+    const description =
+      input.description === undefined ? oldDescription : input.description.trim() || undefined;
+    if (name === before.name && name === entry.data.name && description === oldDescription)
+      return { automation: await automationViewOf(tx, before, current) };
+    const repository = await readRepositoryRow(tx, before.repositoryId);
+    if (!repository) throw new HubError('NOT_FOUND');
+    // The workflow itself is not touched, so its test run and approval stand: the name and
+    // description are labels people read, not something a run does.
+    const { description: _dropped, ...rest } = entry.data;
+    void _dropped;
+    const next: Entry = {
+      ...entry,
+      data: { ...rest, name, ...(description !== undefined ? { description } : {}) },
+    };
+    const written = await writeEntryToMain(
+      tx,
+      actor,
+      repository,
+      next,
+      automationProvenance(actor, repository, entry.id),
+      input.message ??
+        (name !== before.name
+          ? `Renamed "${before.name}" to "${name}"`
+          : `Changed the description of "${name}"`),
+    );
+    const row = name === before.name ? before : await updateRow(tx, before.id, { name });
+    const after: CurrentSpec = { ...current, commitId: written.commit.id, entry: next };
+    return {
+      automation: await automationViewOf(tx, row, after),
+      written: { ...written, repositoryKind: repository.kind },
+    };
+  },
+  provenance: (out) => contentChanges(out, 'knowledge'),
+  auditDetails: (out) => ({ versionId: out.automation.versionId, changed: !!out.written }),
+});
+
+/**
+ * Changes an automation's name or description (C9 updateAutomation, change request 039), saved as
+ * a new version of its entry. The workflow is unchanged, so the automation keeps its state, its
+ * test run and its approval; the person who made the change counts among its authors, so they
+ * cannot approve it later. A retired automation cannot be changed.
+ */
+export async function updateAutomation(
+  db: Database,
+  actor: Actor,
+  input: UpdateAutomationInput,
+  options?: ServiceOptions,
+): Promise<AutomationView> {
+  return (await detailsFor(db, actor, input, options)).automation;
+}
+
 // ------------------------------------------------------------ test run
 
 const prepareTestFor = perDatabase((db) =>

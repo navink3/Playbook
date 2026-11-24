@@ -48,6 +48,7 @@ import {
   type BadgeTone,
 } from '../../ui';
 import { param } from '../repository/screens';
+import { AppBuilder, EntryTypeBuilder } from './definition-builders';
 import {
   AddUnitForm,
   EntryTypeStatusForm,
@@ -307,16 +308,57 @@ function Paging({
 
 // ------------------------------------------------------------ entry types
 
+/** The latest version of each entry type or app, by id, from versions listed newest first. */
+function latestOf<T extends { definition: { id: string; version: number } }>(
+  versions: readonly T[],
+): T[] {
+  const latest = new Map<string, T>();
+  for (const v of versions) {
+    const seen = latest.get(v.definition.id);
+    if (!seen || seen.definition.version < v.definition.version) latest.set(v.definition.id, v);
+  }
+  return [...latest.values()];
+}
+
+/** The structured text form, for what the form does not cover or for pasting a definition. */
+function AsText({ children }: { children: ReactNode }) {
+  return (
+    <details className="rounded-lg border border-line bg-surface-muted p-3">
+      <summary className="cursor-pointer text-base font-medium text-ink">
+        Write the definition as structured text instead
+      </summary>
+      <div className="pt-4">{children}</div>
+    </details>
+  );
+}
+
 async function TypesSection({ actor }: { actor: Actor }) {
-  const versions = await listEntryTypeVersions(appDatabase(), actor);
+  const db = appDatabase();
+  const [versions, registry] = await Promise.all([
+    listEntryTypeVersions(db, actor),
+    listUnits(db, actor),
+  ]);
+  const types = latestOf(versions)
+    .map((v) => ({
+      id: v.definition.id,
+      label: v.definition.label,
+      definition: v.definition as unknown as Record<string, unknown>,
+    }))
+    .sort((a, b) => a.label.localeCompare(b.label, 'en-GB'));
   return (
     <div className="space-y-8">
       <Area
         title="Publish an entry type"
         description="A new kind of entry, or the next version of one. It is checked like every type: a sharing class, a required title field, knowledge types never holding company data."
       >
-        <Panel className="max-w-3xl">
-          <PublishEntryTypeForm />
+        <Panel className="max-w-3xl space-y-6">
+          <EntryTypeBuilder
+            types={types}
+            dimensions={registry.dimensions.map((d) => ({ id: d.id, label: d.label }))}
+          />
+          <AsText>
+            <PublishEntryTypeForm />
+          </AsText>
         </Panel>
       </Area>
       <Area
@@ -550,14 +592,29 @@ async function IndustriesSection({ actor, params }: { actor: Actor; params: Para
 
 async function AppsSection({ actor }: { actor: Actor }) {
   const versions = await listConnectorDefinitionVersions(appDatabase(), actor);
+  const apps = latestOf(versions)
+    .map((v) => {
+      const { tools, ...definition } = v.definition;
+      return {
+        id: v.definition.id,
+        name: v.definition.name,
+        definition: definition as unknown as Record<string, unknown>,
+        // JSON is structured text too; the operator changes it like YAML.
+        toolsText: tools.length > 0 ? JSON.stringify(tools, null, 2) : '',
+      };
+    })
+    .sort((a, b) => a.name.localeCompare(b.name, 'en-GB'));
   return (
     <div className="space-y-8">
       <Area
         title="Publish an app"
         description={`A new app for the catalogue of ${TERMS.connection.plural.toLowerCase()}, or a new version of one. Apps marked not yet available are listed but cannot be connected.`}
       >
-        <Panel className="max-w-3xl">
-          <PublishConnectorForm />
+        <Panel className="max-w-3xl space-y-6">
+          <AppBuilder apps={apps} />
+          <AsText>
+            <PublishConnectorForm />
+          </AsText>
         </Panel>
       </Area>
       <Area

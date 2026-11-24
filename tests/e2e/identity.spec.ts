@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { expect as baseExpect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { confirmSignUp, confirmationPath } from './email-confirmation.js';
 
 /** The development server compiles each screen on first visit, which can take a while. */
 const expect = baseExpect.configure({ timeout: 60_000 });
@@ -19,7 +20,7 @@ async function invitationPath(request: APIRequestContext, to: string): Promise<s
     .poll(
       async () => {
         const search = await request.get(
-          `${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${to}"`)}`,
+          `${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${to}" subject:"invited you to join"`)}`,
         );
         const { messages } = (await search.json()) as { messages: { ID: string }[] };
         if (!messages[0]) return undefined;
@@ -50,12 +51,13 @@ async function visit(page: Page, path: string) {
   }
 }
 
-async function signUp(page: Page, name: string, email: string, path = '/sign-up') {
+async function signUp(page: Page, name: string, email: string, path = '/sign-up', confirm = true) {
   await visit(page, path);
   await page.getByLabel('Your name').fill(name);
   await page.getByLabel('Work email address').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Create account' }).click();
+  if (confirm) await confirmSignUp(page, email);
 }
 
 async function createOrganisation(page: Page, name: string) {
@@ -165,6 +167,48 @@ test('browser test: security review S-01, S-05, S-08 and S-14 on the running app
   expect(headers['referrer-policy']).toBe('strict-origin-when-cross-origin');
   expect(headers['x-powered-by']).toBeUndefined();
 
+  // S-08, the fuller policy: each screen has a policy whose nonce is new every time; Next.js's
+  // own scripts carry it and the page works, nothing is refused, and an injected script (here
+  // an inline event handler, as a cross-site scripting attack would add) does not run.
+  const policy = headers['content-security-policy']!;
+  expect(policy).toMatch(/script-src 'self' 'nonce-[A-Za-z0-9+/=]+' 'strict-dynamic'/);
+  expect(policy).toContain("object-src 'none'");
+  expect(policy).not.toContain('unsafe-eval');
+  const again = (await request.get('/sign-in')).headers()['content-security-policy'];
+  expect(again).not.toBe(policy);
+  const refused: string[] = [];
+  page.on('console', (message) => {
+    if (/Content Security Policy/i.test(message.text())) refused.push(message.text());
+  });
+  await page.goto('/sign-in');
+  await page.waitForLoadState('networkidle');
+  const nonce = await page.evaluate(() => {
+    const { document } = globalThis as unknown as {
+      document: { querySelectorAll(selector: string): Iterable<{ nonce: string }> };
+    };
+    const scripts = [...document.querySelectorAll('script')];
+    return { count: scripts.length, withNonce: scripts.filter((s) => s.nonce).length };
+  });
+  expect(nonce.count).toBeGreaterThan(0);
+  expect(nonce.withNonce).toBe(nonce.count);
+  expect(refused).toEqual([]);
+  const injected = await page.evaluate(async () => {
+    type Element = { innerHTML: string; remove(): void };
+    const holder = globalThis as unknown as {
+      injected?: boolean;
+      document: { createElement(tag: string): Element; body: { append(e: Element): void } };
+    };
+    const { document } = holder;
+    const div = document.createElement('div');
+    div.innerHTML = '<img src="/missing.png" onerror="globalThis.injected = true">';
+    document.body.append(div);
+    await new Promise((done) => setTimeout(done, 500));
+    div.remove();
+    return holder.injected ?? false;
+  });
+  expect(injected).toBe(false);
+  expect(refused.length).toBeGreaterThan(0);
+
   // S-01: the sign-in library's own sign-up, sign-in and password endpoints are switched off.
   const email = address('guarded');
   for (const [path, data] of [
@@ -191,11 +235,56 @@ test('browser test: security review S-01, S-05, S-08 and S-14 on the running app
   // S-14: signing up again with the address does not say outright that it has an account.
   const stranger = await browser.newContext();
   const strangerPage = await stranger.newPage();
-  await signUp(strangerPage, 'Someone Else', email);
+  await signUp(strangerPage, 'Someone Else', email, '/sign-up', false);
+  // The same answer as for a new address (email verification): check your email.
   await expect(
-    strangerPage.getByText(/We could not create an account with this email address/),
+    strangerPage.getByRole('heading', { level: 1, name: 'Check your email' }),
   ).toBeVisible();
-  await expect(strangerPage.getByText(/already exists/)).toHaveCount(0);
+  await expect(strangerPage.getByText(/already exists|could not create/)).toHaveCount(0);
   await expect(strangerPage).toHaveURL(/\/sign-up/);
+  // The owner hears about it; nobody is signed in.
+  await expect
+    .poll(async () => {
+      const search = await request.get(
+        `${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${email}" subject:"You already have an account"`)}`,
+      );
+      return ((await search.json()) as { messages: unknown[] }).messages.length;
+    })
+    .toBeGreaterThan(0);
+  await visit(strangerPage, '/settings');
+  await expect(strangerPage).toHaveURL(/\/sign-in/);
   await stranger.close();
+
+  // A new account cannot sign in before it is confirmed: signing in says so and sends a new
+  // link, which confirms it and signs the person in.
+  const unconfirmed = address('unconfirmed');
+  const later = await browser.newContext();
+  const laterPage = await later.newPage();
+  await signUp(laterPage, 'Ula Unconfirmed', unconfirmed, '/sign-up', false);
+  await expect(
+    laterPage.getByRole('heading', { level: 1, name: 'Check your email' }),
+  ).toBeVisible();
+  await visit(laterPage, '/sign-in');
+  await laterPage.getByLabel('Email address').fill(unconfirmed);
+  await laterPage.getByLabel('Password').fill(PASSWORD);
+  await laterPage.getByRole('button', { name: 'Sign in' }).click();
+  await expect(
+    laterPage.getByText('Confirm your email address first.', { exact: false }),
+  ).toBeVisible();
+  await visit(laterPage, '/verify-email');
+  await expect(
+    laterPage.getByRole('heading', { level: 1, name: 'This link is not complete' }),
+  ).toBeVisible();
+  await visit(laterPage, await confirmationPath(laterPage, unconfirmed));
+  await laterPage.getByRole('button', { name: 'Confirm my email address' }).click();
+  await expect(laterPage).toHaveURL(/\/organisations\/new$/);
+  // The same link again signs nobody in: it says the address is confirmed.
+  await laterPage.context().clearCookies();
+  await visit(laterPage, await confirmationPath(laterPage, unconfirmed));
+  await laterPage.getByRole('button', { name: 'Confirm my email address' }).click();
+  await expect(laterPage).toHaveURL(/\/sign-in\?confirmed=1$/);
+  await expect(
+    laterPage.getByText('Your email address is confirmed.', { exact: false }),
+  ).toBeVisible();
+  await later.close();
 });

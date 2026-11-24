@@ -53,10 +53,12 @@ import { requireOrganisation } from '../identity/server';
 import { Confirmation, param } from '../repository/screens';
 import { nameOf, orNotFound, peopleNames, requireUuid } from '../repository/server';
 import { layoutWorkflow } from './diagram-layout';
+import { LiveRunRefresh } from './live-refresh';
 import { DescribeAutomationForm, GenerateFromRecipeForm } from './generate-forms';
 import {
   CancelRunForm,
   DecideApprovalForm,
+  DetailsForm,
   LifecycleForm,
   PauseSwitchForm,
   RunForm,
@@ -674,6 +676,31 @@ export async function AutomationScreen({
   const db = appDatabase();
   const editing =
     !!param(params, 'edit') && automationAllows(role, 'edit') && automation.state !== 'retired';
+  if (
+    param(params, 'details') &&
+    automationAllows(role, 'edit') &&
+    automation.state !== 'retired' &&
+    !editing
+  )
+    return (
+      <>
+        <PageHeader
+          title="Name and description"
+          breadcrumbs={[
+            { label: TERMS.automation.plural, href: AUTOMATIONS_PATH },
+            { label: automation.name, href: automationHref(automation.id) },
+          ]}
+          badges={<StateBadges automation={automation} />}
+          description="Saving makes a new version. The workflow is not changed, so its test run and approval stand. You will not be able to approve it yourself afterwards."
+        />
+        <DetailsForm
+          automationId={automation.id}
+          name={automation.name}
+          {...(automation.description !== undefined ? { description: automation.description } : {})}
+          cancelHref={automationHref(automation.id)}
+        />
+      </>
+    );
   if (editing) {
     const choices = await editorChoices(actor, automation);
     return (
@@ -726,9 +753,14 @@ export async function AutomationScreen({
           : {})}
         actions={
           canEdit ? (
-            <ButtonLink href={automationHref(automation.id, '?edit=1')}>
-              Change the workflow
-            </ButtonLink>
+            <>
+              <ButtonLink href={automationHref(automation.id, '?details=1')} variant="secondary">
+                Change the name or description
+              </ButtonLink>
+              <ButtonLink href={automationHref(automation.id, '?edit=1')}>
+                Change the workflow
+              </ButtonLink>
+            </>
           ) : null
         }
       />
@@ -742,6 +774,12 @@ export async function AutomationScreen({
       ) : null}
       {param(params, 'saved') ? (
         <Confirmation>The workflow is saved as a new version.</Confirmation>
+      ) : null}
+      {param(params, 'renamed') ? (
+        <Confirmation>
+          The name and description are saved. The workflow, its test run and its approval are
+          unchanged.
+        </Confirmation>
       ) : null}
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-8">
@@ -764,7 +802,7 @@ export async function AutomationScreen({
           </Section>
           <Section
             title="Versions"
-            description="Every saved version of the workflow. Live runs carry out only the approved one."
+            description="Every saved version of the automation. Live runs carry out only the approved workflow."
           >
             <VersionsList
               versions={versions ?? []}
@@ -998,11 +1036,12 @@ export async function RunScreen({
         }
       />
       {param(params, 'started') && !ended ? (
-        <Confirmation>
-          Started. It is taken on in the background; reload this page to see each step as it
-          completes.
-        </Confirmation>
+        <Confirmation>Started. It is taken on in the background.</Confirmation>
       ) : null}
+      <LiveRunRefresh
+        pace={ended ? 'ended' : run.status === 'waiting-for-approval' ? 'waiting' : 'running'}
+        statusLabel={`${RUN_MODE_LABELS[run.mode]}: ${STATUS_LABELS.run[run.status]}`}
+      />
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-8">
           {failure && run.status === 'failed' ? (

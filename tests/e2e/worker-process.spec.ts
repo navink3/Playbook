@@ -3,7 +3,8 @@
  * the same settings as the browser tests' server (playwright.config.ts gives this process the
  * browser-test database; the worker inherits them and reads the rest from .env). Nothing in this
  * test process works the job queue: the screen queues the run, the worker takes it to the end,
- * and the run record on screen shows it completed.
+ * and the run record on screen shows it completed. A schedule switched on is carried out by the
+ * worker at the minute it names, with nobody starting it.
  *
  * The owner of Penrose Cooperage signs up through the screens; the colleague who approves and the
  * automation are made through @hub/core as those people, as tests/e2e/automations.spec.ts does.
@@ -21,7 +22,10 @@ import {
   getRun,
   getSignedInPerson,
   inviteMember,
+  listRuns,
+  pauseAutomation,
   stopJobQueue,
+  testRunAutomation,
 } from '@hub/core';
 import { actorOf, expect, run, signUpWithOrganisation, visit } from './history-fixtures.js';
 
@@ -66,7 +70,7 @@ function runIdOf(page: Page): string {
 }
 
 test('a run is carried out by the worker started as its own process', async ({ browser }) => {
-  test.setTimeout(600_000);
+  test.setTimeout(1_200_000);
   const db = appDatabase();
   const context = await browser.newContext();
   const page = await context.newPage();
@@ -157,6 +161,52 @@ test('a run is carried out by the worker started as its own process', async ({ b
       mode: 'live',
       startedBy: { id: owner.id },
     });
+
+    // A schedule: switched on, it is carried out by the worker at the minute it names, with no
+    // one starting it, and recorded as started by its schedule. Schedules run at most once an
+    // hour, so it names a minute three minutes ahead (UTC, so no time zone moves it).
+    const minute = new Date(Date.now() + 3 * 60_000).getUTCMinutes();
+    const scheduled = await createAutomation(db, owner, {
+      repositoryId: brain.id,
+      name: 'Minute stock check',
+      spec: {
+        specVersion: 1,
+        name: 'Minute stock check',
+        trigger: { kind: 'schedule', cron: `${minute} * * * *`, timezone: 'UTC' },
+        inputs: [],
+        steps: [
+          {
+            id: 'check',
+            kind: 'calculate',
+            label: 'Check the stock',
+            config: { expression: '40 + 2' },
+          },
+        ],
+      },
+    });
+    const scheduledTest = await testRunAutomation(db, owner, { automationId: scheduled.id });
+    await expect
+      .poll(async () => (await getRun(db, owner, { runId: scheduledTest.id })).status, {
+        timeout: 120_000,
+        message: `the worker carries out the test run of the schedule\n${worker.output()}`,
+      })
+      .toBe('succeeded');
+    await approveAutomation(db, approver, { automationId: scheduled.id });
+    await activateAutomation(db, approver, { automationId: scheduled.id });
+    let fired: Awaited<ReturnType<typeof listRuns>>['items'][number] | undefined;
+    await expect
+      .poll(
+        async () => {
+          const runs = await listRuns(db, owner, { automationId: scheduled.id, mode: 'live' });
+          fired = runs.items.find((r) => r.trigger.kind === 'schedule' && r.status === 'succeeded');
+          return !!fired;
+        },
+        { timeout: 360_000, message: `the schedule fires in the worker\n${worker.output()}` },
+      )
+      .toBe(true);
+    expect(fired).toMatchObject({ mode: 'live', trigger: { kind: 'schedule' } });
+    // Paused, it fires no more.
+    await pauseAutomation(db, owner, { automationId: scheduled.id });
   } finally {
     await stopWorker(worker.child);
     await approverContext.close();

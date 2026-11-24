@@ -21,6 +21,7 @@ import {
   saveVersion,
 } from '@hub/core';
 import { actorOf, expect, run, signUpWithOrganisation, visit } from './history-fixtures.js';
+import { confirmSignUp } from './email-confirmation.js';
 
 const PASSWORD = 'a long browser test password';
 const MAILPIT_URL = `http://${process.env.SMTP_HOST || 'localhost'}:8025`;
@@ -41,6 +42,7 @@ async function signUp(page: Page, name: string, email: string) {
   await page.getByLabel('Work email address').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Create account' }).click();
+  await confirmSignUp(page, email);
   await expect(page).toHaveURL(/\/organisations\/new$/);
 }
 

@@ -4,8 +4,11 @@
  * owning package has not shipped. Routes are Next.js App Router paths under apps/web/src/app.
  */
 
-/** 1.1.0: the organisation's audit log under Settings (test report defect D-01). */
-export const CONTRACT_VERSION_SCREENS = '1.1.0';
+/**
+ * 1.1.0: the organisation's audit log under Settings (test report defect D-01).
+ * 1.2.0: confirming an email address from its link (change request 040).
+ */
+export const CONTRACT_VERSION_SCREENS = '1.2.0';
 
 export const NAV_SECTIONS = [
   'home',
@@ -37,6 +40,13 @@ export const SCREENS = [
     id: 'reset-password',
     path: '/reset-password',
     title: 'Reset password',
+    owner: 'WP-07',
+    public: true,
+  },
+  {
+    id: 'verify-email',
+    path: '/verify-email',
+    title: 'Confirm your email address',
     owner: 'WP-07',
     public: true,
   },
