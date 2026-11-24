@@ -139,7 +139,8 @@ function defineCancel(mode: RunMode): Service<{ runId: string }, RunView> {
       properties: { runId: UUID },
     },
     load: async (tx, input) => {
-      const resource = await loadRunResource(tx, input.runId);
+      // Locked: a cancellation and an approval decision on the same run happen one at a time.
+      const resource = await loadRunResource(tx, input.runId, { forUpdate: true });
       return resource && resource.run.mode === mode ? resource : null;
     },
     act: async ({ tx, resource }) => {
@@ -310,9 +311,23 @@ function defineDecide(db: Database): Service<DecideApprovalInput, ApprovalView> 
     },
     load: async (tx, input) => {
       const p = schema.automationApprovals;
-      const [approval] = await tx.select().from(p).where(eq(p.id, input.approvalId)).limit(1);
+      const [found] = await tx
+        .select({ runId: p.runId })
+        .from(p)
+        .where(eq(p.id, input.approvalId))
+        .limit(1);
+      if (!found) return null;
+      // The run first, then the approval, both held to the end: two decisions sent at the same
+      // moment are taken one after the other, and the second sees the first (review after
+      // Wave 9, finding 1). The same order as cancelling and expiry, so they cannot block each other.
+      const run = await loadRunResource(tx, found.runId, { forUpdate: true });
+      const [approval] = await tx
+        .select()
+        .from(p)
+        .where(eq(p.id, input.approvalId))
+        .limit(1)
+        .for('update');
       if (!approval) return null;
-      const run = await loadRunResource(tx, approval.runId);
       return run
         ? {
             kind: 'automation-approval',
@@ -348,8 +363,17 @@ function defineDecide(db: Database): Service<DecideApprovalInput, ApprovalView> 
           decidedAt: now,
           comment: input.comment ?? null,
         })
-        .where(eq(schema.automationApprovals.id, approval.id))
+        .where(
+          and(
+            eq(schema.automationApprovals.id, approval.id),
+            eq(schema.automationApprovals.status, 'pending'),
+          ),
+        )
         .returning();
+      if (!decided)
+        throw new HubError('CONFLICT_STALE', {
+          message: 'This approval has already been decided.',
+        });
 
       // The step that waits for this approval, at whichever item it waits.
       const s = schema.automationRunSteps;
@@ -398,9 +422,14 @@ function defineDecide(db: Database): Service<DecideApprovalInput, ApprovalView> 
       await tx
         .update(schema.automationRuns)
         .set({ status: 'running' })
-        .where(eq(schema.automationRuns.id, run.id));
+        .where(
+          and(
+            eq(schema.automationRuns.id, run.id),
+            eq(schema.automationRuns.status, 'waiting-for-approval'),
+          ),
+        );
       await wakeRun(db, tx, { orgId: run.orgId, runId: run.id });
-      return approvalViewOf(decided!, run, resource.automationName);
+      return approvalViewOf(decided, run, resource.automationName);
     },
     auditDetails: (out) => ({ approvalId: out.id, runId: out.runId, decision: out.status }),
   });
