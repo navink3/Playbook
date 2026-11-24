@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import type { NextConfig } from 'next';
 
 /**
@@ -19,10 +21,29 @@ export function securityHeaders(appUrl: string | undefined): { key: string; valu
   return headers;
 }
 
+/**
+ * Reads the nearest .env above a folder into the environment, without replacing anything already
+ * set; returns the file it read. These headers are fixed when the app is built, and the build
+ * reads settings files only from apps/web, not from the workspace's .env where the Hub keeps
+ * them: without this a hosted copy would be built without the "always use HTTPS" header (review
+ * after Wave 9, finding 10). The same rule as core's loadWorkspaceEnvironment.
+ */
+export function loadWorkspaceSettings(from: string = process.cwd()): string | undefined {
+  for (let dir = from; ; dir = dirname(dir)) {
+    const file = join(dir, '.env');
+    if (existsSync(file)) {
+      process.loadEnvFile(file);
+      return file;
+    }
+    if (dirname(dir) === dir) return undefined;
+  }
+}
+
 const config: NextConfig = {
   // No "X-Powered-By: Next.js".
   poweredByHeader: false,
   async headers() {
+    loadWorkspaceSettings();
     return [{ source: '/:path*', headers: securityHeaders(process.env.APP_URL) }];
   },
   transpilePackages: ['@hub/contracts', '@hub/core', '@hub/db'],

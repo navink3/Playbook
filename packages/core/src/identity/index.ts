@@ -14,6 +14,7 @@ export {
   type IdentityOptions,
 } from './auth.js';
 export { appDatabase } from './database.js';
+export { checkStartupSettings, databaseReady, startupProblems } from './readiness.js';
 export {
   ACCOUNT_EXISTS_EMAILS_PER_EMAIL,
   KNOWN_ADDRESS_LIFETIME_MS,

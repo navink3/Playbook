@@ -398,6 +398,12 @@ export {
   addressKey,
   /** The shared key for requests whose network address is not known. */
   UNKNOWN_ADDRESS,
+  /** What is unsafe in the settings of a server about to start (an https address with no trusted proxy), in plain words. */
+  startupProblems,
+  /** Refuses to start a server whose settings are unsafe: throws, listing every problem. */
+  checkStartupSettings,
+  /** Whether this server can serve: the database answers within a few seconds. Never throws. */
+  databaseReady,
   /** The header core sets with the visitor's address for Better Auth. */
   CLIENT_ADDRESS_HEADER,
   /** The Better Auth instance (tests and server-side calls). */
