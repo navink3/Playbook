@@ -24,6 +24,8 @@ import {
   testRunAutomation,
   updateAutomation,
 } from '../src/index.js';
+import { withActor } from '@hub/db';
+import { currentSpecOf, readAutomationRow, settleTested } from '../src/automations/load.js';
 import { expectHubError } from './fixtures.js';
 import { createRepositoryHarness, type RepositoryHarness } from './repositories-fixtures.js';
 
@@ -181,5 +183,29 @@ describe('change request 039: an automation’s name and description', () => {
     expect((await getAutomation(h.db, h.org.editor, { automationId: created.id })).name).toBe(
       'Quarterly totals',
     );
+  });
+
+  it('marking a draft tested never overwrites an approval that committed after the draft was read', async () => {
+    // A screen reads the automation (a draft whose test run has just succeeded), and before it
+    // records that it is tested, someone approves it. Live run records read it every few seconds.
+    const created = await createAutomation(h.db, h.org.editor, {
+      repositoryId: home,
+      name: 'Raced totals',
+      spec: workflow('Raced totals'),
+    });
+    await tested(h.org.editor, created.id);
+    const stale = await withActor(h.db, h.org.viewer, (tx) => readAutomationRow(tx, created.id));
+    expect(stale!.state).toBe('draft');
+    await approveAutomation(h.db, h.org.approver, { automationId: created.id });
+    const settled = await withActor(h.db, h.org.viewer, async (tx) =>
+      settleTested(tx, stale!, await currentSpecOf(tx, stale!)),
+    );
+    expect(settled.state).toBe('approved');
+    expect((await getAutomation(h.db, h.org.editor, { automationId: created.id })).state).toBe(
+      'approved',
+    );
+    expect(
+      (await activateAutomation(h.db, h.org.approver, { automationId: created.id })).state,
+    ).toBe('active');
   });
 });
