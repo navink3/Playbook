@@ -24,6 +24,7 @@ import {
   signUpBlocked,
 } from './attempts.js';
 import { CLIENT_ADDRESS_HEADER, clientAddress } from './client-address.js';
+import { SIGN_UP_BY_INVITATION, mayCreateAccount } from './sign-up-policy.js';
 
 /** Anything a request's headers can be read from: a Request, Headers, or Next.js headers(). */
 export type HeaderSource = Request | { get(name: string): string | null };
@@ -221,7 +222,9 @@ async function sendAccountExistsEmail(email: string): Promise<void> {
 /**
  * Creates an account with email and password and signs the person in. An email that already has
  * an account is refused with SIGN_UP_REFUSED, which does not say so outright, and its owner is
- * emailed; such refusals are limited per network address (security review S-14).
+ * emailed; such refusals are limited per network address (security review S-14). With
+ * SIGN_UP=invited, an address with no invitation waiting and not listed in SIGN_UP_ALLOWED is
+ * refused (FORBIDDEN, SIGN_UP_BY_INVITATION).
  */
 export async function signUp(
   raw: unknown,
@@ -235,6 +238,12 @@ export async function signUp(
     throw new HubError('RATE_LIMITED', {
       message: 'Too many attempts to create an account. Wait an hour and try again.',
     });
+  // SIGN_UP=invited: only an invited or listed address may create an account. Refusals count
+  // towards the same hourly limit, so the answer cannot be used to find who has been invited.
+  if (!(await mayCreateAccount(email))) {
+    recordSignUpRefusal(address);
+    throw new HubError('FORBIDDEN', { message: SIGN_UP_BY_INVITATION });
+  }
   try {
     const result = await identity().auth.api.signUpEmail({
       body: { name: input.name.trim(), email, password: input.password },

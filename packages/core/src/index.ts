@@ -404,6 +404,16 @@ export {
   checkStartupSettings,
   /** Whether this server can serve: the database answers within a few seconds. Never throws. */
   databaseReady,
+  /** Who may create an account: "open" (the default) or "invited" (SIGN_UP). */
+  signUpMode,
+  SIGN_UP_MODES,
+  /** Whether an address may create an account under SIGN_UP: always when open; when invited, only with an invitation waiting or listed in SIGN_UP_ALLOWED. */
+  mayCreateAccount,
+  /** Whether SIGN_UP_ALLOWED lists an address, or its domain as "@domain". */
+  isListedForSignUp,
+  /** What a person sees when sign-up is by invitation and their address has none. */
+  SIGN_UP_BY_INVITATION,
+  type SignUpMode,
   /** The header core sets with the visitor's address for Better Auth. */
   CLIENT_ADDRESS_HEADER,
   /** The Better Auth instance (tests and server-side calls). */

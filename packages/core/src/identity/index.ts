@@ -16,6 +16,14 @@ export {
 export { appDatabase } from './database.js';
 export { checkStartupSettings, databaseReady, startupProblems } from './readiness.js';
 export {
+  SIGN_UP_BY_INVITATION,
+  SIGN_UP_MODES,
+  isListedForSignUp,
+  mayCreateAccount,
+  signUpMode,
+  type SignUpMode,
+} from './sign-up-policy.js';
+export {
   ACCOUNT_EXISTS_EMAILS_PER_EMAIL,
   KNOWN_ADDRESS_LIFETIME_MS,
   RESET_EMAILS_PER_EMAIL,
