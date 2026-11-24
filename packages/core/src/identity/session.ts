@@ -18,11 +18,9 @@ import type { SignedInPerson } from './types.js';
 import {
   allowAccountExistsEmail,
   allowResetEmail,
+  beginSignInAttempt,
   clearSignInFailures,
-  recordSignInFailure,
-  recordSignInSuccess,
   recordSignUpRefusal,
-  signInWait,
   signUpBlocked,
 } from './attempts.js';
 import { CLIENT_ADDRESS_HEADER, clientAddress } from './client-address.js';
@@ -262,23 +260,25 @@ export async function signIn(
   const email = input.email.toLowerCase();
   const headers = toHeaders(source);
   const address = clientAddress(source instanceof Request ? source.headers : source);
-  const wait = signInWait(email, address);
-  if (wait > 0)
+  // Counted before the password is checked, so guesses sent together cannot all get through
+  // (review after Wave 9, finding 3); taken back below unless the password was wrong.
+  const attempt = beginSignInAttempt(email, address);
+  if (attempt.waitSeconds > 0)
     throw new HubError('RATE_LIMITED', {
-      message: `Too many wrong passwords. Wait ${waitWords(wait)} and try again, or reset your password.`,
-      details: { retryAfterSeconds: wait },
+      message: `Too many wrong passwords. Wait ${waitWords(attempt.waitSeconds)} and try again, or reset your password.`,
+      details: { retryAfterSeconds: attempt.waitSeconds },
     });
   try {
     const result = await identity().auth.api.signInEmail({
       body: { email, password: input.password },
       headers,
     });
-    recordSignInSuccess(email, address);
+    attempt.succeeded();
     await startInFirstOrganisation(result.user.id, result.token);
     return { userId: result.user.id, sessionToken: result.token };
   } catch (error) {
     const mapped = fromAuthError(error);
-    if (mapped.code === 'UNAUTHENTICATED') recordSignInFailure(email, address);
+    if (mapped.code !== 'UNAUTHENTICATED') attempt.abandoned();
     throw mapped;
   }
 }
