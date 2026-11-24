@@ -398,6 +398,22 @@ export {
   addressKey,
   /** The shared key for requests whose network address is not known. */
   UNKNOWN_ADDRESS,
+  /** What is unsafe in the settings of a server about to start (an https address with no trusted proxy), in plain words. */
+  startupProblems,
+  /** Refuses to start a server whose settings are unsafe: throws, listing every problem. */
+  checkStartupSettings,
+  /** Whether this server can serve: the database answers within a few seconds. Never throws. */
+  databaseReady,
+  /** Who may create an account: "open" (the default) or "invited" (SIGN_UP). */
+  signUpMode,
+  SIGN_UP_MODES,
+  /** Whether an address may create an account under SIGN_UP: always when open; when invited, only with an invitation waiting or listed in SIGN_UP_ALLOWED. */
+  mayCreateAccount,
+  /** Whether SIGN_UP_ALLOWED lists an address, or its domain as "@domain". */
+  isListedForSignUp,
+  /** What a person sees when sign-up is by invitation and their address has none. */
+  SIGN_UP_BY_INVITATION,
+  type SignUpMode,
   /** The header core sets with the visitor's address for Better Auth. */
   CLIENT_ADDRESS_HEADER,
   /** The Better Auth instance (tests and server-side calls). */
@@ -545,6 +561,8 @@ export {
   smtpTransportOptions,
   /** Whether a mail server name is this machine (localhost), where encryption is not required. */
   isLocalMailHost,
+  /** How long sending one email may take at each stage, so a silent mail server fails within seconds. */
+  EMAIL_TIME_LIMITS,
   type EmailMessage,
   type EmailSettings,
   type SmtpOptions,
@@ -1282,6 +1300,10 @@ export {
   runJobContext,
   /** Runner: stops a run whose person may no longer run it, pausing an unattended run's automation. */
   stopRunForLostActor,
+  /** Runner: ends a run the worker could not carry on, on the job queue's last try, and tells the people told of failed runs. */
+  stopRunAfterWorkerFailures,
+  /** What a run record says when the worker gave up on the run after trying many times. */
+  RUN_ABANDONED_MESSAGE,
   /** Starts the live run of an automation's schedule for one period, at most once per period. */
   startScheduledRun,
   /** Starts the runs of every active automation an event triggers, following chains up to their limit. */
@@ -1353,6 +1375,7 @@ export {
   type EventJob,
   type FinishRunInput,
   type JobHandlers,
+  type JobTry,
   type JobQueueOptions,
   type ListApprovalsInput,
   type ListRunsInput,

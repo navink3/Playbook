@@ -19,6 +19,9 @@
  * A correct password clears the counts for that email; a password reset clears them too. An
  * address that is not known counts as one shared address (client-address.ts).
  *
+ * An attempt is counted before its password is checked and taken back if the password is right
+ * (beginSignInAttempt), so attempts still being checked count too.
+ *
  * Counts are kept in this process's memory, which is right for one web process on one machine
  * (S-09). A hosted deployment with several processes needs a shared store.
  */
@@ -73,6 +76,16 @@ class AttemptCounter {
   record(key: string, now = Date.now()): void {
     if (this.hits.size >= MAX_KEYS) this.sweep(now);
     this.hits.set(key, [...this.recent(key, now), now]);
+  }
+
+  /** Takes back one attempt counted at that moment (one let through that was not a failure). */
+  remove(key: string, at: number): void {
+    const hits = this.hits.get(key);
+    const index = hits?.indexOf(at) ?? -1;
+    if (!hits || index < 0) return;
+    const kept = [...hits.slice(0, index), ...hits.slice(index + 1)];
+    if (kept.length > 0) this.hits.set(key, kept);
+    else this.hits.delete(key);
   }
 
   private sweep(now: number): void {
@@ -147,6 +160,52 @@ export function recordSignInFailure(email: string, address: string | null, now =
   signInByPair.record(pairKey(email, address), now);
   signInByEmail.record(email, now);
   signInByAddress.record(addressKey(address), now);
+}
+
+/** One sign-in attempt: refused with a wait, or let through and counted until its outcome is known. */
+export interface SignInAttempt {
+  /** Whole seconds to wait; above 0 the password is not checked and nothing was counted. */
+  waitSeconds: number;
+  /** The password was right: the email's counts are cleared and the address remembered. */
+  succeeded(): void;
+  /** The check itself failed (not a wrong password): the attempt is not counted. */
+  abandoned(): void;
+}
+
+/**
+ * Starts one sign-in attempt. It is counted as a wrong password at once, before the password is
+ * checked, and the count is taken back when the password turns out right (or the check itself
+ * fails). So attempts under way count towards the limits, and guesses sent at the same moment
+ * cannot all get through before any of them is counted (review after Wave 9, finding 3). A wrong
+ * password needs no further call: the attempt simply stays counted.
+ */
+export function beginSignInAttempt(
+  email: string,
+  address: string | null,
+  now = Date.now(),
+): SignInAttempt {
+  const waitSeconds = signInWait(email, address, now);
+  if (waitSeconds > 0)
+    return { waitSeconds, succeeded: () => undefined, abandoned: () => undefined };
+  recordSignInFailure(email, address, now);
+  let settled = false;
+  return {
+    waitSeconds: 0,
+    succeeded() {
+      if (settled) return;
+      settled = true;
+      // The address's count is across every email, so only this attempt is taken back from it.
+      signInByAddress.remove(addressKey(address), now);
+      recordSignInSuccess(email, address);
+    },
+    abandoned() {
+      if (settled) return;
+      settled = true;
+      signInByPair.remove(pairKey(email, address), now);
+      signInByEmail.remove(email, now);
+      signInByAddress.remove(addressKey(address), now);
+    },
+  };
 }
 
 /** A correct password: the email's counts are cleared and the address is remembered for it. */

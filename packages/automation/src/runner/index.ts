@@ -1,5 +1,6 @@
 /** The automation runner (WP-29): step registry, control flow, limits, schedules and jobs. */
 export {
+  STEP_INTERRUPTED_MESSAGE,
   createRunner,
   type AdvanceOutcome,
   type AdvanceResult,

@@ -177,9 +177,17 @@ export function wakeRunAt(
   return sendJob(db, tx, JOB_QUEUES.timer, { ...job }, { startAfter: at });
 }
 
+/** Which try of a job this is, so a handler can act on the last one the queue allows. */
+export interface JobTry {
+  /** 1 for the first try. */
+  number: number;
+  /** No further try follows: if this one fails, the queue drops the job. */
+  last: boolean;
+}
+
 /** Handlers for each queue. Errors are left to pg-boss, which retries the job with backoff. */
 export interface JobHandlers {
-  run(job: RunJob): Promise<void>;
+  run(job: RunJob, attempt?: JobTry): Promise<void>;
   timer(job: TimerJob): Promise<void>;
   schedule(job: ScheduleJob, firedAt: Date): Promise<void>;
   event(job: EventJob): Promise<void>;
@@ -206,10 +214,20 @@ export async function workJobs(
       for (const job of jobs) await handle(job);
     };
   const ids = [
-    await boss.work<RunJob>(
+    await boss.work(
       JOB_QUEUES.run,
-      { ...polling, localConcurrency: options.runConcurrency ?? 4 },
-      each((job) => handlers.run(job.data)),
+      {
+        ...polling,
+        localConcurrency: options.runConcurrency ?? 4,
+        includeMetadata: true as const,
+      },
+      async (jobs: JobWithMetadata<RunJob>[]) => {
+        for (const job of jobs)
+          await handlers.run(job.data, {
+            number: job.retryCount + 1,
+            last: job.retryCount >= job.retryLimit,
+          });
+      },
     ),
     await boss.work<TimerJob>(
       JOB_QUEUES.timer,

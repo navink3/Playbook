@@ -143,6 +143,16 @@ export function runViewOf(row: RunRow, automationName: string, steps: StepRow[])
   };
 }
 
+/**
+ * Holds a run's row for the rest of the transaction, so two changes to one run (two decisions on
+ * its approval, a decision and a cancellation, an expiry) happen one after the other and each
+ * sees what the other did. Always taken before any of the run's approval rows.
+ */
+export async function lockRun(tx: Transaction, runId: string): Promise<void> {
+  const r = schema.automationRuns;
+  await tx.select({ id: r.id }).from(r).where(eq(r.id, runId)).for('update');
+}
+
 /** A run and its automation's name, as the transaction's actor sees them. */
 export async function readRun(
   tx: Transaction,

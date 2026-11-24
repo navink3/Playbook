@@ -137,3 +137,66 @@ export async function stopRunForLostActor(
       },
     });
 }
+
+/** What a run record says when the worker gave up on the run after trying many times. */
+export const RUN_ABANDONED_MESSAGE =
+  'The Hub tried many times to carry this run on and could not, so it stopped. Nothing more will happen in this run. Run the automation again; if it keeps happening, contact support.';
+
+/**
+ * Ends a run the worker could not carry on, on the last try the job queue allows (review after
+ * Wave 9, finding 6). Without this the job is dropped and the run would stay "Running" for ever
+ * with nobody told. The run fails with a plain reason, its waiting approvals lapse, and the
+ * people told of failed runs are told. True when a run was ended.
+ */
+export async function stopRunAfterWorkerFailures(
+  db: Database,
+  job: { orgId: string; runId: string },
+  tries: number,
+): Promise<boolean> {
+  const stopped = await withActor(db, runnerIn(job.orgId), async (tx) => {
+    const r = schema.automationRuns;
+    const [found] = await tx
+      .select({ run: r, automationName: schema.automations.name })
+      .from(r)
+      .innerJoin(schema.automations, eq(schema.automations.id, r.automationId))
+      .where(and(eq(r.id, job.runId), eq(r.orgId, job.orgId)))
+      .limit(1)
+      .for('update', { of: r });
+    if (!found || FINISHED_RUN_STATUSES.includes(found.run.status)) return null;
+    const run = found.run;
+    await tx
+      .update(r)
+      .set({
+        status: 'failed',
+        endedAt: new Date().toISOString(),
+        error: { code: 'INTERNAL', message: RUN_ABANDONED_MESSAGE },
+      })
+      .where(eq(r.id, run.id));
+    const p = schema.automationApprovals;
+    await tx
+      .update(p)
+      .set({ status: 'expired' })
+      .where(and(eq(p.runId, run.id), eq(p.status, 'pending')));
+    await recordAudit(tx, {
+      actor: runnerIn(job.orgId),
+      action: 'run.stop',
+      resourceKind: 'automation-run',
+      resourceId: run.id,
+      result: 'allowed',
+      details: { reason: 'worker-could-not-continue', tries },
+    });
+    return { run, automationName: found.automationName };
+  });
+  // Tell the author, as for any failed run (C9 automation.run-failed).
+  if (stopped)
+    await notify(db, runnerIn(job.orgId), {
+      name: 'automation.run-failed',
+      subject: { kind: 'automation-run', id: stopped.run.id },
+      payload: {
+        automationId: stopped.run.automationId,
+        automationName: stopped.automationName,
+        runId: stopped.run.id,
+      },
+    });
+  return stopped !== null;
+}

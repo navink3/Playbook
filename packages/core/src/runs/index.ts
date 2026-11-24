@@ -46,6 +46,8 @@ export {
   LOST_ACTOR_MESSAGE,
   runJobContext,
   stopRunForLostActor,
+  stopRunAfterWorkerFailures,
+  RUN_ABANDONED_MESSAGE,
   type RunJobContext,
 } from './platform.js';
 export {
@@ -62,6 +64,7 @@ export {
   workJobs,
   type EventJob,
   type JobHandlers,
+  type JobTry,
   type JobQueueOptions,
   type RunJob,
   type ScheduleJob,

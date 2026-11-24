@@ -132,6 +132,43 @@ describe('review finding 6 and security review S-15: sign-in and reset attempts 
     );
   });
 
+  it('review finding 3: wrong passwords sent at the same moment are limited like ones sent in turn', async () => {
+    const person = await h.signUpPerson('Burst');
+    const here = from('203.0.113.77');
+    const outcomes = await Promise.all(
+      Array.from({ length: 60 }, (_, i) =>
+        signIn({ email: person.email, password: `wrong guess ${i}` }, here).then(
+          () => 'signed in',
+          (error: { code?: string }) => error.code ?? 'error',
+        ),
+      ),
+    );
+    const checked = outcomes.filter((o) => o === 'UNAUTHENTICATED').length;
+    const refused = outcomes.filter((o) => o === 'RATE_LIMITED').length;
+    // Only the free allowance had its password checked; the rest were refused unchecked.
+    expect(checked).toBe(SIGN_IN_FAILURES_PER_EMAIL_AND_ADDRESS.max);
+    expect(refused).toBe(60 - SIGN_IN_FAILURES_PER_EMAIL_AND_ADDRESS.max);
+    // And the right password must now wait there too.
+    await expectHubError(signIn({ email: person.email, password: PASSWORD }, here), 'RATE_LIMITED');
+  });
+
+  it('review finding 3: right passwords are never left counted as wrong ones', async () => {
+    const person = await h.signUpPerson('Steady');
+    const here = from('203.0.113.78');
+    // Several sign-ins at once (two tabs, a script): all get in.
+    const together = await Promise.all(
+      Array.from({ length: 3 }, () => signIn({ email: person.email, password: PASSWORD }, here)),
+    );
+    expect(together.map((r) => r.userId)).toEqual([person.userId, person.userId, person.userId]);
+    // Many more in turn than any limit: none is refused, and nothing is left counted.
+    for (let i = 0; i < SIGN_IN_FAILURES_PER_ADDRESS.max + 5; i += 1)
+      expect((await signIn({ email: person.email, password: PASSWORD }, here)).userId).toBe(
+        person.userId,
+      );
+    expect(signInWait(person.email, '203.0.113.78')).toBe(0);
+    expect(signInWait('someone-else@example.test', '203.0.113.78')).toBe(0);
+  });
+
   it('a correct sign-in clears the count of wrong passwords', async () => {
     const person = await h.signUpPerson('Clumsy');
     const here = from('203.0.113.22');

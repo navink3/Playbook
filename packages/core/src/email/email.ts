@@ -64,12 +64,30 @@ export function isLocalMailHost(host: string): boolean {
   return name === 'localhost' || name === '127.0.0.1' || name === '::1';
 }
 
+/**
+ * How long sending one email may take at each stage, in milliseconds (review after Wave 9,
+ * finding 7). Email is sent while a person waits (an invitation, a password reset), and the mail
+ * library's own limits are two to ten minutes; a mail server that does not answer must fail
+ * within seconds instead.
+ */
+export const EMAIL_TIME_LIMITS = {
+  /** To reach the mail server. */
+  connectionMs: 10_000,
+  /** For the mail server's greeting once reached. */
+  greetingMs: 10_000,
+  /** Of silence on the connection while sending. */
+  socketMs: 20_000,
+} as const;
+
 /** The connection options given to nodemailer's SMTP transport. */
 export interface SmtpOptions {
   host: string;
   port: number;
   secure: boolean;
   requireTLS: boolean;
+  connectionTimeout: number;
+  greetingTimeout: number;
+  socketTimeout: number;
   auth?: { user: string; pass: string };
 }
 
@@ -84,6 +102,9 @@ export function smtpTransportOptions(settings: EmailSettings): SmtpOptions {
     port: settings.port,
     secure,
     requireTLS: !secure && !isLocalMailHost(settings.host),
+    connectionTimeout: EMAIL_TIME_LIMITS.connectionMs,
+    greetingTimeout: EMAIL_TIME_LIMITS.greetingMs,
+    socketTimeout: EMAIL_TIME_LIMITS.socketMs,
     ...(settings.user ? { auth: { user: settings.user, pass: settings.password ?? '' } } : {}),
   };
 }

@@ -96,6 +96,18 @@ test('browser test: the shell renders and navigation shows only shipped areas', 
   await page.getByRole('button', { name: /Switch organisation/ }).click();
   await expect(page.getByRole('menuitem', { name: /Your organisation/ })).toBeVisible();
   await page.keyboard.press('Escape');
+
+  // An address the Hub does not have is answered in its own words, inside the shell, with the
+  // way back (review after Wave 9, finding 8), in an area with no "not found" page of its own.
+  for (const path of ['/this-page-does-not-exist', '/settings/nothing-here']) {
+    const response = await page.goto(path);
+    expect(response?.status()).toBe(404);
+    const main = page.getByRole('main');
+    await expect(main.getByText('We could not find that.')).toBeVisible();
+    await expect(main.getByText('This page could not be found')).toHaveCount(0);
+    await expect(main.getByRole('link', { name: 'Go to Home' })).toHaveAttribute('href', '/');
+    await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
+  }
 });
 
 test('the shell has no accessibility problems in a real browser', async ({ page }) => {

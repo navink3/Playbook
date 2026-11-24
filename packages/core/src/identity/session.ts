@@ -18,14 +18,13 @@ import type { SignedInPerson } from './types.js';
 import {
   allowAccountExistsEmail,
   allowResetEmail,
+  beginSignInAttempt,
   clearSignInFailures,
-  recordSignInFailure,
-  recordSignInSuccess,
   recordSignUpRefusal,
-  signInWait,
   signUpBlocked,
 } from './attempts.js';
 import { CLIENT_ADDRESS_HEADER, clientAddress } from './client-address.js';
+import { SIGN_UP_BY_INVITATION, mayCreateAccount } from './sign-up-policy.js';
 
 /** Anything a request's headers can be read from: a Request, Headers, or Next.js headers(). */
 export type HeaderSource = Request | { get(name: string): string | null };
@@ -223,7 +222,9 @@ async function sendAccountExistsEmail(email: string): Promise<void> {
 /**
  * Creates an account with email and password and signs the person in. An email that already has
  * an account is refused with SIGN_UP_REFUSED, which does not say so outright, and its owner is
- * emailed; such refusals are limited per network address (security review S-14).
+ * emailed; such refusals are limited per network address (security review S-14). With
+ * SIGN_UP=invited, an address with no invitation waiting and not listed in SIGN_UP_ALLOWED is
+ * refused (FORBIDDEN, SIGN_UP_BY_INVITATION).
  */
 export async function signUp(
   raw: unknown,
@@ -237,6 +238,12 @@ export async function signUp(
     throw new HubError('RATE_LIMITED', {
       message: 'Too many attempts to create an account. Wait an hour and try again.',
     });
+  // SIGN_UP=invited: only an invited or listed address may create an account. Refusals count
+  // towards the same hourly limit, so the answer cannot be used to find who has been invited.
+  if (!(await mayCreateAccount(email))) {
+    recordSignUpRefusal(address);
+    throw new HubError('FORBIDDEN', { message: SIGN_UP_BY_INVITATION });
+  }
   try {
     const result = await identity().auth.api.signUpEmail({
       body: { name: input.name.trim(), email, password: input.password },
@@ -262,23 +269,25 @@ export async function signIn(
   const email = input.email.toLowerCase();
   const headers = toHeaders(source);
   const address = clientAddress(source instanceof Request ? source.headers : source);
-  const wait = signInWait(email, address);
-  if (wait > 0)
+  // Counted before the password is checked, so guesses sent together cannot all get through
+  // (review after Wave 9, finding 3); taken back below unless the password was wrong.
+  const attempt = beginSignInAttempt(email, address);
+  if (attempt.waitSeconds > 0)
     throw new HubError('RATE_LIMITED', {
-      message: `Too many wrong passwords. Wait ${waitWords(wait)} and try again, or reset your password.`,
-      details: { retryAfterSeconds: wait },
+      message: `Too many wrong passwords. Wait ${waitWords(attempt.waitSeconds)} and try again, or reset your password.`,
+      details: { retryAfterSeconds: attempt.waitSeconds },
     });
   try {
     const result = await identity().auth.api.signInEmail({
       body: { email, password: input.password },
       headers,
     });
-    recordSignInSuccess(email, address);
+    attempt.succeeded();
     await startInFirstOrganisation(result.user.id, result.token);
     return { userId: result.user.id, sessionToken: result.token };
   } catch (error) {
     const mapped = fromAuthError(error);
-    if (mapped.code === 'UNAUTHENTICATED') recordSignInFailure(email, address);
+    if (mapped.code !== 'UNAUTHENTICATED') attempt.abandoned();
     throw mapped;
   }
 }

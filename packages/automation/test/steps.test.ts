@@ -481,7 +481,12 @@ describe('built-in steps with the real services', () => {
     const services = createStepServices(h.db, h.bakery.owner, run);
     for (const source of [
       { kind: 'dataset', datasetId: dataset.id },
-      { kind: 'brain-entry', entryId: h.marginFactId.replace(/.$/, '0') },
+      // An id no entry has: the real one with its last character changed. (Changing it to a
+      // fixed "0" left the id as it was one time in sixteen, and the test then failed.)
+      {
+        kind: 'brain-entry',
+        entryId: h.marginFactId.replace(/.$/, (last) => (last === '0' ? '1' : '0')),
+      },
     ]) {
       const r = (await runStep(step('read', 'read-data', { source }), services, {
         runId: run.id,

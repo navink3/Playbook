@@ -30,6 +30,7 @@ import { continuationProblem, runAction, type RunStop } from './checks.js';
 import { wakeRunAt } from './queue.js';
 import {
   FINISHED_RUN_STATUSES,
+  lockRun,
   readRun,
   readStepRows,
   runViewOf,
@@ -48,7 +49,13 @@ export interface RunResource extends AccessResource {
   automationName: string;
 }
 
-export async function loadRunResource(tx: Transaction, runId: string): Promise<RunResource | null> {
+export async function loadRunResource(
+  tx: Transaction,
+  runId: string,
+  options: { forUpdate?: boolean } = {},
+): Promise<RunResource | null> {
+  // Locked first when the service goes on to change the run on what it reads here.
+  if (options.forUpdate) await lockRun(tx, runId);
   const found = await readRun(tx, runId);
   if (!found) return null;
   return {
@@ -574,7 +581,8 @@ const checkApprovalServices = forModes((mode) =>
       additionalProperties: false,
       properties: { runId: RUN_ID, ...STEP_KEY },
     },
-    load: (tx, input) => loadRunResource(tx, input.runId),
+    // Locked: an approval expiring here and a person deciding it must not both go through.
+    load: (tx, input) => loadRunResource(tx, input.runId, { forUpdate: true }),
     act: async ({ tx, input, resource }) => {
       const run = resource.run;
       const step = await stepRow(tx, run.id, input);
