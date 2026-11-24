@@ -126,6 +126,36 @@ class LostActor extends Error {
   }
 }
 
+/**
+ * Step kinds that act outside the run's own records: they tell people or change a connected app.
+ * Carrying one out twice could send the email, the notice or the app action twice.
+ */
+const OUTSIDE_STEP_KINDS: ReadonlySet<Step['kind']> = new Set([
+  'email',
+  'notify',
+  'connector-tool',
+]);
+
+/** What the run record says for a step of that kind that was under way when its worker stopped. */
+export const STEP_INTERRUPTED_MESSAGE =
+  'This step was under way when the Hub’s worker stopped, so the Hub cannot tell whether it was carried out. It was not repeated, and the run stopped here. Check what happened, then run the automation again if it is still needed.';
+
+/**
+ * A live step that acts outside the Hub was found still "running" from an earlier worker (review
+ * after Wave 9, finding 5). Nobody can tell whether it happened, so it is not repeated and the
+ * run ends here whatever the step's error path says: that path is for a step known to have
+ * failed. The people told of failed runs are told, with this reason.
+ */
+class StepInterrupted extends Error {
+  constructor(readonly stepId: string) {
+    super(STEP_INTERRUPTED_MESSAGE);
+  }
+}
+
+function isInterruption(error: { message?: string } | undefined | null): boolean {
+  return error?.message === STEP_INTERRUPTED_MESSAGE;
+}
+
 /** The run ended (cancelled) while the runner was working on it. */
 class RunEnded extends Error {
   constructor() {
@@ -267,6 +297,11 @@ class Execution {
         outcome = {
           kind: 'failed',
           error: { code: 'LIMIT_REACHED', message: error.message, stepId: this.current ?? '' },
+        };
+      } else if (error instanceof StepInterrupted) {
+        outcome = {
+          kind: 'failed',
+          error: { code: 'INTERNAL', message: error.message, stepId: error.stepId },
         };
       } else throw error;
     }
@@ -421,6 +456,8 @@ class Execution {
     record: StepRunRecord,
   ): Promise<Flow> {
     const step = steps[i]!;
+    // An interruption recorded by an earlier worker that stopped before it could end the run.
+    if (isInterruption(record.error)) throw new StepInterrupted(step.id);
     const error = record.error ?? errorOf(null);
     const then = step.onError?.then ?? 'fail';
     if (then === 'fail') return { kind: 'failed', error: { ...error, stepId: step.id } };
@@ -460,6 +497,19 @@ class Execution {
       Array.isArray(record.inputs?.items)
     )
       return this.runItems(steps, i, level, attempt, record.inputs.items as unknown[]);
+
+    // Still "running" from an earlier worker: it stopped part-way through this step. A step that
+    // only reads or works something out is simply done again; one that acts outside the Hub is
+    // not (review after Wave 9, finding 5). Test runs only simulate those, so they repeat too.
+    if (record?.status === 'running' && this.mode === 'live' && OUTSIDE_STEP_KINDS.has(step.kind)) {
+      const key = this.stepKey(step, level, attempt);
+      const error = { code: 'INTERNAL', message: STEP_INTERRUPTED_MESSAGE };
+      await this.core(() =>
+        recordStep(this.db, this.actor, this.mode, { ...key, status: 'failed', error }),
+      );
+      this.remember(this.recordOf({ ...key, status: 'failed', error }));
+      throw new StepInterrupted(step.id);
+    }
 
     const started = await this.core(() =>
       startStep(this.db, this.actor, this.mode, {
