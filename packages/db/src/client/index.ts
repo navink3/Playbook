@@ -89,11 +89,29 @@ export const CROSS_ORG_OPERATIONS = {
 
 export type CrossOrgOperationName = keyof typeof CROSS_ORG_OPERATIONS;
 
+/**
+ * Keeps a process alive when the server closes one of a pool's connections (a database restart,
+ * a network break). node-postgres reports that as an 'error' event, on the pool for a connection
+ * waiting in it and on the connection itself while it is lent out; an 'error' event nobody
+ * listens for ends the process. Here it is logged: the pool drops the dead connection and opens
+ * a new one when it is next needed, and a query on a lost connection fails like any other.
+ */
+export function surviveConnectionErrors(pool: pg.Pool, label: string): void {
+  const report = (error: Error) => {
+    console.error(`${label}: a database connection was lost (${error.message}).`);
+  };
+  pool.on('error', report);
+  pool.on('connect', (client) => {
+    client.on('error', report);
+  });
+}
+
 export function createDatabase(
   url: string,
   opts: { max?: number } = {},
 ): { db: Database; pool: pg.Pool; close(): Promise<void> } {
   const pool = new pg.Pool({ connectionString: url, max: opts.max ?? 10 });
+  surviveConnectionErrors(pool, 'Database');
   const db = drizzle(pool, { schema });
   return { db, pool, close: () => pool.end() };
 }

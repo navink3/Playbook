@@ -18,7 +18,7 @@ import { getOrgAdapter, organization } from 'better-auth/plugins/organization';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
 import type { ORG_ROLES } from '@hub/contracts';
-import { schema } from '@hub/db';
+import { schema, surviveConnectionErrors } from '@hub/db';
 import { composeEmail, sendEmail } from '../email/index.js';
 import { CLIENT_ADDRESS_HEADER, clientAddress } from './client-address.js';
 import { requiredSetting, setting } from './environment.js';
@@ -224,6 +224,7 @@ export function identity(): Identity {
   if (current) return current;
   const options = configured ?? identityOptionsFromEnvironment();
   const pool = new pg.Pool({ connectionString: options.authUrl, max: 5 });
+  surviveConnectionErrors(pool, 'Sign-in database');
   // A first instance lists every endpoint's path, so all but WEB_AUTH_PATHS can be switched off,
   // including any a newer Better Auth adds.
   const allowed: readonly string[] = WEB_AUTH_PATHS;
