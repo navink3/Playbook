@@ -233,7 +233,7 @@ test('an entry type, unit, industry and app published in the console are usable 
     await visit(ops, '/operators?section=apps');
     await ops.waitForLoadState('networkidle');
     const appForm = ops.getByRole('form', { name: 'Build an app' });
-    await appForm.getByLabel('Name', { exact: true }).fill(`Console Ledger ${run}`);
+    await appForm.getByRole('textbox', { name: 'Name', exact: true }).fill(`Console Ledger ${run}`);
     await appForm.getByLabel('Category').selectOption('accounting');
     await appForm.getByLabel('Identifier').fill(APP);
     await appForm.getByLabel('Description').fill('Invoices and payments.');
@@ -266,13 +266,15 @@ test('an entry type, unit, industry and app published in the console are usable 
     await ops.waitForLoadState('networkidle');
     const builder = ops.getByRole('form', { name: 'Build an entry type' });
     await builder.getByLabel('Start from').selectOption(TYPE_ID);
-    await expect(builder.getByLabel('Name', { exact: true })).toHaveValue(TYPE_LABEL);
+    await expect(builder.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue(
+      TYPE_LABEL,
+    );
     await expect(builder.getByLabel('Version')).toHaveValue('2');
     await expect(builder.getByLabel('Identifier')).toBeDisabled();
     await builder.getByRole('button', { name: 'Add a field' }).click();
     const billing = builder.getByRole('group', { name: 'Field 3' });
-    await billing.getByLabel('Label').fill('Billing');
-    await billing.getByLabel('Key', { exact: true }).fill('billing');
+    await billing.getByRole('textbox', { name: 'Label', exact: true }).fill('Billing');
+    await billing.getByRole('textbox', { name: 'Key', exact: true }).fill('billing');
     await billing.getByLabel('Kind').selectOption('choice');
     await billing.getByLabel('Choice 1', { exact: true }).fill('Monthly');
     await billing.getByLabel('Code for choice 1').fill('monthly');

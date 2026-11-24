@@ -24,7 +24,7 @@ async function invitationPath(request: APIRequestContext, to: string): Promise<s
     .poll(
       async () => {
         const search = await request.get(
-          `${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${to}"`)}`,
+          `${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${to}" subject:"invited you to join"`)}`,
         );
         const { messages } = (await search.json()) as { messages: { ID: string }[] };
         if (!messages[0]) return undefined;
