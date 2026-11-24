@@ -77,7 +77,11 @@ export interface RetrievedEntry {
 interface Prepared {
   scope: AnswerScope;
   question: string;
-  /** The repository's name, or "Company Brain", for the model's task. */
+  /**
+   * What the sources come from, for the model's task: "a playbook" or "the Company Brain". Never
+   * the repository's name, which its publisher writes and which would otherwise reach the model
+   * as an instruction (security review S-06); the sources themselves carry their own text as data.
+   */
   place: string;
   versionId: string;
   releaseVersion: string | null;
@@ -156,7 +160,7 @@ const prepareAnswer = defineService<AskQuestionInput, RepositoryResource, Prepar
     return {
       scope: input.scope,
       question: input.question.trim(),
-      place: row.kind === 'brain' ? 'the Company Brain' : `the repository "${row.name}"`,
+      place: row.kind === 'brain' ? "the company's Company Brain" : 'a business playbook',
       versionId: resolved.commitId,
       releaseVersion: resolved.release?.version ?? null,
       matches,

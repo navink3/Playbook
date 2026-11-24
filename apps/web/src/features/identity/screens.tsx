@@ -29,7 +29,13 @@ import {
   formatDate,
   type BadgeTone,
 } from '../../ui';
-import { NewPasswordForm, ResetRequestForm, SignInForm, SignUpForm } from './auth-forms';
+import {
+  ConfirmEmailForm,
+  NewPasswordForm,
+  ResetRequestForm,
+  SignInForm,
+  SignUpForm,
+} from './auth-forms';
 import { safeNext } from './form-state';
 import { InvitationResponse } from './invitation-response';
 import { InviteMemberForm, MemberRoleForm, RemoveMemberForm } from './member-forms';
@@ -78,13 +84,41 @@ export async function SignInScreen({ searchParams }: { searchParams: SearchParam
   const params = await searchParams;
   const next = safeNext(param(params, 'next'));
   if (await currentPerson()) redirect(next);
-  return <SignInForm next={next} passwordWasReset={param(params, 'reset') === '1'} />;
+  return (
+    <SignInForm
+      next={next}
+      passwordWasReset={param(params, 'reset') === '1'}
+      emailConfirmed={param(params, 'confirmed') === '1'}
+    />
+  );
 }
 
 export async function SignUpScreen({ searchParams }: { searchParams: SearchParams }) {
   const next = safeNext(param(await searchParams, 'next'), '/organisations/new');
   if (await currentPerson()) redirect(next);
   return <SignUpForm next={next} />;
+}
+
+/** The page a confirmation link opens (EMAIL_VERIFICATION required). */
+export async function VerifyEmailScreen({ searchParams }: { searchParams: SearchParams }) {
+  const params = await searchParams;
+  const token = param(params, 'token');
+  if (!token)
+    return (
+      <Panel className="space-y-4">
+        <h1 className="text-2xl font-semibold tracking-tight text-ink">
+          This link is not complete
+        </h1>
+        <p className="text-base text-ink-muted">
+          Open the link from the email again, or copy all of it into the address bar. To get a new
+          link, sign in with your email address and password.
+        </p>
+        <ButtonLink href="/sign-in" variant="primary">
+          Sign in
+        </ButtonLink>
+      </Panel>
+    );
+  return <ConfirmEmailForm token={token} next={safeNext(param(params, 'next'), '')} />;
 }
 
 export async function ResetPasswordScreen({ searchParams }: { searchParams: SearchParams }) {

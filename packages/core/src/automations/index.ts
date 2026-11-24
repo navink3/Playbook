@@ -14,6 +14,7 @@ export {
   pauseAutomation,
   retireAutomation,
   testRunAutomation,
+  updateAutomation,
   updateAutomationSpec,
   validateAutomation,
   type AutomationExplanation,
@@ -21,6 +22,7 @@ export {
   type CreateAutomationInput,
   type ListAutomationsInput,
   type TestRunAutomationInput,
+  type UpdateAutomationInput,
   type UpdateAutomationSpecInput,
 } from './services.js';
 export {

@@ -6,6 +6,7 @@
 import { randomBytes } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { expect as baseExpect, test, type Page } from '@playwright/test';
+import { confirmSignUp } from './email-confirmation.js';
 
 const expect = baseExpect.configure({ timeout: 60_000 });
 
@@ -58,6 +59,7 @@ async function signUpWithOrganisation(page: Page, name: string, email: string, o
   await page.getByLabel('Work email address').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Create account' }).click();
+  await confirmSignUp(page, email);
   await expect(page).toHaveURL(/\/organisations\/new$/);
   await expect(page.getByRole('heading', { level: 1, name: 'New organisation' })).toBeVisible();
   await page.waitForLoadState('networkidle');

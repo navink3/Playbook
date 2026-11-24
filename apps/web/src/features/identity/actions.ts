@@ -9,6 +9,7 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import {
+  confirmEmail,
   acceptInvitation,
   appDatabase,
   changeMemberRole,
@@ -56,21 +57,50 @@ function refreshEverything(): void {
 
 // ------------------------------------------------------------ signing in and out
 
-export async function signUpAction(_previous: FormState, form: FormData): Promise<FormState> {
+/** Where to land after confirming, when the form named somewhere other than the default. */
+function landingOf(form: FormData, fallback: string): { next?: string } {
+  const next = safeNext(text(form, 'next'), fallback);
+  return next === fallback ? {} : { next };
+}
+
+export async function signUpAction(previous: FormState, form: FormData): Promise<FormState> {
+  let signedIn: boolean;
   try {
-    await signUp(
+    const result = await signUp(
       { name: text(form, 'name'), email: text(form, 'email'), password: text(form, 'password') },
       await headers(),
+      landingOf(form, '/organisations/new'),
     );
+    signedIn = !result.checkEmail;
   } catch (error) {
     return failed(error);
   }
+  // With EMAIL_VERIFICATION required, nobody is signed in yet: the form says to check the email,
+  // the same whether or not the address already had an account.
+  if (!signedIn) return succeeded(previous, text(form, 'email').trim());
   redirect(safeNext(text(form, 'next'), '/organisations/new'));
+}
+
+/** Confirms an email address from its link, signs the person in and takes them on. */
+export async function confirmEmailAction(_previous: FormState, form: FormData): Promise<FormState> {
+  let target: string;
+  try {
+    const result = await confirmEmail({ token: text(form, 'token') }, await headers());
+    if (!result.signedIn) target = '/sign-in?confirmed=1';
+    else target = safeNext(text(form, 'next'), result.hasOrganisation ? '/' : '/organisations/new');
+  } catch (error) {
+    return failed(error);
+  }
+  redirect(target);
 }
 
 export async function signInAction(_previous: FormState, form: FormData): Promise<FormState> {
   try {
-    await signIn({ email: text(form, 'email'), password: text(form, 'password') }, await headers());
+    await signIn(
+      { email: text(form, 'email'), password: text(form, 'password') },
+      await headers(),
+      landingOf(form, '/'),
+    );
   } catch (error) {
     return failed(error);
   }

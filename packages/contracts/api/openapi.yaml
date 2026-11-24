@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: The Hub API
-  version: 1.10.0
+  version: 1.11.0
   description: C9. Every operation calls the same core service as the screens, with the same permission and review rules. People sign in with a session cookie; programs and AI agents use an access token. Reading something you cannot see returns 404, not 403. Errors always use the Error shape with a code from C10.
   license:
     name: Proprietary
@@ -5190,6 +5190,50 @@ paths:
           $ref: '#/components/responses/E429'
         '500':
           $ref: '#/components/responses/E500'
+    patch:
+      operationId: updateAutomation
+      tags:
+        - Automations
+      summary: Change the name or description (the workflow, test run and approval stand)
+      description: Change request 039. Saved as a new version of the automation entry. The workflow is not changed, so the automation keeps its state, test run and approval; the person who made the change cannot approve it later. A retired automation answers AUTOMATION_NOT_APPROVED (409).
+      parameters:
+        - name: automationId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AutomationUpdate'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Automation'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '413':
+          $ref: '#/components/responses/E413'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
   /automations/{automationId}/spec:
     put:
       operationId: updateAutomationSpec
@@ -9459,6 +9503,8 @@ components:
           format: uuid
         name:
           type: string
+        description:
+          type: string
         state:
           type: string
           enum:
@@ -9614,6 +9660,19 @@ components:
       properties:
         spec:
           $ref: '#/components/schemas/AutomationSpec'
+        message:
+          type: string
+    AutomationUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 50000
+          description: An empty description removes it. Left out, the description stays.
         message:
           type: string
     Explanation:

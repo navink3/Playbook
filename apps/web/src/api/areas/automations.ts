@@ -17,6 +17,7 @@ import {
   resumeOrganisationAutomations,
   retireAutomation,
   testRunAutomation,
+  updateAutomation,
   updateAutomationSpec,
   validateAutomation,
   type AutomationView,
@@ -73,6 +74,23 @@ export const automationOperations = operations({
   getAutomation: {
     handle: async ({ db, actor, path, options }) =>
       wireAutomation(await getAutomation(db, actor, id(path), options)),
+  },
+
+  updateAutomation: {
+    handle: async ({ db, actor, path, body, options }) =>
+      wireAutomation(
+        await updateAutomation(
+          db,
+          actor,
+          {
+            ...id(path),
+            ...(body.name !== undefined ? { name: body.name as string } : {}),
+            ...(body.description !== undefined ? { description: body.description as string } : {}),
+            ...(body.message !== undefined ? { message: body.message as string } : {}),
+          },
+          options,
+        ),
+      ),
   },
 
   updateAutomationSpec: {
@@ -165,5 +183,6 @@ export const AUTOMATION_MCP_TOOLS = {
   validate_automation: 'validateAutomation',
   create_automation: 'createAutomation',
   update_automation: 'updateAutomationSpec',
+  rename_automation: 'updateAutomation',
   test_run_automation: 'testRunAutomation',
 } as const satisfies Record<string, keyof typeof automationOperations>;

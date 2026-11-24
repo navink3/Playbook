@@ -225,6 +225,12 @@
       "description": "Edit an automation's workflow. Returns it to draft."
     },
     {
+      "name": "rename_automation",
+      "operationId": "updateAutomation",
+      "access": "write",
+      "description": "Change an automation's name or description. Its workflow and approval stand."
+    },
+    {
       "name": "generate_automation",
       "operationId": "generateAutomation",
       "access": "write",

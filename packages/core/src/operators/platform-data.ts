@@ -60,6 +60,37 @@ export function parseDefinitionText(text: string): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 
+/**
+ * Reads an app's tools written as structured text (a YAML or JSON list of C6 tools) for the app
+ * form of the console. Empty text is no tools. Anything that is not a list is VALIDATION_FAILED
+ * at /tools; each tool is then checked with the rest of the definition.
+ */
+export function parseToolsText(text: string): unknown[] {
+  if (!text.trim()) return [];
+  let value: unknown;
+  try {
+    value = parseYaml(text, { maxAliasCount: 0 });
+  } catch (error) {
+    const line = (error as { linePos?: { line: number }[] }).linePos?.[0]?.line;
+    throw validationError([
+      {
+        field: '/tools',
+        code: 'invalid',
+        message: `The tools could not be read${line ? ` (line ${line})` : ''}. Check the brackets, quotes and indentation.`,
+      },
+    ]);
+  }
+  if (!Array.isArray(value))
+    throw validationError([
+      {
+        field: '/tools',
+        code: 'invalid',
+        message: 'Write the tools as a list, one item per tool.',
+      },
+    ]);
+  return value;
+}
+
 // ------------------------------------------------------------ entry types
 
 /** One stored entry type version, as operators see the list. */

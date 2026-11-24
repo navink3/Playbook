@@ -1284,6 +1284,15 @@ const SCENARIOS: Scenario[] = [
     },
   },
   {
+    operationId: 'updateAutomation',
+    as: 'aEditor',
+    path: (w) => ({ automationId: w.ids.automation! }),
+    body: () => ({ name: 'Weekly totals', description: 'Adds up the week.' }),
+    then: (body) => {
+      expect(body).toMatchObject({ name: 'Weekly totals', description: 'Adds up the week.' });
+    },
+  },
+  {
     operationId: 'updateAutomationSpec',
     as: 'aEditor',
     path: (w) => ({ automationId: w.ids.automation! }),

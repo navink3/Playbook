@@ -10,6 +10,7 @@ import {
   addUnit,
   appDatabase,
   parseDefinitionText,
+  parseToolsText,
   publishConnectorDefinition,
   publishEntryType,
   setEntryTypeStatus,
@@ -153,6 +154,8 @@ export async function publishConnectorAction(
   const { actor } = await requireOrganisation(CONSOLE_PATH);
   try {
     const definition = parseDefinitionText(text(form, 'definition'));
+    // The app form sends its tools as structured text of their own, beside the rest.
+    if (form.has('tools')) definition.tools = parseToolsText(text(form, 'tools'));
     const app = await publishConnectorDefinition(appDatabase(), actor, definition);
     return succeeded(previous, `${app.name} version ${app.version} is published.`);
   } catch (error) {

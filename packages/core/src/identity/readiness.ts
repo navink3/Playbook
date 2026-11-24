@@ -24,6 +24,11 @@ export function startupProblems(env: Record<string, string | undefined> = proces
     problems.push(
       'APP_URL is an https address, but TRUSTED_PROXY_HOPS is 0 or not set. Every visitor would count as one network address, so a few wrong passwords from anyone would slow sign-in for everyone. Set TRUSTED_PROXY_HOPS to the number of web servers in front of the Hub that add the visitor’s address to X-Forwarded-For (1 behind Caddy, nginx or a load balancer). See docs/operations/hosting.md.',
     );
+  const verification = (env.EMAIL_VERIFICATION ?? '').trim().toLowerCase();
+  if (verification && verification !== 'required' && verification !== 'off')
+    problems.push(
+      `EMAIL_VERIFICATION is "${env.EMAIL_VERIFICATION}". Set it to required (new accounts confirm their email address before signing in, the default) or off.`,
+    );
   return problems;
 }
 

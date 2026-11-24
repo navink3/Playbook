@@ -6,6 +6,7 @@
 import { randomBytes } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { expect as baseExpect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { confirmSignUp } from './email-confirmation.js';
 
 const expect = baseExpect.configure({ timeout: 60_000 });
 
@@ -36,6 +37,7 @@ async function signUpWithOrganisation(page: Page) {
   await page.getByLabel('Work email address').fill(`wp23-e2e-${run}@example.test`);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Create account' }).click();
+  await confirmSignUp(page, `wp23-e2e-${run}@example.test`);
   await expect(page).toHaveURL(/\/organisations\/new$/);
   await page.waitForLoadState('networkidle');
   await page.getByLabel('Organisation name').fill(ORGANISATION);

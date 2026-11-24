@@ -151,9 +151,13 @@ test('an entry type, unit, industry and app published in the console are usable 
       'page',
     );
     await ops.waitForLoadState('networkidle');
-    const definition = ops.getByLabel('Entry type definition');
+    // The form builder comes first; structured text is one step away.
+    await expect(ops.getByRole('form', { name: 'Build an entry type' })).toBeVisible();
+    await ops.getByText('Write the definition as structured text instead').click();
+    const asText = ops.getByRole('form', { name: 'Write an entry type as structured text' });
+    const definition = asText.getByLabel('Entry type definition');
     await definition.fill('id: [not closed');
-    await ops.getByRole('button', { name: 'Publish entry type' }).click();
+    await asText.getByRole('button', { name: 'Publish entry type' }).click();
     await expect(ops.getByText(/could not be read/)).toBeVisible();
     await definition.fill(
       [
@@ -171,7 +175,7 @@ test('an entry type, unit, industry and app published in the console are usable 
         `  - { key: seats, label: Seats included, kind: quantity, dimension: count }`,
       ].join('\n'),
     );
-    await ops.getByRole('button', { name: 'Publish entry type' }).click();
+    await asText.getByRole('button', { name: 'Publish entry type' }).click();
     await expect(
       ops.getByText(`${TYPE_LABEL} version 1 is published and can be used now.`),
     ).toBeVisible();
@@ -225,23 +229,18 @@ test('an entry type, unit, industry and app published in the console are usable 
     expect(findBannedTerms(await productText(ops))).toEqual([]);
     expect(await axeViolations(ops)).toEqual([]);
 
-    // Apps.
+    // Apps, with the form builder.
     await visit(ops, '/operators?section=apps');
     await ops.waitForLoadState('networkidle');
-    await ops
-      .getByLabel('App definition')
-      .fill(
-        [
-          `id: ${APP}`,
-          'version: 1',
-          `name: Console Ledger ${run}`,
-          'category: accounting',
-          'description: Invoices and payments.',
-          'status: not-yet-available',
-          'tools: []',
-        ].join('\n'),
-      );
-    await ops.getByRole('button', { name: 'Publish app' }).click();
+    const appForm = ops.getByRole('form', { name: 'Build an app' });
+    await appForm.getByLabel('Name', { exact: true }).fill(`Console Ledger ${run}`);
+    await appForm.getByLabel('Category').selectOption('accounting');
+    await appForm.getByLabel('Identifier').fill(APP);
+    await appForm.getByLabel('Description').fill('Invoices and payments.');
+    await expect(appForm.getByLabel('In the catalogue as')).toHaveValue('not-yet-available');
+    await appForm.getByLabel('Sign-in', { exact: true }).selectOption('api-key');
+    await expect(appForm.getByLabel('Detail 1', { exact: true })).toHaveValue('API key');
+    await appForm.getByRole('button', { name: 'Publish app' }).click();
     await expect(ops.getByText(`Console Ledger ${run} version 1 is published.`)).toBeVisible();
     await expect(ops.getByRole('row').filter({ hasText: APP })).toContainText('Not yet available');
     expect(findBannedTerms(await productText(ops))).toEqual([]);
@@ -261,6 +260,38 @@ test('an entry type, unit, industry and app published in the console are usable 
     await visit(page, `/repositories/${later.id}/drafts/${laterDraft.id}`);
     await expect(kind.locator('option', { hasText: 'Principle' })).toHaveCount(1);
     await expect(kind.locator('option', { hasText: TYPE_LABEL })).toHaveCount(0);
+
+    // Its next version, built with the form from the one published: a new choice field.
+    await visit(ops, '/operators?section=types');
+    await ops.waitForLoadState('networkidle');
+    const builder = ops.getByRole('form', { name: 'Build an entry type' });
+    await builder.getByLabel('Start from').selectOption(TYPE_ID);
+    await expect(builder.getByLabel('Name', { exact: true })).toHaveValue(TYPE_LABEL);
+    await expect(builder.getByLabel('Version')).toHaveValue('2');
+    await expect(builder.getByLabel('Identifier')).toBeDisabled();
+    await builder.getByRole('button', { name: 'Add a field' }).click();
+    const billing = builder.getByRole('group', { name: 'Field 3' });
+    await billing.getByLabel('Label').fill('Billing');
+    await billing.getByLabel('Key', { exact: true }).fill('billing');
+    await billing.getByLabel('Kind').selectOption('choice');
+    await billing.getByLabel('Choice 1', { exact: true }).fill('Monthly');
+    await billing.getByLabel('Code for choice 1').fill('monthly');
+    await billing.getByRole('button', { name: 'Add a choice' }).click();
+    await billing.getByLabel('Choice 2', { exact: true }).fill('Yearly');
+    await billing.getByLabel('Code for choice 2').fill('yearly');
+    expect(await axeViolations(ops)).toEqual([]);
+    await builder.getByRole('button', { name: 'Publish entry type' }).click();
+    await expect(
+      ops.getByText(`${TYPE_LABEL} version 2 is published and can be used now.`),
+    ).toBeVisible();
+    await expect(builder.getByLabel('Start from')).toHaveValue('');
+    expect(findBannedTerms(await productText(ops))).toEqual([]);
+    // Usable at once, with its new field.
+    await visit(page, `/repositories/${later.id}/drafts/${laterDraft.id}`);
+    await kind.selectOption(TYPE_ID);
+    await page.getByRole('button', { name: 'Add entry' }).click();
+    await page.waitForLoadState('networkidle');
+    await expect(page.getByRole('combobox', { name: 'Billing' })).toBeVisible();
   } finally {
     await context.close();
     await asOwner(async (owner) => {

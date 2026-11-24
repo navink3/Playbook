@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { SCREENS } from '@hub/contracts';
+import { confirmSignUp } from './email-confirmation.js';
 
 const root = join(import.meta.dirname, '..', '..');
 
@@ -45,6 +46,7 @@ async function signedIn(page: Page) {
   await page.getByLabel('Work email address').fill(`shell-${id}@example.test`);
   await page.getByLabel('Password').fill('a long browser test password');
   await page.getByRole('button', { name: 'Create account' }).click();
+  await confirmSignUp(page, `shell-${id}@example.test`);
   // Sign-up goes on through /settings to /organisations/new: wait until it settles before typing.
   await expect(page).toHaveURL(/\/organisations\/new$/);
   await expect(page.getByRole('heading', { level: 1, name: 'New organisation' })).toBeVisible();

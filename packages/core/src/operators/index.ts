@@ -24,6 +24,7 @@ export {
   listConnectorDefinitionVersions,
   listEntryTypeVersions,
   parseDefinitionText,
+  parseToolsText,
   publishConnectorDefinition,
   publishEntryType,
   setEntryTypeStatus,
