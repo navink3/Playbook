@@ -77,6 +77,8 @@ export const ACTION_LABELS: Record<string, string> = {
   'dataset.view': 'Viewed data',
   'connection.view': 'Viewed connected apps',
   'connection.manage': 'Changed a connected app',
+  'connection.call-tool': 'Used a connected app',
+  'connection.renew-sign-in': 'Renewed the sign-in to a connected app',
   // AI, adaptation, authoring, answers
   'ai.use': 'Used AI',
   'adaptation.run': 'Adapted a playbook',

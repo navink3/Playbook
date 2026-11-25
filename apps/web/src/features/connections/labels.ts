@@ -54,3 +54,12 @@ export function credentialsFrom(form: FormData): Record<string, string> | undefi
       out[name.slice('credential:'.length)] = value;
   return Object.keys(out).length > 0 ? out : undefined;
 }
+
+/** The account details a connect form sends for an app people sign in to, named account:<key>. */
+export function accountFrom(form: FormData): Record<string, string> | undefined {
+  const out: Record<string, string> = {};
+  for (const [name, value] of form.entries())
+    if (name.startsWith('account:') && typeof value === 'string')
+      out[name.slice('account:'.length)] = value;
+  return Object.keys(out).length > 0 ? out : undefined;
+}

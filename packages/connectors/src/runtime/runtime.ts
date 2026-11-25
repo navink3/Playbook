@@ -9,6 +9,11 @@
  *    tool imports, before it is returned for storing;
  * 6. the call is audited, and no error carries a credential.
  * Credentials are decrypted inside the call and dropped when it ends.
+ *
+ * An OAuth sign-in that has run out, or is about to, is renewed with its refresh token before
+ * the call, and once more if the app refuses it (change request 041). One renewal happens at a
+ * time for a connection: apps replace the refresh token each time it is used, so two at once
+ * would end the sign-in.
  */
 import {
   HubError,
@@ -21,12 +26,14 @@ import {
   type ToolDefinition,
 } from '@hub/contracts';
 import { authorize, recordAudit, type AuditResult } from '@hub/core';
-import { withActor, type Database, type Transaction } from '@hub/db';
+import { and, eq } from 'drizzle-orm';
+import { schema, withActor, type Database, type Transaction } from '@hub/db';
 import { loadRegistryInTransaction, type TypeRegistry } from '@hub/ontology';
 import { getDefinition, listDefinitions } from '../catalogue/catalogue.js';
 import { connectionResource, loadConnectionRecord, toConnection } from '../connections/rows.js';
 import { createCredentialStore } from '../credentials/store.js';
 import { createConnectorEnvironment, type ConnectorEnvironment } from '../environment.js';
+import { SIGN_IN_ENDED, needsRenewal, renewTokens } from '../oauth/oauth.js';
 import { assertValidFields, prepareImport, type PreparedImport } from '../validation/fields.js';
 import { invokeTool } from './invoke.js';
 import { safeError, secretsOf } from './secrets.js';
@@ -76,6 +83,19 @@ export interface HubConnectorRuntime extends ConnectorRuntime {
 
 /** The action recorded in the audit log for a tool call. */
 export const TOOL_CALL_AUDIT_ACTION = 'connection.call-tool';
+/** The action recorded when an OAuth sign-in is renewed, or cannot be. */
+export const RENEW_SIGN_IN_AUDIT_ACTION = 'connection.renew-sign-in';
+
+type OAuthCredentials = Extract<Credentials, { kind: 'oauth2' }>;
+
+/** Whether an error is the app refusing the sign-in it was sent (401). */
+function signInRefused(error: unknown): boolean {
+  return (
+    error instanceof HubError &&
+    error.code === 'CONNECTION_FAILED' &&
+    (error.details as { status?: unknown } | undefined)?.status === 401
+  );
+}
 
 const DENIAL_CODES = new Set(['NOT_FOUND', 'FORBIDDEN', 'AGENT_NOT_ALLOWED', 'TOOL_NOT_PERMITTED']);
 
@@ -155,6 +175,74 @@ export function createConnectorRuntime(opts: {
     });
   }
 
+  /**
+   * Renews a connection's OAuth sign-in and stores the new tokens, holding the connection's row
+   * so only one renewal runs at a time. `seen` is the sign-in the caller read: when the stored
+   * one is already different, another call renewed it, and that one is returned. When the app
+   * says the sign-in has ended, the connection is marked as needing to be connected again.
+   */
+  async function renew(
+    prepared: Prepared,
+    seen: OAuthCredentials,
+    force: boolean,
+  ): Promise<Credentials> {
+    const { connection, definition } = prepared;
+    const auth = definition.auth;
+    if (auth?.kind !== 'oauth2') return seen;
+    const result = await withActor(
+      db,
+      actor,
+      async (tx): Promise<{ credentials: Credentials } | { error: HubError }> => {
+        const c = schema.connections;
+        const mine = and(eq(c.id, connection.id), eq(c.orgId, connection.orgId));
+        const [locked] = await tx.select({ id: c.id }).from(c).where(mine).for('update');
+        if (!locked) throw new HubError('NOT_FOUND');
+        const store = createCredentialStore(tx, env.keyring);
+        const current = await store.get(connection.orgId, connection.id);
+        if (!current || current.kind !== 'oauth2')
+          return {
+            error: new HubError('CONNECTION_FAILED', {
+              message: 'This app is not connected. Connect it again before using it.',
+            }),
+          };
+        if (current.accessToken !== seen.accessToken) return { credentials: current };
+        if (!force && !needsRenewal(current, env.now())) return { credentials: current };
+        const record = (outcome: AuditResult, details: Record<string, unknown> = {}) =>
+          recordAudit(tx, {
+            actor,
+            action: RENEW_SIGN_IN_AUDIT_ACTION,
+            resourceKind: 'connection',
+            resourceId: connection.id,
+            result: outcome,
+            details,
+          });
+        try {
+          const next = await renewTokens(definition.id, auth, current, env);
+          await store.put(connection.orgId, connection.id, next);
+          await record('allowed');
+          return { credentials: next };
+        } catch (thrown) {
+          const error = safeError(thrown, secretsOf(current));
+          const ended =
+            (error.details as { reason?: unknown } | undefined)?.reason === SIGN_IN_ENDED;
+          if (ended)
+            await tx
+              .update(c)
+              .set({
+                status: 'error',
+                lastError: { code: error.code, message: error.message },
+                updatedAt: env.now().toISOString(),
+              })
+              .where(mine);
+          await record('failed', { code: error.code, ended });
+          return { error };
+        }
+      },
+    );
+    if ('error' in result) throw result.error;
+    return result.credentials;
+  }
+
   async function callToolDetailed(
     orgId: string,
     connectionId: string,
@@ -185,15 +273,22 @@ export function createConnectorRuntime(opts: {
 
       const signals = [AbortSignal.timeout(env.callTimeoutMs)];
       if (options.signal) signals.push(options.signal);
-      const output = await invokeTool(
-        prepared.definition,
-        tool,
-        prepared.connection,
-        prepared.credentials,
-        input,
-        env,
-        AbortSignal.any(signals),
-      );
+      const signal = AbortSignal.any(signals);
+      if (credentials.kind === 'oauth2' && needsRenewal(credentials, env.now()))
+        credentials = await renew(prepared, credentials, false);
+      const invoke = (using: Credentials) =>
+        invokeTool(prepared.definition, tool, prepared.connection, using, input, env, signal);
+      let output: unknown;
+      try {
+        output = await invoke(credentials);
+      } catch (refused) {
+        // The app no longer accepts the sign-in (it ran out early, or was replaced elsewhere):
+        // renew it once and ask again.
+        if (!signInRefused(refused) || credentials.kind !== 'oauth2' || !credentials.refreshToken)
+          throw refused;
+        credentials = await renew(prepared, credentials, true);
+        output = await invoke(credentials);
+      }
       assertValidFields(prepared.registry, tool.output.fields, output);
       const imported = tool.imports
         ? await prepareImport(prepared.registry, tool, output)
