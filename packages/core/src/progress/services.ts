@@ -11,7 +11,6 @@ import {
   validationError,
   type AutomationSpec,
   type RunStatus,
-  type StepRunRecord,
   type StepRunStatus,
 } from '@hub/contracts';
 import { schema, type Transaction } from '@hub/db';
@@ -64,7 +63,27 @@ function periodOf(days: ProgressPeriod | undefined, now: Date) {
 
 type GoalRow = typeof schema.automationGoals.$inferSelect;
 
-/** The live runs of an automation queued since `from`, oldest first. */
+/**
+ * A step's output when it is a number or a quantity ({ value, unit } and nothing else), worked
+ * out in the database so a large output is never sent to the app; null otherwise. The same test
+ * as numberOf, which checks it again.
+ */
+function numericOutput(record: typeof schema.automationRunSteps.record) {
+  const output = sql`${record} -> 'output'`;
+  return sql<unknown>`case
+    when jsonb_typeof(${output}) = 'number' then ${output}
+    when jsonb_typeof(${output}) = 'object'
+      and jsonb_typeof(${output} -> 'value') = 'number'
+      and jsonb_typeof(${output} -> 'unit') = 'string'
+      and (select count(*) from jsonb_object_keys(${output})) = 2
+      then ${output}
+    else null end`;
+}
+
+/**
+ * The live runs of an automation queued since `from`, oldest first. Each distinct workflow is
+ * read once (by its hash), not once for every run.
+ */
 async function liveRunsSince(
   tx: Transaction,
   automationId: string,
@@ -77,22 +96,51 @@ async function liveRunsSince(
       status: r.status,
       queuedAt: r.queuedAt,
       endedAt: r.endedAt,
-      spec: r.spec,
+      specHash: r.specHash,
       error: r.error,
     })
     .from(r)
     .where(and(eq(r.automationId, automationId), eq(r.mode, 'live'), gte(r.queuedAt, from)))
     .orderBy(r.queuedAt, r.id);
+  const specs = await specsByHash(tx, automationId, [...new Set(rows.map((row) => row.specHash))]);
   return rows.map((row) => ({
     id: row.id,
     status: row.status,
     queuedAt: iso(row.queuedAt)!,
     ...(row.endedAt ? { endedAt: iso(row.endedAt)! } : {}),
-    spec: row.spec,
+    spec: specs.get(row.specHash)!,
     error: (row.error as ProgressRun['error']) ?? null,
   }));
 }
 
+/** One copy of each of an automation's workflows that ran, by hash. */
+async function specsByHash(
+  tx: Transaction,
+  automationId: string,
+  hashes: readonly string[],
+): Promise<Map<string, AutomationSpec>> {
+  const out = new Map<string, AutomationSpec>();
+  if (hashes.length === 0) return out;
+  const r = schema.automationRuns;
+  const one = await tx
+    .selectDistinctOn([r.specHash], { id: r.id })
+    .from(r)
+    .where(and(eq(r.automationId, automationId), inArray(r.specHash, [...hashes])))
+    .orderBy(r.specHash, r.id);
+  const rows = await tx
+    .select({ specHash: r.specHash, spec: r.spec })
+    .from(r)
+    .where(
+      inArray(
+        r.id,
+        one.map((x) => x.id),
+      ),
+    );
+  for (const row of rows) out.set(row.specHash, row.spec);
+  return out;
+}
+
+/** What progress needs of each step record of these runs, and nothing more. */
 async function stepsOf(tx: Transaction, runIds: readonly string[]): Promise<ProgressStep[]> {
   if (runIds.length === 0) return [];
   const s = schema.automationRunSteps;
@@ -103,7 +151,10 @@ async function stepsOf(tx: Transaction, runIds: readonly string[]): Promise<Prog
       itemIndex: s.itemIndex,
       attempt: s.attempt,
       status: s.status,
-      record: s.record,
+      approval: sql<boolean>`(${s.record} -> 'approval') is not null`,
+      errorMessage: sql<string | null>`${s.record} -> 'error' ->> 'message'`,
+      output: sql<unknown>`case when ${s.itemIndex} is null then ${numericOutput(s.record)} end`,
+      recordEndedAt: sql<string | null>`${s.record} ->> 'endedAt'`,
       endedAt: s.endedAt,
     })
     .from(s)
@@ -114,7 +165,12 @@ async function stepsOf(tx: Transaction, runIds: readonly string[]): Promise<Prog
     itemIndex: row.itemIndex,
     attempt: row.attempt,
     status: row.status as StepRunStatus,
-    record: row.record as StepRunRecord,
+    record: {
+      ...(row.approval ? { approval: true } : {}),
+      ...(row.errorMessage !== null ? { error: { message: row.errorMessage } } : {}),
+      ...(row.output !== null && row.output !== undefined ? { output: row.output } : {}),
+      ...(row.recordEndedAt ? { endedAt: row.recordEndedAt } : {}),
+    },
     ...(row.endedAt ? { endedAt: iso(row.endedAt)! } : {}),
   }));
 }
@@ -156,7 +212,12 @@ async function latestReading(
   const r = schema.automationRuns;
   const s = schema.automationRunSteps;
   const rows = await tx
-    .select({ record: s.record, endedAt: s.endedAt, queuedAt: r.queuedAt })
+    .select({
+      output: numericOutput(s.record),
+      recordEndedAt: sql<string | null>`${s.record} ->> 'endedAt'`,
+      endedAt: s.endedAt,
+      queuedAt: r.queuedAt,
+    })
     .from(s)
     .innerJoin(r, eq(r.id, s.runId))
     .where(
@@ -171,11 +232,10 @@ async function latestReading(
     .orderBy(desc(sql`coalesce(${s.endedAt}, ${r.queuedAt})`), desc(s.attempt))
     .limit(20);
   for (const row of rows) {
-    const found = numberOf((row.record as StepRunRecord).output);
+    const found = numberOf(row.output);
     if (!found) continue;
-    const record = row.record as StepRunRecord;
     return {
-      at: new Date(record.endedAt ?? row.endedAt ?? row.queuedAt).toISOString(),
+      at: new Date(row.recordEndedAt ?? row.endedAt ?? row.queuedAt).toISOString(),
       value: found.value,
       ...(found.unit ? { unit: found.unit } : {}),
     };
@@ -368,6 +428,15 @@ export interface SetAutomationGoalInput {
   dueOn?: string;
 }
 
+/**
+ * The earliest date a goal may be due: today wherever the person is. Today's date twelve hours
+ * ago in UTC is no later than today's date anywhere on Earth, so nobody's today is refused
+ * (review after the plumbing, progress and scan, finding 9).
+ */
+function earliestDueDate(now: Date): string {
+  return new Date(now.getTime() - 12 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
 function retired(): HubError {
   return new HubError('AUTOMATION_NOT_APPROVED', {
     message: 'This automation has been retired, so it has no goal.',
@@ -406,6 +475,10 @@ export const setAutomationGoal = defineService<
     if (!Number.isFinite(input.target))
       throw validationError([
         { field: '/target', code: 'invalid', message: 'The target must be a number.' },
+      ]);
+    if (input.dueOn !== undefined && input.dueOn < earliestDueDate(new Date()))
+      throw validationError([
+        { field: '/dueOn', code: 'out-of-range', message: 'Choose today or a later date.' },
       ]);
     const current = await currentSpecOf(tx, row);
     const step = current.spec?.steps.find((s) => s.id === input.stepId);
