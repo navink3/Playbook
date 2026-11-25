@@ -1041,6 +1041,122 @@ const schemas = {
     },
     message: str(),
   }),
+  // Change request 042: how an automation is doing, and a goal for one of its numbers.
+  RunCounts: obj(['total', 'succeeded', 'failed', 'cancelled', 'inProgress'], {
+    total: int(),
+    succeeded: int(),
+    failed: int(),
+    cancelled: int(),
+    inProgress: { ...int(), description: 'Queued, running or waiting for an approval.' },
+  }),
+  RunMoment: obj(['runId', 'status', 'at'], {
+    runId: uuid,
+    status: en('queued', 'running', 'waiting-for-approval', 'succeeded', 'failed', 'cancelled'),
+    at: dt,
+  }),
+  AutomationGoal: obj(['stepId', 'label', 'direction', 'target', 'status', 'setBy', 'setAt'], {
+    stepId: str(),
+    label: str(),
+    direction: {
+      ...en('higher', 'lower'),
+      description: 'Whether a higher or a lower number is better.',
+    },
+    target: num,
+    unit: str(),
+    startingValue: { ...num, description: 'The latest value when the goal was set.' },
+    dueOn: { type: 'string', format: 'date' },
+    current: obj(['at', 'value'], { at: dt, value: num }),
+    progress: {
+      type: 'number',
+      minimum: 0,
+      maximum: 1,
+      description: 'How far from the starting value to the target. Absent with no current value.',
+    },
+    status: en('achieved', 'in-progress', 'no-value-yet', 'no-longer-worked-out'),
+    setBy: obj(['kind', 'id'], { kind: en('user', 'agent', 'system'), id: str() }),
+    setAt: dt,
+  }),
+  AutomationGoalSet: obj(['stepId', 'direction', 'target'], {
+    stepId: {
+      ...str({ minLength: 1 }),
+      description: 'A top-level step of the workflow as it stands.',
+    },
+    direction: en('higher', 'lower'),
+    target: num,
+    dueOn: { type: 'string', format: 'date' },
+  }),
+  ResultSeries: obj(['stepId', 'label', 'points', 'rolledUp'], {
+    stepId: str(),
+    label: str(),
+    unit: str(),
+    points: arr(
+      obj(['at', 'value'], {
+        at: dt,
+        value: num,
+        runId: uuid,
+        runs: {
+          ...int(),
+          description: 'On a point that stands for a day: how many runs it averages.',
+        },
+      }),
+    ),
+    latest: obj(['at', 'value'], { at: dt, value: num }),
+    rolledUp: {
+      ...bool,
+      description: 'More than 200 runs in the period, so each point is the average of a day.',
+    },
+  }),
+  AutomationProgress: obj(['automationId', 'name', 'state', 'period', 'activity', 'results'], {
+    automationId: uuid,
+    name: str(),
+    state: str(),
+    period: obj(['days', 'from', 'to'], {
+      days: { type: 'integer', enum: [7, 30, 90] },
+      from: dt,
+      to: dt,
+    }),
+    activity: obj(['runs', 'did', 'failures'], {
+      runs: $('RunCounts'),
+      did: obj(
+        ['emailsSent', 'noticesSent', 'reportsSaved', 'appActions', 'aiTasks', 'approvalsDecided'],
+        {
+          emailsSent: int(),
+          noticesSent: int(),
+          reportsSaved: int(),
+          appActions: { ...int(), description: 'Calls to connected apps.' },
+          aiTasks: int(),
+          approvalsDecided: int(),
+        },
+      ),
+      lastRun: $('RunMoment'),
+      nextRunAt: {
+        ...dt,
+        description: 'When its schedule next starts a run, while it is switched on.',
+      },
+      failures: arr(
+        obj(['reason', 'count', 'lastAt'], {
+          stepId: str(),
+          stepLabel: str(),
+          reason: str(),
+          count: int(),
+          lastAt: dt,
+        }),
+        { description: 'The commonest failures over the period, at most five.' },
+      ),
+    }),
+    results: arr($('ResultSeries')),
+    goal: $('AutomationGoal'),
+  }),
+  AutomationProgressSummary: obj(['automationId', 'name', 'state', 'runs'], {
+    automationId: uuid,
+    name: str(),
+    state: str(),
+    runs: $('RunCounts'),
+    lastRun: $('RunMoment'),
+    nextRunAt: dt,
+    goal: $('AutomationGoal'),
+  }),
+  AutomationProgressPage: page('AutomationProgressSummary'),
   Explanation: obj(['steps'], {
     trigger: str(),
     steps: arr(
@@ -2482,6 +2598,27 @@ const ops = [
   ],
   [
     'get',
+    '/organisations/{orgId}/automations/progress',
+    'listAutomationProgress',
+    'Automations',
+    'How each automation is doing',
+    {
+      res: 'AutomationProgressPage',
+      query: [
+        q(
+          'days',
+          { type: 'integer', enum: [7, 30, 90], default: 30 },
+          'The period, in days. Test runs are never counted.',
+        ),
+        Q.cursor,
+        Q.limit,
+      ],
+      description:
+        'Change request 042. Every automation of the organisation: its live runs over the period by outcome, its last run, when its schedule next starts one, and its goal with how far along it is.',
+    },
+  ],
+  [
+    'get',
     '/automations/{automationId}',
     'getAutomation',
     'Automations',
@@ -2500,6 +2637,46 @@ const ops = [
       description:
         'Change request 039. Saved as a new version of the automation entry. The workflow is not changed, so the automation keeps its state, test run and approval; the person who made the change cannot approve it later. A retired automation answers AUTOMATION_NOT_APPROVED (409).',
     },
+  ],
+  [
+    'get',
+    '/automations/{automationId}/progress',
+    'getAutomationProgress',
+    'Automations',
+    'How an automation is doing',
+    {
+      res: 'AutomationProgress',
+      query: [
+        q(
+          'days',
+          { type: 'integer', enum: [7, 30, 90], default: 30 },
+          'The period, in days. Test runs are never counted.',
+        ),
+      ],
+      description:
+        'Change request 042. What its live runs did over the period (emails, notices, reports, app actions, AI tasks, approvals decided), the commonest failures, each number a top-level step works out (one point per run, a day each beyond 200 runs), and the goal.',
+    },
+  ],
+  [
+    'put',
+    '/automations/{automationId}/goal',
+    'setAutomationGoal',
+    'Automations',
+    'Set the goal for one of its numbers',
+    {
+      body: 'AutomationGoalSet',
+      res: 'AutomationGoal',
+      description:
+        'Change request 042. One goal per automation; setting it again replaces it. It is never part of the workflow: the automation keeps its state, test run and approval. VALIDATION_FAILED when the step is not a top-level step of the workflow as it stands.',
+    },
+  ],
+  [
+    'delete',
+    '/automations/{automationId}/goal',
+    'clearAutomationGoal',
+    'Automations',
+    'Remove the goal',
+    { status: 204 },
   ],
   [
     'put',
@@ -2948,7 +3125,7 @@ const doc = {
   openapi: '3.1.0',
   info: {
     title: 'The Hub API',
-    version: '1.12.0',
+    version: '1.13.0',
     description:
       'C9. Every operation calls the same core service as the screens, with the same permission and review rules. People sign in with a session cookie; programs and AI agents use an access token. Reading something you cannot see returns 404, not 403. Errors always use the Error shape with a code from C10.',
     license: { name: 'Proprietary', url: 'https://hub.local/terms' },
@@ -3164,6 +3341,12 @@ const tools = [
     'testRunAutomation',
     'write',
     'Run a test with every side effect simulated.',
+  ],
+  [
+    'get_automation_progress',
+    'getAutomationProgress',
+    'read',
+    'How an automation is doing: what its runs did, why they failed, the numbers it works out over time, and its goal.',
   ],
   ['list_runs', 'listRuns', 'read', 'Run history of an automation.'],
   ['get_run', 'getRun', 'read', 'One run with every step, input, output and decision.'],

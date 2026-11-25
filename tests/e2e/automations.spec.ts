@@ -30,6 +30,7 @@ import {
   getRun,
   getSignedInPerson,
   inviteMember,
+  startRun,
   stopJobQueue,
   testRunAutomation,
 } from '@hub/core';
@@ -665,5 +666,96 @@ test('4. A failed run shows the failing step and reason', async ({ browser }) =>
   expect((await getAutomation(db, builder.actor, { automationId: created.id })).state).toBe(
     'draft',
   );
+  await builder.context.close();
+});
+
+test('5. Progress: live runs are counted and charted, and a goal is set without touching the approval', async ({
+  browser,
+}) => {
+  test.setTimeout(300_000);
+  const builder = await owner(browser, 'Ines Owner', 'owner-5', `Dunlin Joinery ${run}`);
+  const colleague = await approver(browser, builder.actor, 'Omar Approver', 'approver-5');
+  const db = appDatabase();
+  const brain = await ensureBrain(db, builder.actor);
+  const created = await createAutomation(db, builder.actor, {
+    repositoryId: brain.id,
+    name: 'Overdue invoices',
+    spec: {
+      specVersion: 1,
+      name: 'Overdue invoices',
+      trigger: { kind: 'manual' },
+      inputs: [
+        {
+          key: 'overdue',
+          label: 'Overdue invoices',
+          kind: 'number',
+          required: true,
+          binding: { kind: 'run-input' },
+        },
+      ],
+      steps: [
+        {
+          id: 'count',
+          kind: 'calculate',
+          label: 'Invoices overdue',
+          config: { expression: 'inputs.overdue', outputKind: 'number' },
+        },
+      ],
+    },
+  });
+  const tested = await testRunAutomation(db, builder.actor, {
+    automationId: created.id,
+    inputs: { overdue: 40 },
+  });
+  expect(await advance(builder.actor.orgId, tested.id)).toBe('succeeded');
+  await approveAutomation(db, colleague.actor, { automationId: created.id });
+  await activateAutomation(db, colleague.actor, { automationId: created.id });
+  for (const overdue of [12, 9]) {
+    const live = await startRun(db, builder.actor, {
+      automationId: created.id,
+      mode: 'live',
+      inputs: { overdue },
+    });
+    expect(await advance(builder.actor.orgId, live.id)).toBe('succeeded');
+  }
+
+  // The Progress screen counts the two live runs, never the test run.
+  const page = builder.page;
+  await visit(page, '/automations/progress');
+  await expect(page.getByRole('heading', { level: 1, name: 'Progress' })).toBeVisible();
+  const row = page.getByRole('row').filter({ hasText: 'Overdue invoices' });
+  await expect(row.getByText('2 runs: 2 succeeded')).toBeVisible();
+  await expect(row.getByText('None set')).toBeVisible();
+  await screenIsClean(page);
+
+  // The automation's Progress section charts the numbers it worked out.
+  await row.getByRole('link', { name: 'Overdue invoices' }).click();
+  await expect(page.getByRole('heading', { level: 2, name: 'Progress' })).toBeVisible();
+  await expect(
+    page.getByRole('img', { name: /^Invoices overdue: 2 values from .*, latest 9\.$/ }),
+  ).toBeVisible();
+
+  // A goal: down to 3 overdue invoices.
+  await page.getByRole('link', { name: 'Set a goal' }).click();
+  const form = page.getByRole('form', { name: 'Goal' });
+  await form.getByLabel('Number to track').selectOption({ label: 'Invoices overdue' });
+  await form.getByLabel('Better when it is').selectOption('lower');
+  await form.getByRole('textbox', { name: /^Target/ }).fill('3');
+  await form.getByRole('button', { name: 'Save goal' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Goal saved.' })).toBeVisible();
+  await expect(page.getByText('0% of the way').first()).toBeVisible();
+  await expect(page.getByText('Started at 9. Now 9. Target 3, lower is better.')).toBeVisible();
+  await expect(
+    page.getByRole('img', { name: /^Invoices overdue: .*, latest 9, target 3\.$/ }),
+  ).toBeVisible();
+  await screenIsClean(page);
+
+  // Setting a goal changed nothing about the automation itself.
+  expect(await getAutomation(db, builder.actor, { automationId: created.id })).toMatchObject({
+    state: 'active',
+    changedSinceApproval: false,
+  });
+
+  await colleague.context.close();
   await builder.context.close();
 });

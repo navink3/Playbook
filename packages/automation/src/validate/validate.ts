@@ -12,6 +12,9 @@ import { checkRules, freezeSpec, type ResolveBinding, type ValidatedStep } from 
 import { checkStructure } from './structure.js';
 import { loadToolAccess, type ToolAccess } from './tools.js';
 
+/** When a schedule next starts a run (change request 042). */
+export { nextScheduledTime } from './next-run.js';
+
 /** A spec that passed every check, with what the checks found. Frozen. */
 export interface ValidatedSpec {
   readonly spec: AutomationSpec;

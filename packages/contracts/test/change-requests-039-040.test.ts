@@ -23,7 +23,7 @@ const tools = (
 
 describe('change requests 039 and 040: contracts', () => {
   it('C9 1.11.0: an automation’s name and description change through updateAutomation', () => {
-    expect(['1.11.0', '1.12.0']).toContain(doc.info.version);
+    expect(['1.11.0', '1.12.0', '1.13.0', '1.14.0']).toContain(doc.info.version);
     const update = doc.paths['/automations/{automationId}']?.patch;
     expect(update?.operationId).toBe('updateAutomation');
     expect(Object.keys(doc.components.schemas.AutomationUpdate!.properties!).sort()).toEqual([
@@ -38,7 +38,7 @@ describe('change requests 039 and 040: contracts', () => {
   });
 
   it('C10 screens 1.2.0: confirming an email address is a signed-out screen', () => {
-    expect(CONTRACT_VERSION_SCREENS).toBe('1.2.0');
+    expect(['1.2.0', '1.3.0', '1.4.0']).toContain(CONTRACT_VERSION_SCREENS);
     expect(SCREENS.find((s) => s.id === 'verify-email')).toMatchObject({
       path: '/verify-email',
       title: 'Confirm your email address',

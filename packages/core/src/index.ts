@@ -1476,6 +1476,39 @@ export {
   type UpdateAutomationInput,
   type UpdateAutomationSpecInput,
 } from './automations/index.js';
+// ------------------------------------------------------------ automation progress (change request 042)
+export {
+  /** How one automation is doing over 7, 30 or 90 days: activity, results and its goal. */
+  getAutomationProgress,
+  /** How each of the organisation's automations is doing, in summary. */
+  listAutomationProgress,
+  /** Sets the goal for one number an automation works out; its workflow and approval stand. */
+  setAutomationGoal,
+  /** Removes an automation's goal. */
+  clearAutomationGoal,
+  /** How far a goal has come from its starting value to its target, 0 to 1. */
+  goalProgress,
+  /** A step's output as a number: a plain number, or a quantity with its unit. */
+  numberOf,
+  DEFAULT_PROGRESS_PERIOD,
+  GOAL_DIRECTIONS,
+  MAX_RESULT_POINTS,
+  PROGRESS_PERIODS,
+  type ActionCounts,
+  type AutomationActivity,
+  type AutomationGoal,
+  type AutomationProgress,
+  type AutomationProgressSummary,
+  type FailureKind,
+  type GoalDirection,
+  type GoalStatus,
+  type ProgressPeriod,
+  type ResultPoint,
+  type ResultSeries,
+  type RunCounts,
+  type RunMoment,
+  type SetAutomationGoalInput,
+} from './progress/index.js';
 // ------------------------------------------------------------ automation generation (WP-33)
 export {
   /** Proposes a draft automation from a recipe of an adapted playbook or a description, validated first. */

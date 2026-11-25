@@ -18,6 +18,7 @@ import {
   Network,
   Plug,
   ShieldCheck,
+  TrendingUp,
   Users,
   Workflow,
 } from 'lucide-react';
@@ -47,6 +48,7 @@ const SCREEN_ICONS: Record<string, Icon> = {
   connections: Plug,
   automations: Workflow,
   approvals: CircleCheck,
+  'automation-progress': TrendingUp,
   portfolio: Briefcase,
   'organisation-settings': Building,
   members: Users,

@@ -13,6 +13,7 @@ import {
   appDatabase,
   approveAutomation,
   cancelRun,
+  clearAutomationGoal,
   createAutomation,
   decideApproval,
   ensureBrain,
@@ -21,6 +22,7 @@ import {
   pauseOrganisationAutomations,
   resumeOrganisationAutomations,
   retireAutomation,
+  setAutomationGoal,
   startRun,
   testRunAutomation,
   updateAutomation,
@@ -29,7 +31,7 @@ import {
 import { toHubErrorShape } from '../../ui';
 import type { FormState } from '../identity/form-state';
 import { requireOrganisation } from '../identity/server';
-import { APPROVALS_PATH, AUTOMATIONS_PATH, automationHref, runHref } from './links';
+import { APPROVALS_PATH, AUTOMATIONS_PATH, PROGRESS_PATH, automationHref, runHref } from './links';
 import type { LifecycleStep } from './labels';
 import { runInputsFromForm } from './run-inputs';
 import type { GenerationState } from './generation-state';
@@ -314,4 +316,56 @@ export async function generateAutomationAction(
   } catch (error) {
     return failed(error);
   }
+}
+
+/**
+ * Sets the goal for one number an automation works out (change request 042). The workflow is not
+ * changed, so its state, test run and approval stand.
+ */
+export async function setGoalAction(_previous: FormState, form: FormData): Promise<FormState> {
+  const automationId = text(form, 'automationId');
+  try {
+    const { actor } = await requireOrganisation(automationHref(automationId));
+    const raw = text(form, 'target').trim().replace(/,/g, '');
+    const target = raw === '' ? Number.NaN : Number(raw);
+    if (!Number.isFinite(target))
+      return {
+        error: {
+          code: 'VALIDATION_FAILED',
+          message: 'Some details need attention.',
+          details: {
+            issues: [
+              { field: '/target', code: 'invalid', message: 'Give the target as a number.' },
+            ],
+          },
+        },
+      };
+    const dueOn = text(form, 'dueOn');
+    await setAutomationGoal(appDatabase(), actor, {
+      automationId,
+      stepId: text(form, 'stepId'),
+      direction: text(form, 'direction') === 'lower' ? 'lower' : 'higher',
+      target,
+      ...(dueOn ? { dueOn } : {}),
+    });
+  } catch (error) {
+    return failed(error);
+  }
+  revalidatePath(PROGRESS_PATH);
+  refresh(automationId);
+  redirect(automationHref(automationId, '?goal=saved#progress'));
+}
+
+/** Removes an automation's goal. */
+export async function clearGoalAction(_previous: FormState, form: FormData): Promise<FormState> {
+  const automationId = text(form, 'automationId');
+  try {
+    const { actor } = await requireOrganisation(automationHref(automationId));
+    await clearAutomationGoal(appDatabase(), actor, { automationId });
+  } catch (error) {
+    return failed(error);
+  }
+  revalidatePath(PROGRESS_PATH);
+  refresh(automationId);
+  redirect(automationHref(automationId, '?goal=removed#progress'));
 }

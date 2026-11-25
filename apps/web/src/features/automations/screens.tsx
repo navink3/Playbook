@@ -54,6 +54,7 @@ import { Confirmation, param } from '../repository/screens';
 import { nameOf, orNotFound, peopleNames, requireUuid } from '../repository/server';
 import { layoutWorkflow } from './diagram-layout';
 import { LiveRunRefresh } from './live-refresh';
+import { ProgressSection } from './progress';
 import { DescribeAutomationForm, GenerateFromRecipeForm } from './generate-forms';
 import {
   CancelRunForm,
@@ -81,7 +82,14 @@ import {
   stepKindLabel,
   valueText,
 } from './labels';
-import { APPROVALS_PATH, AUTOMATIONS_PATH, automationHref, runHref, versionHref } from './links';
+import {
+  APPROVALS_PATH,
+  AUTOMATIONS_PATH,
+  PROGRESS_PATH,
+  automationHref,
+  runHref,
+  versionHref,
+} from './links';
 import { runTimeInputs } from './run-inputs';
 import { automationContext, editorChoices } from './server';
 import { emptySpec, allSteps } from './spec-draft';
@@ -235,11 +243,14 @@ export async function AutomationsScreen({ searchParams }: { searchParams: Search
         title={TERMS.automation.plural}
         description={`${TERMS.automation.explanation} Each run is recorded with everything it read, decided and did.`}
         actions={
-          canEdit ? (
-            <ButtonLink href={`${AUTOMATIONS_PATH}?new=1`} variant="primary">
-              New automation
-            </ButtonLink>
-          ) : null
+          <div className="flex flex-wrap gap-2">
+            <ButtonLink href={PROGRESS_PATH}>Progress</ButtonLink>
+            {canEdit ? (
+              <ButtonLink href={`${AUTOMATIONS_PATH}?new=1`} variant="primary">
+                New automation
+              </ButtonLink>
+            ) : null}
+          </div>
         }
       />
       <div className="space-y-8">
@@ -795,6 +806,13 @@ export async function AutomationScreen({
               </p>
             )}
           </Section>
+          <ProgressSection
+            actor={actor}
+            role={role}
+            automationId={automation.id}
+            spec={automation.spec ?? undefined}
+            params={params}
+          />
           <Section title={TERMS.run.plural} description={TERMS.run.explanation}>
             <Panel className="p-0">
               <RunsTable runs={runs?.items ?? []} labels={labels} />
