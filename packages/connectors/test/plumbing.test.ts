@@ -139,6 +139,8 @@ const app = {
   /** Slows the token address down, to let two renewals meet. */
   tokenDelayMs: 0,
   revoked: false,
+  /** How the token address refuses the Hub's own client id and secret, as if they were wrong. */
+  refuseClient: null as null | 400 | 401,
 };
 
 const json = (
@@ -175,6 +177,7 @@ async function transport(request: HttpRequest): Promise<HttpResponse> {
     if (app.tokenDelayMs) await new Promise((done) => setTimeout(done, app.tokenDelayMs));
     const form = new URLSearchParams(request.body);
     const basic = Buffer.from('ledger-client:ledger-secret-value').toString('base64');
+    if (app.refuseClient) return json(app.refuseClient, { error: 'invalid_client' });
     if (request.headers.authorization !== `Basic ${basic}` || form.has('client_secret'))
       return json(401, { error: 'invalid_client' });
     if (form.get('grant_type') === 'authorization_code') return issue();
@@ -247,6 +250,7 @@ beforeEach(() => {
   app.waits.length = 0;
   app.replies.clear();
   app.tokenDelayMs = 0;
+  app.refuseClient = null;
 });
 
 const call = (toolId: string, input: Record<string, unknown> = {}, id = connectionId) =>
@@ -415,6 +419,33 @@ describe('change request 041: renewing a sign-in', () => {
     const before = app.renewals;
     const results = await Promise.all([call('list-by-offset'), call('list-by-offset')]);
     expect(results).toEqual([{ items: [] }, { items: [] }]);
+    expect(app.renewals).toBe(before + 1);
+  });
+
+  it("the Hub's own client secret being refused for a while never ends a company's sign-in", async () => {
+    // Review after the plumbing, progress and scan, finding 5: any 400 or 401 from the token
+    // address marked the connection as ended, though only the Hub's settings were wrong.
+    app.replies.set('/offsets', [json(200, { items: [] })]);
+    for (const status of [401, 400] as const) {
+      app.refuseClient = status;
+      clock = new Date(clock.getTime() + 31 * 60_000);
+      const failed = await expectHubError(call('list-by-offset'), 'CONNECTION_FAILED');
+      expect(failed.message).toBe(
+        'The sign-in to this app could not be renewed just now. Try again shortly.',
+      );
+      expect(await h.services.getConnection(h.db, owner, { connectionId })).toMatchObject({
+        status: 'connected',
+      });
+      const audit = await h.auditRows({
+        action: RENEW_SIGN_IN_AUDIT_ACTION,
+        resourceId: connectionId,
+      });
+      expect(audit.at(-1)).toMatchObject({ result: 'failed', details: { ended: false } });
+    }
+    // Once the secret is put right, the same sign-in renews and the call goes through.
+    app.refuseClient = null;
+    const before = app.renewals;
+    expect(await call('list-by-offset')).toEqual({ items: [] });
     expect(app.renewals).toBe(before + 1);
   });
 

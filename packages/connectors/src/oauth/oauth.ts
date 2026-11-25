@@ -211,9 +211,10 @@ export const SIGN_IN_ENDED = 'sign-in-ended';
 /**
  * Renews an OAuth sign-in with its refresh token (RFC 6749 section 6). The new credentials keep
  * the account values, and the old refresh token when the app sends no new one. When the app says
- * the refresh token is no longer good (it was withdrawn, or has run out), CONNECTION_FAILED with
- * details.reason SIGN_IN_ENDED: the person has to connect the app again. Any other failure (the
- * app could not be reached) is CONNECTION_FAILED without it, and can be tried again.
+ * the refresh token is no longer good (`invalid_grant`: it was withdrawn, or has run out),
+ * CONNECTION_FAILED with details.reason SIGN_IN_ENDED: the person has to connect the app again.
+ * Any other failure (the app could not be reached, or refused the Hub's own client id and secret)
+ * is CONNECTION_FAILED without it, and can be tried again.
  */
 export async function renewTokens(
   connectorId: string,
@@ -238,7 +239,11 @@ export async function renewTokens(
       message: 'The sign-in to this app could not be renewed just now. Try again shortly.',
     });
   if (!reply) throw unreachable();
-  if (reply.status === 400 || reply.status === 401) throw ended();
+  // Only the app saying the refresh token itself is no longer good ends the sign-in. Any other
+  // refusal, such as invalid_client when the Hub's own client secret is wrong for a while, is
+  // the Hub's to put right, and the company's sign-in still stands (review after the plumbing,
+  // progress and scan, finding 5).
+  if (reply.body?.error === 'invalid_grant') throw ended();
   if (!reply.body || reply.status < 200 || reply.status >= 300) throw unreachable();
   const renewed = tokensFrom(reply.body, env.now());
   if (!renewed) throw unreachable();
