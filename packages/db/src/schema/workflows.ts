@@ -4,6 +4,8 @@ import {
   boolean,
   check,
   customType,
+  date,
+  doublePrecision,
   index,
   integer,
   jsonb,
@@ -11,6 +13,7 @@ import {
   pgTable,
   primaryKey,
   text,
+  uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import {
   PAUSED_REASONS,
@@ -289,6 +292,41 @@ export const automationApprovals = pgTable(
     comment: text('comment'),
   },
   (t) => [index('automation_approvals_org_status_idx').on(t.orgId, t.status)],
+);
+
+/**
+ * The goal a company set for one number an automation works out (change request 042): one per
+ * automation, never part of its workflow, so setting one leaves the state, test run and approval
+ * as they are.
+ */
+export const automationGoals = pgTable(
+  'automation_goals',
+  {
+    id: id(),
+    orgId: ref('org_id')
+      .notNull()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    automationId: ref('automation_id')
+      .notNull()
+      .references(() => automations.id, { onDelete: 'cascade' }),
+    /** The top-level step whose number is tracked. */
+    stepId: text('step_id').notNull(),
+    /** Whether a higher or a lower number is better. */
+    direction: text('direction').$type<'higher' | 'lower'>().notNull(),
+    target: doublePrecision('target').notNull(),
+    unit: text('unit'),
+    /** The latest value when the goal was set; null when the step had not worked it out yet. */
+    startingValue: doublePrecision('starting_value'),
+    dueOn: date('due_on', { mode: 'string' }),
+    setByKind: actorKind('set_by_kind').notNull(),
+    setById: text('set_by_id').notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex('automation_goals_automation_idx').on(t.automationId),
+    check('automation_goals_direction_check', sql`direction in ('higher', 'lower')`),
+  ],
 );
 
 export const reports = pgTable(

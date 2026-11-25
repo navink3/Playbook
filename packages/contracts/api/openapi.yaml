@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: The Hub API
-  version: 1.12.0
+  version: 1.13.0
   description: C9. Every operation calls the same core service as the screens, with the same permission and review rules. People sign in with a session cookie; programs and AI agents use an access token. Reading something you cannot see returns 404, not 403. Errors always use the Error shape with a code from C10.
   license:
     name: Proprietary
@@ -5160,6 +5160,58 @@ paths:
           $ref: '#/components/responses/E429'
         '500':
           $ref: '#/components/responses/E500'
+  /organisations/{orgId}/automations/progress:
+    get:
+      operationId: listAutomationProgress
+      tags:
+        - Automations
+      summary: How each automation is doing
+      description: 'Change request 042. Every automation of the organisation: its live runs over the period by outcome, its last run, when its schedule next starts one, and its goal with how far along it is.'
+      parameters:
+        - name: orgId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: days
+          in: query
+          schema:
+            type: integer
+            enum:
+              - 7
+              - 30
+              - 90
+            default: 30
+          description: The period, in days. Test runs are never counted.
+        - name: cursor
+          in: query
+          schema:
+            type: string
+          description: Cursor from the previous page.
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AutomationProgressPage'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
   /automations/{automationId}:
     get:
       operationId: getAutomation
@@ -5230,6 +5282,121 @@ paths:
           $ref: '#/components/responses/E413'
         '422':
           $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+  /automations/{automationId}/progress:
+    get:
+      operationId: getAutomationProgress
+      tags:
+        - Automations
+      summary: How an automation is doing
+      description: Change request 042. What its live runs did over the period (emails, notices, reports, app actions, AI tasks, approvals decided), the commonest failures, each number a top-level step works out (one point per run, a day each beyond 200 runs), and the goal.
+      parameters:
+        - name: automationId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: days
+          in: query
+          schema:
+            type: integer
+            enum:
+              - 7
+              - 30
+              - 90
+            default: 30
+          description: The period, in days. Test runs are never counted.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AutomationProgress'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+  /automations/{automationId}/goal:
+    put:
+      operationId: setAutomationGoal
+      tags:
+        - Automations
+      summary: Set the goal for one of its numbers
+      description: 'Change request 042. One goal per automation; setting it again replaces it. It is never part of the workflow: the automation keeps its state, test run and approval. VALIDATION_FAILED when the step is not a top-level step of the workflow as it stands.'
+      parameters:
+        - name: automationId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AutomationGoalSet'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AutomationGoal'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '413':
+          $ref: '#/components/responses/E413'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+    delete:
+      operationId: clearAutomationGoal
+      tags:
+        - Automations
+      summary: Remove the goal
+      parameters:
+        - name: automationId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Done
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
         '429':
           $ref: '#/components/responses/E429'
         '500':
@@ -9679,6 +9846,324 @@ components:
           description: An empty description removes it. Left out, the description stays.
         message:
           type: string
+    RunCounts:
+      type: object
+      required:
+        - total
+        - succeeded
+        - failed
+        - cancelled
+        - inProgress
+      properties:
+        total:
+          type: integer
+        succeeded:
+          type: integer
+        failed:
+          type: integer
+        cancelled:
+          type: integer
+        inProgress:
+          type: integer
+          description: Queued, running or waiting for an approval.
+    RunMoment:
+      type: object
+      required:
+        - runId
+        - status
+        - at
+      properties:
+        runId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+            - queued
+            - running
+            - waiting-for-approval
+            - succeeded
+            - failed
+            - cancelled
+        at:
+          type: string
+          format: date-time
+    AutomationGoal:
+      type: object
+      required:
+        - stepId
+        - label
+        - direction
+        - target
+        - status
+        - setBy
+        - setAt
+      properties:
+        stepId:
+          type: string
+        label:
+          type: string
+        direction:
+          type: string
+          enum:
+            - higher
+            - lower
+          description: Whether a higher or a lower number is better.
+        target:
+          type: number
+        unit:
+          type: string
+        startingValue:
+          type: number
+          description: The latest value when the goal was set.
+        dueOn:
+          type: string
+          format: date
+        current:
+          type: object
+          required:
+            - at
+            - value
+          properties:
+            at:
+              type: string
+              format: date-time
+            value:
+              type: number
+        progress:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: How far from the starting value to the target. Absent with no current value.
+        status:
+          type: string
+          enum:
+            - achieved
+            - in-progress
+            - no-value-yet
+            - no-longer-worked-out
+        setBy:
+          type: object
+          required:
+            - kind
+            - id
+          properties:
+            kind:
+              type: string
+              enum:
+                - user
+                - agent
+                - system
+            id:
+              type: string
+        setAt:
+          type: string
+          format: date-time
+    AutomationGoalSet:
+      type: object
+      required:
+        - stepId
+        - direction
+        - target
+      properties:
+        stepId:
+          type: string
+          minLength: 1
+          description: A top-level step of the workflow as it stands.
+        direction:
+          type: string
+          enum:
+            - higher
+            - lower
+        target:
+          type: number
+        dueOn:
+          type: string
+          format: date
+    ResultSeries:
+      type: object
+      required:
+        - stepId
+        - label
+        - points
+        - rolledUp
+      properties:
+        stepId:
+          type: string
+        label:
+          type: string
+        unit:
+          type: string
+        points:
+          type: array
+          items:
+            type: object
+            required:
+              - at
+              - value
+            properties:
+              at:
+                type: string
+                format: date-time
+              value:
+                type: number
+              runId:
+                type: string
+                format: uuid
+              runs:
+                type: integer
+                description: 'On a point that stands for a day: how many runs it averages.'
+        latest:
+          type: object
+          required:
+            - at
+            - value
+          properties:
+            at:
+              type: string
+              format: date-time
+            value:
+              type: number
+        rolledUp:
+          type: boolean
+          description: More than 200 runs in the period, so each point is the average of a day.
+    AutomationProgress:
+      type: object
+      required:
+        - automationId
+        - name
+        - state
+        - period
+        - activity
+        - results
+      properties:
+        automationId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        state:
+          type: string
+        period:
+          type: object
+          required:
+            - days
+            - from
+            - to
+          properties:
+            days:
+              type: integer
+              enum:
+                - 7
+                - 30
+                - 90
+            from:
+              type: string
+              format: date-time
+            to:
+              type: string
+              format: date-time
+        activity:
+          type: object
+          required:
+            - runs
+            - did
+            - failures
+          properties:
+            runs:
+              $ref: '#/components/schemas/RunCounts'
+            did:
+              type: object
+              required:
+                - emailsSent
+                - noticesSent
+                - reportsSaved
+                - appActions
+                - aiTasks
+                - approvalsDecided
+              properties:
+                emailsSent:
+                  type: integer
+                noticesSent:
+                  type: integer
+                reportsSaved:
+                  type: integer
+                appActions:
+                  type: integer
+                  description: Calls to connected apps.
+                aiTasks:
+                  type: integer
+                approvalsDecided:
+                  type: integer
+            lastRun:
+              $ref: '#/components/schemas/RunMoment'
+            nextRunAt:
+              type: string
+              format: date-time
+              description: When its schedule next starts a run, while it is switched on.
+            failures:
+              type: array
+              items:
+                type: object
+                required:
+                  - reason
+                  - count
+                  - lastAt
+                properties:
+                  stepId:
+                    type: string
+                  stepLabel:
+                    type: string
+                  reason:
+                    type: string
+                  count:
+                    type: integer
+                  lastAt:
+                    type: string
+                    format: date-time
+              description: The commonest failures over the period, at most five.
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResultSeries'
+        goal:
+          $ref: '#/components/schemas/AutomationGoal'
+    AutomationProgressSummary:
+      type: object
+      required:
+        - automationId
+        - name
+        - state
+        - runs
+      properties:
+        automationId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        state:
+          type: string
+        runs:
+          $ref: '#/components/schemas/RunCounts'
+        lastRun:
+          $ref: '#/components/schemas/RunMoment'
+        nextRunAt:
+          type: string
+          format: date-time
+        goal:
+          $ref: '#/components/schemas/AutomationGoal'
+    AutomationProgressPage:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AutomationProgressSummary'
+        nextCursor:
+          type: string
+          description: Pass as cursor to get the next page. Absent on the last page.
     Explanation:
       type: object
       required:

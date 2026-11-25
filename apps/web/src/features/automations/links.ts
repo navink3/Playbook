@@ -17,3 +17,6 @@ export function runHref(automationId: string, runId: string): string {
 export function versionHref(repositoryId: string, versionId: string): string {
   return `/repositories/${encodeURIComponent(repositoryId)}/versions/${encodeURIComponent(versionId)}`;
 }
+
+/** How every automation is doing (change request 042). */
+export const PROGRESS_PATH = '/automations/progress';

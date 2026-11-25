@@ -41,7 +41,7 @@ DECLARE
     'connections', 'oauth_states', 'ai_calls',
     'capture_sessions', 'capture_answers', 'capture_materials', 'extraction_proposals',
     'adaptations', 'answer_queries', 'automations', 'automation_runs', 'automation_run_steps',
-    'automation_approvals', 'reports', 'notifications', 'notification_preferences',
+    'automation_approvals', 'automation_goals', 'reports', 'notifications', 'notification_preferences',
     'shared_metrics', 'shared_metric_values', 'update_recommendations', 'search_documents'];
 BEGIN
   FOREACH t IN ARRAY everyone LOOP
@@ -92,6 +92,7 @@ DECLARE
     ARRAY['automation_runs', NULL],
     ARRAY['automation_run_steps', NULL],
     ARRAY['automation_approvals', NULL],
+    ARRAY['automation_goals', NULL],
     ARRAY['reports', NULL],
     ARRAY['agent_accounts', NULL],
     ARRAY['access_tokens', NULL],

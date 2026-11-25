@@ -8,7 +8,7 @@
  * 1.1.0: the organisation's audit log under Settings (test report defect D-01).
  * 1.2.0: confirming an email address from its link (change request 040).
  */
-export const CONTRACT_VERSION_SCREENS = '1.2.0';
+export const CONTRACT_VERSION_SCREENS = '1.3.0';
 
 export const NAV_SECTIONS = [
   'home',
@@ -182,6 +182,14 @@ export const SCREENS = [
     id: 'automations',
     path: '/automations',
     title: 'Automations',
+    nav: 'automation',
+    owner: 'WP-32',
+  },
+  // How each automation is doing, and its goal (change request 042).
+  {
+    id: 'automation-progress',
+    path: '/automations/progress',
+    title: 'Progress',
     nav: 'automation',
     owner: 'WP-32',
   },

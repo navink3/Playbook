@@ -243,6 +243,12 @@
       "description": "Run a test with every side effect simulated."
     },
     {
+      "name": "get_automation_progress",
+      "operationId": "getAutomationProgress",
+      "access": "read",
+      "description": "How an automation is doing: what its runs did, why they failed, the numbers it works out over time, and its goal."
+    },
+    {
       "name": "list_runs",
       "operationId": "listRuns",
       "access": "read",

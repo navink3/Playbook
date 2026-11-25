@@ -8,19 +8,25 @@
 import {
   activateAutomation,
   approveAutomation,
+  clearAutomationGoal,
   createAutomation,
   explainAutomation,
   getAutomation,
+  getAutomationProgress,
+  listAutomationProgress,
   listAutomations,
   pauseAutomation,
   pauseOrganisationAutomations,
   resumeOrganisationAutomations,
   retireAutomation,
+  setAutomationGoal,
   testRunAutomation,
   updateAutomation,
   updateAutomationSpec,
   validateAutomation,
   type AutomationView,
+  type GoalDirection,
+  type ProgressPeriod,
 } from '@hub/core';
 import type { AutomationSpec } from '@hub/contracts';
 import { operations } from '../types';
@@ -68,6 +74,55 @@ export const automationOperations = operations({
           options,
         ),
       );
+    },
+  },
+
+  // Change request 042: how automations are doing, and their goals.
+  listAutomationProgress: {
+    handle: async ({ db, actor, path, query, options }) => {
+      sameOrganisation(path.orgId, actor.orgId);
+      const items = await listAutomationProgress(
+        db,
+        actor,
+        { ...(query.days !== undefined ? { days: query.days as ProgressPeriod } : {}) },
+        options,
+      );
+      return paged(items, query);
+    },
+  },
+
+  getAutomationProgress: {
+    handle: ({ db, actor, path, query, options }) =>
+      getAutomationProgress(
+        db,
+        actor,
+        {
+          ...id(path),
+          ...(query.days !== undefined ? { days: query.days as ProgressPeriod } : {}),
+        },
+        options,
+      ),
+  },
+
+  setAutomationGoal: {
+    handle: ({ db, actor, path, body, options }) =>
+      setAutomationGoal(
+        db,
+        actor,
+        {
+          ...id(path),
+          stepId: body.stepId as string,
+          direction: body.direction as GoalDirection,
+          target: body.target as number,
+          ...(body.dueOn !== undefined ? { dueOn: body.dueOn as string } : {}),
+        },
+        options,
+      ),
+  },
+
+  clearAutomationGoal: {
+    handle: async ({ db, actor, path, options }) => {
+      await clearAutomationGoal(db, actor, id(path), options);
     },
   },
 

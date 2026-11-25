@@ -169,6 +169,7 @@ export const TABLE_ISOLATION: Record<string, TableIsolation> = {
   automation_runs: org(),
   automation_run_steps: org(),
   automation_approvals: org(),
+  automation_goals: org(),
   reports: org(),
   notifications: org(
     'Also restricted to user_id. Inserted for other organisations through notification.deliver.',
