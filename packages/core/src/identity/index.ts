@@ -30,6 +30,8 @@ export {
 } from './sign-up-policy.js';
 export {
   ACCOUNT_EXISTS_EMAILS_PER_EMAIL,
+  CONFIRMATION_EMAILS_PER_EMAIL,
+  DEFAULT_SIGN_UPS_PER_HOUR,
   KNOWN_ADDRESS_LIFETIME_MS,
   RESET_EMAILS_PER_EMAIL,
   SIGN_IN_FAILURES_PER_ADDRESS,
@@ -39,6 +41,7 @@ export {
   SIGN_UP_REFUSALS_PER_ADDRESS,
   resetAttemptLimits,
   signInWait,
+  signUpsPerHour,
 } from './attempts.js';
 export {
   CLIENT_ADDRESS_HEADER,
@@ -64,6 +67,7 @@ export {
   signOut,
   signUp,
   SIGN_UP_REFUSED,
+  WRONG_SIGN_UP_PASSWORD,
   type ConfirmEmailResult,
   type HeaderSource,
   type LandingOptions,

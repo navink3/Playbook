@@ -37,7 +37,7 @@ async function signUpWithOrganisation(page: Page) {
   await page.getByLabel('Work email address').fill(`wp23-e2e-${run}@example.test`);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Create account' }).click();
-  await confirmSignUp(page, `wp23-e2e-${run}@example.test`);
+  await confirmSignUp(page, `wp23-e2e-${run}@example.test`, PASSWORD);
   await expect(page).toHaveURL(/\/organisations\/new$/);
   await page.waitForLoadState('networkidle');
   await page.getByLabel('Organisation name').fill(ORGANISATION);

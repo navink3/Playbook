@@ -61,7 +61,9 @@ export default defineConfig({
       ? 'npm run dev'
       : 'npm run build -w @hub/web && npm run start -w @hub/web',
     url: `${appUrl}/api/health`,
-    env: { PORT: port, APP_URL: appUrl },
+    // Every browser test signs up from this machine's one address, so the hourly limit on new
+    // accounts from one address (SIGN_UPS_PER_HOUR, 10 by default) is raised for them.
+    env: { PORT: port, APP_URL: appUrl, SIGN_UPS_PER_HOUR: '1000' },
     // A server already on this port may be using another database, so it is never reused unless
     // E2E_REUSE_SERVER=1 says it was started for these tests.
     reuseExistingServer: process.env.E2E_REUSE_SERVER === '1',

@@ -46,7 +46,7 @@ async function signUpWithOrganisation(page: Page, organisation: string) {
   await page.getByLabel('Work email address').fill(`wp21-e2e-owner-${run}@example.test`);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Create account' }).click();
-  await confirmSignUp(page, `wp21-e2e-owner-${run}@example.test`);
+  await confirmSignUp(page, `wp21-e2e-owner-${run}@example.test`, PASSWORD);
   await expect(page).toHaveURL(/\/organisations\/new$/);
   await expect(page.getByRole('heading', { level: 1, name: 'New organisation' })).toBeVisible();
   await page.waitForLoadState('networkidle');

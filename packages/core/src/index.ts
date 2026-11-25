@@ -384,6 +384,12 @@ export {
   SIGN_UP_REFUSALS_PER_ADDRESS,
   /** "You already have an account" emails allowed to one address (3 an hour). */
   ACCOUNT_EXISTS_EMAILS_PER_EMAIL,
+  /** Links to confirm an email address allowed to one address (3 an hour). */
+  CONFIRMATION_EMAILS_PER_EMAIL,
+  /** New accounts one visitor's address may create in an hour while confirming, by default (10). */
+  DEFAULT_SIGN_UPS_PER_HOUR,
+  /** SIGN_UPS_PER_HOUR read as a number, or an error naming the setting. */
+  signUpsPerHour,
   /** Whole seconds a sign-in for this email from this address must wait, or 0. */
   signInWait,
   /** Forgets every sign-in, sign-up and reset count. For tests only. */
@@ -458,6 +464,8 @@ export {
   confirmEmail,
   /** What signing in with an address not yet confirmed says: a new link has been sent. */
   EMAIL_NOT_CONFIRMED,
+  /** What confirming says when the password is not the one the account was created with. */
+  WRONG_SIGN_UP_PASSWORD,
   /** Whether new accounts must confirm their email address before they can sign in. */
   emailVerificationRequired,
   /** EMAIL_VERIFICATION read as a mode ("required" or "off"). */

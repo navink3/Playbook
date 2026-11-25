@@ -253,13 +253,22 @@ export function ConfirmEmailForm({ token, next }: { token: string; next: string 
           Confirm your email address
         </h1>
         <p className="text-base text-ink-muted">
-          Confirm that this address is yours to start using The Hub. You will be signed in.
+          Enter the password you chose when you created the account to confirm that this address is
+          yours. You will be signed in.
         </p>
       </div>
       <form action={action} className="space-y-4" noValidate>
         <input type="hidden" name="token" value={token} />
         <input type="hidden" name="next" value={next} />
-        <FormFeedback state={state} fields={[]} />
+        <TextField
+          id="confirm-password"
+          name="password"
+          label="Password"
+          type="password"
+          autoComplete="current-password"
+          issues={issuesFor(state, '/password')}
+        />
+        <FormFeedback state={state} fields={['/password']} />
         <SubmitButton pending={pending}>Confirm my email address</SubmitButton>
       </form>
       {state.error ? (
