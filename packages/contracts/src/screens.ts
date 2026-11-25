@@ -8,7 +8,7 @@
  * 1.1.0: the organisation's audit log under Settings (test report defect D-01).
  * 1.2.0: confirming an email address from its link (change request 040).
  */
-export const CONTRACT_VERSION_SCREENS = '1.3.0';
+export const CONTRACT_VERSION_SCREENS = '1.4.0';
 
 export const NAV_SECTIONS = [
   'home',
@@ -176,6 +176,20 @@ export const SCREENS = [
     owner: 'WP-22',
   },
   { id: 'connection', path: '/connections/[connectionId]', title: 'Connected app', owner: 'WP-22' },
+  // Which playbooks fit the company (change request 043).
+  {
+    id: 'opportunities',
+    path: '/opportunities',
+    title: 'Opportunities',
+    nav: 'company',
+    owner: 'WP-19',
+  },
+  {
+    id: 'opportunity',
+    path: '/opportunities/[repositoryId]',
+    title: 'Opportunity',
+    owner: 'WP-19',
+  },
 
   // automation
   {

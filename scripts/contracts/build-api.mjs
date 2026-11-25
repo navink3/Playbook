@@ -939,6 +939,104 @@ const schemas = {
     data: anyObj(),
   }),
 
+  // Change request 043: which playbooks fit the company. Worked out on request; nothing stored.
+  OpportunityCaution: obj(['kind', 'text'], {
+    kind: en('industry', 'condition'),
+    text: str(),
+    entryId: { ...uuid, description: 'For a condition: its entry in the playbook.' },
+  }),
+  OpportunityRecipe: obj(['entryId', 'title', 'ready', 'missing'], {
+    entryId: uuid,
+    title: str(),
+    ready: { ...bool, description: 'Every data requirement it needs is met.' },
+    missing: arr(str(), { description: 'The requirements it needs that are not met, by title.' }),
+  }),
+  OpportunitySummary: obj(
+    ['repository', 'creator', 'release', 'fit', 'score', 'needs', 'cautions', 'recipes'],
+    {
+      repository: obj(['id', 'name', 'industryCodes'], {
+        id: uuid,
+        name: str(),
+        summary: str(),
+        objective: str(),
+        industryCodes: arr(str()),
+      }),
+      creator: obj(['id', 'name', 'slug'], { id: str(), name: str(), slug: str() }),
+      release: obj(['id', 'version'], { id: uuid, version: str() }),
+      fit: {
+        ...en('strong', 'partial', 'low'),
+        description:
+          'Strong: every essential data requirement met and written for the company’s industry (or none). Partial: at least half met or likely. Low: the rest.',
+      },
+      score: { type: 'number', minimum: 0, maximum: 1 },
+      needs: obj(['total', 'met', 'likely', 'missing', 'essentialMissing'], {
+        total: int(),
+        met: int(),
+        likely: int(),
+        missing: int(),
+        essentialMissing: int(),
+      }),
+      cautions: arr($('OpportunityCaution')),
+      recipes: arr($('OpportunityRecipe')),
+      fork: obj(['repositoryId', 'name'], {
+        repositoryId: uuid,
+        name: str(),
+      }),
+    },
+  ),
+  OpportunitySummaryPage: page('OpportunitySummary'),
+  OpportunityMatch: obj(['status', 'reasons', 'strength'], {
+    status: en('met', 'likely', 'missing'),
+    candidate: obj(['source', 'label', 'basis'], {
+      source: anyObj('A data source value (C1 dataSource kind), ready for linkRequirement.'),
+      label: str(),
+      basis: BASIS,
+    }),
+    reasons: arr(str()),
+    strength: { type: 'number', minimum: 0, maximum: 1 },
+  }),
+  Opportunity: {
+    allOf: [
+      $('OpportunitySummary'),
+      obj(['requirements'], {
+        requirements: arr(
+          obj(['entryId', 'title', 'essential', 'dataKind', 'match'], {
+            entryId: uuid,
+            title: str(),
+            essential: bool,
+            dataKind: en('number', 'quantity', 'table', 'document', 'text', 'date', 'list'),
+            unit: str(),
+            match: $('OpportunityMatch'),
+          }),
+        ),
+      }),
+    ],
+  },
+  SuggestedLink: obj(['requirementId', 'title', 'status', 'source', 'label', 'reasons'], {
+    requirementId: uuid,
+    title: str(),
+    status: en('met', 'likely'),
+    source: anyObj('A data source value (C1 dataSource kind), ready for linkRequirement.'),
+    label: str(),
+    reasons: arr(str()),
+  }),
+  SuggestedLinkPage: page('SuggestedLink'),
+  OpportunityExplanation: obj(['repositoryId', 'fit', 'statements', 'aiCallId'], {
+    repositoryId: uuid,
+    fit: en('strong', 'partial', 'low'),
+    statements: arr(
+      obj(['text', 'sources'], {
+        text: str(),
+        sources: arr($('SourceRef'), {
+          minItems: 1,
+          description:
+            'Entry sources: the playbook’s entries at its release, or the company’s own.',
+        }),
+      }),
+      { maxItems: 3 },
+    ),
+    aiCallId: uuid,
+  }),
   AnswerRequest: obj(['scope', 'question'], {
     scope: obj(['kind', 'repositoryId'], { kind: en('repository', 'brain'), repositoryId: uuid }),
     question: str({ minLength: 1, maxLength: 2000 }),
@@ -2321,6 +2419,57 @@ const ops = [
 
   [
     'get',
+    '/organisations/{orgId}/opportunities',
+    'scanOpportunities',
+    'Opportunities',
+    'Which playbooks fit the company',
+    {
+      res: 'OpportunitySummaryPage',
+      query: [q('fit', en('strong', 'partial', 'low')), Q.cursor, Q.limit],
+      description:
+        'Change request 043. The latest release of every playbook the company can see in the Library, apart from its own organisation’s, at most 200, best fit first. Read from what the Hub knows about the company (the Company Brain, dataset columns and units, connected apps’ read tools), never dataset rows or calls to apps. Rule-based, with no AI. Nothing is stored, and no publisher or other organisation learns of it.',
+    },
+  ],
+  [
+    'get',
+    '/organisations/{orgId}/opportunities/{repositoryId}',
+    'getOpportunity',
+    'Opportunities',
+    'How one playbook fits the company',
+    {
+      res: 'Opportunity',
+      description:
+        'Change request 043. Each data requirement with the company data that best matches it and why, or what is missing and where companies usually find it.',
+    },
+  ],
+  [
+    'post',
+    '/organisations/{orgId}/opportunities/{repositoryId}/explanation',
+    'explainOpportunity',
+    'Opportunities',
+    'Ask AI why a playbook fits or not',
+    {
+      res: 'OpportunityExplanation',
+      ai: true,
+      description:
+        'Change request 043. At most three statements, each citing the playbook’s or the company’s own entries; statements citing nothing usable are dropped. AI_NOT_CONNECTED (503) without a model: the rule-based fit stands on its own.',
+    },
+  ],
+  [
+    'get',
+    '/repositories/{repositoryId}/adaptation/suggested-links',
+    'listSuggestedLinks',
+    'Adaptation',
+    'Company data that matches each requirement not yet linked',
+    {
+      res: 'SuggestedLinkPage',
+      query: [Q.cursor, Q.limit],
+      description:
+        'Change request 043. For a fork: each data requirement with no usable link and the company data the opportunity scan matches to it, ready to link with linkRequirement. Inside the forking organisation only.',
+    },
+  ],
+  [
+    'get',
     '/repositories/{repositoryId}/adaptation',
     'getAdaptation',
     'Adaptation',
@@ -3025,6 +3174,7 @@ const TAGS = {
   Adaptation: 'Fitting a forked playbook to the company.',
   Authoring: 'Capturing expertise with AI help.',
   Answers: 'Questions answered with cited sources.',
+  Opportunities: 'Which playbooks fit the company, worked out from what the Hub knows about it.',
   Automations: 'Automations, runs and approvals.',
   Notifications: 'Inbox and preferences.',
   Operators: 'Platform administration by Hub staff.',
@@ -3125,7 +3275,7 @@ const doc = {
   openapi: '3.1.0',
   info: {
     title: 'The Hub API',
-    version: '1.13.0',
+    version: '1.14.0',
     description:
       'C9. Every operation calls the same core service as the screens, with the same permission and review rules. People sign in with a session cookie; programs and AI agents use an access token. Reading something you cannot see returns 404, not 403. Errors always use the Error shape with a code from C10.',
     license: { name: 'Proprietary', url: 'https://hub.local/terms' },
@@ -3298,6 +3448,12 @@ const tools = [
     'Ask a question of a repository or the Company Brain; every statement cites its source.',
   ],
   ['get_answer', 'getAnswer', 'read', 'An answer the user asked earlier, with its sources.'],
+  [
+    'scan_opportunities',
+    'scanOpportunities',
+    'read',
+    "Which playbooks fit the user's company, from what the Hub knows about its systems and data.",
+  ],
   ['list_automations', 'listAutomations', 'read', "Automations in the user's organisation."],
   ['get_automation', 'getAutomation', 'read', 'One automation with its workflow.'],
   [

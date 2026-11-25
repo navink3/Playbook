@@ -73,6 +73,7 @@ export const SINGLETON_TABLES = new Set([
   'file_texts',
   'capture_materials',
   'adaptations',
+  'automation_goals',
   'search_documents',
 ]);
 

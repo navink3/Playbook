@@ -189,6 +189,12 @@
       "description": "An answer the user asked earlier, with its sources."
     },
     {
+      "name": "scan_opportunities",
+      "operationId": "scanOpportunities",
+      "access": "read",
+      "description": "Which playbooks fit the user's company, from what the Hub knows about its systems and data."
+    },
+    {
       "name": "list_automations",
       "operationId": "listAutomations",
       "access": "read",

@@ -12,6 +12,7 @@ import { FormFeedback } from '../identity/form-feedback';
 import { issuesFor } from '../identity/form-state';
 import { useFormAction } from '../repository/use-form-action';
 import {
+  acceptSuggestedLinkAction,
   clearSettingAction,
   declineCustomisationAction,
   linkRequirementAction,
@@ -377,6 +378,38 @@ export function StartAdaptationDraftForm({ repositoryId }: { repositoryId: strin
       <input type="hidden" name="repositoryId" value={repositoryId} />
       <Button type="submit" variant="primary" disabled={pending}>
         {pending ? 'Starting…' : 'Adapt in a draft'}
+      </Button>
+      <FormFeedback state={state} />
+    </form>
+  );
+}
+
+/** Links a requirement to the company data the opportunity scan suggested, in one click. */
+export function SuggestedLinkForm({
+  where,
+  requirementId,
+  requirementTitle,
+  source,
+}: {
+  where: Where;
+  requirementId: string;
+  requirementTitle: string;
+  /** The data source, as JSON. */
+  source: string;
+}) {
+  const { state, pending, formProps } = useFormAction(acceptSuggestedLinkAction);
+  return (
+    <form {...formProps} className="space-y-1">
+      <WhereFields {...where} />
+      <input type="hidden" name="requirementId" value={requirementId} />
+      <input type="hidden" name="source" value={source} />
+      <Button
+        type="submit"
+        size="sm"
+        disabled={pending}
+        aria-label={`Link it for ${requirementTitle}`}
+      >
+        {pending ? 'Linking…' : 'Link it'}
       </Button>
       <FormFeedback state={state} />
     </form>

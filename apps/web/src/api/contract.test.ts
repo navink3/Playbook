@@ -24,6 +24,7 @@ import {
   ADAPTATION_PURPOSE,
   EXTRACTION_PURPOSE,
   GENERATION_PURPOSE,
+  OPPORTUNITY_PURPOSE,
   activateAutomation,
   addShare,
   approveAutomation,
@@ -1089,6 +1090,74 @@ const SCENARIOS: Scenario[] = [
       ]);
     },
   },
+  // ------------------------------------------------------------ opportunity scan (change request 043)
+  {
+    operationId: 'listSuggestedLinks',
+    as: 'bEditor',
+    path: (w) => ({ repositoryId: w.ids.fork! }),
+    then: (body, w) => {
+      expectAllDeclared('listSuggestedLinks', body);
+      for (const item of body.items as { requirementId: string; source: { kind: string } }[]) {
+        expect(item.requirementId).toBe(w.ids.requirement);
+        expect(['brain-entry', 'dataset-column', 'connector-tool']).toContain(item.source.kind);
+      }
+    },
+  },
+  {
+    operationId: 'scanOpportunities',
+    as: 'bViewer',
+    path: (w) => ({ orgId: w.b.id }),
+    then: (body, w) => {
+      expectAllDeclared('scanOpportunities', body);
+      const items = body.items as { repository: { id: string }; fork?: { repositoryId: string } }[];
+      expect(items.find((i) => i.repository.id === w.ids.repository)).toMatchObject({
+        fork: { repositoryId: w.ids.fork },
+      });
+    },
+  },
+  {
+    operationId: 'getOpportunity',
+    as: 'bViewer',
+    path: (w) => ({ orgId: w.b.id, repositoryId: w.ids.repository! }),
+    then: (body, w) => {
+      expectAllDeclared('getOpportunity', body);
+      expect(body).toMatchObject({ repository: { id: w.ids.repository } });
+      expect(Array.isArray(body.requirements)).toBe(true);
+    },
+  },
+  {
+    operationId: 'explainOpportunity',
+    as: 'bViewer',
+    // The scripted model cites the first source it is given: an entry of the playbook.
+    before: async () => {
+      setAiGateway(
+        createAiGateway({
+          provider: new ScriptedProvider().queue(OPPORTUNITY_PURPOSE, {
+            output: {
+              statements: [
+                { text: 'It fits the data you have.', citations: ['source-1'] },
+                { text: 'Made up.', citations: ['source-999'] },
+              ],
+            },
+          }),
+        }),
+      );
+    },
+    path: (w) => ({ orgId: w.b.id, repositoryId: w.ids.repository! }),
+    then: (body, w) => {
+      setAiGateway(undefined);
+      expectAllDeclared('explainOpportunity', body);
+      expect(body).toMatchObject({
+        repositoryId: w.ids.repository,
+        statements: [
+          {
+            text: 'It fits the data you have.',
+            sources: [expect.objectContaining({ kind: 'entry', repositoryId: w.ids.repository })],
+          },
+        ],
+      });
+    },
+  },
   {
     operationId: 'linkRequirement',
     as: 'bEditor',
@@ -1373,6 +1442,54 @@ const SCENARIOS: Scenario[] = [
     then: (body) => {
       expect(body).toMatchObject({ state: 'paused' });
     },
+  },
+  // ------------------------------------------------------------ automation progress (change request 042)
+  {
+    operationId: 'listAutomationProgress',
+    as: 'aViewer',
+    path: (w) => ({ orgId: w.a.id }),
+    query: () => ({ days: '7' }),
+    then: (body, w) => {
+      expectAllDeclared('listAutomationProgress', body);
+      const items = body.items as { automationId: string; runs: { total: number } }[];
+      expect(items.find((i) => i.automationId === w.ids.automation)).toBeDefined();
+    },
+  },
+  {
+    operationId: 'setAutomationGoal',
+    as: 'aEditor',
+    path: (w) => ({ automationId: w.ids.automation! }),
+    body: () => ({ stepId: 'total', direction: 'higher', target: 2000, dueOn: '2027-06-30' }),
+    then: (body) => {
+      expectAllDeclared('setAutomationGoal', body);
+      expect(body).toMatchObject({
+        stepId: 'total',
+        label: 'Work out the total',
+        direction: 'higher',
+        target: 2000,
+        dueOn: '2027-06-30',
+      });
+    },
+  },
+  {
+    operationId: 'getAutomationProgress',
+    as: 'aViewer',
+    path: (w) => ({ automationId: w.ids.automation! }),
+    query: () => ({ days: '30' }),
+    then: (body, w) => {
+      expectAllDeclared('getAutomationProgress', body);
+      expect(body).toMatchObject({
+        automationId: w.ids.automation,
+        period: { days: 30 },
+        goal: { stepId: 'total', target: 2000 },
+      });
+      expect((body.activity as { runs: { cancelled: number } }).runs.cancelled).toBeGreaterThan(0);
+    },
+  },
+  {
+    operationId: 'clearAutomationGoal',
+    as: 'aEditor',
+    path: (w) => ({ automationId: w.ids.automation! }),
   },
   {
     operationId: 'listPendingApprovals',

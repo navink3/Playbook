@@ -509,3 +509,51 @@ test('4. With no AI key, the screen says AI is not connected and the manual path
   await expect(page.getByText('Complete', { exact: true })).toBeVisible();
   await page.close();
 });
+
+test('5. The opportunity scan ranks the playbook from the company’s data, and its suggestions link on screen', async () => {
+  test.setTimeout(600_000);
+  const page = await companyContext.newPage();
+
+  // Opportunities: the playbook, with what the company has of what it needs.
+  await visit(page, '/opportunities');
+  await expect(page.getByRole('heading', { level: 1, name: 'Opportunities' })).toBeVisible();
+  const card = page
+    .getByRole('list', { name: 'Playbooks by fit' })
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('link', { name: NAMES.playbook, exact: true }) });
+  await expect(card.getByText('Partial fit')).toBeVisible();
+  await expect(
+    card.getByText('You have 1 of the 2 things it needs, and probably 1 more.'),
+  ).toBeVisible();
+  expect(await axeViolations(page)).toEqual([]);
+
+  // One playbook: each thing it needs, and what of the company's matches it.
+  await card.getByRole('link', { name: NAMES.playbook, exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: NAMES.playbook })).toBeVisible();
+  const needs = page.getByRole('list', { name: 'What it needs' });
+  const terms = needs.getByRole('listitem').filter({ hasText: NAMES.terms }).first();
+  await expect(terms.getByText('You have it')).toBeVisible();
+  await expect(terms.getByText(NAMES.fact, { exact: true })).toBeVisible();
+  await expect(
+    page.getByText('AI is not connected yet, so there is no written reason.'),
+  ).toBeVisible();
+  expect(await axeViolations(page)).toEqual([]);
+
+  // A new fork: the Adapt screen suggests the company's data, linked in one click.
+  const forkId = await newFork(company, playbook, 'five');
+  await visit(page, `/repositories/${forkId}/adapt`);
+  const suggested = page.getByRole('list', { name: 'Suggested links' });
+  await expect(suggested).toBeVisible();
+  await suggested.getByRole('button', { name: `Link it for ${NAMES.terms}` }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Linked to your data.' })).toBeVisible();
+  await expect(
+    page.getByRole('list', { name: 'Suggested links' }).getByRole('button', {
+      name: `Link it for ${NAMES.terms}`,
+    }),
+  ).toHaveCount(0);
+  await expect(
+    item(page, 'Data requirements', NAMES.terms).getByText('Linked', { exact: true }),
+  ).toBeVisible();
+  expect(await axeViolations(page)).toEqual([]);
+  await page.close();
+});

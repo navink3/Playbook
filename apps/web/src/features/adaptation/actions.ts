@@ -8,7 +8,7 @@
  */
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
-import { validationError } from '@hub/contracts';
+import { validationError, type DataSourceValue } from '@hub/contracts';
 import { appDatabase, linkRequirement, proposeCustomisations, unlinkRequirement } from '@hub/core';
 import { toHubErrorShape } from '../../ui';
 import type { FormState } from '../identity/form-state';
@@ -204,4 +204,67 @@ export async function startAdaptationDraftAction(
   }
   refresh(where.repositoryId);
   redirect(adaptationPaths.adapt(where.repositoryId, { draft: draftId }));
+}
+
+/** A data source as the suggestion form sends it (JSON), checked before use. */
+function suggestedSource(raw: string): DataSourceValue | null {
+  let value: unknown;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!value || typeof value !== 'object') return null;
+  const v = value as Record<string, unknown>;
+  const str = (key: string) => (typeof v[key] === 'string' ? (v[key] as string) : undefined);
+  if (v.kind === 'brain-entry' && str('entryId'))
+    return {
+      kind: 'brain-entry',
+      entryId: str('entryId')!,
+      ...(str('field') ? { field: str('field')! } : {}),
+    };
+  if (v.kind === 'dataset-column' && str('datasetId') && str('column'))
+    return { kind: 'dataset-column', datasetId: str('datasetId')!, column: str('column')! };
+  if (v.kind === 'connector-tool' && str('connectionId') && str('toolId'))
+    return {
+      kind: 'connector-tool',
+      connectionId: str('connectionId')!,
+      toolId: str('toolId')!,
+      ...(str('outputPath') ? { outputPath: str('outputPath')! } : {}),
+    };
+  return null;
+}
+
+/** Links a requirement to the company data the opportunity scan suggested (change request 043). */
+export async function acceptSuggestedLinkAction(
+  previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const { actor, where } = await actorFor(form);
+  try {
+    const source = suggestedSource(text(form, 'source'));
+    if (!source)
+      throw validationError([
+        {
+          field: '/source',
+          code: 'invalid',
+          message: 'This suggestion could not be read. Reload the page.',
+        },
+      ]);
+    await linkRequirement(appDatabase(), actor, {
+      ...where,
+      requirementId: text(form, 'requirementId'),
+      source,
+      note: 'Suggested by the opportunity scan.',
+    });
+  } catch (error) {
+    return failed(error);
+  }
+  // The suggestion goes once linked, so the confirmation is shown above the list instead.
+  refresh(where.repositoryId);
+  const path = adaptationPaths.adapt(
+    where.repositoryId,
+    where.draftId ? { draft: where.draftId } : {},
+  );
+  redirect(`${path}${path.includes('?') ? '&' : '?'}suggestion=linked`);
 }
