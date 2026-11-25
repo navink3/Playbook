@@ -10,11 +10,18 @@
  */
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { ERROR_CODES, TERMS, type QuantityValue, type UnitsRegistry } from '@hub/contracts';
+import {
+  ERROR_CODES,
+  TERMS,
+  type Actor,
+  type QuantityValue,
+  type UnitsRegistry,
+} from '@hub/contracts';
 import {
   appDatabase,
   getAdaptation,
   listAutomationRecommendations,
+  listSuggestedLinks,
   type Adaptation,
   type AdaptationRequirement,
   type EntryView as EntryRecord,
@@ -49,6 +56,7 @@ import {
   ProposeCustomisationsForm,
   SettingForm,
   StartAdaptationDraftForm,
+  SuggestedLinkForm,
   UnlinkRequirementForm,
 } from './forms';
 import {
@@ -198,6 +206,8 @@ export async function AdaptScreen({
         <IndustryLine adaptation={adaptation} industries={values.industries} />
         <DraftNotice context={context} reviewOnly={reviewOnly} />
       </section>
+
+      {writable ? <SuggestedLinksSection actor={actor} where={where} /> : null}
 
       <RequirementsSection
         adaptation={adaptation}
@@ -401,6 +411,60 @@ function DraftNotice({ context, reviewOnly }: { context: AdaptContext; reviewOnl
 }
 
 // ------------------------------------------------------------ requirements
+
+/**
+ * Company data the opportunity scan matches to the requirements not linked yet (change request
+ * 043), each linked in one click. Shown only when there is something to suggest.
+ */
+async function SuggestedLinksSection({
+  actor,
+  where,
+}: {
+  actor: Actor;
+  where: { repositoryId: string; draftId?: string };
+}) {
+  const suggestions = await listSuggestedLinks(appDatabase(), actor, {
+    repositoryId: where.repositoryId,
+  }).catch(() => []);
+  if (suggestions.length === 0) return null;
+  return (
+    <Section
+      title="Suggested from your data"
+      description="Data of yours that looks like what the playbook needs. Check each before linking it."
+    >
+      <ul className="space-y-3" aria-label="Suggested links">
+        {suggestions.map((s) => (
+          <li key={s.requirementId}>
+            <Panel className="flex flex-wrap items-start justify-between gap-3">
+              <div className="space-y-1">
+                <p className="text-base">
+                  <span className="font-medium">
+                    <UserText>{s.title}</UserText>
+                  </span>{' '}
+                  from <UserText>{s.label}</UserText>{' '}
+                  <Badge tone={s.status === 'met' ? 'positive' : 'caution'}>
+                    {s.status === 'met' ? 'Good match' : 'Possible match'}
+                  </Badge>
+                </p>
+                <ul className="list-disc pl-5 text-sm text-ink-muted">
+                  {s.reasons.map((r, i) => (
+                    <li key={i}>{r}</li>
+                  ))}
+                </ul>
+              </div>
+              <SuggestedLinkForm
+                where={where}
+                requirementId={s.requirementId}
+                requirementTitle={s.title}
+                source={JSON.stringify(s.source)}
+              />
+            </Panel>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
 
 function RequirementsSection({
   adaptation,

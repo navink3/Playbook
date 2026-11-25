@@ -1509,6 +1509,31 @@ export {
   type RunMoment,
   type SetAutomationGoalInput,
 } from './progress/index.js';
+// ------------------------------------------------------------ opportunity scan (change request 043)
+export {
+  /** Every playbook the company can see, ranked by how well its data fits (nothing stored). */
+  scanOpportunities,
+  /** One playbook in full: each data requirement with what matches it, or what is missing. */
+  getOpportunity,
+  /** For a fork: company data the scan matches to each requirement not yet linked. */
+  listSuggestedLinks,
+  /** AI's short reason a playbook fits or not, each statement citing its sources. */
+  explainOpportunity,
+  OPPORTUNITY_PURPOSE,
+  FITS,
+  MAX_SCANNED_PLAYBOOKS,
+  type Caution as OpportunityCaution,
+  type Fit,
+  type MatchStatus,
+  type NeedCounts,
+  type NeedMatch,
+  type Opportunity,
+  type OpportunityExplanation,
+  type OpportunitySummary,
+  type RecipeFit,
+  type RequirementFit,
+  type SuggestedLink,
+} from './opportunities/index.js';
 // ------------------------------------------------------------ automation generation (WP-33)
 export {
   /** Proposes a draft automation from a recipe of an adapted playbook or a description, validated first. */

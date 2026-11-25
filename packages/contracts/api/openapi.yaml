@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: The Hub API
-  version: 1.13.0
+  version: 1.14.0
   description: C9. Every operation calls the same core service as the screens, with the same permission and review rules. People sign in with a session cookie; programs and AI agents use an access token. Reading something you cannot see returns 404, not 403. Errors always use the Error shape with a code from C10.
   license:
     name: Proprietary
@@ -52,6 +52,8 @@ tags:
     description: Capturing expertise with AI help.
   - name: Answers
     description: Questions answered with cited sources.
+  - name: Opportunities
+    description: Which playbooks fit the company, worked out from what the Hub knows about it.
   - name: Automations
     description: Automations, runs and approvals.
   - name: Notifications
@@ -4088,6 +4090,179 @@ paths:
         '500':
           $ref: '#/components/responses/E500'
       security: []
+  /organisations/{orgId}/opportunities:
+    get:
+      operationId: scanOpportunities
+      tags:
+        - Opportunities
+      summary: Which playbooks fit the company
+      description: Change request 043. The latest release of every playbook the company can see in the Library, apart from its own organisation’s, at most 200, best fit first. Read from what the Hub knows about the company (the Company Brain, dataset columns and units, connected apps’ read tools), never dataset rows or calls to apps. Rule-based, with no AI. Nothing is stored, and no publisher or other organisation learns of it.
+      parameters:
+        - name: orgId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: fit
+          in: query
+          schema:
+            type: string
+            enum:
+              - strong
+              - partial
+              - low
+        - name: cursor
+          in: query
+          schema:
+            type: string
+          description: Cursor from the previous page.
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpportunitySummaryPage'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+  /organisations/{orgId}/opportunities/{repositoryId}:
+    get:
+      operationId: getOpportunity
+      tags:
+        - Opportunities
+      summary: How one playbook fits the company
+      description: Change request 043. Each data requirement with the company data that best matches it and why, or what is missing and where companies usually find it.
+      parameters:
+        - name: orgId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: repositoryId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Opportunity'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+  /organisations/{orgId}/opportunities/{repositoryId}/explanation:
+    post:
+      operationId: explainOpportunity
+      tags:
+        - Opportunities
+      summary: Ask AI why a playbook fits or not
+      description: 'Change request 043. At most three statements, each citing the playbook’s or the company’s own entries; statements citing nothing usable are dropped. AI_NOT_CONNECTED (503) without a model: the rule-based fit stands on its own.'
+      parameters:
+        - name: orgId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: repositoryId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpportunityExplanation'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+        '502':
+          $ref: '#/components/responses/E502'
+        '503':
+          $ref: '#/components/responses/E503'
+  /repositories/{repositoryId}/adaptation/suggested-links:
+    get:
+      operationId: listSuggestedLinks
+      tags:
+        - Adaptation
+      summary: Company data that matches each requirement not yet linked
+      description: 'Change request 043. For a fork: each data requirement with no usable link and the company data the opportunity scan matches to it, ready to link with linkRequirement. Inside the forking organisation only.'
+      parameters:
+        - name: repositoryId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: cursor
+          in: query
+          schema:
+            type: string
+          description: Cursor from the previous page.
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuggestedLinkPage'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
   /repositories/{repositoryId}/adaptation:
     get:
       operationId: getAdaptation
@@ -9594,6 +9769,320 @@ components:
         data:
           type: object
           additionalProperties: true
+    OpportunityCaution:
+      type: object
+      required:
+        - kind
+        - text
+      properties:
+        kind:
+          type: string
+          enum:
+            - industry
+            - condition
+        text:
+          type: string
+        entryId:
+          type: string
+          format: uuid
+          description: 'For a condition: its entry in the playbook.'
+    OpportunityRecipe:
+      type: object
+      required:
+        - entryId
+        - title
+        - ready
+        - missing
+      properties:
+        entryId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        ready:
+          type: boolean
+          description: Every data requirement it needs is met.
+        missing:
+          type: array
+          items:
+            type: string
+          description: The requirements it needs that are not met, by title.
+    OpportunitySummary:
+      type: object
+      required:
+        - repository
+        - creator
+        - release
+        - fit
+        - score
+        - needs
+        - cautions
+        - recipes
+      properties:
+        repository:
+          type: object
+          required:
+            - id
+            - name
+            - industryCodes
+          properties:
+            id:
+              type: string
+              format: uuid
+            name:
+              type: string
+            summary:
+              type: string
+            objective:
+              type: string
+            industryCodes:
+              type: array
+              items:
+                type: string
+        creator:
+          type: object
+          required:
+            - id
+            - name
+            - slug
+          properties:
+            id:
+              type: string
+            name:
+              type: string
+            slug:
+              type: string
+        release:
+          type: object
+          required:
+            - id
+            - version
+          properties:
+            id:
+              type: string
+              format: uuid
+            version:
+              type: string
+        fit:
+          type: string
+          enum:
+            - strong
+            - partial
+            - low
+          description: 'Strong: every essential data requirement met and written for the company’s industry (or none). Partial: at least half met or likely. Low: the rest.'
+        score:
+          type: number
+          minimum: 0
+          maximum: 1
+        needs:
+          type: object
+          required:
+            - total
+            - met
+            - likely
+            - missing
+            - essentialMissing
+          properties:
+            total:
+              type: integer
+            met:
+              type: integer
+            likely:
+              type: integer
+            missing:
+              type: integer
+            essentialMissing:
+              type: integer
+        cautions:
+          type: array
+          items:
+            $ref: '#/components/schemas/OpportunityCaution'
+        recipes:
+          type: array
+          items:
+            $ref: '#/components/schemas/OpportunityRecipe'
+        fork:
+          type: object
+          required:
+            - repositoryId
+            - name
+          properties:
+            repositoryId:
+              type: string
+              format: uuid
+            name:
+              type: string
+    OpportunitySummaryPage:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OpportunitySummary'
+        nextCursor:
+          type: string
+          description: Pass as cursor to get the next page. Absent on the last page.
+    OpportunityMatch:
+      type: object
+      required:
+        - status
+        - reasons
+        - strength
+      properties:
+        status:
+          type: string
+          enum:
+            - met
+            - likely
+            - missing
+        candidate:
+          type: object
+          required:
+            - source
+            - label
+            - basis
+          properties:
+            source:
+              type: object
+              additionalProperties: true
+              description: A data source value (C1 dataSource kind), ready for linkRequirement.
+            label:
+              type: string
+            basis:
+              type: string
+              enum:
+                - verified-fact
+                - industry-knowledge
+                - assumption
+                - expert-knowledge
+        reasons:
+          type: array
+          items:
+            type: string
+        strength:
+          type: number
+          minimum: 0
+          maximum: 1
+    Opportunity:
+      allOf:
+        - $ref: '#/components/schemas/OpportunitySummary'
+        - type: object
+          required:
+            - requirements
+          properties:
+            requirements:
+              type: array
+              items:
+                type: object
+                required:
+                  - entryId
+                  - title
+                  - essential
+                  - dataKind
+                  - match
+                properties:
+                  entryId:
+                    type: string
+                    format: uuid
+                  title:
+                    type: string
+                  essential:
+                    type: boolean
+                  dataKind:
+                    type: string
+                    enum:
+                      - number
+                      - quantity
+                      - table
+                      - document
+                      - text
+                      - date
+                      - list
+                  unit:
+                    type: string
+                  match:
+                    $ref: '#/components/schemas/OpportunityMatch'
+    SuggestedLink:
+      type: object
+      required:
+        - requirementId
+        - title
+        - status
+        - source
+        - label
+        - reasons
+      properties:
+        requirementId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        status:
+          type: string
+          enum:
+            - met
+            - likely
+        source:
+          type: object
+          additionalProperties: true
+          description: A data source value (C1 dataSource kind), ready for linkRequirement.
+        label:
+          type: string
+        reasons:
+          type: array
+          items:
+            type: string
+    SuggestedLinkPage:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SuggestedLink'
+        nextCursor:
+          type: string
+          description: Pass as cursor to get the next page. Absent on the last page.
+    OpportunityExplanation:
+      type: object
+      required:
+        - repositoryId
+        - fit
+        - statements
+        - aiCallId
+      properties:
+        repositoryId:
+          type: string
+          format: uuid
+        fit:
+          type: string
+          enum:
+            - strong
+            - partial
+            - low
+        statements:
+          type: array
+          items:
+            type: object
+            required:
+              - text
+              - sources
+            properties:
+              text:
+                type: string
+              sources:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SourceRef'
+                minItems: 1
+                description: 'Entry sources: the playbook’s entries at its release, or the company’s own.'
+          maxItems: 3
+        aiCallId:
+          type: string
+          format: uuid
     AnswerRequest:
       type: object
       required:
