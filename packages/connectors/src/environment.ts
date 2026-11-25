@@ -31,6 +31,8 @@ export interface ConnectorEnvironment {
   readonly oauthStateTtlMs: number;
   /** Longest a single tool call may take. */
   readonly callTimeoutMs: number;
+  /** Waits (for an app that says "slow down"); ends early, rejecting, when the call is cancelled. */
+  wait(ms: number, signal: AbortSignal): Promise<void>;
 }
 
 export interface ConnectorEnvironmentOptions {
@@ -44,6 +46,23 @@ export interface ConnectorEnvironmentOptions {
   now?: () => Date;
   oauthStateTtlMs?: number;
   callTimeoutMs?: number;
+  wait?: (ms: number, signal: AbortSignal) => Promise<void>;
+}
+
+/** Waits with a timer; rejects as soon as the signal is cancelled. */
+export function defaultWait(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    if (signal.aborted) return reject(signal.reason as Error);
+    const timer = setTimeout(() => {
+      signal.removeEventListener('abort', cancelled);
+      resolve();
+    }, ms);
+    const cancelled = () => {
+      clearTimeout(timer);
+      reject(signal.reason as Error);
+    };
+    signal.addEventListener('abort', cancelled, { once: true });
+  });
 }
 
 /** Ten minutes. */
@@ -98,5 +117,6 @@ export function createConnectorEnvironment(
     now: options.now ?? (() => new Date()),
     oauthStateTtlMs: options.oauthStateTtlMs ?? DEFAULT_OAUTH_STATE_TTL_MS,
     callTimeoutMs: options.callTimeoutMs ?? DEFAULT_CALL_TIMEOUT_MS,
+    wait: options.wait ?? defaultWait,
   };
 }

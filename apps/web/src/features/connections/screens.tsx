@@ -50,6 +50,18 @@ function keyFieldsOf(definition: ConnectorDefinition | undefined): KeyField[] {
   return auth?.kind === 'api-key' ? auth.fields : [];
 }
 
+/** What an app people sign in to asks about the account first (C6 account, "from person"). */
+function accountFieldsOf(definition: ConnectorDefinition | undefined) {
+  if (definition?.auth?.kind !== 'oauth2') return [];
+  return (definition.account?.fields ?? [])
+    .filter((f) => f.from === 'person')
+    .map((f) => ({
+      key: f.key,
+      label: f.label,
+      ...(f.description ? { description: f.description } : {}),
+    }));
+}
+
 const ONLY_MANAGERS = 'Only owners and admins connect apps and choose what automations may do.';
 
 /** One app in the catalogue, with whether it can be connected. */
@@ -103,6 +115,7 @@ function ConnectPanel({ app, canManage }: { app: ConnectorDefinition; canManage:
               connectorId={app.id}
               appName={app.name}
               keyFields={keyFieldsOf(app)}
+              accountFields={accountFieldsOf(app)}
               signsIn={app.auth?.kind === 'oauth2'}
             />
           </>
@@ -317,6 +330,7 @@ export async function ConnectionScreen({
                   <ReconnectForm
                     connectionId={connection.id}
                     keyFields={keyFieldsOf(app)}
+                    accountFields={accountFieldsOf(app)}
                     signsIn={app.auth?.kind === 'oauth2'}
                   />
                 </Section>

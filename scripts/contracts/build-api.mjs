@@ -669,6 +669,9 @@ const schemas = {
     connectorId: str(),
     name: str(),
     credentials: anyObj('For api-key connectors: the field values. Never returned.'),
+    account: anyObj(
+      'For OAuth connectors whose definition asks the person which account to connect (account fields "from person"): those values, by key (change request 041). Never returned.',
+    ),
   }),
   ConnectionCreated: obj(['connection'], {
     connection: $('Connection'),
@@ -2193,7 +2196,7 @@ const ops = [
       media: 'text/html',
       resDescription: 'Connected, or why not, as a page',
       description:
-        'The browser arrives here from the app. Every ordinary outcome is a page in plain words with a link back to connected apps: connected; the sign-in was cancelled or refused; the sign-in link was used already or has expired; or the person is not signed in to the Hub. Only an address without a state is refused as data (VALIDATION_FAILED).',
+        'The browser arrives here from the app. Every ordinary outcome is a page in plain words with a link back to connected apps: connected; the sign-in was cancelled or refused; the sign-in link was used already or has expired; or the person is not signed in to the Hub. Only an address without a state is refused as data (VALIDATION_FAILED). Anything else the app adds to the address is read only where its definition names it as an account value "from callback" (change request 041).',
       errors: ['422', '500'],
       query: [{ ...q('state', str()), required: true }, q('code', str()), q('error', str())],
       security: [],
@@ -2945,7 +2948,7 @@ const doc = {
   openapi: '3.1.0',
   info: {
     title: 'The Hub API',
-    version: '1.11.0',
+    version: '1.12.0',
     description:
       'C9. Every operation calls the same core service as the screens, with the same permission and review rules. People sign in with a session cookie; programs and AI agents use an access token. Reading something you cannot see returns 404, not 403. Errors always use the Error shape with a code from C10.',
     license: { name: 'Proprietary', url: 'https://hub.local/terms' },

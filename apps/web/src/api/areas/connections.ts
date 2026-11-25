@@ -51,6 +51,21 @@ function failurePage(error: HubError): Response {
   );
 }
 
+/**
+ * Everything else the app added to the return address, by name: some apps say there which account
+ * was connected (change request 041). Core reads only the names the app's definition asks for.
+ * Kept small: at most 30 values, each no longer than core accepts.
+ */
+function returnParameters(request: Request): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [name, value] of new URL(request.url).searchParams) {
+    if (['state', 'code', 'error'].includes(name) || value.length > 2000) continue;
+    if (Object.keys(out).length >= 30) break;
+    out[name] = value;
+  }
+  return out;
+}
+
 export const connectionOperations = operations({
   listConnectors: {
     handle: async ({ db, actor, query, options }) =>
@@ -101,7 +116,7 @@ export const connectionOperations = operations({
 
   completeOAuth: {
     caller: 'public',
-    handle: async ({ db, caller, query }) => {
+    handle: async ({ db, caller, query, request }) => {
       if (caller.kind !== 'session') return failurePage(new HubError('UNAUTHENTICATED'));
       if (!caller.actor) return failurePage(new HubError('NOT_FOUND'));
       try {
@@ -109,6 +124,7 @@ export const connectionOperations = operations({
           state: query.state as string,
           ...(query.code !== undefined ? { code: query.code as string } : {}),
           ...(query.error !== undefined ? { error: query.error as string } : {}),
+          params: returnParameters(request),
         });
         return returnPage(done.redirectTo ?? `/connections/${done.connection.id}`);
       } catch (error) {

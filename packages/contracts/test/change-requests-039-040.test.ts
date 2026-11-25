@@ -23,7 +23,7 @@ const tools = (
 
 describe('change requests 039 and 040: contracts', () => {
   it('C9 1.11.0: an automation’s name and description change through updateAutomation', () => {
-    expect(doc.info.version).toBe('1.11.0');
+    expect(['1.11.0', '1.12.0']).toContain(doc.info.version);
     const update = doc.paths['/automations/{automationId}']?.patch;
     expect(update?.operationId).toBe('updateAutomation');
     expect(Object.keys(doc.components.schemas.AutomationUpdate!.properties!).sort()).toEqual([

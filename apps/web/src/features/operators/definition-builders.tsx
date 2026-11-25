@@ -18,6 +18,7 @@ import {
   APP_CATEGORIES,
   CATEGORIES,
   CATEGORY_LABELS,
+  EXTRA_SETTING_LABELS,
   DATA_SOURCES,
   DATA_SOURCE_LABELS,
   FIELD_KINDS,
@@ -909,6 +910,9 @@ export function AppBuilder({ apps }: { apps: readonly AppChoice[] }) {
   const issues = issuesOf(state);
   const set = (change: Partial<AppDraft>) => setDraft((d) => ({ ...d, ...change }));
   const at = (part: string) => issuesAt(issues, `/${part}`);
+  const kept = [...Object.keys(draft.extra), ...Object.keys(draft.authExtra)].map(
+    (key) => EXTRA_SETTING_LABELS[key] ?? key,
+  );
   const text = (
     part: keyof AppDraft,
     label: string,
@@ -1197,6 +1201,12 @@ export function AppBuilder({ apps }: { apps: readonly AppChoice[] }) {
           onChange={(e) => set({ toolsText: e.currentTarget.value })}
         />
       </Field>
+      {kept.length > 0 ? (
+        <p role="note" className="text-sm text-ink-muted">
+          This app also has settings this form does not show: {kept.join(', ')}. They are kept as
+          they are. To change them, write the definition as structured text.
+        </p>
+      ) : null}
       <FormFeedback state={state} fields={placed(issues, APP_PARTS)} />
       <Button type="submit" variant="primary" disabled={pending}>
         {pending ? 'Publishing…' : 'Publish app'}

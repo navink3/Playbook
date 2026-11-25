@@ -23,6 +23,7 @@ export {
   connectorDefinitionIssues,
   listConnectorDefinitionVersions,
   listEntryTypeVersions,
+  connectorRequestIssues,
   parseDefinitionText,
   parseToolsText,
   publishConnectorDefinition,

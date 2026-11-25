@@ -11,7 +11,7 @@ import {
   type ValidationIssue,
 } from '@hub/contracts';
 import { loadConnectorCatalogue } from '@hub/contracts/data';
-import { connectorSettingIssues } from '@hub/core';
+import { connectorRequestIssues, connectorSettingIssues } from '@hub/core';
 import { schema, type Database, type Transaction } from '@hub/db';
 import { mapAjvErrors } from '@hub/ontology';
 import { CONNECTOR_DEFINITION_SCHEMA_ID, connectorAjv } from '../validation/ajv.js';
@@ -46,15 +46,10 @@ export function checkConnectorDefinition(definition: unknown): ValidationIssue[]
         message: `Tools (item ${i + 1}), id: This must be unique.`,
       });
     seen.add(tool.id);
-    if (tool.operation.kind === 'http' && !def.baseUrl)
-      issues.push({
-        field: '/baseUrl',
-        code: 'required',
-        message: 'Base address: This is required when a tool sends web requests.',
-      });
   });
+  issues.push(...connectorRequestIssues(def));
   issues.push(...connectorSettingIssues(def));
-  return issues;
+  return issues.filter((issue, i) => issues.findIndex((o) => o.field === issue.field) === i);
 }
 
 /** checkConnectorDefinition, throwing VALIDATION_FAILED listing every issue. */

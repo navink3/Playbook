@@ -228,6 +228,43 @@ describe('the app builder', () => {
     expect(sentTools).toEqual(['']);
   });
 
+  it('keeps the settings the form does not show when an app’s next version is built', async () => {
+    const user = userEvent.setup();
+    const definition = {
+      id: 'ledger-cloud',
+      version: 2,
+      name: 'Ledger Cloud',
+      category: 'accounting',
+      description: 'Invoices.',
+      status: 'not-yet-available',
+      auth: {
+        kind: 'oauth2',
+        authorizeUrl: 'https://auth.ledger.example/authorize',
+        tokenUrl: 'https://auth.ledger.example/token',
+        scopes: ['read'],
+        clientIdSetting: 'CONNECTOR_LEDGER_CLOUD_CLIENT_ID',
+        clientSecretSetting: 'CONNECTOR_LEDGER_CLOUD_CLIENT_SECRET',
+        clientAuth: 'basic',
+        authorizeParams: { access_type: 'offline' },
+      },
+      account: { fields: [{ key: 'shop', label: 'Company address', from: 'person' }] },
+      baseUrlTemplate: 'https://{account.shop}.ledger.example',
+      baseUrlHosts: ['.ledger.example'],
+      headers: { 'X-Api-Version': '2' },
+    };
+    render(
+      <AppBuilder
+        apps={[{ id: definition.id, name: definition.name, definition, toolsText: '' }]}
+      />,
+    );
+    const form = screen.getByRole('form', { name: 'Build an app' });
+    await user.selectOptions(within(form).getByLabelText(/^Start from/), definition.id);
+    expect(within(form).getByRole('note').textContent).toContain('account details');
+    await user.click(within(form).getByRole('button', { name: 'Publish app' }));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toEqual({ ...definition, version: 3, tools: [] });
+  });
+
   it('starts from the latest version with its tools', async () => {
     const user = userEvent.setup();
     render(

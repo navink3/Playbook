@@ -368,7 +368,48 @@ export interface AppDraft {
   baseUrl: string;
   /** The tools, as structured text (YAML or JSON): a list. Empty for none. */
   toolsText: string;
+  /**
+   * Settings the form does not show, kept as they are when an app's next version is built from
+   * the one published: per-account values, an address template and its hosts, request headers.
+   */
+  extra: Record<string, unknown>;
+  /** The same for the sign-in: how the client secret is sent, extra sign-in values. */
+  authExtra: Record<string, unknown>;
 }
+
+/** The definition's settings the app form edits; anything else is carried in `extra`. */
+const APP_FORM_KEYS = [
+  'id',
+  'version',
+  'name',
+  'category',
+  'description',
+  'status',
+  'website',
+  'auth',
+  'baseUrl',
+  'tools',
+];
+/** The same for an OAuth sign-in. */
+const OAUTH_FORM_KEYS = [
+  'kind',
+  'authorizeUrl',
+  'tokenUrl',
+  'scopes',
+  'pkce',
+  'clientIdSetting',
+  'clientSecretSetting',
+];
+
+/** The settings the form does not show, as words, for the note that says they are kept. */
+export const EXTRA_SETTING_LABELS: Record<string, string> = {
+  account: 'account details',
+  baseUrlTemplate: 'an address that differs per account',
+  baseUrlHosts: 'the hosts that address may use',
+  headers: 'request headers',
+  clientAuth: 'how the client secret is sent',
+  authorizeParams: 'extra sign-in values',
+};
 
 export function emptyCredentialField(): CredentialFieldDraft {
   return { uid: uid(), key: '', label: '', secret: true };
@@ -396,6 +437,8 @@ export function emptyApp(): AppDraft {
     clientSecretSetting: '',
     baseUrl: '',
     toolsText: '',
+    extra: {},
+    authExtra: {},
   };
 }
 
@@ -433,6 +476,7 @@ export function appDefinition(draft: AppDraft): Record<string, unknown> {
     out.auth = auth;
   } else {
     out.auth = {
+      ...draft.authExtra,
       kind: 'oauth2',
       authorizeUrl: draft.authorizeUrl.trim(),
       tokenUrl: draft.tokenUrl.trim(),
@@ -440,13 +484,17 @@ export function appDefinition(draft: AppDraft): Record<string, unknown> {
         .split(/[\s,]+/)
         .map((s) => s.trim())
         .filter(Boolean),
-      ...(draft.pkce ? { pkce: true } : {}),
+      // PKCE is used unless a definition says not to, so only "off" is written.
+      ...(draft.pkce ? {} : { pkce: false }),
       clientIdSetting: draft.clientIdSetting.trim(),
       clientSecretSetting: draft.clientSecretSetting.trim(),
     };
   }
   put(out, 'baseUrl', draft.baseUrl.trim());
   out.tools = [];
+  // What the form does not show goes back as it was; account values belong to an OAuth sign-in.
+  for (const [key, value] of Object.entries(draft.extra))
+    if (key !== 'account' || draft.signIn === 'oauth2') out[key] = value;
   return out;
 }
 
@@ -486,11 +534,18 @@ export function nextAppVersionDraft(
     authorizeUrl: text(auth.authorizeUrl),
     tokenUrl: text(auth.tokenUrl),
     scopes: strings(auth.scopes).join(' '),
-    pkce: auth.kind === 'oauth2' ? auth.pkce === true : base.pkce,
+    pkce: auth.kind === 'oauth2' ? auth.pkce !== false : base.pkce,
     clientIdSetting: text(auth.clientIdSetting),
     clientSecretSetting: text(auth.clientSecretSetting),
     baseUrl: text(definition.baseUrl),
     toolsText,
+    extra: Object.fromEntries(
+      Object.entries(definition).filter(([key]) => !APP_FORM_KEYS.includes(key)),
+    ),
+    authExtra:
+      auth.kind === 'oauth2'
+        ? Object.fromEntries(Object.entries(auth).filter(([key]) => !OAUTH_FORM_KEYS.includes(key)))
+        : {},
   };
 }
 

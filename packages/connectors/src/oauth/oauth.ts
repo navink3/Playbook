@@ -67,6 +67,10 @@ export function buildAuthorizeUrl(
   url.searchParams.set('client_id', params.clientId);
   url.searchParams.set('redirect_uri', params.redirectUri);
   if (auth.scopes.length > 0) url.searchParams.set('scope', auth.scopes.join(' '));
+  // Extra fixed values the app asks for (access_type=offline). The schema keeps them off the
+  // names set here, and they are added first so none can replace one.
+  for (const [name, value] of Object.entries(auth.authorizeParams ?? {}))
+    if (!url.searchParams.has(name)) url.searchParams.set(name, value);
   url.searchParams.set('state', params.state);
   if (params.challenge) {
     url.searchParams.set('code_challenge', params.challenge);
@@ -81,6 +85,90 @@ function signInFailed(): HubError {
   });
 }
 
+type OAuthCredentials = Extract<Credentials, { kind: 'oauth2' }>;
+
+/** A token request's reply: null when it could not be sent or read. */
+interface TokenReply {
+  status: number;
+  body: Record<string, unknown> | null;
+}
+
+/**
+ * Sends a request to the definition's token address, with the client id and secret in the form
+ * or as HTTP Basic authentication (clientAuth). Only https on a public host is called.
+ */
+async function askForTokens(
+  connectorId: string,
+  auth: OAuth2Auth,
+  grant: Record<string, string>,
+  env: ConnectorEnvironment,
+): Promise<TokenReply | null> {
+  const { clientId, clientSecret } = oauthClient(connectorId, auth, env);
+  const url = new URL(auth.tokenUrl);
+  await checkOutgoingUrl(url, { allowLocal: false, lookup: env.lookup });
+
+  const form = new URLSearchParams(grant);
+  const headers: Record<string, string> = {
+    accept: 'application/json',
+    'content-type': 'application/x-www-form-urlencoded',
+  };
+  if (auth.clientAuth === 'basic')
+    headers.authorization = `Basic ${Buffer.from(
+      `${encodeURIComponent(clientId)}:${encodeURIComponent(clientSecret)}`,
+      'utf8',
+    ).toString('base64')}`;
+  else {
+    form.set('client_id', clientId);
+    form.set('client_secret', clientSecret);
+  }
+
+  let response;
+  try {
+    response = await env.transport({
+      url,
+      method: 'POST',
+      headers,
+      body: form.toString(),
+      signal: AbortSignal.timeout(env.callTimeoutMs),
+      allowLocal: false,
+    });
+  } catch {
+    return null;
+  }
+  try {
+    const body = JSON.parse(response.body) as unknown;
+    return {
+      status: response.status,
+      body: body && typeof body === 'object' ? (body as Record<string, unknown>) : null,
+    };
+  } catch {
+    return { status: response.status, body: null };
+  }
+}
+
+/** The credentials in a token reply, or null when it holds no usable access token. */
+function tokensFrom(body: Record<string, unknown>, now: Date): OAuthCredentials | null {
+  const accessToken = body.access_token;
+  const tokenType = body.token_type;
+  if (typeof accessToken !== 'string' || accessToken.length === 0) return null;
+  if (tokenType !== undefined && String(tokenType).toLowerCase() !== 'bearer') return null;
+  const credentials: OAuthCredentials = { kind: 'oauth2', accessToken };
+  if (typeof body.refresh_token === 'string' && body.refresh_token)
+    credentials.refreshToken = body.refresh_token;
+  if (typeof body.scope === 'string') credentials.scope = body.scope;
+  const expiresIn = Number(body.expires_in);
+  if (Number.isFinite(expiresIn) && expiresIn > 0)
+    credentials.expiresAt = new Date(now.getTime() + expiresIn * 1000).toISOString();
+  return credentials;
+}
+
+/** The tokens from a sign-in, with the fields of the app's reply the definition asks for. */
+export interface ExchangedTokens {
+  credentials: OAuthCredentials;
+  /** Text and number fields of the token reply, by name (for account values read "from token"). */
+  fields: Record<string, string>;
+}
+
 /**
  * Exchanges an authorisation code for tokens at the definition's token address. Only https on a
  * public host is called. The app's reply is never included in an error.
@@ -90,54 +178,76 @@ export async function exchangeAuthorisationCode(
   auth: OAuth2Auth,
   params: { code: string; verifier?: string; redirectUri: string },
   env: ConnectorEnvironment,
-): Promise<Extract<Credentials, { kind: 'oauth2' }>> {
-  const { clientId, clientSecret } = oauthClient(connectorId, auth, env);
-  const url = new URL(auth.tokenUrl);
-  await checkOutgoingUrl(url, { allowLocal: false, lookup: env.lookup });
-
-  const form = new URLSearchParams({
+): Promise<ExchangedTokens> {
+  const grant: Record<string, string> = {
     grant_type: 'authorization_code',
     code: params.code,
     redirect_uri: params.redirectUri,
-    client_id: clientId,
-    client_secret: clientSecret,
-  });
-  if (params.verifier) form.set('code_verifier', params.verifier);
+  };
+  if (params.verifier) grant.code_verifier = params.verifier;
+  const reply = await askForTokens(connectorId, auth, grant, env);
+  if (!reply?.body || reply.status < 200 || reply.status >= 300) throw signInFailed();
+  const credentials = tokensFrom(reply.body, env.now());
+  if (!credentials) throw signInFailed();
+  const fields: Record<string, string> = {};
+  for (const [name, value] of Object.entries(reply.body))
+    if (typeof value === 'string' || typeof value === 'number') fields[name] = String(value);
+  return { credentials, fields };
+}
 
-  let response;
-  try {
-    response = await env.transport({
-      url,
-      method: 'POST',
-      headers: {
-        accept: 'application/json',
-        'content-type': 'application/x-www-form-urlencoded',
-      },
-      body: form.toString(),
-      signal: AbortSignal.timeout(env.callTimeoutMs),
-      allowLocal: false,
+/** How long before a sign-in runs out it is renewed, so a call never starts with one about to. */
+export const RENEW_BEFORE_EXPIRY_MS = 60 * 1000;
+
+/** Whether an OAuth sign-in has run out, or is about to, and can be renewed. */
+export function needsRenewal(credentials: Credentials, now: Date): boolean {
+  if (credentials.kind !== 'oauth2' || !credentials.refreshToken || !credentials.expiresAt)
+    return false;
+  return new Date(credentials.expiresAt).getTime() - now.getTime() <= RENEW_BEFORE_EXPIRY_MS;
+}
+
+/** What `details.reason` says when the app has ended a sign-in for good. */
+export const SIGN_IN_ENDED = 'sign-in-ended';
+
+/**
+ * Renews an OAuth sign-in with its refresh token (RFC 6749 section 6). The new credentials keep
+ * the account values, and the old refresh token when the app sends no new one. When the app says
+ * the refresh token is no longer good (it was withdrawn, or has run out), CONNECTION_FAILED with
+ * details.reason SIGN_IN_ENDED: the person has to connect the app again. Any other failure (the
+ * app could not be reached) is CONNECTION_FAILED without it, and can be tried again.
+ */
+export async function renewTokens(
+  connectorId: string,
+  auth: OAuth2Auth,
+  credentials: OAuthCredentials,
+  env: ConnectorEnvironment,
+): Promise<OAuthCredentials> {
+  const ended = () =>
+    new HubError('CONNECTION_FAILED', {
+      message: 'The sign-in to this app has ended. Connect it again.',
+      details: { reason: SIGN_IN_ENDED },
     });
-  } catch {
-    throw signInFailed();
-  }
-  if (response.status < 200 || response.status >= 300) throw signInFailed();
-
-  let body: Record<string, unknown>;
-  try {
-    body = JSON.parse(response.body) as Record<string, unknown>;
-  } catch {
-    throw signInFailed();
-  }
-  const accessToken = body.access_token;
-  const tokenType = body.token_type;
-  if (typeof accessToken !== 'string' || accessToken.length === 0) throw signInFailed();
-  if (tokenType !== undefined && String(tokenType).toLowerCase() !== 'bearer') throw signInFailed();
-
-  const credentials: Extract<Credentials, { kind: 'oauth2' }> = { kind: 'oauth2', accessToken };
-  if (typeof body.refresh_token === 'string') credentials.refreshToken = body.refresh_token;
-  if (typeof body.scope === 'string') credentials.scope = body.scope;
-  const expiresIn = Number(body.expires_in);
-  if (Number.isFinite(expiresIn) && expiresIn > 0)
-    credentials.expiresAt = new Date(env.now().getTime() + expiresIn * 1000).toISOString();
-  return credentials;
+  if (!credentials.refreshToken) throw ended();
+  const reply = await askForTokens(
+    connectorId,
+    auth,
+    { grant_type: 'refresh_token', refresh_token: credentials.refreshToken },
+    env,
+  );
+  const unreachable = () =>
+    new HubError('CONNECTION_FAILED', {
+      message: 'The sign-in to this app could not be renewed just now. Try again shortly.',
+    });
+  if (!reply) throw unreachable();
+  if (reply.status === 400 || reply.status === 401) throw ended();
+  if (!reply.body || reply.status < 200 || reply.status >= 300) throw unreachable();
+  const renewed = tokensFrom(reply.body, env.now());
+  if (!renewed) throw unreachable();
+  return {
+    ...renewed,
+    refreshToken: renewed.refreshToken ?? credentials.refreshToken,
+    ...(renewed.scope === undefined && credentials.scope !== undefined
+      ? { scope: credentials.scope }
+      : {}),
+    ...(credentials.account ? { account: credentials.account } : {}),
+  };
 }

@@ -64,8 +64,62 @@ function KeyFields({
   );
 }
 
-function fieldPaths(fields: readonly KeyField[]): string[] {
-  return ['/name', ...fields.map((f) => `/credentials/${f.key}`)];
+/** A detail the person gives about the account they are connecting (C6 account, "from person"). */
+export interface AccountField {
+  key: string;
+  label: string;
+  description?: string;
+}
+
+/** Which account to connect, for an app that asks before sending the person to sign in. */
+function AccountFields({
+  id,
+  fields,
+  state,
+  disabled,
+}: {
+  id: string;
+  fields: readonly AccountField[];
+  state: FormState;
+  disabled: boolean;
+}) {
+  return (
+    <>
+      {fields.map((field) => {
+        const fieldId = `${id}-account-${field.key}`;
+        const issues = issuesFor(state, `/account/${field.key}`);
+        return (
+          <Field
+            key={field.key}
+            id={fieldId}
+            label={field.label}
+            {...(field.description ? { hint: field.description } : {})}
+            required
+            issues={issues}
+          >
+            <Input
+              id={fieldId}
+              name={`account:${field.key}`}
+              autoComplete="off"
+              maxLength={500}
+              invalid={issues.length > 0}
+              disabled={disabled}
+              {...(field.description ? { 'aria-describedby': `${fieldId}-hint` } : {})}
+              className="max-w-md"
+            />
+          </Field>
+        );
+      })}
+    </>
+  );
+}
+
+function fieldPaths(fields: readonly KeyField[], account: readonly AccountField[] = []): string[] {
+  return [
+    '/name',
+    ...fields.map((f) => `/credentials/${f.key}`),
+    ...account.map((f) => `/account/${f.key}`),
+  ];
 }
 
 /** Connects an app from the catalogue: a name for the connection, and its access details. */
@@ -73,11 +127,14 @@ export function ConnectForm({
   connectorId,
   appName,
   keyFields,
+  accountFields = [],
   signsIn,
 }: {
   connectorId: string;
   appName: string;
   keyFields: readonly KeyField[];
+  /** What the app needs to know about the account before the person signs in to it. */
+  accountFields?: readonly AccountField[];
   /** The app is connected by signing in to it, away from The Hub. */
   signsIn: boolean;
 }) {
@@ -105,7 +162,8 @@ export function ConnectForm({
         />
       </Field>
       <KeyFields id={id} fields={keyFields} state={state} disabled={pending} />
-      <FormFeedback state={state} fields={fieldPaths(keyFields)} />
+      <AccountFields id={id} fields={accountFields} state={state} disabled={pending} />
+      <FormFeedback state={state} fields={fieldPaths(keyFields, accountFields)} />
       <Button type="submit" variant="primary" disabled={pending}>
         {signsIn ? `Sign in to ${appName}` : 'Connect'}
       </Button>
@@ -117,10 +175,12 @@ export function ConnectForm({
 export function ReconnectForm({
   connectionId,
   keyFields,
+  accountFields = [],
   signsIn,
 }: {
   connectionId: string;
   keyFields: readonly KeyField[];
+  accountFields?: readonly AccountField[];
   signsIn: boolean;
 }) {
   const id = useId();
@@ -129,7 +189,8 @@ export function ReconnectForm({
     <form {...formProps} className="space-y-3">
       <input type="hidden" name="connectionId" value={connectionId} />
       <KeyFields id={id} fields={keyFields} state={state} disabled={pending} />
-      <FormFeedback state={state} fields={fieldPaths(keyFields)} />
+      <AccountFields id={id} fields={accountFields} state={state} disabled={pending} />
+      <FormFeedback state={state} fields={fieldPaths(keyFields, accountFields)} />
       <Button type="submit" variant="primary" disabled={pending}>
         {signsIn ? 'Sign in again' : 'Connect again'}
       </Button>

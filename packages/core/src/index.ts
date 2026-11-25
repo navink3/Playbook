@@ -1587,6 +1587,8 @@ export {
   /** Connector ids never published from the console: the built-in test app. */
   UNPUBLISHABLE_CONNECTOR_IDS,
   /** Every problem with the OAuth settings a connector definition names (only its own two). */
+  /** Every problem with how an app definition's web requests are made: address, paging, account values. */
+  connectorRequestIssues,
   connectorSettingIssues,
   /** The two settings an app may use for its OAuth client id and secret, named after its id. */
   connectorSettingNames,

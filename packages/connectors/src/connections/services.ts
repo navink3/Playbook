@@ -39,7 +39,9 @@ import {
   newOAuthState,
   oauthClient,
   usesPkce,
+  type ExchangedTokens,
 } from '../oauth/oauth.js';
+import { readAccountValue, resolveBaseUrl } from '../runtime/http-operation.js';
 import { testCredentials } from '../runtime/invoke.js';
 import { safeError, secretsOf } from '../runtime/secrets.js';
 import {
@@ -77,12 +79,18 @@ export interface CreateConnectionInput {
   credentials?: Record<string, string>;
   /** For OAuth connectors: a path in the Hub to return to after signing in. */
   redirectTo?: string;
+  /**
+   * For OAuth connectors that ask the person which account to connect (account fields "from
+   * person", such as a shop name): those values. Kept with the connection; not secret.
+   */
+  account?: Record<string, string>;
 }
 
 export interface ConnectConnectionInput {
   connectionId: string;
   credentials?: Record<string, string>;
   redirectTo?: string;
+  account?: Record<string, string>;
 }
 
 export interface UpdateConnectionInput {
@@ -96,6 +104,11 @@ export interface CompleteAuthorisationInput {
   state: string;
   code?: string;
   error?: string;
+  /**
+   * Everything else the app added to the address it returned the person to, by name. Read only
+   * for the account fields the definition says come "from callback" (a company id, for example).
+   */
+  params?: Record<string, string>;
 }
 
 export interface ConnectionServices {
@@ -140,6 +153,11 @@ const CREDENTIALS_SCHEMA = {
   type: 'object',
   maxProperties: 10,
   additionalProperties: { type: 'string', maxLength: 4000 },
+} as const;
+const ACCOUNT_SCHEMA = {
+  type: 'object',
+  maxProperties: 10,
+  additionalProperties: { type: 'string', maxLength: 500 },
 } as const;
 /** A path inside the Hub: no scheme, no host, no backslashes. */
 const REDIRECT_SCHEMA = {
@@ -200,6 +218,77 @@ function keyCredentials(
       { field: '/credentials', code: 'required', message: 'Access details: This is required.' },
     ]);
   return { kind: 'api-key', values: apiKeyValues(auth, given) };
+}
+
+/** An account value as it may be kept: some text on one line, not too long. */
+function usableAccountValue(value: unknown): string | undefined {
+  if (typeof value !== 'string' && typeof value !== 'number') return undefined;
+  const text = String(value).trim();
+  // eslint-disable-next-line no-control-regex
+  if (text === '' || text.length > 500 || /[\u0000-\u001f\u007f]/.test(text)) return undefined;
+  return text;
+}
+
+/**
+ * The account values the person gives when connecting an OAuth app, checked against the
+ * definition's "from person" fields: each is required, and nothing else is accepted.
+ */
+function personAccount(
+  definition: ConnectorDefinition,
+  given: Record<string, string> | undefined,
+): Record<string, string> {
+  // Only an app the person signs in to (OAuth) asks for these; any other app knows of no field.
+  const fields =
+    definition.auth?.kind === 'oauth2'
+      ? (definition.account?.fields ?? []).filter((f) => f.from === 'person')
+      : [];
+  const issues: ValidationIssue[] = [];
+  const out: Record<string, string> = {};
+  for (const field of fields) {
+    const value = usableAccountValue(given?.[field.key]);
+    if (value === undefined)
+      issues.push({
+        field: `/account/${field.key}`,
+        code: given?.[field.key]?.trim() ? 'invalid' : 'required',
+        message: `${field.label}: ${given?.[field.key]?.trim() ? 'This cannot be used as it is.' : 'This is required.'}`,
+      });
+    else out[field.key] = value;
+  }
+  const known = new Set(fields.map((f) => f.key));
+  for (const key of Object.keys(given ?? {}))
+    if (!known.has(key))
+      issues.push({
+        field: `/account/${key}`,
+        code: 'unknown-field',
+        message: `Account details (${key}): This is not something this app asks for.`,
+      });
+  if (issues.length > 0) throw validationError(issues);
+  return out;
+}
+
+/** What is kept, encrypted, while the person is away signing in to the app. */
+interface PendingSignIn {
+  verifier?: string;
+  account?: Record<string, string>;
+}
+
+/**
+ * A pending sign-in as stored text. Only a PKCE verifier (letters, digits, "-" and "_") is kept
+ * as it is, as before account values existed; anything more is JSON, which starts with "{".
+ */
+function pendingText(pending: PendingSignIn): string | undefined {
+  const hasAccount = pending.account && Object.keys(pending.account).length > 0;
+  if (!hasAccount) return pending.verifier;
+  return JSON.stringify(pending);
+}
+
+function pendingFrom(text: string): PendingSignIn {
+  if (!text.startsWith('{')) return { verifier: text };
+  const parsed = JSON.parse(text) as PendingSignIn;
+  return {
+    ...(typeof parsed.verifier === 'string' ? { verifier: parsed.verifier } : {}),
+    ...(parsed.account && typeof parsed.account === 'object' ? { account: parsed.account } : {}),
+  };
 }
 
 /** What happened when the app was asked, outside any database transaction. */
@@ -274,9 +363,11 @@ export function createConnectionServices(
     credentialInput: Record<string, string> | undefined,
     redirectTo: string | undefined,
     tested?: Credentials,
+    accountInput?: Record<string, string>,
   ): Promise<ConnectionCreated> {
     if (definition.status !== 'available') throw notConnectable();
     const auth = definition.auth ?? { kind: 'none' as const };
+    const account = personAccount(definition, accountInput);
 
     if (auth.kind === 'api-key') {
       if (!tested) throw new HubError('INTERNAL', { message: 'The access key was not checked.' });
@@ -315,6 +406,7 @@ export function createConnectionServices(
     const state = newOAuthState();
     const stateHash = hashOAuthState(state);
     const pkce = usesPkce(auth) ? createPkcePair() : undefined;
+    const pending = pendingText({ ...(pkce ? { verifier: pkce.verifier } : {}), account });
     const issuedAt = env.now();
     await tx
       .delete(schema.oauthStates)
@@ -328,13 +420,14 @@ export function createConnectionServices(
       state: stateHash,
       orgId: record.orgId,
       connectionId: record.id,
-      codeVerifierCiphertext: pkce
-        ? seal(
-            env.keyring,
-            Buffer.from(pkce.verifier, 'utf8'),
-            `hub.oauth-state:${record.orgId}:${stateHash}`,
-          )
-        : null,
+      codeVerifierCiphertext:
+        pending !== undefined
+          ? seal(
+              env.keyring,
+              Buffer.from(pending, 'utf8'),
+              `hub.oauth-state:${record.orgId}:${stateHash}`,
+            )
+          : null,
       redirectTo: redirectTo ?? null,
       expiresAt: new Date(issuedAt.getTime() + env.oauthStateTtlMs).toISOString(),
     });
@@ -449,6 +542,7 @@ export function createConnectionServices(
       name: NAME_SCHEMA,
       credentials: CREDENTIALS_SCHEMA,
       redirectTo: REDIRECT_SCHEMA,
+      account: ACCOUNT_SCHEMA,
     },
   } as const;
 
@@ -509,7 +603,15 @@ export function createConnectionServices(
       const record = row!;
       const auth = definition.auth?.kind ?? 'none';
       if (auth === 'api-key' && !input.credentials) return { connection: toConnection(record) };
-      return connectWith(tx, record, definition, input.credentials, input.redirectTo, step.tested);
+      return connectWith(
+        tx,
+        record,
+        definition,
+        input.credentials,
+        input.redirectTo,
+        step.tested,
+        input.account,
+      );
     },
     auditDetails: (out) => ({
       connectionId: out.connection.id,
@@ -558,6 +660,7 @@ export function createConnectionServices(
       connectionId: UUID_SCHEMA,
       credentials: CREDENTIALS_SCHEMA,
       redirectTo: REDIRECT_SCHEMA,
+      account: ACCOUNT_SCHEMA,
     },
   } as const;
 
@@ -602,6 +705,7 @@ export function createConnectionServices(
         step.input.credentials,
         step.input.redirectTo,
         step.tested,
+        step.input.account,
       );
     },
   });
@@ -797,6 +901,8 @@ export function createConnectionServices(
     record: ConnectionRecord;
     definition: ConnectorDefinition;
     verifier?: string;
+    /** The account values the person gave when they started connecting. */
+    account?: Record<string, string>;
     redirectTo?: string;
   }
 
@@ -815,6 +921,11 @@ export function createConnectionServices(
         state: { type: 'string', minLength: 1, maxLength: 512 },
         code: { type: 'string', minLength: 1, maxLength: 4096 },
         error: { type: 'string', maxLength: 500 },
+        params: {
+          type: 'object',
+          maxProperties: 30,
+          additionalProperties: { type: 'string', maxLength: 2000 },
+        },
       },
     },
     resourceKind: 'connection',
@@ -843,17 +954,20 @@ export function createConnectionServices(
         .returning({ state: schema.oauthStates.state });
       if (deleted.length === 0) throw new HubError('NOT_FOUND');
       const definition = await definitionOf(tx, resource.record);
-      const verifier = row.codeVerifierCiphertext
-        ? unseal(
-            env.keyring,
-            row.codeVerifierCiphertext,
-            `hub.oauth-state:${row.orgId}:${row.state}`,
-          ).toString('utf8')
-        : undefined;
+      const pending = row.codeVerifierCiphertext
+        ? pendingFrom(
+            unseal(
+              env.keyring,
+              row.codeVerifierCiphertext,
+              `hub.oauth-state:${row.orgId}:${row.state}`,
+            ).toString('utf8'),
+          )
+        : {};
       return {
         record: resource.record,
         definition,
-        ...(verifier ? { verifier } : {}),
+        ...(pending.verifier ? { verifier: pending.verifier } : {}),
+        ...(pending.account ? { account: pending.account } : {}),
         ...(row.redirectTo ? { redirectTo: row.redirectTo } : {}),
       };
     },
@@ -886,6 +1000,50 @@ export function createConnectionServices(
     auditDetails: (_out, { input }) => ({ outcome: input.credentials ? 'connected' : 'failed' }),
   });
 
+  /**
+   * The sign-in with the connection's account values (ConnectorDefinition.account), each from
+   * where its field says: what the person typed when connecting, the address the app returned
+   * them to, the app's token reply, or a question put to the app straight away. A value the app
+   * did not give is CONNECTION_FAILED: a connection that does not know its account cannot be
+   * used. The address the values lead to is checked before anything is stored.
+   */
+  async function withAccount(
+    used: UsedState,
+    exchanged: ExchangedTokens,
+    params: Record<string, string>,
+  ): Promise<Extract<Credentials, { kind: 'oauth2' }>> {
+    const fields = used.definition.account?.fields ?? [];
+    const account: Record<string, string> = {};
+    const unknown = () =>
+      new HubError('CONNECTION_FAILED', {
+        message: 'The app did not say which account was connected. Try connecting again.',
+      });
+    for (const field of fields) {
+      let value: unknown;
+      if (field.from === 'person') value = used.account?.[field.key];
+      else if (field.from === 'callback') value = params[field.name ?? field.key];
+      else if (field.from === 'token') value = exchanged.fields[field.name ?? field.key];
+      else if (field.lookup)
+        value = await readAccountValue(
+          used.definition,
+          field.lookup,
+          { ...exchanged.credentials, account: { ...account } },
+          env,
+        );
+      const usable = usableAccountValue(value);
+      if (usable === undefined) throw unknown();
+      account[field.key] = usable;
+    }
+    const credentials = {
+      ...exchanged.credentials,
+      ...(fields.length > 0 ? { account } : {}),
+    };
+    // A template address is worked out now, so a value leading anywhere but the app's own hosts
+    // ends the sign-in here, not at the first tool call.
+    if (used.definition.baseUrlTemplate) resolveBaseUrl(used.definition, account);
+    return credentials;
+  }
+
   async function completeAuthorisation(
     db: Database,
     actor: Actor,
@@ -910,7 +1068,7 @@ export function createConnectionServices(
     } else {
       let credentials: Credentials | undefined;
       try {
-        credentials = await exchangeAuthorisationCode(
+        const exchanged = await exchangeAuthorisationCode(
           used.definition.id,
           auth,
           {
@@ -920,6 +1078,8 @@ export function createConnectionServices(
           },
           env,
         );
+        credentials = exchanged.credentials;
+        credentials = await withAccount(used, exchanged, input.params ?? {});
         await testCredentials(
           used.definition,
           credentials,

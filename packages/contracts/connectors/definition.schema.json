@@ -7,9 +7,20 @@
   "additionalProperties": false,
   "required": ["id", "version", "name", "category", "description", "status", "tools"],
   "properties": {
-    "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "maxLength": 64 },
-    "version": { "type": "integer", "minimum": 1 },
-    "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "maxLength": 64
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
     "category": {
       "enum": [
         "accounting",
@@ -25,20 +36,89 @@
         "other"
       ]
     },
-    "description": { "type": "string", "minLength": 1, "maxLength": 1000 },
-    "status": { "enum": ["available", "not-yet-available"] },
-    "website": { "type": "string", "format": "uri", "pattern": "^https://" },
-    "auth": { "$ref": "#/$defs/auth" },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+    },
+    "status": {
+      "enum": ["available", "not-yet-available"]
+    },
+    "website": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https://"
+    },
+    "auth": {
+      "$ref": "#/$defs/auth"
+    },
     "baseUrl": {
       "description": "Every http operation is sent to this host only. Required when any tool uses an http operation.",
       "type": "string",
       "format": "uri",
       "pattern": "^https://"
     },
-    "tools": { "type": "array", "maxItems": 100, "items": { "$ref": "#/$defs/tool" } }
+    "tools": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "$ref": "#/$defs/tool"
+      }
+    },
+    "baseUrlTemplate": {
+      "description": "In place of baseUrl when the address differs per account, such as https://{account.shop}.example.com or {account.instanceUrl}. Needs baseUrlHosts.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300,
+      "pattern": "\\{account\\.[a-z][a-zA-Z0-9]*\\}"
+    },
+    "baseUrlHosts": {
+      "description": "Hosts a baseUrlTemplate may lead to: an exact host, or a suffix starting with a dot.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^\\.?[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$"
+      }
+    },
+    "headers": {
+      "$ref": "#/$defs/headers"
+    },
+    "account": {
+      "description": "Values kept for each connection of an app signed in to with OAuth: which account was connected.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fields"],
+      "properties": {
+        "fields": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/accountField"
+          }
+        }
+      }
+    }
   },
-  "if": { "properties": { "status": { "const": "available" } } },
-  "then": { "required": ["auth"], "properties": { "auth": true, "tools": { "minItems": 1 } } },
+  "if": {
+    "properties": {
+      "status": {
+        "const": "available"
+      }
+    }
+  },
+  "then": {
+    "required": ["auth"],
+    "properties": {
+      "auth": true,
+      "tools": {
+        "minItems": 1
+      }
+    }
+  },
   "$defs": {
     "auth": {
       "oneOf": [
@@ -54,17 +134,65 @@
             "clientSecretSetting"
           ],
           "properties": {
-            "kind": { "const": "oauth2" },
-            "authorizeUrl": { "type": "string", "format": "uri", "pattern": "^https://" },
-            "tokenUrl": { "type": "string", "format": "uri", "pattern": "^https://" },
-            "scopes": { "type": "array", "items": { "type": "string", "minLength": 1 } },
-            "pkce": { "type": "boolean" },
+            "kind": {
+              "const": "oauth2"
+            },
+            "authorizeUrl": {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https://"
+            },
+            "tokenUrl": {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https://"
+            },
+            "scopes": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "pkce": {
+              "type": "boolean"
+            },
             "clientIdSetting": {
               "description": "Name of the environment setting holding the platform's client id.",
               "type": "string",
               "pattern": "^[A-Z][A-Z0-9_]*$"
             },
-            "clientSecretSetting": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" }
+            "clientSecretSetting": {
+              "type": "string",
+              "pattern": "^[A-Z][A-Z0-9_]*$"
+            },
+            "clientAuth": {
+              "description": "How the client id and secret are sent to the token address: in the form (body, the default) or as HTTP Basic authentication.",
+              "enum": ["body", "basic"]
+            },
+            "authorizeParams": {
+              "description": "Extra fixed values on the sign-in address.",
+              "type": "object",
+              "maxProperties": 10,
+              "propertyNames": {
+                "pattern": "^[a-z][a-z0-9_]*$",
+                "not": {
+                  "enum": [
+                    "response_type",
+                    "client_id",
+                    "redirect_uri",
+                    "scope",
+                    "state",
+                    "code_challenge",
+                    "code_challenge_method"
+                  ]
+                }
+              },
+              "additionalProperties": {
+                "type": "string",
+                "maxLength": 200
+              }
+            }
           }
         },
         {
@@ -72,7 +200,9 @@
           "additionalProperties": false,
           "required": ["kind", "fields"],
           "properties": {
-            "kind": { "const": "api-key" },
+            "kind": {
+              "const": "api-key"
+            },
             "fields": {
               "type": "array",
               "minItems": 1,
@@ -82,10 +212,22 @@
                 "additionalProperties": false,
                 "required": ["key", "label", "secret"],
                 "properties": {
-                  "key": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
-                  "label": { "type": "string", "minLength": 1, "maxLength": 80 },
-                  "secret": { "type": "boolean" },
-                  "description": { "type": "string", "maxLength": 500 }
+                  "key": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-zA-Z0-9]*$"
+                  },
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "secret": {
+                    "type": "boolean"
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
                 }
               }
             },
@@ -95,9 +237,17 @@
               "additionalProperties": false,
               "required": ["name", "field"],
               "properties": {
-                "name": { "type": "string", "minLength": 1 },
-                "field": { "type": "string", "minLength": 1 },
-                "prefix": { "type": "string" }
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "field": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "prefix": {
+                  "type": "string"
+                }
               }
             }
           }
@@ -106,7 +256,11 @@
           "type": "object",
           "additionalProperties": false,
           "required": ["kind"],
-          "properties": { "kind": { "const": "none" } }
+          "properties": {
+            "kind": {
+              "const": "none"
+            }
+          }
         }
       ]
     },
@@ -129,15 +283,31 @@
       "additionalProperties": false,
       "required": ["id", "name", "description", "risk", "input", "output", "operation"],
       "properties": {
-        "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "maxLength": 64 },
-        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
-        "description": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "maxLength": 64
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
         "risk": {
           "description": "read: no change anywhere. write: changes data in the connected app but is reversible and internal. consequential: money, external communication, deletion or anything hard to undo.",
           "enum": ["read", "write", "consequential"]
         },
-        "input": { "$ref": "#/$defs/fields" },
-        "output": { "$ref": "#/$defs/fields" },
+        "input": {
+          "$ref": "#/$defs/fields"
+        },
+        "output": {
+          "$ref": "#/$defs/fields"
+        },
         "imports": {
           "description": "Ontology type the output can be stored as, for example a dataset or brain entries.",
           "type": "string",
@@ -150,12 +320,144 @@
               "additionalProperties": false,
               "required": ["kind", "method", "path"],
               "properties": {
-                "kind": { "const": "http" },
-                "method": { "enum": ["GET", "POST", "PUT", "PATCH", "DELETE"] },
-                "path": { "type": "string", "pattern": "^/" },
-                "query": { "type": "object", "additionalProperties": { "type": "string" } },
-                "body": { "type": "object" },
-                "resultPath": { "type": "string" }
+                "kind": {
+                  "const": "http"
+                },
+                "method": {
+                  "enum": ["GET", "POST", "PUT", "PATCH", "DELETE"]
+                },
+                "path": {
+                  "type": "string",
+                  "pattern": "^/"
+                },
+                "query": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                },
+                "body": {
+                  "type": "object"
+                },
+                "resultPath": {
+                  "type": "string"
+                },
+                "headers": {
+                  "$ref": "#/$defs/headers"
+                },
+                "bodyEncoding": {
+                  "enum": ["json", "form"]
+                },
+                "paging": {
+                  "description": "Reads every page of a list (GET only), up to maxPages (10 unless given).",
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["kind", "itemsPath", "cursorPath", "cursorParam"],
+                      "properties": {
+                        "kind": {
+                          "const": "cursor"
+                        },
+                        "itemsPath": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "maxPages": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 100
+                        },
+                        "cursorPath": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "cursorParam": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z][A-Za-z0-9_.\\-\\[\\]]*$",
+                          "maxLength": 64
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["kind", "itemsPath", "pageParam"],
+                      "properties": {
+                        "kind": {
+                          "const": "page"
+                        },
+                        "itemsPath": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "maxPages": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 100
+                        },
+                        "pageParam": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z][A-Za-z0-9_.\\-\\[\\]]*$",
+                          "maxLength": 64
+                        },
+                        "firstPage": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["kind", "itemsPath", "offsetParam"],
+                      "properties": {
+                        "kind": {
+                          "const": "offset"
+                        },
+                        "itemsPath": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "maxPages": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 100
+                        },
+                        "offsetParam": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z][A-Za-z0-9_.\\-\\[\\]]*$",
+                          "maxLength": 64
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["kind", "itemsPath"],
+                      "properties": {
+                        "kind": {
+                          "const": "link"
+                        },
+                        "itemsPath": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "maxPages": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 100
+                        }
+                      }
+                    }
+                  ]
+                }
               }
             },
             {
@@ -163,11 +465,89 @@
               "additionalProperties": false,
               "required": ["kind", "handler"],
               "properties": {
-                "kind": { "const": "builtin" },
-                "handler": { "type": "string", "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)*$" }
+                "kind": {
+                  "const": "builtin"
+                },
+                "handler": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)*$"
+                }
               }
             }
           ]
+        }
+      }
+    },
+    "headers": {
+      "description": "Extra request headers. Never the sign-in header, Host, Cookie or the body's own headers: the Hub sets those.",
+      "type": "object",
+      "maxProperties": 20,
+      "propertyNames": {
+        "pattern": "^[A-Za-z][A-Za-z0-9-]*$",
+        "not": {
+          "pattern": "^([Aa][Uu][Tt][Hh][Oo][Rr][Ii][Zz][Aa][Tt][Ii][Oo][Nn]|[Hh][Oo][Ss][Tt]|[Cc][Oo][Oo][Kk][Ii][Ee]|[Cc][Oo][Nn][Tt][Ee][Nn][Tt]-[Ll][Ee][Nn][Gg][Tt][Hh]|[Cc][Oo][Nn][Tt][Ee][Nn][Tt]-[Tt][Yy][Pp][Ee]|[Tt][Rr][Aa][Nn][Ss][Ff][Ee][Rr]-[Ee][Nn][Cc][Oo][Dd][Ii][Nn][Gg]|[Cc][Oo][Nn][Nn][Ee][Cc][Tt][Ii][Oo][Nn])$"
+        }
+      },
+      "additionalProperties": {
+        "type": "string",
+        "maxLength": 500
+      }
+    },
+    "accountField": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "label", "from"],
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "^[a-z][a-zA-Z0-9]*$",
+          "maxLength": 64
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "from": {
+          "enum": ["person", "callback", "token", "lookup"]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "lookup": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["path", "resultPath"],
+          "properties": {
+            "path": {
+              "type": "string",
+              "pattern": "^/"
+            },
+            "resultPath": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "if": {
+        "properties": {
+          "from": {
+            "const": "lookup"
+          }
+        }
+      },
+      "then": {
+        "required": ["lookup"],
+        "properties": {
+          "lookup": true
         }
       }
     }

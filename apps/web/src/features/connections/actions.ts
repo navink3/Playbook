@@ -20,7 +20,7 @@ import { appDatabase } from '@hub/core';
 import { toHubErrorShape } from '../../ui';
 import type { FormState } from '../identity/form-state';
 import { requireOrganisation } from '../identity/server';
-import { credentialsFrom } from './labels';
+import { accountFrom, credentialsFrom } from './labels';
 
 const HOME = '/connections';
 
@@ -57,10 +57,12 @@ export async function connectAppAction(_previous: FormState, form: FormData): Pr
   let target: string;
   try {
     const credentials = credentialsFrom(form);
+    const account = accountFrom(form);
     const created = await createConnection(appDatabase(), actor, {
       connectorId: text(form, 'connectorId'),
       name: text(form, 'name').trim(),
       ...(credentials ? { credentials } : {}),
+      ...(account ? { account } : {}),
       redirectTo: HOME,
     });
     target = created.authorizeUrl ?? connectionPath(created.connection.id, '?connected=1');
@@ -78,9 +80,11 @@ export async function reconnectAction(previous: FormState, form: FormData): Prom
   let authorizeUrl: string | undefined;
   try {
     const credentials = credentialsFrom(form);
+    const account = accountFrom(form);
     const out = await connectConnection(appDatabase(), actor, {
       connectionId,
       ...(credentials ? { credentials } : {}),
+      ...(account ? { account } : {}),
       redirectTo: connectionPath(connectionId),
     });
     authorizeUrl = out.authorizeUrl;

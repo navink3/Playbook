@@ -354,17 +354,126 @@ export function connectorDefinitionIssues(definition: unknown): ValidationIssue[
         message: `Tools (item ${i + 1}), id: This must be unique.`,
       });
     seen.add(tool.id);
-    if (tool.operation.kind === 'http' && !def.baseUrl)
+  });
+  issues.push(...connectorRequestIssues(def));
+  issues.push(...connectorSettingIssues(def));
+  return issues.filter(
+    (issue, i) => issues.findIndex((other) => other.field === issue.field) === i,
+  );
+}
+
+const ACCOUNT_PLACEHOLDER = /\{account\.([a-zA-Z][a-zA-Z0-9]*)\}/g;
+
+/** Every `{account.key}` named in some text, or in the texts inside a value. */
+function accountKeysIn(value: unknown, found: Set<string> = new Set()): Set<string> {
+  if (typeof value === 'string')
+    for (const match of value.matchAll(ACCOUNT_PLACEHOLDER)) found.add(match[1]!);
+  else if (Array.isArray(value)) for (const item of value) accountKeysIn(item, found);
+  else if (value && typeof value === 'object')
+    for (const item of Object.values(value)) accountKeysIn(item, found);
+  return found;
+}
+
+/**
+ * Checks of how a definition's web requests are made, beyond the C6 schema (change request 041):
+ * a tool that sends requests has an address (fixed, or a template); only a reading tool reads
+ * page by page; an address template names the hosts it may lead to; account values are declared
+ * once, only for an app people sign in to; and every `{account.key}` used anywhere is a value the
+ * connection will have (a declared account field, or for an app signed in to with a key, one of
+ * the key's fields that is not secret). Used when an operator publishes an app and when the
+ * catalogue is loaded.
+ */
+export function connectorRequestIssues(def: ConnectorDefinition): ValidationIssue[] {
+  const issues: ValidationIssue[] = [];
+  def.tools.forEach((tool, i) => {
+    if (tool.operation.kind !== 'http') return;
+    if (!def.baseUrl && !def.baseUrlTemplate)
       issues.push({
         field: '/baseUrl',
         code: 'required',
         message: 'Base address: This is required when a tool sends web requests.',
       });
+    if (tool.operation.paging && tool.operation.method !== 'GET')
+      issues.push({
+        field: `/tools/${i}/operation/paging`,
+        code: 'invalid',
+        message: `Tools (item ${i + 1}), paging: Only a tool that reads (GET) can read page by page.`,
+      });
   });
-  issues.push(...connectorSettingIssues(def));
-  return issues.filter(
-    (issue, i) => issues.findIndex((other) => other.field === issue.field) === i,
-  );
+  if (def.baseUrl && def.baseUrlTemplate)
+    issues.push({
+      field: '/baseUrlTemplate',
+      code: 'invalid',
+      message: 'Address template: Give a base address or an address template, not both.',
+    });
+  if (def.baseUrlTemplate && !def.baseUrlHosts)
+    issues.push({
+      field: '/baseUrlHosts',
+      code: 'required',
+      message:
+        'Allowed hosts: This is required with an address template, so an account value can never send a sign-in anywhere but the app.',
+    });
+  if (def.baseUrlHosts && !def.baseUrlTemplate)
+    issues.push({
+      field: '/baseUrlHosts',
+      code: 'invalid',
+      message: 'Allowed hosts: These are only for an address template.',
+    });
+  const fields = def.account?.fields ?? [];
+  if (fields.length > 0 && def.auth?.kind !== 'oauth2')
+    issues.push({
+      field: '/account',
+      code: 'invalid',
+      message:
+        'Account values: These are for apps people sign in to (OAuth). For an app with an access key, add a field to the key that is not secret.',
+    });
+  const known = new Set<string>();
+  fields.forEach((field, i) => {
+    if (known.has(field.key))
+      issues.push({
+        field: `/account/fields/${i}/key`,
+        code: 'not-unique',
+        message: `Account values (item ${i + 1}), key: This must be unique.`,
+      });
+    known.add(field.key);
+  });
+  if (def.auth?.kind === 'api-key')
+    for (const field of def.auth.fields) if (!field.secret) known.add(field.key);
+
+  const used: { where: string; label: string; keys: Set<string> }[] = [
+    {
+      where: '/baseUrlTemplate',
+      label: 'Address template',
+      keys: accountKeysIn(def.baseUrlTemplate),
+    },
+    { where: '/headers', label: 'Headers', keys: accountKeysIn(def.headers) },
+  ];
+  fields.forEach((field, i) => {
+    if (field.lookup)
+      used.push({
+        where: `/account/fields/${i}/lookup/path`,
+        label: `Account values (item ${i + 1}), lookup`,
+        keys: accountKeysIn(field.lookup.path),
+      });
+  });
+  def.tools.forEach((tool, i) => {
+    if (tool.operation.kind !== 'http') return;
+    const { path, query, headers, body } = tool.operation;
+    used.push({
+      where: `/tools/${i}/operation`,
+      label: `Tools (item ${i + 1}), operation`,
+      keys: accountKeysIn([path, query, headers, body]),
+    });
+  });
+  for (const use of used)
+    for (const key of use.keys)
+      if (!known.has(key))
+        issues.push({
+          field: use.where,
+          code: 'invalid-reference',
+          message: `${use.label}: {account.${key}} is not an account value of this app.`,
+        });
+  return issues;
 }
 
 /** One stored connector definition version, as operators see the list. */

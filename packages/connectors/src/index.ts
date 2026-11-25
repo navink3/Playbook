@@ -114,6 +114,8 @@ export {
   isSimulatedToolCall,
   /** The audit log action recorded for each tool call. */
   TOOL_CALL_AUDIT_ACTION,
+  /** The audit log action recorded when an OAuth sign-in is renewed, or cannot be. */
+  RENEW_SIGN_IN_AUDIT_ACTION,
   type CallToolOptions,
   type HubConnectorRuntime,
   type SimulatedToolCall,
@@ -122,7 +124,25 @@ export {
 export {
   /** Builds the web request an http tool sends; refuses addresses that are not allowed. */
   buildHttpRequest,
+  /** The connection's account values: an OAuth sign-in's, or a key's non-secret fields. */
+  accountValues,
+  /** The address an app's requests go to for a connection: fixed, or its template checked. */
+  resolveBaseUrl,
+  /** Sends a request, waiting and asking again when the app says to slow down. */
+  sendPatiently,
+  /** Pages read for one call unless the operation says otherwise. */
+  DEFAULT_MAX_PAGES,
+  /** The most items one paged call keeps. */
+  MAX_PAGED_ITEMS,
 } from './runtime/http-operation.js';
+export {
+  /** Whether an OAuth sign-in has run out, or is about to, and can be renewed. */
+  needsRenewal,
+  /** Renews an OAuth sign-in with its refresh token. */
+  renewTokens,
+  /** details.reason of the error when the app has ended a sign-in for good. */
+  SIGN_IN_ENDED,
+} from './oauth/oauth.js';
 export {
   /** Replaces every credential value in a text. */
   hideSecrets,
