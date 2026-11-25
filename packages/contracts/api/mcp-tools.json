@@ -192,7 +192,7 @@
       "name": "scan_opportunities",
       "operationId": "scanOpportunities",
       "access": "read",
-      "description": "Which playbooks fit the user's company, from what the Hub knows about its systems and data."
+      "description": "Which playbooks fit the user's company, from what the Hub knows about its systems and data. Playbooks whose author has turned off outside AI tools are left out, and it is refused when the company has turned them off for its Company Brain."
     },
     {
       "name": "list_automations",

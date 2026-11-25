@@ -327,11 +327,22 @@ interface PlaybookRow {
  * The playbooks the actor can see in the Library (released, public or shared with it), apart from
  * its own organisation's, at most `limit`: those for its industry first, then the most forked.
  */
+/** How the playbooks are read: for an outside AI tool, only those whose publisher allows them. */
+export interface PlaybookReadOptions {
+  /** One playbook only. */
+  only?: string;
+  /**
+   * For an outside AI tool (the MCP server): leave out every playbook whose publisher has turned
+   * off "allow export and outside AI tools" (change request 044).
+   */
+  outsideTools?: boolean;
+}
+
 async function visiblePlaybooks(
   tx: Transaction,
   actor: Actor,
   lineage: readonly string[],
-  only?: string,
+  { only, outsideTools }: PlaybookReadOptions,
   limit = MAX_SCANNED_PLAYBOOKS,
 ): Promise<PlaybookRow[]> {
   const d = schema.searchDocuments;
@@ -370,10 +381,48 @@ async function visiblePlaybooks(
         ne(r.orgId, actor.orgId),
         eq(r.kind, 'knowledge'),
         only ? eq(d.repositoryId, only) : undefined,
+        outsideTools ? eq(r.allowExportAndAgents, true) : undefined,
       ),
     )
     .orderBy(...order)
     .limit(limit);
+}
+
+/** What a release needs, by release, at most this many kept. */
+export const MAX_KEPT_RELEASES = 1000;
+
+type ReleaseNeeds = Pick<PlaybookNeeds, 'needs' | 'conditions' | 'recipes'>;
+const keptNeeds = new Map<string, ReleaseNeeds>();
+
+/**
+ * What one release needs. A release never changes, so what it needs is worked out once and kept
+ * by release and commit (review after the plumbing, progress and scan, finding 7). It is only
+ * ever read for a release the actor's own query has just returned under row-level security, so
+ * keeping it shared between organisations shows nobody anything they could not read themselves.
+ */
+async function releaseNeeds(
+  tx: Transaction,
+  repositoryId: string,
+  releaseId: string,
+  commitId: string,
+): Promise<ReleaseNeeds> {
+  const key = `${releaseId}\u0000${commitId}`;
+  const kept = keptNeeds.get(key);
+  if (kept) {
+    // Most recently used last, so the oldest is the one let go.
+    keptNeeds.delete(key);
+    keptNeeds.set(key, kept);
+    return structuredClone(kept);
+  }
+  const needs = needsOf(stateOf(await readVersion(tx, repositoryId, commitId)).values());
+  if (keptNeeds.size >= MAX_KEPT_RELEASES) keptNeeds.delete(keptNeeds.keys().next().value!);
+  keptNeeds.set(key, structuredClone(needs));
+  return needs;
+}
+
+/** Forgets every release's needs worked out so far. For tests only. */
+export function forgetReleaseNeeds(): void {
+  keptNeeds.clear();
 }
 
 /** Each visible playbook's latest release, read as the actor. */
@@ -381,12 +430,11 @@ export async function readPlaybooks(
   tx: Transaction,
   actor: Actor,
   lineage: readonly string[],
-  only?: string,
+  options: PlaybookReadOptions = {},
 ): Promise<PlaybookNeeds[]> {
-  const rows = await visiblePlaybooks(tx, actor, lineage, only);
+  const rows = await visiblePlaybooks(tx, actor, lineage, options);
   const out: PlaybookNeeds[] = [];
   for (const row of rows) {
-    const version = await readVersion(tx, row.repositoryId, row.commitId);
     out.push({
       repositoryId: row.repositoryId,
       name: row.name,
@@ -399,7 +447,7 @@ export async function readPlaybooks(
         slug: row.creatorSlug ?? row.creatorId,
       },
       release: { id: row.releaseId, version: row.version, commitId: row.commitId },
-      ...needsOf(stateOf(version).values()),
+      ...(await releaseNeeds(tx, row.repositoryId, row.releaseId, row.commitId)),
     });
   }
   return out;

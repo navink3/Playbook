@@ -30,8 +30,10 @@ import {
   MATCH_TONES,
   OPPORTUNITIES_PATH,
   needsSentence,
+  nextStepOf,
   opportunityHref,
   type FitName,
+  type NextStepLink,
 } from './labels';
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -47,16 +49,13 @@ function repositoryHref(repositoryId: string, rest = ''): string {
   return `/repositories/${encodeURIComponent(repositoryId)}${rest}`;
 }
 
-function NextStep({ opportunity }: { opportunity: OpportunitySummary }) {
-  return opportunity.fork ? (
-    <ButtonLink href={repositoryHref(opportunity.fork.repositoryId, '/adapt')} variant="primary">
-      Adapt your copy
+/** Adapting the company's copy, or forking the playbook: only for people who may (nextStepOf). */
+function NextStep({ step }: { step: NextStepLink | null }) {
+  return step ? (
+    <ButtonLink href={step.href} variant="primary">
+      {step.label}
     </ButtonLink>
-  ) : (
-    <ButtonLink href={repositoryHref(opportunity.repository.id, '/fork')} variant="primary">
-      Fork and adapt
-    </ButtonLink>
-  );
+  ) : null;
 }
 
 function OpportunityCard({ opportunity }: { opportunity: OpportunitySummary }) {
@@ -91,7 +90,11 @@ function OpportunityCard({ opportunity }: { opportunity: OpportunitySummary }) {
             : `None of its ${opportunity.recipes.length} automations has all the data it needs yet.`}
         </p>
       ) : null}
-      {industry ? <p className="text-sm text-caution">{industry.text}</p> : null}
+      {industry ? (
+        <p className="text-sm text-caution" data-user-content>
+          {industry.text}
+        </p>
+      ) : null}
     </Panel>
   );
 }
@@ -166,7 +169,7 @@ export async function OpportunitiesScreen({ searchParams }: { searchParams: Sear
 }
 
 export async function OpportunityScreen({ repositoryId }: { repositoryId: string }) {
-  const { actor } = await requireOrganisation(opportunityHref(repositoryId));
+  const { actor, organisation } = await requireOrganisation(opportunityHref(repositoryId));
   let opportunity;
   try {
     opportunity = await getOpportunity(appDatabase(), actor, {
@@ -183,13 +186,18 @@ export async function OpportunityScreen({ repositoryId }: { repositoryId: string
         title={opportunity.repository.name}
         breadcrumbs={[{ label: 'Opportunities', href: OPPORTUNITIES_PATH }]}
         badges={<Badge tone={FIT_TONES[opportunity.fit]}>{FIT_LABELS[opportunity.fit]}</Badge>}
-        description={`By ${opportunity.creator.name}, version ${opportunity.release.version}. ${needsSentence(opportunity.needs)}`}
+        description={
+          <>
+            By <span data-user-content>{opportunity.creator.name}</span>, version{' '}
+            {opportunity.release.version}. {needsSentence(opportunity.needs)}
+          </>
+        }
         actions={
           <div className="flex flex-wrap gap-2">
             <ButtonLink href={repositoryHref(opportunity.repository.id)}>
               Read the playbook
             </ButtonLink>
-            <NextStep opportunity={opportunity} />
+            <NextStep step={nextStepOf(opportunity, organisation.role)} />
           </div>
         }
       />
@@ -220,7 +228,7 @@ export async function OpportunityScreen({ repositoryId }: { repositoryId: string
                         <BasisBadge basis={r.match.candidate.basis} />
                       </p>
                     ) : null}
-                    <ul className="list-disc pl-5 text-sm text-ink-muted">
+                    <ul className="list-disc pl-5 text-sm text-ink-muted" data-user-content>
                       {r.match.reasons.map((reason, i) => (
                         <li key={i}>{reason}</li>
                       ))}
@@ -236,7 +244,11 @@ export async function OpportunityScreen({ repositoryId }: { repositoryId: string
           <Section title="Check before adopting">
             <ul className="list-disc space-y-1 pl-5 text-base" aria-label="Check before adopting">
               {opportunity.cautions.map((c, i) => (
-                <li key={i} className={c.kind === 'industry' ? 'text-caution' : undefined}>
+                <li
+                  key={i}
+                  className={c.kind === 'industry' ? 'text-caution' : undefined}
+                  data-user-content
+                >
                   {c.text}
                 </li>
               ))}
@@ -256,7 +268,13 @@ export async function OpportunityScreen({ repositoryId }: { repositoryId: string
                     {r.title}
                   </span>
                   {': '}
-                  {r.ready ? 'you have the data it needs.' : `still needs ${r.missing.join(', ')}.`}
+                  {r.ready ? (
+                    'you have the data it needs.'
+                  ) : (
+                    <>
+                      still needs <span data-user-content>{r.missing.join(', ')}</span>.
+                    </>
+                  )}
                 </li>
               ))}
             </ul>

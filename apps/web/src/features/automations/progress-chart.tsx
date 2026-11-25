@@ -44,12 +44,20 @@ export function chartLayout(points: readonly ResultPoint[], target?: number) {
   };
 }
 
+/**
+ * The chart for one series. Its name (the step's label, written by people) is read out from a
+ * marked element rather than an attribute, so the check that the Hub's own words use no banned
+ * term never reads people's words as the Hub's (review after the plumbing, progress and scan,
+ * finding 10). `id` must be unique on the page.
+ */
 export function ResultChart({
+  id,
   label,
   points,
   format,
   target,
 }: {
+  id: string;
   label: string;
   points: readonly ResultPoint[];
   format: (value: number) => string;
@@ -58,15 +66,21 @@ export function ResultChart({
   if (points.length === 0) return null;
   const layout = chartLayout(points, target);
   const latest = points[points.length - 1]!;
-  const summary = `${label}: ${points.length} ${points.length === 1 ? 'value' : 'values'} from ${formatDate(points[0]!.at)} to ${formatDate(latest.at)}, latest ${format(latest.value)}${target !== undefined ? `, target ${format(target)}` : ''}.`;
+  const summary = `${points.length} ${points.length === 1 ? 'value' : 'values'} from ${formatDate(points[0]!.at)} to ${formatDate(latest.at)}, latest ${format(latest.value)}${target !== undefined ? `, target ${format(target)}` : ''}.`;
   const ticks = [layout.high, (layout.high + layout.low) / 2, layout.low];
   return (
     <figure className="space-y-2">
+      <span id={`${id}-name`} className="sr-only" data-user-content>
+        {label}
+      </span>
+      <span id={`${id}-summary`} className="sr-only">
+        {summary}
+      </span>
       <svg
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         className="h-auto w-full"
         role="img"
-        aria-label={summary}
+        aria-labelledby={`${id}-name ${id}-summary`}
       >
         {ticks.map((t, i) => (
           <g key={i}>
@@ -130,7 +144,9 @@ export function ResultChart({
         <details className="inline">
           <summary className="cursor-pointer font-medium text-accent">Show the values</summary>
           <table className="mt-2 w-full text-left text-sm">
-            <caption className="sr-only">{label}, by run</caption>
+            <caption className="sr-only">
+              <span data-user-content>{label}</span>, by run
+            </caption>
             <thead>
               <tr>
                 <th scope="col" className="py-1 pr-4 font-medium">

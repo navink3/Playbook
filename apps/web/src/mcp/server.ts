@@ -112,7 +112,8 @@ export async function callTool(
       headers,
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     }),
-    { db: session.db },
+    // The operation answers as for an outside AI tool (change request 044).
+    { db: session.db, outsideTool: true },
   );
   const text = await response.text();
   if (!response.ok) {

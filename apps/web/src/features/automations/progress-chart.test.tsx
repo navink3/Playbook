@@ -18,12 +18,21 @@ const points = [
 describe('the results chart', () => {
   it('describes the line in words and lists every value', () => {
     render(
-      <ResultChart label="Invoices overdue" points={points} format={(v) => `${v}`} target={3} />,
+      <ResultChart
+        id="count"
+        label="Invoices overdue"
+        points={points}
+        format={(v) => `${v}`}
+        target={3}
+      />,
     );
+    screen.getByRole('img', {
+      name: 'Invoices overdue 3 values from 1 November 2026 to 3 November 2026, latest 6, target 3.',
+    });
+    // The step's label, written by people, is never in an attribute and is marked as theirs.
     const chart = screen.getByRole('img');
-    expect(chart.getAttribute('aria-label')).toBe(
-      'Invoices overdue: 3 values from 1 November 2026 to 3 November 2026, latest 6, target 3.',
-    );
+    expect(chart.getAttribute('aria-label')).toBeNull();
+    expect(document.getElementById('count-name')?.hasAttribute('data-user-content')).toBe(true);
     const table = screen.getByRole('table', { name: 'Invoices overdue, by run' });
     expect(within(table).getAllByRole('row')).toHaveLength(4);
     expect(within(table).getByText('9')).toBeTruthy();
@@ -42,7 +51,9 @@ describe('the results chart', () => {
     const one = chartLayout([points[0]!]);
     expect(one.dots).toHaveLength(1);
     expect(Number.isFinite(one.dots[0]!.y)).toBe(true);
-    const { container } = render(<ResultChart label="Empty" points={[]} format={String} />);
+    const { container } = render(
+      <ResultChart id="empty" label="Empty" points={[]} format={String} />,
+    );
     expect(container.innerHTML).toBe('');
   });
 });

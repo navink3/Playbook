@@ -6,7 +6,8 @@
  * asks AI for a short reason, each statement citing its sources.
  */
 import { HubError, type Actor, type SourceRef } from '@hub/contracts';
-import type { Database, Transaction } from '@hub/db';
+import { and, eq } from 'drizzle-orm';
+import { schema, type Database, type Transaction } from '@hub/db';
 import { buildAdaptation } from '../adaptation/services.js';
 import {
   loadAdaptationFork,
@@ -19,7 +20,14 @@ import { citedStatements, entrySourceKey, type ModelAnswer } from '../answers/ch
 import type { EntrySource } from '../answers/model.js';
 import { organisationResource, type OrganisationResource } from '../repositories/load.js';
 import { defineService, type ServiceOptions } from '../service/index.js';
-import { forksOf, needsOf, readInventory, readPlaybooks, readReferenceData } from './load.js';
+import {
+  forksOf,
+  needsOf,
+  readInventory,
+  readPlaybooks,
+  readReferenceData,
+  type PlaybookReadOptions,
+} from './load.js';
 import { byFit, matchNeed, opportunityOf } from './match.js';
 import type {
   CompanyInventory,
@@ -46,10 +54,25 @@ function summaryOf(opportunity: Opportunity): OpportunitySummary {
   return summary;
 }
 
+/**
+ * For an outside AI tool: refuses with EXPORT_DISABLED when the company has turned off outside
+ * AI tools for its own Company Brain, which the scan reads (change request 044). A Company Brain
+ * not yet started has nothing to refuse.
+ */
+async function assertBrainOpenToOutsideTools(tx: Transaction, actor: Actor): Promise<void> {
+  const r = schema.repositories;
+  const [brain] = await tx
+    .select({ allowed: r.allowExportAndAgents })
+    .from(r)
+    .where(and(eq(r.orgId, actor.orgId), eq(r.kind, 'brain')))
+    .limit(1);
+  if (brain && !brain.allowed) throw new HubError('EXPORT_DISABLED');
+}
+
 async function opportunitiesFor(
   tx: Transaction,
   actor: Actor,
-  only?: string,
+  options: PlaybookReadOptions = {},
 ): Promise<{
   opportunities: Opportunity[];
   inventory: CompanyInventory;
@@ -57,7 +80,7 @@ async function opportunitiesFor(
 }> {
   const inventory = await readInventory(tx, actor);
   const [playbooks, reference] = await Promise.all([
-    readPlaybooks(tx, actor, inventory.industryLineage, only),
+    readPlaybooks(tx, actor, inventory.industryLineage, options),
     readReferenceData(tx),
   ]);
   const forks = await forksOf(
@@ -81,11 +104,18 @@ export interface ScanOpportunitiesInput {
   orgId?: string;
   /** Only playbooks with this fit. */
   fit?: Fit;
+  /**
+   * Asked by an outside AI tool (the MCP server, never a REST parameter): EXPORT_DISABLED when the
+   * company's Company Brain is closed to outside AI tools, and playbooks whose publisher has
+   * turned them off are left out (change request 044).
+   */
+  outsideTools?: boolean;
 }
 
 /**
  * Every playbook the company can see in the Library (its latest release; its own organisation's
- * left out), at most 200, best fit first (C9 scanOpportunities).
+ * left out), at most 200, best fit first (C9 scanOpportunities). For an outside AI tool, only
+ * what the switches "allow export and outside AI tools" allow.
  */
 export const scanOpportunities = defineService<
   ScanOpportunitiesInput,
@@ -97,14 +127,24 @@ export const scanOpportunities = defineService<
   input: {
     type: 'object',
     additionalProperties: false,
-    properties: { orgId: { type: 'string', minLength: 1 }, fit: { enum: [...FITS] } },
+    properties: {
+      orgId: { type: 'string', minLength: 1 },
+      fit: { enum: [...FITS] },
+      outsideTools: { type: 'boolean' },
+    },
   },
   load: async (_tx, input, actor) => organisationResource(actor, input.orgId),
   act: async ({ tx, actor, input }) => {
-    const { opportunities } = await opportunitiesFor(tx, actor);
+    if (input.outsideTools) await assertBrainOpenToOutsideTools(tx, actor);
+    const { opportunities } = await opportunitiesFor(tx, actor, {
+      outsideTools: input.outsideTools === true,
+    });
     return opportunities.filter((o) => !input.fit || o.fit === input.fit).map(summaryOf);
   },
-  auditDetails: (out) => ({ count: out.length }),
+  auditDetails: (out, { input }) => ({
+    count: out.length,
+    ...(input.outsideTools ? { channel: 'mcp' } : {}),
+  }),
 });
 
 export interface GetOpportunityInput {
@@ -125,7 +165,7 @@ export const getOpportunity = defineService<GetOpportunityInput, OrganisationRes
     },
     load: async (_tx, input, actor) => organisationResource(actor, input.orgId),
     act: async ({ tx, actor, input }) => {
-      const { opportunities } = await opportunitiesFor(tx, actor, input.repositoryId);
+      const { opportunities } = await opportunitiesFor(tx, actor, { only: input.repositoryId });
       const found = opportunities[0];
       if (!found) throw new HubError('NOT_FOUND');
       return found;
@@ -236,7 +276,9 @@ const prepareExplanation = defineService<
   },
   load: async (_tx, input, actor) => organisationResource(actor, input.orgId),
   act: async ({ tx, actor, input }) => {
-    const { opportunities, commits } = await opportunitiesFor(tx, actor, input.repositoryId);
+    const { opportunities, commits } = await opportunitiesFor(tx, actor, {
+      only: input.repositoryId,
+    });
     const opportunity = opportunities[0];
     if (!opportunity) throw new HubError('NOT_FOUND');
     const commitId = commits.get(opportunity.repository.id)!;

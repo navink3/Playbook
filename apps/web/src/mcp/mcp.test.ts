@@ -615,3 +615,60 @@ describe('acceptance 4: export and MCP reads are refused when the publisher’s 
     ).toBe(false);
   });
 });
+
+describe('change request 044: the scan through outside AI tools', () => {
+  it('leaves out playbooks closed to outside AI tools, and is refused when the company closes its own Company Brain', async () => {
+    // Review after the plumbing, progress and scan, finding 4.
+    const { repositoryId } = await releasedRepository('Kiln firing schedule');
+    await h.call('PUT', `/repositories/${repositoryId}/visibility`, {
+      token: tokens.aOwner,
+      body: { visibility: 'public' },
+    });
+    const scanned = async (token: string) =>
+      valueOf<{ items: { repository: { id: string } }[] }>(
+        await callTool(token, 'scan_opportunities', { orgId: b.id }),
+      ).items.map((i) => i.repository.id);
+    const onScreen = async () =>
+      (
+        (await h.call('GET', `/organisations/${b.id}/opportunities`, { token: tokens.bReader }))
+          .body as { items: { repository: { id: string } }[] }
+      ).items.map((i) => i.repository.id);
+    expect(await scanned(tokens.bReader!)).toContain(repositoryId);
+
+    await h.call('PATCH', `/repositories/${repositoryId}`, {
+      token: tokens.aOwner,
+      body: { allowExportAndAgents: false },
+    });
+    try {
+      expect(await scanned(tokens.bReader!)).not.toContain(repositoryId);
+      // People, and programs using the API, still see it.
+      expect(await onScreen()).toContain(repositoryId);
+    } finally {
+      await h.call('PATCH', `/repositories/${repositoryId}`, {
+        token: tokens.aOwner,
+        body: { allowExportAndAgents: true },
+      });
+    }
+    expect(await scanned(tokens.bReader!)).toContain(repositoryId);
+
+    // The company's own switch, on its Company Brain, which the scan reads.
+    const brain = (await h.call('GET', `/organisations/${b.id}/brain`, { token: tokens.bOwner }))
+      .body as { repository: { id: string } };
+    const closed = await h.call('PATCH', `/repositories/${brain.repository.id}`, {
+      token: tokens.bOwner,
+      body: { allowExportAndAgents: false },
+    });
+    expect(closed.status).toBe(200);
+    try {
+      expect(
+        errorOf(await callTool(tokens.bReader!, 'scan_opportunities', { orgId: b.id })).code,
+      ).toBe('EXPORT_DISABLED');
+      expect(await onScreen()).toContain(repositoryId);
+    } finally {
+      await h.call('PATCH', `/repositories/${brain.repository.id}`, {
+        token: tokens.bOwner,
+        body: { allowExportAndAgents: true },
+      });
+    }
+  });
+});

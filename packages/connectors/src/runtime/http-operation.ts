@@ -269,12 +269,26 @@ export async function buildHttpRequest(
   };
 }
 
+/**
+ * The field names of a path. Only an object's own fields are ever followed or written, never
+ * JavaScript's own object machinery: the definition schema refuses those names too (change
+ * request 044; review after the plumbing, progress and scan, finding 6).
+ */
+function pathKeys(path: string): string[] {
+  return path.split('.').filter(Boolean);
+}
+
+function ownField(value: unknown, key: string): unknown {
+  if (value === null || typeof value !== 'object' || !Object.hasOwn(value, key)) return undefined;
+  return (value as Record<string, unknown>)[key];
+}
+
 function pick(value: unknown, path: string | undefined): unknown {
   if (!path) return value;
   let current = value;
-  for (const key of path.split('.').filter(Boolean)) {
-    if (current === null || typeof current !== 'object') return undefined;
-    current = (current as Record<string, unknown>)[key];
+  for (const key of pathKeys(path)) {
+    current = ownField(current, key);
+    if (current === undefined) return undefined;
   }
   return current;
 }
@@ -423,15 +437,17 @@ async function readPages(
   }
 
   // Put every page's items where the first page had its own.
-  const keys = paging.itemsPath.split('.').filter(Boolean);
+  const keys = pathKeys(paging.itemsPath);
   if (keys.length === 0) return all;
   if (whole === null || typeof whole !== 'object') throw badList();
   let holder = whole as Record<string, unknown>;
   for (const key of keys.slice(0, -1)) {
-    const inner = holder[key];
+    const inner = ownField(holder, key);
     if (inner === null || typeof inner !== 'object') throw badList();
     holder = inner as Record<string, unknown>;
   }
+  // The first page's items were read from this own field, so it is one.
+  if (!Object.hasOwn(holder, keys.at(-1)!)) throw badList();
   holder[keys.at(-1)!] = all;
   return whole;
 }

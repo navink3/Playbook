@@ -10,7 +10,7 @@ import type { FieldDefinition } from './ontology.js';
  * (`account`), usable as `{account.key}` in addresses, headers, queries and bodies;
  * `baseUrlTemplate` with `baseUrlHosts`; request `headers`; form-encoded bodies; paging.
  */
-export const CONTRACT_VERSION_CONNECTORS = '1.1.0';
+export const CONTRACT_VERSION_CONNECTORS = '1.1.1';
 
 export const RISK_CLASSES = ['read', 'write', 'consequential'] as const;
 export type RiskClass = (typeof RISK_CLASSES)[number];

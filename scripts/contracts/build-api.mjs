@@ -3275,7 +3275,7 @@ const doc = {
   openapi: '3.1.0',
   info: {
     title: 'The Hub API',
-    version: '1.14.0',
+    version: '1.14.1',
     description:
       'C9. Every operation calls the same core service as the screens, with the same permission and review rules. People sign in with a session cookie; programs and AI agents use an access token. Reading something you cannot see returns 404, not 403. Errors always use the Error shape with a code from C10.',
     license: { name: 'Proprietary', url: 'https://hub.local/terms' },
@@ -3452,7 +3452,7 @@ const tools = [
     'scan_opportunities',
     'scanOpportunities',
     'read',
-    "Which playbooks fit the user's company, from what the Hub knows about its systems and data.",
+    "Which playbooks fit the user's company, from what the Hub knows about its systems and data. Playbooks whose author has turned off outside AI tools are left out, and it is refused when the company has turned them off for its Company Brain.",
   ],
   ['list_automations', 'listAutomations', 'read', "Automations in the user's organisation."],
   ['get_automation', 'getAutomation', 'read', 'One automation with its workflow.'],

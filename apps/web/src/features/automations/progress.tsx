@@ -130,7 +130,9 @@ function GoalSummary({ goal, units }: { goal: AutomationGoal; units: UnitsRegist
   return (
     <div className="space-y-1.5">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm font-medium">{goal.label}</span>
+        <span className="text-sm font-medium" data-user-content>
+          {goal.label}
+        </span>
         <Badge tone={GOAL_TONES[goal.status]}>{goalStatusText(goal)}</Badge>
       </div>
       {goal.progress !== undefined ? <GoalBar progress={goal.progress} /> : null}
@@ -185,10 +187,16 @@ export async function ProgressScreen({ searchParams }: { searchParams: Promise<S
             </ul>
           </Section>
         ) : null}
-        <Section title={`Automations in ${organisation.name}`}>
+        <Section
+          title={
+            <>
+              Automations in <span data-user-content>{organisation.name}</span>
+            </>
+          }
+        >
           <Panel className="p-0">
             <DataTable<AutomationProgressSummary>
-              caption={`How the automations in ${organisation.name} are doing`}
+              caption="How each automation is doing"
               captionHidden
               rows={items}
               rowKey={(i) => i.automationId}
@@ -369,7 +377,13 @@ export async function ProgressSection({
                 {activity.failures.map((f, i) => (
                   <li key={i}>
                     <span className="font-medium">{plural(f.count, 'run')}</span>
-                    {f.stepLabel ? <> at “{f.stepLabel}”</> : null}: {f.reason}{' '}
+                    {f.stepLabel ? (
+                      <>
+                        {' '}
+                        at “<span data-user-content>{f.stepLabel}</span>”
+                      </>
+                    ) : null}
+                    : <span data-user-content>{f.reason}</span>{' '}
                     <span className="text-ink-muted">(last {formatDateTime(f.lastAt)})</span>
                   </li>
                 ))}
@@ -439,12 +453,13 @@ export async function ProgressSection({
               progress.results.map((series) => (
                 <Panel key={series.stepId} className="space-y-2">
                   <h4 className="text-sm font-medium">
-                    {series.label}
+                    <span data-user-content>{series.label}</span>
                     {series.rolledUp ? (
                       <span className="font-normal text-ink-muted"> (average of each day)</span>
                     ) : null}
                   </h4>
                   <ResultChart
+                    id={`result-${series.stepId}`}
                     label={series.label}
                     points={series.points}
                     format={valueFormatter(units, series.unit)}
