@@ -130,9 +130,16 @@ describe('change requests 027, 028 and 031: contracts', () => {
   it('C9 1.8.0: the pause switch, why an automation is paused, and reading reports', () => {
     // 1.8.0 or later: 1.9.0 (change requests 034 A and 037) and 1.10.0 (change request 038)
     // keep everything checked here.
-    expect(['1.8.0', '1.9.0', '1.10.0', '1.11.0', '1.12.0', '1.13.0', '1.14.0']).toContain(
-      doc.info.version,
-    );
+    expect([
+      '1.8.0',
+      '1.9.0',
+      '1.10.0',
+      '1.11.0',
+      '1.12.0',
+      '1.13.0',
+      '1.14.0',
+      '1.14.1',
+    ]).toContain(doc.info.version);
     expect(operation('pauseOrganisationAutomations')).toMatchObject({
       method: 'post',
       path: '/organisations/{orgId}/automations/pause',

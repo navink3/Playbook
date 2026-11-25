@@ -57,7 +57,7 @@ async function signUp(page: Page, name: string, email: string, path = '/sign-up'
   await page.getByLabel('Work email address').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Create account' }).click();
-  if (confirm) await confirmSignUp(page, email);
+  if (confirm) await confirmSignUp(page, email, PASSWORD);
 }
 
 async function createOrganisation(page: Page, name: string) {
@@ -256,7 +256,7 @@ test('browser test: security review S-01, S-05, S-08 and S-14 on the running app
   await stranger.close();
 
   // A new account cannot sign in before it is confirmed: signing in says so and sends a new
-  // link, which confirms it and signs the person in.
+  // link, which with the account's password confirms it and signs the person in.
   const unconfirmed = address('unconfirmed');
   const later = await browser.newContext();
   const laterPage = await later.newPage();
@@ -269,13 +269,23 @@ test('browser test: security review S-01, S-05, S-08 and S-14 on the running app
   await laterPage.getByLabel('Password').fill(PASSWORD);
   await laterPage.getByRole('button', { name: 'Sign in' }).click();
   await expect(
-    laterPage.getByText('Confirm your email address first.', { exact: false }),
+    laterPage.getByText('Confirm your email address first', { exact: false }),
   ).toBeVisible();
   await visit(laterPage, '/verify-email');
   await expect(
     laterPage.getByRole('heading', { level: 1, name: 'This link is not complete' }),
   ).toBeVisible();
+  // The link alone confirms nothing: it needs the password the account was created with.
   await visit(laterPage, await confirmationPath(laterPage, unconfirmed));
+  await laterPage.getByLabel('Password').fill('not the password at all');
+  await laterPage.getByRole('button', { name: 'Confirm my email address' }).click();
+  await expect(
+    laterPage.getByText('That is not the password this account was created with.', {
+      exact: false,
+    }),
+  ).toBeVisible();
+  await expect(laterPage).toHaveURL(/\/verify-email/);
+  await laterPage.getByLabel('Password').fill(PASSWORD);
   await laterPage.getByRole('button', { name: 'Confirm my email address' }).click();
   await expect(laterPage).toHaveURL(/\/organisations\/new$/);
   // The same link again signs nobody in: it says the address is confirmed.

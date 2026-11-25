@@ -5,7 +5,8 @@
  * statement citing its sources, with the prompt holding only this company's sources and the
  * playbook.
  */
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import pg from 'pg';
 import { createAiGateway, listAiCalls, ScriptedProvider } from '@hub/ai';
 import { withActor } from '@hub/db';
 import {
@@ -21,6 +22,7 @@ import {
   setAiGateway,
   updateOrganization,
 } from '../src/index.js';
+import { forgetReleaseNeeds } from '../src/opportunities/load.js';
 import { AnsweringProvider, publishPlaybook, type Playbook } from './adaptation-fixtures.js';
 import { freshOrganisation, insertDataset, writeBrain } from './brain-fixtures.js';
 import { expectHubError } from './fixtures.js';
@@ -63,7 +65,47 @@ async function industry(org: Organisation, industryCode: string) {
   await updateOrganization(h.db, org.owner, { organizationId: org.id, industryCode });
 }
 
+/** The number of queries `work` sends to the database. */
+async function queriesDuring(work: () => Promise<unknown>): Promise<number> {
+  let count = 0;
+  const query = pg.Client.prototype.query;
+  const spy = vi.spyOn(pg.Client.prototype, 'query').mockImplementation(function (
+    this: pg.Client,
+    ...args: unknown[]
+  ) {
+    count += 1;
+    return Reflect.apply(query, this, args) as unknown;
+  } as typeof query);
+  try {
+    await work();
+  } finally {
+    spy.mockRestore();
+  }
+  return count;
+}
+
 describe('change request 043: the opportunity scan', () => {
+  it('reads each release once: a later scan works from what it kept', async () => {
+    // Review after the plumbing, progress and scan, finding 7: every scan read every release again.
+    await publishPlaybook(h);
+    await publishPlaybook(h);
+    const c = await companyWithData();
+    forgetReleaseNeeds();
+    let first: unknown;
+    let second: unknown;
+    const cold = await queriesDuring(async () => {
+      first = await scanOpportunities(h.db, c.org.viewer, {});
+    });
+    const warm = await queriesDuring(async () => {
+      second = await scanOpportunities(h.db, c.org.viewer, {});
+    });
+    expect(second).toEqual(first);
+    const scanned = (first as unknown[]).length;
+    expect(scanned).toBeGreaterThanOrEqual(3);
+    // At least one query fewer for every playbook: its release is not read again.
+    expect(cold - warm).toBeGreaterThanOrEqual(scanned);
+  });
+
   it('with nothing known, the playbook is a low fit; with the company’s data it is strong, and says why', async () => {
     const empty = await freshOrganisation(h);
     const before = await scanOpportunities(h.db, empty.viewer, {});

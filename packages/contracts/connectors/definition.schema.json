@@ -340,7 +340,7 @@
                   "type": "object"
                 },
                 "resultPath": {
-                  "type": "string"
+                  "$ref": "#/$defs/fieldPath"
                 },
                 "headers": {
                   "$ref": "#/$defs/headers"
@@ -360,7 +360,7 @@
                           "const": "cursor"
                         },
                         "itemsPath": {
-                          "type": "string",
+                          "$ref": "#/$defs/fieldPath",
                           "minLength": 1,
                           "maxLength": 200
                         },
@@ -370,7 +370,7 @@
                           "maximum": 100
                         },
                         "cursorPath": {
-                          "type": "string",
+                          "$ref": "#/$defs/fieldPath",
                           "minLength": 1,
                           "maxLength": 200
                         },
@@ -390,7 +390,7 @@
                           "const": "page"
                         },
                         "itemsPath": {
-                          "type": "string",
+                          "$ref": "#/$defs/fieldPath",
                           "minLength": 1,
                           "maxLength": 200
                         },
@@ -420,7 +420,7 @@
                           "const": "offset"
                         },
                         "itemsPath": {
-                          "type": "string",
+                          "$ref": "#/$defs/fieldPath",
                           "minLength": 1,
                           "maxLength": 200
                         },
@@ -445,7 +445,7 @@
                           "const": "link"
                         },
                         "itemsPath": {
-                          "type": "string",
+                          "$ref": "#/$defs/fieldPath",
                           "minLength": 1,
                           "maxLength": 200
                         },
@@ -530,7 +530,7 @@
               "pattern": "^/"
             },
             "resultPath": {
-              "type": "string",
+              "$ref": "#/$defs/fieldPath",
               "minLength": 1,
               "maxLength": 200
             }
@@ -550,6 +550,11 @@
           "lookup": true
         }
       }
+    },
+    "fieldPath": {
+      "description": "Where a value is in an app's reply: field names separated by dots, such as data.items. JavaScript's own object machinery (__proto__, constructor, prototype) is never a field name (change request 044).",
+      "type": "string",
+      "pattern": "^(?!(?:.*\\.)?(?:__proto__|constructor|prototype)(?:\\.|$))"
     }
   }
 }

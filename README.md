@@ -40,18 +40,19 @@ AI features work without a key: each has a manual path, and the app says "AI is 
 
 ## Where things are
 
-|                                      |                                                                   |
-| ------------------------------------ | ----------------------------------------------------------------- |
-| `PLAN.md`                            | The approved build plan, work packages and checkpoints            |
-| `CLAUDE.md`                          | Rules every agent follows                                         |
-| `docs/brief.md`                      | The founder's brief                                               |
-| `docs/contracts/`                    | The ten shared contracts, in plain language                       |
-| `docs/work-packages/`                | Completion notes from each work package, and the reviews          |
-| `docs/decisions/`                    | Why each technology was chosen                                    |
-| `docs/operations/hosting.md`         | How to host it: services, settings, HTTPS, backups, changing keys |
-| `docs/operations/operators.md`       | Making an organisation a Hub operator                             |
-| `docs/operations/security-review.md` | The security review and what was fixed                            |
-| `docs/operations/test-report.md`     | The nine acceptance criteria and the tests that prove each        |
+|                                      |                                                                            |
+| ------------------------------------ | -------------------------------------------------------------------------- |
+| `PLAN.md`                            | The approved build plan, work packages and checkpoints                     |
+| `CLAUDE.md`                          | Rules every agent follows                                                  |
+| `docs/brief.md`                      | The founder's brief                                                        |
+| `docs/contracts/`                    | The ten shared contracts, in plain language                                |
+| `docs/work-packages/`                | Completion notes from each work package, and the reviews                   |
+| `docs/decisions/`                    | Why each technology was chosen                                             |
+| `docs/operations/adding-an-app.md`   | Connecting a real app: its definition, sign-in settings and return address |
+| `docs/operations/hosting.md`         | How to host it: services, settings, HTTPS, backups, changing keys          |
+| `docs/operations/operators.md`       | Making an organisation a Hub operator                                      |
+| `docs/operations/security-review.md` | The security review and what was fixed                                     |
+| `docs/operations/test-report.md`     | The nine acceptance criteria and the tests that prove each                 |
 
 ## Checking a hosted copy
 

@@ -697,7 +697,9 @@ test('5. Progress: live runs are counted and charted, and a goal is set without 
         {
           id: 'count',
           kind: 'calculate',
-          label: 'Invoices overdue',
+          // "Branch" is a word the Hub never uses on screen, but people may: their words are
+          // marked as theirs (review after the plumbing, progress and scan, finding 10).
+          label: 'Invoices overdue per branch',
           config: { expression: 'inputs.overdue', outputKind: 'number' },
         },
       ],
@@ -732,13 +734,13 @@ test('5. Progress: live runs are counted and charted, and a goal is set without 
   await row.getByRole('link', { name: 'Overdue invoices' }).click();
   await expect(page.getByRole('heading', { level: 2, name: 'Progress' })).toBeVisible();
   await expect(
-    page.getByRole('img', { name: /^Invoices overdue: 2 values from .*, latest 9\.$/ }),
+    page.getByRole('img', { name: /^Invoices overdue per branch 2 values from .*, latest 9\.$/ }),
   ).toBeVisible();
 
   // A goal: down to 3 overdue invoices.
   await page.getByRole('link', { name: 'Set a goal' }).click();
   const form = page.getByRole('form', { name: 'Goal' });
-  await form.getByLabel('Number to track').selectOption({ label: 'Invoices overdue' });
+  await form.getByLabel('Number to track').selectOption({ label: 'Invoices overdue per branch' });
   await form.getByLabel('Better when it is').selectOption('lower');
   await form.getByRole('textbox', { name: /^Target/ }).fill('3');
   await form.getByRole('button', { name: 'Save goal' }).click();
@@ -746,7 +748,7 @@ test('5. Progress: live runs are counted and charted, and a goal is set without 
   await expect(page.getByText('0% of the way').first()).toBeVisible();
   await expect(page.getByText('Started at 9. Now 9. Target 3, lower is better.')).toBeVisible();
   await expect(
-    page.getByRole('img', { name: /^Invoices overdue: .*, latest 9, target 3\.$/ }),
+    page.getByRole('img', { name: /^Invoices overdue per branch .*, latest 9, target 3\.$/ }),
   ).toBeVisible();
   await screenIsClean(page);
 

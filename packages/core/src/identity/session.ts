@@ -6,8 +6,9 @@
  * Inside a Next.js server action, Better Auth's nextCookies plugin sets and clears the session
  * cookie for sign-up, sign-in and sign-out.
  */
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import { isAPIError } from 'better-auth/api';
+import { verifyJWT } from 'better-auth/crypto';
 import { HubError, validationError, type Actor, type ValidationIssue } from '@hub/contracts';
 import { schema, withActor, type Database } from '@hub/db';
 import { inputSchema } from '../service/index.js';
@@ -17,6 +18,7 @@ import { appDatabase } from './database.js';
 import type { SignedInPerson } from './types.js';
 import {
   allowAccountExistsEmail,
+  allowConfirmingSignUp,
   allowResetEmail,
   beginSignInAttempt,
   clearSignInFailures,
@@ -52,9 +54,13 @@ function waitWords(seconds: number): string {
   return `${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`;
 }
 
-/** Signing in with an address not yet confirmed: a new link has been sent. */
+/** Signing in with an address not yet confirmed: a new link has been sent (at most three an hour). */
 export const EMAIL_NOT_CONFIRMED =
-  'Confirm your email address first. We have sent you a new link; it works for 24 hours.';
+  'Confirm your email address first, with the link we emailed you. We send a new one when you sign in, up to three an hour, and each works for 24 hours.';
+
+/** Confirming with a password other than the one the account was created with. */
+export const WRONG_SIGN_UP_PASSWORD =
+  'That is not the password this account was created with. If you created it more than once, use the latest password, or create the account again to choose a new one.';
 
 /** Where a person lands after signing up or confirming their address: a path inside the Hub. */
 export interface LandingOptions {
@@ -154,10 +160,13 @@ const parseSignIn = inputSchema<SignInInput>({
   properties: { email, password: { type: 'string', minLength: 1, maxLength: 128 } },
   additionalProperties: false,
 });
-const parseConfirmEmail = inputSchema<{ token: string }>({
+const parseConfirmEmail = inputSchema<{ token: string; password?: string }>({
   type: 'object',
   required: ['token'],
-  properties: { token: { type: 'string', minLength: 1, maxLength: 4096 } },
+  properties: {
+    token: { type: 'string', minLength: 1, maxLength: 4096 },
+    password: { type: 'string', maxLength: 128 },
+  },
   additionalProperties: false,
 });
 const parseResetRequest = inputSchema<{ email: string }>({
@@ -251,14 +260,75 @@ async function sendAccountExistsEmail(email: string): Promise<void> {
   }
 }
 
-/** Whether an address already has an account, read on the sign-in connection. */
-async function accountExists(email: string): Promise<boolean> {
-  const [row] = await identity()
-    .authDb.select({ id: schema.user.id })
+/** An address's account, read on the sign-in connection: whether it is confirmed and in use. */
+interface ExistingAccount {
+  id: string;
+  confirmed: boolean;
+  /** Belongs to an organisation: it has been used, so it is never replaced. */
+  hasOrganisation: boolean;
+}
+
+async function existingAccount(email: string): Promise<ExistingAccount | null> {
+  const { authDb } = identity();
+  const [row] = await authDb
+    .select({ id: schema.user.id, confirmed: schema.user.emailVerified })
     .from(schema.user)
     .where(eq(schema.user.email, email))
     .limit(1);
-  return !!row;
+  if (!row) return null;
+  const [membership] = await authDb
+    .select({ id: schema.member.id })
+    .from(schema.member)
+    .where(eq(schema.member.userId, row.id))
+    .limit(1);
+  return { id: row.id, confirmed: row.confirmed, hasOrganisation: !!membership };
+}
+
+/**
+ * Runs `work` holding a lock on one account, so confirming it and replacing its unconfirmed
+ * sign-up never run at the same time: otherwise a sign-up could change the password between the
+ * check and the confirmation. The lock is held on the sign-in connection and ends with `work`.
+ */
+async function withAccountLock<T>(userId: string, work: () => Promise<T>): Promise<T> {
+  return identity().authDb.transaction(async (tx) => {
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtextextended(${`hub.account:${userId}`}, 0))`,
+    );
+    return work();
+  });
+}
+
+/**
+ * Replaces an unconfirmed sign-up's name and password with a new sign-up's, and emails a new
+ * link (review after the plumbing, progress and scan, finding 1). So a sign-up by someone else
+ * with your address never leaves their password on your account: signing up yourself replaces
+ * it, and confirming needs the latest password. False when the account was confirmed meanwhile.
+ */
+async function replaceUnconfirmedSignUp(
+  userId: string,
+  input: SignUpInput,
+  email: string,
+  landing: LandingOptions,
+): Promise<boolean> {
+  const { auth, authDb } = identity();
+  return withAccountLock(userId, async () => {
+    const [row] = await authDb
+      .select({ confirmed: schema.user.emailVerified })
+      .from(schema.user)
+      .where(eq(schema.user.id, userId))
+      .limit(1);
+    if (!row || row.confirmed) return false;
+    const context = await auth.$context;
+    await context.internalAdapter.updatePassword(
+      userId,
+      await context.password.hash(input.password),
+    );
+    await context.internalAdapter.updateUser(userId, { name: input.name.trim() });
+    await auth.api.sendVerificationEmail({
+      body: { email, ...(landing.next ? { callbackURL: landing.next } : {}) },
+    });
+    return true;
+  });
 }
 
 /**
@@ -267,8 +337,11 @@ async function accountExists(email: string): Promise<boolean> {
  * With EMAIL_VERIFICATION required (the setting's default), nobody is signed in: a link to
  * confirm the address is emailed, and the answer is "check your email" (checkEmail) whether or
  * not the address already has an account, so the form cannot be used to find out who has one
- * (security review S-14). An address that has one is not changed; its owner is emailed to say
- * someone tried, and such attempts count towards the per-address limit.
+ * (security review S-14). A confirmed account, or one in use, is not changed; its owner is
+ * emailed to say someone tried, and such attempts count towards the per-address limit. An
+ * unconfirmed sign-up is replaced by the new one (its name and password) and a new link sent, so
+ * whoever signed up last chooses the password the address is confirmed with. At most
+ * SIGN_UPS_PER_HOUR sign-ups an hour come from one visitor's address.
  *
  * With it off, the person is signed in at once, and an address that already has an account is
  * refused with SIGN_UP_REFUSED, which does not say so outright, and its owner is emailed.
@@ -296,7 +369,20 @@ export async function signUp(
     throw new HubError('FORBIDDEN', { message: SIGN_UP_BY_INVITATION });
   }
   const confirming = emailVerificationRequired();
-  if (confirming && (await accountExists(email))) {
+  // Each one sends an email, so one visitor cannot have the Hub write to any number of
+  // addresses (review after the plumbing, progress and scan, finding 2).
+  if (confirming && !allowConfirmingSignUp(address))
+    throw new HubError('RATE_LIMITED', {
+      message: 'Too many attempts to create an account. Wait an hour and try again.',
+    });
+  const existing = confirming ? await existingAccount(email) : null;
+  if (existing) {
+    if (
+      !existing.confirmed &&
+      !existing.hasOrganisation &&
+      (await replaceUnconfirmedSignUp(existing.id, input, email, landing))
+    )
+      return { userId: null, checkEmail: true };
     recordSignUpRefusal(address);
     await sendAccountExistsEmail(email);
     // Takes about as long as creating an account does, so the time cannot tell them apart.
@@ -364,16 +450,14 @@ export async function signIn(
   }
 }
 
-/** The account a confirmation link is for, read from the link before Better Auth checks it. */
-function confirmationUserId(token: string): string | null {
-  try {
-    const payload = JSON.parse(Buffer.from(token.split('.')[1] ?? '', 'base64url').toString()) as {
-      userId?: unknown;
-    };
-    return typeof payload.userId === 'string' ? payload.userId : null;
-  } catch {
-    return null;
-  }
+/**
+ * The account a confirmation link is for, or null when the link was changed, has expired or is
+ * not a link at all. Checked with the sign-in library's own signature check before anything else,
+ * so a changed link is refused as a link and never asks for a password.
+ */
+async function confirmationUserId(token: string): Promise<string | null> {
+  const payload = await verifyJWT(token, identity().options.secret);
+  return typeof payload?.userId === 'string' ? payload.userId : null;
 }
 
 /** The result of confirming an email address. */
@@ -387,33 +471,78 @@ export interface ConfirmEmailResult {
 }
 
 /**
+ * Checks the password an unconfirmed account was created with, counted like a sign-in: a wrong
+ * one stays counted towards the sign-in limits, so links cannot be used to guess passwords.
+ */
+async function checkSignUpPassword(
+  userId: string,
+  email: string,
+  password: string | undefined,
+  address: string | null,
+): Promise<void> {
+  if (!password)
+    throw validationError([
+      issue('/password', 'required', 'Enter the password you chose when you created the account.'),
+    ]);
+  const attempt = beginSignInAttempt(email, address);
+  if (attempt.waitSeconds > 0)
+    throw new HubError('RATE_LIMITED', {
+      message: `Too many wrong passwords. Wait ${waitWords(attempt.waitSeconds)} and try again.`,
+      details: { retryAfterSeconds: attempt.waitSeconds },
+    });
+  let right: boolean;
+  try {
+    const context = await identity().auth.$context;
+    const account = await context.internalAdapter.findCredentialAccount(userId);
+    right =
+      !!account?.password && (await context.password.verify({ hash: account.password, password }));
+  } catch (error) {
+    attempt.abandoned();
+    throw fromAuthError(error);
+  }
+  if (!right) throw validationError([issue('/password', 'invalid', WRONG_SIGN_UP_PASSWORD)]);
+  attempt.succeeded();
+}
+
+/**
  * Confirms an email address from the link emailed at sign-up (EMAIL_VERIFICATION required) and
- * signs the person in, in their first organisation if they have one. A link that has expired, was
- * changed or is for an account that no longer exists is VALIDATION_FAILED at /token. A link for an
- * address already confirmed signs nobody in, so an old link cannot be used to sign in again.
+ * signs the person in, in their first organisation if they have one. The password the account was
+ * created with must be given too (review after the plumbing, progress and scan, finding 1): the
+ * mailbox alone does not confirm an account someone else may have created with that address and
+ * a password of their own. A wrong password is VALIDATION_FAILED at /password and counts towards
+ * the sign-in limits. A link that has expired, was changed or is for an account that no longer
+ * exists is VALIDATION_FAILED at /token. A link for an address already confirmed signs nobody in,
+ * needs no password, and so cannot be used to sign in again.
  */
 export async function confirmEmail(
   raw: unknown,
   source: HeaderSource = new Headers(),
 ): Promise<ConfirmEmailResult> {
   const input = parseConfirmEmail(raw);
-  const userId = confirmationUserId(input.token);
+  const userId = await confirmationUserId(input.token);
   if (!userId)
     throw validationError([
       issue('/token', 'invalid', 'This link has expired or was already used. Ask for a new one.'),
     ]);
   const { auth, authDb } = identity();
-  const [before] = await authDb
-    .select({ verified: schema.user.emailVerified })
-    .from(schema.user)
-    .where(eq(schema.user.id, userId))
-    .limit(1);
-  try {
-    await auth.api.verifyEmail({ query: { token: input.token }, headers: toHeaders(source) });
-  } catch (error) {
-    throw fromAuthError(error);
-  }
-  const signedIn = !!before && !before.verified;
+  const address = clientAddress(source instanceof Request ? source.headers : source);
+  // Held until confirmed, so a sign-up cannot replace the password between the check and the
+  // confirmation.
+  const signedIn = await withAccountLock(userId, async () => {
+    const [before] = await authDb
+      .select({ verified: schema.user.emailVerified, email: schema.user.email })
+      .from(schema.user)
+      .where(eq(schema.user.id, userId))
+      .limit(1);
+    if (before && !before.verified)
+      await checkSignUpPassword(userId, before.email.toLowerCase(), input.password, address);
+    try {
+      await auth.api.verifyEmail({ query: { token: input.token }, headers: toHeaders(source) });
+    } catch (error) {
+      throw fromAuthError(error);
+    }
+    return !!before && !before.verified;
+  });
   let hasOrganisation = false;
   if (signedIn) {
     const [latest] = await authDb

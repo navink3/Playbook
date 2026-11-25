@@ -53,6 +53,11 @@ export interface ApiOptions {
   db?: ApiDatabase;
   /** The mappings to dispatch to. Defaults to every mapping file. */
   handlers?: OperationMap;
+  /**
+   * The MCP server calling on an outside AI tool's behalf: operations that answer outside AI tools
+   * differently say so in their mapping (change request 044). Server-side only.
+   */
+  outsideTool?: boolean;
 }
 
 const NO_STORE = { 'cache-control': 'no-store' };
@@ -368,6 +373,7 @@ export async function handleApiRequest(
       body,
       ...(file ? { file } : {}),
       request,
+      ...(options.outsideTool ? { outsideTool: true } : {}),
     };
     let result: unknown;
     try {

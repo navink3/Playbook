@@ -19,6 +19,12 @@
  * A correct password clears the counts for that email; a password reset clears them too. An
  * address that is not known counts as one shared address (client-address.ts).
  *
+ * Emails are limited too, so the Hub cannot be used to fill someone's inbox: three confirmation
+ * links, three reset links and three "you already have an account" emails an hour to one address;
+ * and, while EMAIL_VERIFICATION is required (each new account is sent a link), SIGN_UPS_PER_HOUR
+ * new accounts an hour from one visitor's address (10 unless set; review after the plumbing,
+ * progress and scan, finding 2).
+ *
  * An attempt is counted before its password is checked and taken back if the password is right
  * (beginSignInAttempt), so attempts still being checked count too.
  *
@@ -26,6 +32,7 @@
  * (S-09). A hosted deployment with several processes needs a shared store.
  */
 import { addressKey } from './client-address.js';
+import { setting } from './environment.js';
 
 interface Rule {
   /** Attempts allowed within the window. */
@@ -52,6 +59,24 @@ export const RESET_EMAILS_PER_EMAIL: Rule = { max: 3, windowMs: 60 * 60_000 };
 export const SIGN_UP_REFUSALS_PER_ADDRESS: Rule = { max: 10, windowMs: 60 * 60_000 };
 /** "You already have an account" emails to one address: 3 an hour. */
 export const ACCOUNT_EXISTS_EMAILS_PER_EMAIL: Rule = { max: 3, windowMs: 60 * 60_000 };
+/** Links to confirm an email address, sent to one address: 3 an hour. */
+export const CONFIRMATION_EMAILS_PER_EMAIL: Rule = { max: 3, windowMs: 60 * 60_000 };
+/** New accounts from one visitor's address in an hour while confirming, unless SIGN_UPS_PER_HOUR says. */
+export const DEFAULT_SIGN_UPS_PER_HOUR = 10;
+
+/**
+ * SIGN_UPS_PER_HOUR as a number, or an error naming the setting: a whole number from 1 to
+ * 100,000.
+ */
+export function signUpsPerHour(raw: string = setting('SIGN_UPS_PER_HOUR', '')): number {
+  if (raw.trim() === '') return DEFAULT_SIGN_UPS_PER_HOUR;
+  const value = Number(raw);
+  if (!Number.isInteger(value) || value < 1 || value > 100_000)
+    throw new Error(
+      `SIGN_UPS_PER_HOUR must be a whole number from 1 to 100000 (new accounts one visitor's address may create in an hour), not "${raw}".`,
+    );
+  return value;
+}
 
 const MAX_KEYS = 50_000;
 
@@ -112,6 +137,16 @@ const signInByAddress = new AttemptCounter(SIGN_IN_FAILURES_PER_ADDRESS);
 const resetByEmail = new AttemptCounter(RESET_EMAILS_PER_EMAIL);
 const signUpRefusalsByAddress = new AttemptCounter(SIGN_UP_REFUSALS_PER_ADDRESS);
 const accountExistsByEmail = new AttemptCounter(ACCOUNT_EXISTS_EMAILS_PER_EMAIL);
+const confirmationsByEmail = new AttemptCounter(CONFIRMATION_EMAILS_PER_EMAIL);
+let signUpsByAddress: { max: number; counter: AttemptCounter } | undefined;
+
+/** The sign-up counter, made again if SIGN_UPS_PER_HOUR has changed (tests change it). */
+function signUpCounter(): AttemptCounter {
+  const max = signUpsPerHour();
+  if (signUpsByAddress?.max !== max)
+    signUpsByAddress = { max, counter: new AttemptCounter({ max, windowMs: 60 * 60_000 }) };
+  return signUpsByAddress.counter;
+}
 /** For each email, the addresses that signed in to it and when they last did. */
 const knownAddresses = new Map<string, Map<string, number>>();
 
@@ -247,6 +282,25 @@ export function allowAccountExistsEmail(email: string): boolean {
   return true;
 }
 
+/** Counts a confirmation link; false when this address has had its links for the hour. */
+export function allowConfirmationEmail(email: string): boolean {
+  const key = email.toLowerCase();
+  if (confirmationsByEmail.exhausted(key)) return false;
+  confirmationsByEmail.record(key);
+  return true;
+}
+
+/**
+ * Counts a sign-up that will send a confirmation link; false when this visitor's address has
+ * made SIGN_UPS_PER_HOUR in the last hour.
+ */
+export function allowConfirmingSignUp(address: string | null): boolean {
+  const counter = signUpCounter();
+  if (counter.exhausted(addressKey(address))) return false;
+  counter.record(addressKey(address));
+  return true;
+}
+
 /** Forgets every count. For tests only. */
 export function resetAttemptLimits(): void {
   signInByPair.clearAll();
@@ -255,5 +309,7 @@ export function resetAttemptLimits(): void {
   resetByEmail.clearAll();
   signUpRefusalsByAddress.clearAll();
   accountExistsByEmail.clearAll();
+  confirmationsByEmail.clearAll();
+  signUpsByAddress = undefined;
   knownAddresses.clear();
 }

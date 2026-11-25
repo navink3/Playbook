@@ -59,7 +59,7 @@ async function signUpWithOrganisation(page: Page, name: string, email: string, o
   await page.getByLabel('Work email address').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Create account' }).click();
-  await confirmSignUp(page, email);
+  await confirmSignUp(page, email, PASSWORD);
   await expect(page).toHaveURL(/\/organisations\/new$/);
   await expect(page.getByRole('heading', { level: 1, name: 'New organisation' })).toBeVisible();
   await page.waitForLoadState('networkidle');

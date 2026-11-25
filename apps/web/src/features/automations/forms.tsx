@@ -310,7 +310,7 @@ export function GoalForm({
           invalid={stepIssues.length > 0}
         >
           {choices.map((c) => (
-            <option key={c.stepId} value={c.stepId}>
+            <option key={c.stepId} value={c.stepId} data-user-content>
               {c.label}
             </option>
           ))}

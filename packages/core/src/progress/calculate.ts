@@ -36,6 +36,20 @@ export interface ProgressRun {
   error?: { code?: string; message?: string } | null;
 }
 
+/**
+ * The parts of a step record progress uses. The services read only these from the database, never
+ * the whole record, which holds everything the step read and produced (review after the plumbing,
+ * progress and scan, finding 3).
+ */
+export interface ProgressStepRecord {
+  /** Present when the step was an approval that was decided. */
+  approval?: unknown;
+  error?: { message?: string };
+  /** The step's output, kept only when it is a number (numberOf) and the step is top-level. */
+  output?: unknown;
+  endedAt?: string;
+}
+
 /** One step record of a live run. */
 export interface ProgressStep {
   runId: string;
@@ -43,7 +57,7 @@ export interface ProgressStep {
   itemIndex: number | null;
   attempt: number;
   status: StepRunStatus;
-  record: StepRunRecord;
+  record: ProgressStepRecord | StepRunRecord;
   endedAt?: string;
 }
 

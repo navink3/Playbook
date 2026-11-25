@@ -81,11 +81,14 @@ export async function signUpAction(previous: FormState, form: FormData): Promise
   redirect(safeNext(text(form, 'next'), '/organisations/new'));
 }
 
-/** Confirms an email address from its link, signs the person in and takes them on. */
+/** Confirms an email address from its link and the sign-up password, signs the person in and takes them on. */
 export async function confirmEmailAction(_previous: FormState, form: FormData): Promise<FormState> {
   let target: string;
   try {
-    const result = await confirmEmail({ token: text(form, 'token') }, await headers());
+    const result = await confirmEmail(
+      { token: text(form, 'token'), password: text(form, 'password') },
+      await headers(),
+    );
     if (!result.signedIn) target = '/sign-in?confirmed=1';
     else target = safeNext(text(form, 'next'), result.hasOrganisation ? '/' : '/organisations/new');
   } catch (error) {

@@ -20,6 +20,7 @@ import pg from 'pg';
 import type { ORG_ROLES } from '@hub/contracts';
 import { poolSettings, schema, surviveConnectionErrors } from '@hub/db';
 import { composeEmail, sendEmail } from '../email/index.js';
+import { allowConfirmationEmail } from './attempts.js';
 import { CLIENT_ADDRESS_HEADER, clientAddress } from './client-address.js';
 import { requiredSetting, setting } from './environment.js';
 
@@ -185,6 +186,10 @@ function buildAuth(options: IdentityOptions, pool: pg.Pool, disabledPaths: strin
       autoSignInAfterVerification: true,
       expiresIn: EMAIL_CONFIRMATION_LIFETIME_SECONDS,
       async sendVerificationEmail({ user, url, token }) {
+        // At most three links an hour to one address, however they are asked for (signing up,
+        // signing up again, signing in before confirming). Every link stays good for 24 hours,
+        // so an earlier one still works when no new one is sent.
+        if (!allowConfirmationEmail(user.email)) return;
         const next = new URL(url).searchParams.get('callbackURL') ?? '/';
         const link = `${options.appUrl}/verify-email?token=${encodeURIComponent(token)}${
           next && next !== '/' ? `&next=${encodeURIComponent(next)}` : ''
@@ -196,7 +201,7 @@ function buildAuth(options: IdentityOptions, pool: pg.Pool, disabledPaths: strin
             heading: 'Confirm your email address',
             paragraphs: [
               `Someone created an account on The Hub with ${user.email}.`,
-              'If it was you, confirm your email address with the button below to start using it. The link works for 24 hours.',
+              'If it was you, confirm your email address with the button below, using the password you chose, to start using it. The link works for 24 hours.',
             ],
             action: { label: 'Confirm my email address', url: link },
             footer:

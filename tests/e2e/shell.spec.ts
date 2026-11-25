@@ -46,7 +46,7 @@ async function signedIn(page: Page) {
   await page.getByLabel('Work email address').fill(`shell-${id}@example.test`);
   await page.getByLabel('Password').fill('a long browser test password');
   await page.getByRole('button', { name: 'Create account' }).click();
-  await confirmSignUp(page, `shell-${id}@example.test`);
+  await confirmSignUp(page, `shell-${id}@example.test`, 'a long browser test password');
   // Sign-up goes on through /settings to /organisations/new: wait until it settles before typing.
   await expect(page).toHaveURL(/\/organisations\/new$/);
   await expect(page.getByRole('heading', { level: 1, name: 'New organisation' })).toBeVisible();

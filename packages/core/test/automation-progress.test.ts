@@ -3,7 +3,8 @@
  * from its live runs (test runs never counted), and the goal a company sets for one of its
  * numbers, stored apart from the workflow so its state, test run and approval stand.
  */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import pg from 'pg';
 import type { Actor, AutomationSpec, Step } from '@hub/contracts';
 import {
   builtInStepExecutors,
@@ -206,6 +207,45 @@ describe('change request 042: automation progress', () => {
     expect((await getAutomation(h.db, h.org.viewer, { automationId: on.id })).state).toBe('active');
   });
 
+  it('reads only what progress shows from the database, however much each step read', async () => {
+    // Review after the plumbing, progress and scan, finding 3: every step record was read whole.
+    const on = await trackedAutomation('Overdue invoices, large records');
+    const runs = await h.owner.query<{ id: string }>(
+      `select id from automation_runs where automation_id = $1 and mode = 'live'`,
+      [on.id],
+    );
+    expect(runs.rows).toHaveLength(2);
+    // Each step of each live run is given 1 MB of what it read, as a step that reads a table has.
+    await h.owner.query(
+      `update automation_run_steps set record = jsonb_set(record, '{inputs}', jsonb_build_object('rows', repeat('x', 1000000)))
+        where run_id = any($1::text[])`,
+      [runs.rows.map((r) => r.id)],
+    );
+    let bytes = 0;
+    const query = pg.Client.prototype.query;
+    const spy = vi.spyOn(pg.Client.prototype, 'query').mockImplementation(function (
+      this: pg.Client,
+      ...args: unknown[]
+    ) {
+      const result = Reflect.apply(query, this, args) as unknown;
+      if (result instanceof Promise)
+        return result.then((r: { rows?: unknown[] }) => {
+          bytes += JSON.stringify(r?.rows ?? []).length;
+          return r;
+        });
+      return result;
+    } as typeof query);
+    try {
+      const progress = await getAutomationProgress(h.db, h.org.viewer, { automationId: on.id });
+      expect(progress.results[0]!.points.map((p) => p.value)).toEqual([12, 9]);
+      expect(progress.activity.did.noticesSent).toBe(2);
+    } finally {
+      spy.mockRestore();
+    }
+    expect(bytes).toBeGreaterThan(0);
+    expect(bytes).toBeLessThan(200_000);
+  });
+
   it('a goal must track a top-level step of the workflow as it stands', async () => {
     const on = await trackedAutomation('Overdue invoices, wrong step');
     const error = await expectHubError(
@@ -218,6 +258,33 @@ describe('change request 042: automation progress', () => {
       'VALIDATION_FAILED',
     );
     expect(JSON.stringify(error.details)).toContain('/stepId');
+  });
+
+  it('a goal cannot be due on a date already past', async () => {
+    // Review after the plumbing, progress and scan, finding 9.
+    const on = await trackedAutomation('Overdue invoices, late goal');
+    const past = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const error = await expectHubError(
+      setAutomationGoal(h.db, h.org.editor, {
+        automationId: on.id,
+        stepId: 'count',
+        direction: 'lower',
+        target: 1,
+        dueOn: past,
+      }),
+      'VALIDATION_FAILED',
+    );
+    expect(error.details?.issues?.[0]).toMatchObject({ field: '/dueOn' });
+    const today = new Date().toISOString().slice(0, 10);
+    expect(
+      await setAutomationGoal(h.db, h.org.editor, {
+        automationId: on.id,
+        stepId: 'count',
+        direction: 'lower',
+        target: 1,
+        dueOn: today,
+      }),
+    ).toMatchObject({ dueOn: today });
   });
 
   it('a viewer reads progress but cannot set a goal', async () => {

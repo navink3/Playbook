@@ -5,6 +5,7 @@
 import { sql } from 'drizzle-orm';
 import type { Database } from '@hub/db';
 import { appDatabase } from './database.js';
+import { signUpsPerHour } from './attempts.js';
 import { loadWorkspaceEnvironment } from './environment.js';
 
 /**
@@ -29,6 +30,11 @@ export function startupProblems(env: Record<string, string | undefined> = proces
     problems.push(
       `EMAIL_VERIFICATION is "${env.EMAIL_VERIFICATION}". Set it to required (new accounts confirm their email address before signing in, the default) or off.`,
     );
+  try {
+    signUpsPerHour(env.SIGN_UPS_PER_HOUR ?? '');
+  } catch (error) {
+    problems.push((error as Error).message);
+  }
   return problems;
 }
 

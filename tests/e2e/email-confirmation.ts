@@ -1,8 +1,8 @@
 /**
  * Confirming an email address after signing up on screen (EMAIL_VERIFICATION required, the
  * default): the form says to check the email, the link is read from Mailpit (shared, so found by
- * recipient), and the person presses "Confirm my email address" on the page it opens, which signs
- * them in and takes them on.
+ * recipient), and the person enters the password they chose and presses "Confirm my email address"
+ * on the page it opens, which signs them in and takes them on.
  */
 import { expect as baseExpect, type Page } from '@playwright/test';
 
@@ -33,16 +33,17 @@ export async function confirmationPath(page: Page, to: string): Promise<string> 
 }
 
 /**
- * After "Create account": the form says to check the email; the link from it confirms the
- * address. The caller then checks where the person landed.
+ * After "Create account": the form says to check the email; the link from it, with the password
+ * chosen, confirms the address. The caller then checks where the person landed.
  */
-export async function confirmSignUp(page: Page, email: string): Promise<void> {
+export async function confirmSignUp(page: Page, email: string, password: string): Promise<void> {
   await expect(page.getByRole('heading', { level: 1, name: 'Check your email' })).toBeVisible();
   await page.goto(await confirmationPath(page, email));
   await expect(
     page.getByRole('heading', { level: 1, name: 'Confirm your email address' }),
   ).toBeVisible();
   await page.waitForLoadState('networkidle');
+  await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Confirm my email address' }).click();
   await expect(page).not.toHaveURL(/\/verify-email/);
 }

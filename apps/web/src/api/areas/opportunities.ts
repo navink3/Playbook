@@ -16,12 +16,16 @@ import { paged, sameOrganisation } from '../wire';
 
 export const opportunityOperations = operations({
   scanOpportunities: {
-    handle: async ({ db, actor, path, query, options }) => {
+    // For an outside AI tool, only what the switches "allow export and outside AI tools" allow.
+    handle: async ({ db, actor, path, query, options, outsideTool }) => {
       sameOrganisation(path.orgId, actor.orgId);
       const items = await scanOpportunities(
         db,
         actor,
-        { ...(query.fit !== undefined ? { fit: query.fit as Fit } : {}) },
+        {
+          ...(query.fit !== undefined ? { fit: query.fit as Fit } : {}),
+          ...(outsideTool ? { outsideTools: true } : {}),
+        },
         options,
       );
       return paged(items, query);

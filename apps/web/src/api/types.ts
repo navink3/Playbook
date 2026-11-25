@@ -43,6 +43,11 @@ export interface ApiContext {
   /** The file of a multipart body. */
   file?: UploadedFile;
   request: Request;
+  /**
+   * Set only by the MCP server, which calls the API on an outside AI tool's behalf; never read
+   * from the request, so a caller cannot set it (change request 044).
+   */
+  outsideTool?: boolean;
 }
 
 /** A handler's result: the response body (shaped by the documented schema), or a full Response. */
