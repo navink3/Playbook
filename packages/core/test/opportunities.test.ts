@@ -19,6 +19,7 @@ import {
   listSuggestedLinks,
   scanOpportunities,
   setAiGateway,
+  updateOrganization,
 } from '../src/index.js';
 import { AnsweringProvider, publishPlaybook, type Playbook } from './adaptation-fixtures.js';
 import { freshOrganisation, insertDataset, writeBrain } from './brain-fixtures.js';
@@ -58,11 +59,8 @@ async function companyWithData(): Promise<{
   return { org, datasetId, termsId: brain.entryIds[0]! };
 }
 
-async function industry(orgId: string, code: string) {
-  await h.owner.query(`update organization_settings set industry_code = $1 where org_id = $2`, [
-    code,
-    orgId,
-  ]);
+async function industry(org: Organisation, industryCode: string) {
+  await updateOrganization(h.db, org.owner, { organizationId: org.id, industryCode });
 }
 
 describe('change request 043: the opportunity scan', () => {
@@ -90,8 +88,8 @@ describe('change request 043: the opportunity scan', () => {
     });
     expect(found.cautions.map((x) => x.text)).toEqual([
       'It applies when: Customers buy on credit.',
-      'Take care when: Sales are seasonal.',
       'It does not work when: Sales are mostly in cash.',
+      'Take care when: Sales are seasonal.',
     ]);
     expect(found.fork).toBeUndefined();
 
@@ -119,11 +117,11 @@ describe('change request 043: the opportunity scan', () => {
 
   it('another industry is a caution and keeps the fit below strong', async () => {
     const c = await companyWithData();
-    await industry(c.org.id, 'wholesale');
+    await industry(c.org, 'wholesale');
     const found = await getOpportunity(h.db, c.org.viewer, { repositoryId: playbook.repositoryId });
     expect(found.fit).toBe('partial');
     expect(found.cautions[0]).toMatchObject({ kind: 'industry' });
-    await industry(c.org.id, 'manufacturing.food-beverage');
+    await industry(c.org, 'manufacturing.food-beverage');
     const fits = await getOpportunity(h.db, c.org.viewer, { repositoryId: playbook.repositoryId });
     expect(fits.fit).toBe('strong');
     expect(fits.cautions.some((x) => x.kind === 'industry')).toBe(false);
@@ -267,15 +265,17 @@ describe('change request 043: the opportunity scan', () => {
     const calls = await withActor(h.db, c.org.viewer, (tx) =>
       listAiCalls(tx, c.org.id, { purpose: OPPORTUNITY_PURPOSE }),
     );
-    expect(calls).toHaveLength(1);
+    // The refused call while no model was connected is logged too; every call is checked.
+    expect(calls.length).toBeGreaterThanOrEqual(1);
     const brainId = (
       await h.owner.query(`select id from repositories where org_id = $1 and kind = 'brain'`, [
         c.org.id,
       ])
     ).rows[0].id;
-    for (const source of calls[0]!.sources)
-      expect([playbook.repositoryId, brainId]).toContain(
-        (source as { repositoryId: string }).repositoryId,
-      );
+    for (const call of calls)
+      for (const source of call.sources)
+        expect([playbook.repositoryId, brainId]).toContain(
+          (source as { repositoryId: string }).repositoryId,
+        );
   });
 });

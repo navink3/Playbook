@@ -29,6 +29,12 @@ import type {
   SuggestedLink,
 } from './model.js';
 import { FITS } from './model.js';
+import { readVersion } from '@hub/vcs';
+import { stateOf } from '../repositories/entries.js';
+
+/** The entry types that say what a playbook is about, given to AI beside what it needs. */
+const ABOUT_TYPES = new Set(['hub.overview', 'hub.principle', 'hub.framework', 'hub.process']);
+const MAX_ABOUT_SOURCES = 10;
 
 const UUID = { type: 'string', format: 'uuid' } as const;
 
@@ -261,6 +267,18 @@ const prepareExplanation = defineService<
           : [],
       ),
     ];
+    // What the playbook is about, so one that lists no data can still be explained.
+    const version = await readVersion(tx, opportunity.repository.id, commitId);
+    const about = [...stateOf(version).values()]
+      .filter((e) => ABOUT_TYPES.has(e.typeId))
+      .slice(0, MAX_ABOUT_SOURCES);
+    for (const entry of about)
+      sources.push({
+        kind: 'entry',
+        repositoryId: opportunity.repository.id,
+        entryId: entry.id,
+        commitId,
+      });
     const brainEntries = new Set<string>();
     for (const r of opportunity.requirements) {
       const source = r.match.candidate?.source;
@@ -324,7 +342,7 @@ export async function explainOpportunity(
   const { opportunity, sources, task } = await prepareExplanation(db, actor, input, options);
   if (sources.length === 0)
     throw new HubError('VALIDATION_FAILED', {
-      message: 'This playbook lists no data requirements or recipes to explain.',
+      message: 'This playbook has nothing in its release to explain.',
     });
   const result = await aiGateway().generateStructured<ModelAnswer>(
     db,

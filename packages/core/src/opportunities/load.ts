@@ -338,10 +338,15 @@ async function visiblePlaybooks(
   const r = schema.repositories;
   const rel = schema.releases;
   const o = schema.organization;
-  const forIndustry =
-    lineage.length > 0
-      ? sql`(${d.industryCodes} && ${sql.param([...lineage])}::text[])`
-      : sql`false`;
+  // Playbooks for the company's industry first, when it has chosen one.
+  const order = [
+    ...(lineage.length > 0
+      ? [desc(sql`(${d.industryCodes} && ${sql.param([...lineage])}::text[])`)]
+      : []),
+    desc(d.forkCount),
+    desc(d.updatedAt),
+    d.repositoryId,
+  ];
   return tx
     .select({
       repositoryId: d.repositoryId,
@@ -367,7 +372,7 @@ async function visiblePlaybooks(
         only ? eq(d.repositoryId, only) : undefined,
       ),
     )
-    .orderBy(desc(forIndustry), desc(d.forkCount), desc(d.updatedAt), d.repositoryId)
+    .orderBy(...order)
     .limit(limit);
 }
 
