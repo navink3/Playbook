@@ -205,6 +205,11 @@ export async function AdaptScreen({
         </p>
         <IndustryLine adaptation={adaptation} industries={values.industries} />
         <DraftNotice context={context} reviewOnly={reviewOnly} />
+        {param(params, 'suggestion') === 'linked' ? (
+          <p role="status" className="text-base text-positive">
+            Linked to your data. You can see it under What the playbook needs.
+          </p>
+        ) : null}
       </section>
 
       {writable ? <SuggestedLinksSection actor={actor} where={where} /> : null}

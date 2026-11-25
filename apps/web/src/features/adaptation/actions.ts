@@ -257,9 +257,14 @@ export async function acceptSuggestedLinkAction(
       source,
       note: 'Suggested by the opportunity scan.',
     });
-    refresh(where.repositoryId);
-    return succeeded(previous, 'Linked to your data.');
   } catch (error) {
     return failed(error);
   }
+  // The suggestion goes once linked, so the confirmation is shown above the list instead.
+  refresh(where.repositoryId);
+  const path = adaptationPaths.adapt(
+    where.repositoryId,
+    where.draftId ? { draft: where.draftId } : {},
+  );
+  redirect(`${path}${path.includes('?') ? '&' : '?'}suggestion=linked`);
 }

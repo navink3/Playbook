@@ -533,7 +533,7 @@ test('5. The opportunity scan ranks the playbook from the company’s data, and 
   const needs = page.getByRole('list', { name: 'What it needs' });
   const terms = needs.getByRole('listitem').filter({ hasText: NAMES.terms }).first();
   await expect(terms.getByText('You have it')).toBeVisible();
-  await expect(terms.getByText(NAMES.fact)).toBeVisible();
+  await expect(terms.getByText(NAMES.fact, { exact: true })).toBeVisible();
   await expect(
     page.getByText('AI is not connected yet, so there is no written reason.'),
   ).toBeVisible();
@@ -545,8 +545,7 @@ test('5. The opportunity scan ranks the playbook from the company’s data, and 
   const suggested = page.getByRole('list', { name: 'Suggested links' });
   await expect(suggested).toBeVisible();
   await suggested.getByRole('button', { name: `Link it for ${NAMES.terms}` }).click();
-  await expect(page.getByText('Linked to your data.').first()).toBeVisible();
-  await page.reload();
+  await expect(page.getByRole('status').filter({ hasText: 'Linked to your data.' })).toBeVisible();
   await expect(
     page.getByRole('list', { name: 'Suggested links' }).getByRole('button', {
       name: `Link it for ${NAMES.terms}`,

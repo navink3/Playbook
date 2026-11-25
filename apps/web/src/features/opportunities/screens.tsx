@@ -112,15 +112,15 @@ export async function OpportunitiesScreen({ searchParams }: { searchParams: Sear
       <div className="space-y-8">
         <p className="max-w-3xl text-sm text-ink-muted">
           The more the Hub knows, the better this works: add the{' '}
-          <Link href="/company" className="text-accent">
+          <Link href="/company" className="text-accent underline underline-offset-2">
             systems you use and your key figures
           </Link>{' '}
           to the Company Brain, upload{' '}
-          <Link href="/data" className="text-accent">
+          <Link href="/data" className="text-accent underline underline-offset-2">
             your data
           </Link>
           , and{' '}
-          <Link href="/connections" className="text-accent">
+          <Link href="/connections" className="text-accent underline underline-offset-2">
             connect your apps
           </Link>
           . The scan reads only names, columns and units, never your records.
