@@ -135,9 +135,9 @@ export const invitation = pgTable(
 );
 
 /**
- * Settings the organisation edits itself. Readable wherever the organisation is visible
- * (directory), written by the organisation's owners and admins. Services show the automation
- * pause switch to the organisation's own members only.
+ * Settings the organisation edits itself, read and written by the organisation only (security
+ * review S-13), since the row holds who paused its automations and when. Its directory fields
+ * (industry, publisher text) are read by others through rls_organization_directory.
  */
 export const organizationSettings = pgTable('organization_settings', {
   orgId: ref('org_id')

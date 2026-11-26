@@ -76,7 +76,9 @@ export const TABLE_ISOLATION: Record<string, TableIsolation> = {
     'Written through the sign-in library. hub_app reads it for membership checks.',
   ),
   invitation: t('org', 'auth', ['organization_id'], 'Written through the sign-in library.'),
-  organization_settings: t('directory', 'org', ['org_id']),
+  organization_settings: org(
+    'Read and written by the organisation only (security review S-13). Outsiders read its directory fields (industry, publisher text) through rls_organization_directory, never the row.',
+  ),
   organization_platform: t(
     'directory',
     'operators',
