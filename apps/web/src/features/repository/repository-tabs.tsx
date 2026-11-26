@@ -5,7 +5,15 @@ import { usePathname } from 'next/navigation';
 import { cn } from '../../ui';
 
 export interface RepositoryTab {
-  id: 'contents' | 'history' | 'releases' | 'changes' | 'updates' | 'contribute' | 'settings';
+  id:
+    | 'contents'
+    | 'history'
+    | 'releases'
+    | 'changes'
+    | 'updates'
+    | 'contribute'
+    | 'reviews'
+    | 'settings';
   label: string;
   href: string;
 }
@@ -19,6 +27,7 @@ export function activeTab(base: string, pathname: string): RepositoryTab['id'] {
   if (/^\/changes(\/|$)/.test(rest)) return 'changes';
   if (/^\/updates(\/|$)/.test(rest)) return 'updates';
   if (/^\/contribute(\/|$)/.test(rest)) return 'contribute';
+  if (/^\/reviews(\/|$)/.test(rest)) return 'reviews';
   if (/^\/settings(\/|$)/.test(rest)) return 'settings';
   return 'contents';
 }

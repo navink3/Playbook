@@ -57,6 +57,8 @@ describe('C7 permission matrix', () => {
         'repo.fork',
         'repo.view',
         'repo.watch',
+        // A company reviews a playbook it has forked (change request 046); repo.create at home too.
+        'review.write',
       ].sort(),
     );
   });

@@ -1542,6 +1542,45 @@ export {
   type RequirementFit,
   type SuggestedLink,
 } from './opportunities/index.js';
+// ------------------------------------------------------------ ratings and reviews (change request 046)
+export {
+  /** How the companies that use a playbook rate it, and whether the reader may review it. */
+  getReviewSummary,
+  /** Reviews of a playbook, newest first, each with the publisher's reply. */
+  listPlaybookReviews,
+  /** Writes or replaces the reader's company's review of a playbook it has forked. */
+  saveMyReview,
+  /** Removes the reader's company's review of a playbook. */
+  deleteMyReview,
+  /** The publisher's one public reply under a review of its playbook. */
+  replyToReview,
+  /** Removes the publisher's reply to a review. */
+  deleteReviewReply,
+  /** Operators: hides a review that breaks the rules, with a reason. */
+  hideReview,
+  /** Operators: shows a hidden review again. */
+  showReview,
+  /** The average and number of visible reviews of each playbook, read as the actor. */
+  ratingsOf,
+  /** SQL for a playbook's average visible rating, for ordering. */
+  averageRatingOf,
+  /** SQL for a playbook's number of visible reviews, for ordering. */
+  reviewCountOf,
+  MAX_RATING,
+  MIN_RATING,
+  MAX_REVIEW_TEXT,
+  MAX_REPLY_TEXT,
+  MAX_LISTED_REVIEWS,
+  type PlaybookReview,
+  type ReviewRating,
+  type ReviewSummary,
+  type ReviewWriter,
+  type WhyNoReview,
+  type HideReviewInput,
+  type ListPlaybookReviewsInput,
+  type ReplyToReviewInput,
+  type SaveMyReviewInput,
+} from './reviews/index.js';
 // ------------------------------------------------------------ automation generation (WP-33)
 export {
   /** Proposes a draft automation from a recipe of an adapted playbook or a description, validated first. */

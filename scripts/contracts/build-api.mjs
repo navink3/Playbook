@@ -535,6 +535,10 @@ const schemas = {
     creator: $('Organisation'),
     forkCount: int(),
     matched: arr(str()),
+    rating: {
+      ...$('ReviewRating'),
+      description: 'Change request 046: when companies that use it have reviewed it.',
+    },
   }),
   LibraryFilterOption: obj(['value', 'label', 'count'], {
     value: str({ description: 'What to pass to searchLibrary for this filter.' }),
@@ -1037,6 +1041,81 @@ const schemas = {
     ),
     aiCallId: uuid,
   }),
+  // Change request 046: ratings and reviews of playbooks by the companies that use them.
+  ReviewRating: obj(['average', 'count'], {
+    average: { type: 'number', minimum: 1, maximum: 5 },
+    count: int({ minimum: 1 }),
+  }),
+  PlaybookReview: obj(
+    ['id', 'repositoryId', 'rating', 'release', 'writer', 'mine', 'createdAt', 'updatedAt'],
+    {
+      id: uuid,
+      repositoryId: uuid,
+      rating: int({ minimum: 1, maximum: 5 }),
+      text: str({ maxLength: 5000 }),
+      release: obj(['id', 'version'], {
+        id: uuid,
+        version: str({ description: 'The release the company’s fork was on when it wrote this.' }),
+      }),
+      writer: obj(['label', 'named'], {
+        label: str({
+          description:
+            'As shown: "Writer, Company", or "A company in {industry}" when the writer chose not to be named.',
+        }),
+        named: bool,
+        companyName: str({ description: 'Only when named.' }),
+        writerName: str({ description: 'Only when named.' }),
+        industry: str({ description: 'The company’s industry code when it wrote this, if any.' }),
+      }),
+      reply: obj(['text', 'createdAt', 'updatedAt'], {
+        text: str(),
+        createdAt: dt,
+        updatedAt: dt,
+      }),
+      hidden: {
+        ...obj(['reason', 'at'], { reason: str(), at: dt }),
+        description:
+          'Only for the company that wrote it and for operators: an operator hid it, and why.',
+      },
+      mine: { ...bool, description: 'Written by the caller’s company.' },
+      createdAt: dt,
+      updatedAt: dt,
+    },
+  ),
+  PlaybookReviewPage: page('PlaybookReview'),
+  ReviewSummary: obj(['repositoryId', 'count', 'byRating', 'mayReview'], {
+    repositoryId: uuid,
+    count: int({ description: 'Visible reviews.' }),
+    average: { type: 'number', minimum: 1, maximum: 5 },
+    byRating: obj(['1', '2', '3', '4', '5'], {
+      1: int(),
+      2: int(),
+      3: int(),
+      4: int(),
+      5: int(),
+    }),
+    mine: $('PlaybookReview'),
+    mayReview: { ...bool, description: 'The caller may write or change its company’s review.' },
+    reviewable: {
+      ...bool,
+      description: 'A released playbook that is not itself a fork: the only kind that is reviewed.',
+    },
+    whyNot: {
+      ...en('not-a-playbook', 'own-playbook', 'no-fork', 'role'),
+      description: 'When mayReview is false: why.',
+    },
+  }),
+  ReviewInput: obj(['rating', 'showNames'], {
+    rating: int({ minimum: 1, maximum: 5 }),
+    text: str({ maxLength: 5000 }),
+    showNames: {
+      ...bool,
+      description:
+        'Show the company’s and the writer’s names. False: shown as "A company in {industry}".',
+    },
+  }),
+  ReviewReplyInput: obj(['text'], { text: str({ minLength: 1, maxLength: 2000 }) }),
+  ReviewHideInput: obj(['reason'], { reason: str({ minLength: 1, maxLength: 500 }) }),
   AnswerRequest: obj(['scope', 'question'], {
     scope: obj(['kind', 'repositoryId'], { kind: en('repository', 'brain'), repositoryId: uuid }),
     question: str({ minLength: 1, maxLength: 2000 }),
@@ -2187,6 +2266,11 @@ const ops = [
         q('creator', str()),
         q('useCase', str()),
         q('sharedWithMe', bool),
+        q(
+          'sort',
+          en('best-match', 'rating'),
+          'best-match (the default): best match first with q, otherwise by name. rating (change request 046): highest average first, then most reviews; playbooks with no review last.',
+        ),
         Q.cursor,
         Q.limit,
       ],
@@ -2417,6 +2501,94 @@ const ops = [
     },
   ],
 
+  [
+    'get',
+    '/repositories/{repositoryId}/review-summary',
+    'getReviewSummary',
+    'Reviews',
+    'How the companies that use a playbook rate it',
+    {
+      res: 'ReviewSummary',
+      description:
+        'Change request 046. The number of visible reviews, the average, how many gave each number of stars, the caller’s company’s own review (hidden or not) and whether it may write one: only a company with its own fork of the playbook, by a member who may fork.',
+    },
+  ],
+  [
+    'get',
+    '/repositories/{repositoryId}/reviews',
+    'listPlaybookReviews',
+    'Reviews',
+    'Reviews of a playbook, newest first',
+    {
+      res: 'PlaybookReviewPage',
+      query: [q('rating', int({ minimum: 1, maximum: 5 })), Q.cursor, Q.limit],
+      description:
+        'Change request 046. Every review anyone who can see the playbook may read, each with the publisher’s reply. Hidden reviews appear only to the company that wrote them and to operators.',
+    },
+  ],
+  [
+    'put',
+    '/repositories/{repositoryId}/reviews/mine',
+    'saveMyReview',
+    'Reviews',
+    'Write or change your company’s review',
+    {
+      body: 'ReviewInput',
+      res: 'PlaybookReview',
+      description:
+        'Change request 046. One review per company: this writes it or replaces it, about the release the company’s fork is on. Only a company with its own fork; FORBIDDEN for a viewer or an AI agent. A review of a playbook that is a fork, has no release or is the caller’s own is VALIDATION_FAILED.',
+    },
+  ],
+  [
+    'delete',
+    '/repositories/{repositoryId}/reviews/mine',
+    'deleteMyReview',
+    'Reviews',
+    'Remove your company’s review',
+    { status: 204, description: 'Change request 046. Its reply goes with it.' },
+  ],
+  [
+    'put',
+    '/repositories/{repositoryId}/reviews/{reviewId}/reply',
+    'replyToReview',
+    'Reviews',
+    'Reply to a review of your playbook',
+    {
+      body: 'ReviewReplyInput',
+      res: 'PlaybookReview',
+      description:
+        'Change request 046. The publisher’s one public reply under a review: this writes it or replaces it.',
+    },
+  ],
+  [
+    'delete',
+    '/repositories/{repositoryId}/reviews/{reviewId}/reply',
+    'deleteReviewReply',
+    'Reviews',
+    'Remove your reply to a review',
+    { status: 204, description: 'Change request 046.' },
+  ],
+  [
+    'put',
+    '/repositories/{repositoryId}/reviews/{reviewId}/hidden',
+    'hideReview',
+    'Reviews',
+    'Hide a review that breaks the rules',
+    {
+      body: 'ReviewHideInput',
+      res: 'PlaybookReview',
+      description:
+        'Change request 046. Operators only. The review is left out of every list and count, except for the company that wrote it, which sees the reason.',
+    },
+  ],
+  [
+    'delete',
+    '/repositories/{repositoryId}/reviews/{reviewId}/hidden',
+    'showReview',
+    'Reviews',
+    'Show a hidden review again',
+    { res: 'PlaybookReview', description: 'Change request 046. Operators only.' },
+  ],
   [
     'get',
     '/organisations/{orgId}/opportunities',
@@ -3175,6 +3347,7 @@ const TAGS = {
   Authoring: 'Capturing expertise with AI help.',
   Answers: 'Questions answered with cited sources.',
   Opportunities: 'Which playbooks fit the company, worked out from what the Hub knows about it.',
+  Reviews: 'Ratings and reviews of playbooks by the companies that use them.',
   Automations: 'Automations, runs and approvals.',
   Notifications: 'Inbox and preferences.',
   Operators: 'Platform administration by Hub staff.',
@@ -3275,7 +3448,7 @@ const doc = {
   openapi: '3.1.0',
   info: {
     title: 'The Hub API',
-    version: '1.14.1',
+    version: '1.15.0',
     description:
       'C9. Every operation calls the same core service as the screens, with the same permission and review rules. People sign in with a session cookie; programs and AI agents use an access token. Reading something you cannot see returns 404, not 403. Errors always use the Error shape with a code from C10.',
     license: { name: 'Proprietary', url: 'https://hub.local/terms' },

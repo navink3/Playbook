@@ -105,6 +105,8 @@ export const ACTION_LABELS: Record<string, string> = {
   'metrics.share': 'Shared figures with a portfolio',
   // notifications and operators
   'notification.manage-own': 'Changed notification settings',
+  'review.write': 'Reviewed a playbook',
+  'review.reply': 'Replied to a review',
   'notification.deliver': 'Sent a notification',
   'operator.curate-publishers': 'Changed a publisher’s status',
   'operator.manage-types': 'Changed entry types or units',
@@ -113,6 +115,7 @@ export const ACTION_LABELS: Record<string, string> = {
   'operator.view-usage': 'Viewed usage',
   'operator.set-limits': 'Changed limits',
   'operator.view-audit': 'Viewed the platform audit log',
+  'operator.moderate-reviews': 'Hid or showed a review',
   ...Object.fromEntries(
     Object.entries(REPOSITORY_ACTIONS).map(([action, label]) => [
       `${REPOSITORY_PREFIX}.${action}`,

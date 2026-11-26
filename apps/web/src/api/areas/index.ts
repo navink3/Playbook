@@ -24,6 +24,7 @@ import { industryOperations } from './industry';
 import { notificationOperations } from './notifications';
 import { operatorOperations } from './operators';
 import { opportunityOperations } from './opportunities';
+import { reviewOperations } from './reviews';
 import { platformOperations } from './platform';
 import { reportOperations } from './reports';
 import { portfolioOperations } from './portfolio';
@@ -48,6 +49,7 @@ export const MAPPED_OPERATIONS: OperationMap = {
   ...exchangeOperations,
   ...adaptationOperations,
   ...opportunityOperations,
+  ...reviewOperations,
   ...answerOperations,
   ...automationOperations,
   ...automationGenerationOperations,

@@ -148,6 +148,24 @@ export const TABLE_ISOLATION: Record<string, TableIsolation> = {
     ['org_id', 'contributor_org_id'],
     'Contributors write through contribution.comment.',
   ),
+  playbook_review_replies: t(
+    'repository',
+    'org',
+    ['org_id'],
+    'Readable wherever its review is. Written only by the organisation that owns the reviewed playbook.',
+  ),
+  playbook_review_moderation: t(
+    'listed',
+    'operators',
+    ['org_id'],
+    'Readable by operators and by the company whose review it is (rls_review_hidden tells everyone else only that a review is hidden). Written by operators only.',
+  ),
+  playbook_reviews: t(
+    'repository',
+    'org',
+    ['org_id'],
+    'Ratings and reviews (change request 046). The reviewing company reads its own; others read it wherever the reviewed playbook (repository_id) is visible, unless an operator hid it; operators read hidden ones too. Written by the reviewing company only, with its own fork of the playbook (rls_is_own_fork_of).',
+  ),
 
   audit_log: org('Append-only. Rows with null org_id are platform-level: operators only.'),
   files: org(

@@ -142,6 +142,8 @@ const ATTACH_TABLES = [
   'shared_metric_values',
   'update_recommendations',
   'search_documents',
+  'playbook_reviews',
+  'playbook_review_replies',
 ];
 
 const OPERATOR_TABLES = ['organization_platform', 'organization_limits'];
@@ -166,7 +168,8 @@ function expectedOutsideReads(reader: string): Record<string, number> {
     case 'C':
       return releasesOnly;
     case 'operator':
-      return { ...releasesOnly, organization_limits: 1 };
+      // Operators read why any review was hidden (change request 046).
+      return { ...releasesOnly, organization_limits: 1, playbook_review_moderation: 1 };
     case 'D':
       return { ...releasesOnly, groups: 1 };
     case 'B':
@@ -839,7 +842,8 @@ describe('WP-01 tenancy and isolation', () => {
         asActor({ kind: 'agent', id: agentOfA, orgId: s.a.org, onBehalfOf: s.a.user }),
         sql`select count(*)::int as n from repositories where org_id = ${s.a.org}`,
       ),
-    ).toBe(4);
+      // Four from the scenario and the base row, and the fork A reviews (change request 046).
+    ).toBe(5);
   });
 
   it('8. the application role cannot disable row-level security', async () => {

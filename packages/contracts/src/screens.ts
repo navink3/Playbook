@@ -8,7 +8,7 @@
  * 1.1.0: the organisation's audit log under Settings (test report defect D-01).
  * 1.2.0: confirming an email address from its link (change request 040).
  */
-export const CONTRACT_VERSION_SCREENS = '1.4.0';
+export const CONTRACT_VERSION_SCREENS = '1.5.0';
 
 export const NAV_SECTIONS = [
   'home',
@@ -129,6 +129,13 @@ export const SCREENS = [
     owner: 'WP-13',
   },
   { id: 'fork', path: '/repositories/[id]/fork', title: 'Fork', owner: 'WP-18' },
+  {
+    id: 'repository-reviews',
+    path: '/repositories/[id]/reviews',
+    title: 'Reviews',
+    // Ratings and reviews of a playbook by the companies that use it (change request 046).
+    owner: 'WP-19',
+  },
   {
     id: 'updates',
     path: '/repositories/[id]/updates',

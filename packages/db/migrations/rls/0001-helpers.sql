@@ -182,6 +182,39 @@ AS $$
     ELSE 0 END
 $$;
 
+-- ------------------------------------------------------------------ ratings and reviews (CR 046)
+
+-- Whether a repository is the actor's organisation's own fork of another: the right to review it.
+CREATE OR REPLACE FUNCTION public.rls_is_own_fork_of(target_fork text, target_source text)
+RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.repositories f
+    WHERE f.id = target_fork AND f.org_id = public.rls_org_id()
+      AND f.fork_of_repository_id = target_source
+  )
+$$;
+
+-- Whether an operator has hidden a review. Reveals nothing else: not who, when or why.
+CREATE OR REPLACE FUNCTION public.rls_review_hidden(target_review text) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.playbook_review_moderation m WHERE m.review_id = target_review
+  )
+$$;
+
+-- The playbook a review is about, for the policy on its publisher's reply.
+CREATE OR REPLACE FUNCTION public.rls_review_repository(target_review text) RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $$ SELECT r.repository_id FROM public.playbook_reviews r WHERE r.id = target_review $$;
+
+-- The company that wrote a review, for the policy on why it was hidden.
+CREATE OR REPLACE FUNCTION public.rls_review_org(target_review text) RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $$ SELECT r.org_id FROM public.playbook_reviews r WHERE r.id = target_review $$;
+
 -- The organisations whose people watch a repository the actor's organisation owns (change
 -- request 017). Reveals only which organisations watch, and only to the repository's owner, as
 -- fork_adoptions already does for forks. Nothing for anyone else. Called by notifications.

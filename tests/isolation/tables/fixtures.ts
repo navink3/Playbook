@@ -58,6 +58,10 @@ export interface OrgFixture {
   automation: string;
   run: string;
   sharedMetric: string;
+  /** A fork of the organisation's own repository, entitling it to review that (change request 046). */
+  fork: string;
+  /** The organisation's review of its own repository, which the reply and moderation rows hang off. */
+  review: string;
   /** Every row seeded for this organisation, by table, for re-inserting in positive controls. */
   seeded: Record<string, Row>;
 }
@@ -75,6 +79,9 @@ export const SINGLETON_TABLES = new Set([
   'adaptations',
   'automation_goals',
   'search_documents',
+  // One review per company and playbook, one reply per review (change request 046).
+  'playbook_reviews',
+  'playbook_review_replies',
 ]);
 
 /**
@@ -454,6 +461,29 @@ export const ROWS: Record<string, (f: OrgFixture) => Row> = {
     creator_org_id: f.org,
     document: 'playbook',
   }),
+  playbook_reviews: (f) => ({
+    id: randomUUID(),
+    org_id: f.org,
+    repository_id: f.repo,
+    fork_repository_id: f.fork,
+    release_id: f.release,
+    rating: 4,
+    body: 'Useful',
+    written_by: f.user,
+  }),
+  playbook_review_replies: (f) => ({
+    id: randomUUID(),
+    org_id: f.org,
+    review_id: f.review,
+    body: 'Thank you',
+    written_by: f.user,
+  }),
+  playbook_review_moderation: (f) => ({
+    review_id: f.review,
+    org_id: f.org,
+    reason: 'Breaks the rules',
+    hidden_by: f.user,
+  }),
 };
 
 /** Tables in TABLE_ISOLATION protected by forced row-level security (read rule neither auth nor everyone). */
@@ -517,6 +547,9 @@ const SEED_ORDER = [
   'shared_metric_values',
   'update_recommendations',
   'search_documents',
+  'playbook_reviews',
+  'playbook_review_replies',
+  'playbook_review_moderation',
 ];
 
 /** After inserting a table's row, which fixture id it provides. */
@@ -535,6 +568,7 @@ const PROVIDES: Record<string, [keyof OrgFixture, string]> = {
   automations: ['automation', 'id'],
   automation_runs: ['run', 'id'],
   shared_metrics: ['sharedMetric', 'id'],
+  playbook_reviews: ['review', 'id'],
 };
 
 /** Creates an organisation, its first user (an owner) and one row in every tenant table. */
@@ -549,6 +583,18 @@ export async function seedOrganization(owner: Database, name: string): Promise<O
   f.seeded.organization = { id: f.org };
   f.seeded.member = member;
   for (const table of SEED_ORDER) {
+    if (table === 'playbook_reviews') {
+      // The organisation's own fork of its repository, so its review passes rls_is_own_fork_of.
+      f.fork = randomUUID();
+      await owner.execute(
+        insertQuery('repositories', {
+          ...ROWS.repositories!(f),
+          id: f.fork,
+          fork_of_repository_id: f.repo,
+          fork_of_release_id: f.release,
+        }),
+      );
+    }
     const row = ROWS[table]!(f);
     await owner.execute(insertQuery(table, row));
     f.seeded[table] = row;

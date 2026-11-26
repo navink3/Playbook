@@ -3,16 +3,18 @@
  * and, after a search, what the words matched. Pure: everything it shows is passed in.
  */
 import Link from 'next/link';
-import { GitFork, Tag } from 'lucide-react';
+import { GitFork, Star, Tag } from 'lucide-react';
 import type { MatchedPart, Organisation, RepositoryDetails } from '@hub/core';
 import { Badge, VisibilityBadge, formatDate } from '../../ui';
-import { forkText, listText, matchedText } from './labels';
+import { forkText, listText, matchedText, ratingText } from './labels';
 
 export interface RepositoryCardProps {
   repository: RepositoryDetails;
   /** The publishing organisation; left out on its own author page. */
   creator?: Pick<Organisation, 'name' | 'slug'>;
   forkCount: number;
+  /** Its reviews' average and number (change request 046), when it has any. */
+  rating?: { average: number; count: number };
   matched?: readonly MatchedPart[];
   /** Industry labels by code. */
   industryLabels: ReadonlyMap<string, string>;
@@ -34,11 +36,13 @@ export function RepositoryCard({
   repository,
   creator,
   forkCount,
+  rating,
   matched = [],
   industryLabels,
 }: RepositoryCardProps) {
   const release = repository.latestRelease;
   const forks = forkText(forkCount);
+  const rated = ratingText(rating);
   const matches = matchedText(matched);
   const industries = repository.industryCodes.map((code) => industryLabels.get(code) ?? code);
   const headingId = `repository-${repository.id}`;
@@ -88,6 +92,15 @@ export function RepositoryCard({
           <span>
             Released <time dateTime={release.createdAt}>{formatDate(release.createdAt)}</time>
           </span>
+        ) : null}
+        {rated ? (
+          <Link
+            href={`/repositories/${repository.id}/reviews`}
+            className="inline-flex items-center gap-1 text-ink-muted hover:underline"
+          >
+            <Star aria-hidden className="size-3.5 fill-current text-caution" />
+            {rated}
+          </Link>
         ) : null}
         {forks ? (
           <span className="inline-flex items-center gap-1">
