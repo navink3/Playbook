@@ -126,8 +126,12 @@ describe('change request 046: ratings and reviews', () => {
           values (${org.id}, ${playbook.repositoryId}, ${fork}, ${playbook.releaseId}, 5, ${org.editor.id})`),
       );
     // Another company's fork, and the playbook itself, are refused by row-level security.
-    await expect(insert(other.forkId)).rejects.toThrow(/row-level security/);
-    await expect(insert(playbook.repositoryId)).rejects.toThrow(/row-level security/);
+    const refusal = async (fork: string) => {
+      const error = (await insert(fork).catch((e: unknown) => e)) as Error & { cause?: Error };
+      return String(error?.cause?.message ?? error?.message);
+    };
+    expect(await refusal(other.forkId)).toMatch(/row-level security/);
+    expect(await refusal(playbook.repositoryId)).toMatch(/row-level security/);
     // Its own fork is accepted.
     await insert(forkId);
     await deleteMyReview(h.db, org.editor, { repositoryId: playbook.repositoryId });

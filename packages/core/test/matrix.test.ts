@@ -118,8 +118,8 @@ function expectedFor(action: Action, principal: Principal, own: boolean): Expect
 }
 
 describe('C7 permission matrix', () => {
-  it('1. a generated test covers every action and principal in the C7 matrix (71 × 8), against real organisations, members and agents, including O and N cells and composites', async () => {
-    expect(ACTIONS).toHaveLength(71);
+  it('1. a generated test covers every action and principal in the C7 matrix (74 × 8), against real organisations, members and agents, including O and N cells and composites', async () => {
+    expect(ACTIONS).toHaveLength(74);
     expect(PRINCIPALS).toHaveLength(8);
     const failures: string[] = [];
     let cells = 0;
@@ -145,8 +145,8 @@ describe('C7 permission matrix', () => {
         }
       });
     }
-    expect(cells).toBe(71 * 8);
-    expect(Object.keys(PERMISSION_MATRIX)).toHaveLength(71);
+    expect(cells).toBe(74 * 8);
+    expect(Object.keys(PERMISSION_MATRIX)).toHaveLength(74);
     expect(failures).toEqual([]);
 
     // Composites: the second action is decided in the actor's own organisation.

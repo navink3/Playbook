@@ -842,7 +842,8 @@ describe('WP-01 tenancy and isolation', () => {
         asActor({ kind: 'agent', id: agentOfA, orgId: s.a.org, onBehalfOf: s.a.user }),
         sql`select count(*)::int as n from repositories where org_id = ${s.a.org}`,
       ),
-    ).toBe(4);
+      // Four from the scenario and the base row, and the fork A reviews (change request 046).
+    ).toBe(5);
   });
 
   it('8. the application role cannot disable row-level security', async () => {
