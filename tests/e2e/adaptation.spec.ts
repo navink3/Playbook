@@ -593,7 +593,8 @@ test('6. A company that uses the playbook reviews it on screen, the publisher re
   await expect(
     expert
       .getByRole('list', { name: 'Reviews', exact: true })
-      .getByText('Thank you. Version 1.1 adds seasonal sales.'),
+      .getByRole('paragraph')
+      .filter({ hasText: 'Thank you. Version 1.1 adds seasonal sales.' }),
   ).toBeVisible();
   expect(await axeViolations(expert)).toEqual([]);
   await expert.close();
