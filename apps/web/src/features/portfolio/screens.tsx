@@ -16,6 +16,7 @@ import {
   listPortfolioLibrary,
   listSharedMetrics,
   listUnits,
+  listReleases,
   listUpdateRecommendations,
   type GroupForOrganisation,
   type RepositoryAdoption,
@@ -43,6 +44,7 @@ import {
   adoptionSummary,
   behindText,
   portfolioAllows,
+  releaseChoices,
 } from './labels';
 
 const HOME = '/portfolio';
@@ -322,8 +324,20 @@ async function OwnerView({
     seesAdoption ? listSharedMetrics(db, actor, { groupId: group.id }) : null,
     listUnits(db, actor),
   ]);
+  // Every release of each repository, newest first, so an older one can be recommended too (a
+  // member may not be ready for the latest).
   const releasesOf = new Map(
-    (adoption?.repositories ?? []).map((r) => [r.repository.id, r] as const),
+    recommends
+      ? await Promise.all(
+          (adoption?.repositories ?? []).map(
+            async (r) =>
+              [
+                r.repository.id,
+                releaseChoices(r, await listReleases(db, actor, { repositoryId: r.repository.id })),
+              ] as const,
+          ),
+        )
+      : [],
   );
   return (
     <div className="space-y-8">
@@ -410,7 +424,7 @@ async function OwnerView({
                           groupId={group.id}
                           repositoryId={r.repository.id}
                           repositoryName={r.repository.name}
-                          releases={releaseChoices(releasesOf.get(r.repository.id)!)}
+                          releases={releasesOf.get(r.repository.id) ?? releaseChoices(r, [])}
                         />
                       </div>
                     </details>
@@ -442,10 +456,6 @@ async function OwnerView({
 }
 
 /** The releases a recommendation can name: the latest, as the adoption view knows it. */
-function releaseChoices(adoption: RepositoryAdoption) {
-  return [{ id: adoption.latestRelease.id, version: adoption.latestRelease.version }];
-}
-
 // ------------------------------------------------------------ a member's view
 
 async function MemberView({ group }: { group: GroupForOrganisation }) {

@@ -63,3 +63,16 @@ export const OWNER_LIMITS =
 /** The sentence that says what sharing a metric does. */
 export const SHARING_EXPLANATION =
   'The value is copied when you share it, and you can stop sharing at any time. Nothing else in your Company Brain is shared.';
+
+/** The releases a portfolio owner may recommend, newest first; the latest at least. */
+export function releaseChoices(
+  adoption: { latestRelease: { id: string; version: string; createdAt: string } },
+  releases: readonly { id: string; version: string; createdAt: string }[],
+): { id: string; version: string }[] {
+  const all = releases.some((r) => r.id === adoption.latestRelease.id)
+    ? [...releases]
+    : [adoption.latestRelease, ...releases];
+  return all
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id))
+    .map((r) => ({ id: r.id, version: r.version }));
+}

@@ -11,6 +11,7 @@ import {
   adoptionSummary,
   behindText,
   portfolioAllows,
+  releaseChoices,
 } from './labels';
 
 vi.mock('./actions', () => ({
@@ -101,5 +102,24 @@ describe('portfolio screen helpers', () => {
     expect(findBannedTerms(document.body.textContent ?? '')).toEqual([]);
     const result = await axe.run(document, AXE_RULES);
     expect(result.violations.map((v) => v.id)).toEqual([]);
+  });
+
+  it('offers every release to recommend, newest first, not only the latest', () => {
+    // A loose end from WP-34: the service took any release, the screen offered the latest only.
+    const at = (day: number) => `2026-11-${String(day).padStart(2, '0')}T09:00:00.000Z`;
+    const latest = { id: 'r3', version: '1.2', createdAt: at(20) };
+    expect(
+      releaseChoices({ latestRelease: latest }, [
+        { id: 'r1', version: '1.0', createdAt: at(1) },
+        latest,
+        { id: 'r2', version: '1.1', createdAt: at(10) },
+      ]),
+    ).toEqual([
+      { id: 'r3', version: '1.2' },
+      { id: 'r2', version: '1.1' },
+      { id: 'r1', version: '1.0' },
+    ]);
+    // With no list to hand, the latest is still offered.
+    expect(releaseChoices({ latestRelease: latest }, [])).toEqual([{ id: 'r3', version: '1.2' }]);
   });
 });
