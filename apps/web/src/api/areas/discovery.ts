@@ -14,6 +14,7 @@ const SEARCH_PARAMETERS = [
   'creator',
   'useCase',
   'sharedWithMe',
+  'sort',
   'cursor',
   'limit',
 ] as const;

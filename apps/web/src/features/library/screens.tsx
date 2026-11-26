@@ -217,9 +217,32 @@ export async function LibraryScreen({ searchParams }: { searchParams: Params }) 
               : undefined
           }
         >
-          <p role="status" className="text-base text-ink-muted">
-            {resultCountText(page.total, query.shared)}
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p role="status" className="text-base text-ink-muted">
+              {resultCountText(page.total, query.shared)}
+            </p>
+            <nav aria-label="Order" className="flex flex-wrap gap-2 text-sm">
+              {(
+                [
+                  ['', query.q ? 'Best match' : 'By name'],
+                  ['rating', 'Highest rated'],
+                ] as const
+              ).map(([sort, label]) => (
+                <Link
+                  key={sort || 'best'}
+                  href={libraryHref(query, { sort, after: '' })}
+                  aria-current={query.sort === sort ? 'true' : undefined}
+                  className={
+                    query.sort === sort
+                      ? 'rounded-md border border-accent bg-accent-soft px-2 py-1 font-medium text-accent-ink'
+                      : 'rounded-md border border-line px-2 py-1 text-accent'
+                  }
+                >
+                  {label}
+                </Link>
+              ))}
+            </nav>
+          </div>
           {page.items.length === 0 ? (
             <EmptyState
               icon={<BookOpen />}
@@ -255,6 +278,7 @@ export async function LibraryScreen({ searchParams }: { searchParams: Params }) 
                     repository={item.repository}
                     creator={item.creator}
                     forkCount={item.forkCount}
+                    {...(item.rating ? { rating: item.rating } : {})}
                     matched={item.matched}
                     industryLabels={industryLabels}
                   />

@@ -55,6 +55,14 @@ export const EVENT_LABELS: Record<EventName, { label: string; description: strin
     label: 'Invitations to join',
     description: 'You are invited to join an organisation.',
   },
+  'review.posted': {
+    label: 'Reviews of your playbooks',
+    description: 'A company that uses one of your playbooks reviews it, or changes its review.',
+  },
+  'review.replied': {
+    label: 'Replies to your reviews',
+    description: 'The publisher of a playbook replies to your company’s review.',
+  },
   'group.invited': {
     label: 'Portfolio invitations',
     description: 'Your organisation is invited to a portfolio.',
@@ -123,6 +131,8 @@ const EMAIL_TEXT: Record<EventName, string> = {
   'automation.invalidated': 'A change means your automation must be approved again.',
   'automation.ready-for-approval': 'An automation has passed its test run and can be approved.',
   'ai.limit-near': "Your organisation's AI use is close to this month's limit.",
+  'review.posted': 'A company that uses one of your playbooks has reviewed it.',
+  'review.replied': 'The publisher of a playbook has replied to your company’s review.',
 };
 
 /** The email sentence for an event. */
@@ -166,6 +176,8 @@ export const OUTSIDE_FIELDS: Record<EventName, readonly string[]> = {
   'automation.invalidated': [],
   'automation.ready-for-approval': [],
   'ai.limit-near': [],
+  'review.posted': [],
+  'review.replied': [],
 };
 
 /** Only the payload fields a person outside the event's organisation may receive. */
@@ -187,6 +199,8 @@ const FALLBACK: Record<string, string> = {
   datasetName: 'A dataset',
   entryTitle: 'An entry',
   message: 'a new message',
+  companyLabel: 'A company',
+  rating: 'some',
 };
 
 /** The inbox line: the EVENTS title with each {field} taken from the payload. */
@@ -257,6 +271,9 @@ export function linkFor(name: EventName, subject: HubEvent['subject'], payload: 
     case 'automation.invalidated':
     case 'automation.ready-for-approval':
       return `/automations/${text(payload, 'automationId') ?? subject.id}`;
+    case 'review.posted':
+    case 'review.replied':
+      return repositoryId ? `/repositories/${repositoryId}/reviews` : '/inbox';
     case 'ai.limit-near':
       return '/settings';
   }

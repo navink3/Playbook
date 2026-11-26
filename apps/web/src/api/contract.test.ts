@@ -980,6 +980,12 @@ const SCENARIOS: Scenario[] = [
 
   // ------------------------------------------------------------ library (WP-23 mapping)
   { operationId: 'searchLibrary', as: 'bViewer', query: () => ({ q: 'working capital' }) },
+  {
+    operationId: 'searchLibrary',
+    label: 'highest rated first (change request 046)',
+    as: 'bViewer',
+    query: () => ({ sort: 'rating' }),
+  },
   { operationId: 'listLibraryFilters', as: 'bViewer' },
   { operationId: 'getCreator', as: 'bViewer', path: (w) => ({ orgSlug: w.a.slug }) },
 
@@ -1124,6 +1130,81 @@ const SCENARIOS: Scenario[] = [
       expect(body).toMatchObject({ repository: { id: w.ids.repository } });
       expect(Array.isArray(body.requirements)).toBe(true);
     },
+  },
+  // ------------------------------------------------------------ ratings and reviews (change request 046)
+  {
+    operationId: 'saveMyReview',
+    as: 'bEditor',
+    path: (w) => ({ repositoryId: w.ids.repository! }),
+    body: () => ({ rating: 4, text: 'Works for us once our data was linked.', showNames: true }),
+    then: (body, w) => {
+      expectAllDeclared('saveMyReview', body);
+      expect(body).toMatchObject({ rating: 4, mine: true, writer: { named: true } });
+      w.ids.review = body.id as string;
+    },
+  },
+  {
+    operationId: 'getReviewSummary',
+    as: 'bViewer',
+    path: (w) => ({ repositoryId: w.ids.repository! }),
+    then: (body, w) => {
+      expectAllDeclared('getReviewSummary', body);
+      expect(body).toMatchObject({
+        reviewable: true,
+        mayReview: false,
+        whyNot: 'role',
+        mine: { id: w.ids.review },
+      });
+    },
+  },
+  {
+    operationId: 'listPlaybookReviews',
+    as: 'aOwner',
+    path: (w) => ({ repositoryId: w.ids.repository! }),
+    query: () => ({ rating: '4' }),
+    then: (body, w) => {
+      expectAllDeclared('listPlaybookReviews', body);
+      expect(body.items).toEqual([expect.objectContaining({ id: w.ids.review, mine: false })]);
+    },
+  },
+  {
+    operationId: 'replyToReview',
+    as: 'aOwner',
+    path: (w) => ({ repositoryId: w.ids.repository!, reviewId: w.ids.review! }),
+    body: () => ({ text: 'Thank you for trying it.' }),
+    then: (body) => {
+      expectAllDeclared('replyToReview', body);
+      expect(body).toMatchObject({ reply: { text: 'Thank you for trying it.' } });
+    },
+  },
+  {
+    operationId: 'hideReview',
+    as: 'operatorOwner',
+    path: (w) => ({ repositoryId: w.ids.repository!, reviewId: w.ids.review! }),
+    body: () => ({ reason: 'Checking moderation.' }),
+    then: (body) => {
+      expectAllDeclared('hideReview', body);
+      expect(body).toMatchObject({ hidden: { reason: 'Checking moderation.' } });
+    },
+  },
+  {
+    operationId: 'showReview',
+    as: 'operatorOwner',
+    path: (w) => ({ repositoryId: w.ids.repository!, reviewId: w.ids.review! }),
+    then: (body) => {
+      expectAllDeclared('showReview', body);
+      expect(body.hidden).toBeUndefined();
+    },
+  },
+  {
+    operationId: 'deleteReviewReply',
+    as: 'aOwner',
+    path: (w) => ({ repositoryId: w.ids.repository!, reviewId: w.ids.review! }),
+  },
+  {
+    operationId: 'deleteMyReview',
+    as: 'bEditor',
+    path: (w) => ({ repositoryId: w.ids.repository! }),
   },
   {
     operationId: 'explainOpportunity',

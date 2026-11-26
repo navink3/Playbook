@@ -18,6 +18,7 @@ import { readIndustries } from '../industry/industries.js';
 import { organisationResource, type OrganisationResource } from '../repositories/load.js';
 import { toRepository, type ReleaseRow, type RepositoryDetails } from '../repositories/model.js';
 import { defineService } from '../service/index.js';
+import { averageRatingOf, ratingsOf, reviewCountOf } from '../reviews/services.js';
 import { LIBRARY_KINDS, SEARCH_CONFIGURATION } from './indexing.js';
 
 /** What a text query matched, for the card: the repository's own fields, or its released content. */
@@ -41,6 +42,8 @@ export interface LibraryResult {
   forkCount: number;
   /** With a text query: the parts it matched. Empty without one. */
   matched: MatchedPart[];
+  /** Its visible reviews' average and number (change request 046), when it has any. */
+  rating?: { average: number; count: number };
 }
 
 /** A page of results (C9 LibraryResultPage), with the number of results across every page. */
@@ -65,6 +68,11 @@ export interface SearchLibraryInput {
   useCase?: string;
   /** Only repositories another organisation shares with this one or its portfolios. */
   sharedWithMe?: boolean;
+  /**
+   * best-match (the default): best match first with q, otherwise by name. rating (change request
+   * 046): highest average first, then most reviews; playbooks with no review last.
+   */
+  sort?: 'best-match' | 'rating';
   cursor?: string;
   limit?: number;
 }
@@ -82,6 +90,7 @@ const SEARCH_INPUT = {
     creator: { type: 'string', maxLength: 100 },
     useCase: TEXT,
     sharedWithMe: { type: 'boolean' },
+    sort: { enum: ['best-match', 'rating'] },
     cursor: { type: 'string', maxLength: 200 },
     limit: { type: 'integer', minimum: 1, maximum: 200 },
   },
@@ -248,6 +257,10 @@ async function toResults(tx: Transaction, hits: Hit[]): Promise<LibraryResult[]>
     tx,
     hits.map((h) => h.repository.orgId),
   );
+  const ratings = await ratingsOf(
+    tx,
+    hits.map((h) => h.repository.id),
+  );
   const results: LibraryResult[] = [];
   for (const hit of hits) {
     const creator = creators.get(hit.repository.orgId);
@@ -258,6 +271,7 @@ async function toResults(tx: Transaction, hits: Hit[]): Promise<LibraryResult[]>
       creator,
       forkCount: hit.forkCount,
       matched: hit.matched,
+      ...(ratings.has(hit.repository.id) ? { rating: ratings.get(hit.repository.id)! } : {}),
     });
   }
   return results;
@@ -319,9 +333,13 @@ export const searchLibrary = defineService<
       .where(where);
     const total = counted?.n ?? 0;
 
-    const order = q
+    const best = q
       ? [desc(sql`ts_rank_cd(${d.document}, ${query(q)})`), asc(d.title), asc(d.repositoryId)]
       : [asc(sql`lower(${d.title})`), asc(d.repositoryId)];
+    const order =
+      input.sort === 'rating'
+        ? [sql`${averageRatingOf(r.id)} desc nulls last`, desc(reviewCountOf(r.id)), ...best]
+        : best;
     const rows = await tx
       .select({
         repository: r,

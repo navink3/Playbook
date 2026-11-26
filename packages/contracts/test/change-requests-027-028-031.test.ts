@@ -47,7 +47,7 @@ function operation(id: string) {
 
 describe('change requests 027, 028 and 031: contracts', () => {
   it('C7 1.1.0: the pause switch is for owners and admins; reports are read with report.view', () => {
-    expect(CONTRACT_VERSION_PERMISSIONS).toBe('1.1.0');
+    expect(['1.1.0', '1.2.0']).toContain(CONTRACT_VERSION_PERMISSIONS);
     expect(PRINCIPALS.map((p) => decisionFor('automation.pause-all', p))).toEqual([
       'A',
       'A',
@@ -117,7 +117,7 @@ describe('change requests 027, 028 and 031: contracts', () => {
   });
 
   it('C9 events 1.2.0: failures reach run recipients; a step message has its own event', () => {
-    expect(CONTRACT_VERSION_EVENTS).toBe('1.2.0');
+    expect(['1.2.0', '1.3.0']).toContain(CONTRACT_VERSION_EVENTS);
     expect(EVENTS['automation.run-failed'].audience).toBe('run-recipients');
     expect(EVENTS['automation.message']).toEqual({
       audience: 'named-recipients',
@@ -139,6 +139,7 @@ describe('change requests 027, 028 and 031: contracts', () => {
       '1.13.0',
       '1.14.0',
       '1.14.1',
+      '1.15.0',
     ]).toContain(doc.info.version);
     expect(operation('pauseOrganisationAutomations')).toMatchObject({
       method: 'post',

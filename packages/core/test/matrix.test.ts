@@ -1,5 +1,5 @@
 /**
- * Acceptance test 1: every cell of the C7 permission matrix (71 actions × 8 principals), decided
+ * Acceptance test 1: every cell of the C7 permission matrix (every action × 8 principals), decided
  * by can() for real members, agents, readers and operators, with each cell tried on the actor's
  * own item and on someone else's, so O and N cells are exercised both ways. Composites are covered
  * here and in their own test below.

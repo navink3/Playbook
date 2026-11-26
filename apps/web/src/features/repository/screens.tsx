@@ -191,6 +191,9 @@ export async function RepositoryFrame({ id, children }: { id: string; children: 
     tabs.push({ id: 'releases', label: TERMS.release.plural, href: `${base}/releases` });
   const collaboration = await collaborationFrame(id);
   tabs.push(...collaboration.tabs);
+  // Ratings and reviews (change request 046): a released playbook that is not itself a fork.
+  if (repository.kind === 'knowledge' && !repository.forkOf && repository.latestRelease)
+    tabs.push({ id: 'reviews', label: 'Reviews', href: `${base}/reviews` });
   if (!outsider) tabs.push({ id: 'settings', label: 'Settings', href: `${base}/settings` });
   return (
     <>

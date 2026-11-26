@@ -6,7 +6,7 @@
  * application cannot expose another organisation's rows.
  */
 
-export const CONTRACT_VERSION_PERMISSIONS = '1.1.0';
+export const CONTRACT_VERSION_PERMISSIONS = '1.2.0';
 
 /** Roles a person holds in an organisation, highest first. */
 export const ORG_ROLES = ['owner', 'admin', 'approver', 'editor', 'viewer'] as const;
@@ -129,6 +129,12 @@ export const PERMISSION_MATRIX = {
   // notifications
   'notification.manage-own':      'A A A A A A D D',
 
+  // ratings and reviews of playbooks (change request 046). Writing is decided on the playbook, so a
+  // company outside it is a reader, and also needs repo.create in its own organisation.
+  'review.write':                 'A A A A D A D D',
+  /** The publisher's one reply under a review of its playbook. */
+  'review.reply':                 'A A A A D D D D',
+
   // operators
   'operator.curate-publishers':   'D D D D D D D A',
   'operator.manage-types':        'D D D D D D D A',
@@ -137,6 +143,8 @@ export const PERMISSION_MATRIX = {
   'operator.view-usage':          'D D D D D D D A',
   'operator.set-limits':          'D D D D D D D A',
   'operator.view-audit':          'D D D D D D D A',
+  /** Hiding a review that breaks the rules, and showing it again (change request 046). */
+  'operator.moderate-reviews':    'D D D D D D D A',
 } as const satisfies Record<string, string>;
 
 export type Action = keyof typeof PERMISSION_MATRIX;
@@ -158,6 +166,7 @@ export function decisionFor(action: Action, principal: Principal): Decision {
 export const COMPOSITE_ACTIONS: Partial<Record<Action, readonly Action[]>> = {
   'repo.fork': ['repo.create'],
   'contribution.create': ['cr.create'],
+  'review.write': ['repo.create'],
 };
 
 /** Actions an agent may never take, whatever its ceiling or the person it acts for. */
@@ -180,6 +189,8 @@ export const AGENT_FORBIDDEN: readonly Action[] = [
   'connection.manage',
   'repo.change-visibility',
   'repo.share',
+  'review.write',
+  'review.reply',
 ];
 
 /** Token scopes. A token's actor may only take actions within its scopes. */

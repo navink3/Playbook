@@ -18,6 +18,8 @@ export interface LibraryQuery {
   shared: boolean;
   /** A list position from a previous page. */
   after: string;
+  /** "rating": highest rated first (change request 046); empty: best match. */
+  sort: '' | 'rating';
 }
 
 export const EMPTY_QUERY: LibraryQuery = {
@@ -29,6 +31,7 @@ export const EMPTY_QUERY: LibraryQuery = {
   useCase: '',
   shared: false,
   after: '',
+  sort: '',
 };
 
 const TEXT_KEYS = ['q', 'objective', 'industry', 'function', 'creator', 'useCase'] as const;
@@ -48,6 +51,7 @@ export function parseLibraryQuery(params: Params): LibraryQuery {
   query.shared = params.shared === '1';
   const after = text(params, 'after');
   query.after = /^[A-Za-z0-9_-]{1,200}$/.test(after) ? after : '';
+  query.sort = params.sort === 'rating' ? 'rating' : '';
   return query;
 }
 
@@ -57,6 +61,7 @@ export function toSearchInput(query: LibraryQuery, limit = 20): SearchLibraryInp
   for (const key of TEXT_KEYS) if (query[key]) input[key] = query[key];
   if (query.shared) input.sharedWithMe = true;
   if (query.after) input.cursor = query.after;
+  if (query.sort) input.sort = query.sort;
   return input;
 }
 
@@ -67,6 +72,7 @@ export function libraryHref(query: LibraryQuery, changes: Partial<LibraryQuery> 
   for (const key of TEXT_KEYS) if (next[key]) params.set(key, next[key]);
   if (next.shared) params.set('shared', '1');
   if (next.after) params.set('after', next.after);
+  if (next.sort) params.set('sort', next.sort);
   const search = params.toString();
   return search ? `/library?${search}` : '/library';
 }
@@ -115,4 +121,13 @@ export function resultCountText(total: number, shared: boolean): string {
 /** Joins a list for display: "Finance, Sales and Operations". */
 export function listText(values: readonly string[]): string {
   return joinWords(values);
+}
+
+/** "4.3 out of 5 from 12 reviews", for a card (change request 046). */
+export function ratingText(rating: { average: number; count: number } | undefined): string | null {
+  if (!rating || rating.count === 0) return null;
+  const average = Number.isInteger(rating.average)
+    ? String(rating.average)
+    : rating.average.toFixed(1);
+  return `${average} out of 5 from ${rating.count} ${rating.count === 1 ? 'review' : 'reviews'}`;
 }

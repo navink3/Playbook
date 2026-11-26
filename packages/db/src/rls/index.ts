@@ -50,6 +50,10 @@ export const RLS_HELPER_FUNCTIONS = [
   'rls_audit_unknown_token',
   'rls_audit_unknown_tokens',
   'rls_usage_totals',
+  'rls_is_own_fork_of',
+  'rls_review_hidden',
+  'rls_review_repository',
+  'rls_review_org',
 ] as const;
 
 export type PolicyCommand = 'SELECT' | 'INSERT' | 'UPDATE' | 'DELETE';

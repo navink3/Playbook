@@ -4,7 +4,7 @@
  * Payloads carry ids and labels the recipient may already see, never another organisation's data.
  */
 
-export const CONTRACT_VERSION_EVENTS = '1.2.0';
+export const CONTRACT_VERSION_EVENTS = '1.3.0';
 
 export type Audience =
   /** Members of the fork's organisation with fork.update rights, and watchers of the fork. */
@@ -166,6 +166,23 @@ export const EVENTS = {
     emailByDefault: true,
     automationTrigger: false,
     title: '{automationName} is ready for approval',
+  },
+  /**
+   * A company wrote or changed its review of a playbook (change request 046). Belongs to the
+   * publisher; the payload carries the review as it is shown, never an unnamed company's name.
+   */
+  'review.posted': {
+    audience: 'org-admins',
+    emailByDefault: false,
+    automationTrigger: false,
+    title: '{companyLabel} reviewed {repositoryName}: {rating} stars',
+  },
+  /** The publisher replied to a company's review (change request 046). Belongs to the company. */
+  'review.replied': {
+    audience: 'author',
+    emailByDefault: false,
+    automationTrigger: false,
+    title: "{repositoryName}'s publisher replied to your review",
   },
   'ai.limit-near': {
     audience: 'org-admins',

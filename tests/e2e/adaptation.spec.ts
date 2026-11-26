@@ -557,3 +557,57 @@ test('5. The opportunity scan ranks the playbook from the company’s data, and 
   expect(await axeViolations(page)).toEqual([]);
   await page.close();
 });
+
+test('6. A company that uses the playbook reviews it on screen, the publisher replies, and the Library shows the rating', async () => {
+  // Change request 046. The company has forks of the playbook from the tests above.
+  test.setTimeout(600_000);
+  const page = await companyContext.newPage();
+  await visit(page, `/repositories/${playbook.repositoryId}`);
+  await page.getByRole('link', { name: 'Reviews', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Reviews' })).toBeVisible();
+  await expect(page.getByText('No reviews yet').first()).toBeVisible();
+
+  // Posting without stars says what is missing; with them it is saved, named by default.
+  await page.waitForLoadState('networkidle');
+  await page.getByRole('button', { name: 'Post your review' }).click();
+  await expect(page.getByText('Choose how many stars.')).toBeVisible();
+  await page.getByLabel('4 stars').check();
+  await page.getByLabel('What your company found').fill('Cut our debtor days by a week.');
+  await page.getByRole('button', { name: 'Post your review' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'review is saved' })).toBeVisible();
+  const reviews = page.getByRole('list', { name: 'Reviews', exact: true });
+  await expect(reviews.getByText('Cut our debtor days by a week.')).toBeVisible();
+  await expect(reviews.getByText(`Ada Adapter, Quayside Traders ${run}`)).toBeVisible();
+  await expect(page.getByText('4 out of 5 from 1 review')).toBeVisible();
+  expect(await axeViolations(page)).toEqual([]);
+
+  // The publisher replies under it.
+  const expert = await expertContext.newPage();
+  await visit(expert, `/repositories/${playbook.repositoryId}/reviews`);
+  await expect(expert.getByText('4 out of 5 from 1 review')).toBeVisible();
+  await expert.waitForLoadState('networkidle');
+  await expert.getByText('Reply to this review').click();
+  await expert.getByLabel('Your reply').fill('Thank you. Version 1.1 adds seasonal sales.');
+  await expert.getByRole('button', { name: 'Post your reply' }).click();
+  await expect(expert.getByRole('status').filter({ hasText: 'reply is saved' })).toBeVisible();
+  await expect(
+    expert
+      .getByRole('list', { name: 'Reviews', exact: true })
+      .getByText('Thank you. Version 1.1 adds seasonal sales.'),
+  ).toBeVisible();
+  expect(await axeViolations(expert)).toEqual([]);
+  await expert.close();
+
+  // The company sees the reply; the Library shows the rating and sorts by it.
+  await visit(page, `/repositories/${playbook.repositoryId}/reviews`);
+  await expect(page.getByText('Reply from the publisher')).toBeVisible();
+  await visit(page, '/library?sort=rating');
+  await expect(page.getByRole('link', { name: 'Highest rated' })).toHaveAttribute(
+    'aria-current',
+    'true',
+  );
+  const card = page.getByRole('article', { name: NAMES.playbook });
+  await expect(card.getByText('4 out of 5 from 1 review')).toBeVisible();
+  expect(await axeViolations(page)).toEqual([]);
+  await page.close();
+});

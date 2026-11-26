@@ -42,7 +42,8 @@ DECLARE
     'capture_sessions', 'capture_answers', 'capture_materials', 'extraction_proposals',
     'adaptations', 'answer_queries', 'automations', 'automation_runs', 'automation_run_steps',
     'automation_approvals', 'automation_goals', 'reports', 'notifications', 'notification_preferences',
-    'shared_metrics', 'shared_metric_values', 'update_recommendations', 'search_documents'];
+    'shared_metrics', 'shared_metric_values', 'update_recommendations', 'search_documents',
+    'playbook_reviews', 'playbook_review_replies', 'playbook_review_moderation'];
 BEGIN
   FOREACH t IN ARRAY everyone LOOP
     EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
@@ -341,6 +342,54 @@ CREATE POLICY search_documents_update ON public.search_documents FOR UPDATE TO h
     AND public.rls_repository_org(repository_id) = org_id);
 CREATE POLICY search_documents_delete ON public.search_documents FOR DELETE TO hub_app
   USING (org_id = (SELECT public.rls_org_id()));
+
+-- playbook_reviews (change request 046): the reviewing company reads and writes its own, and only
+-- with its own fork of the playbook. Everyone who can see the playbook reads it unless an
+-- operator hid it; operators who can see the playbook read hidden ones too.
+CREATE POLICY playbook_reviews_select ON public.playbook_reviews FOR SELECT TO hub_app
+  USING (org_id = (SELECT public.rls_org_id())
+    OR (public.rls_can_see_repository(repository_id)
+        AND ((SELECT public.rls_is_operator()) OR NOT public.rls_review_hidden(id))));
+CREATE POLICY playbook_reviews_insert ON public.playbook_reviews FOR INSERT TO hub_app
+  WITH CHECK (org_id = (SELECT public.rls_org_id())
+    AND public.rls_is_own_fork_of(fork_repository_id, repository_id));
+CREATE POLICY playbook_reviews_update ON public.playbook_reviews FOR UPDATE TO hub_app
+  USING (org_id = (SELECT public.rls_org_id()))
+  WITH CHECK (org_id = (SELECT public.rls_org_id())
+    AND public.rls_is_own_fork_of(fork_repository_id, repository_id));
+CREATE POLICY playbook_reviews_delete ON public.playbook_reviews FOR DELETE TO hub_app
+  USING (org_id = (SELECT public.rls_org_id()));
+
+-- playbook_review_replies: readable wherever its review is; written by the publisher only.
+CREATE POLICY playbook_review_replies_select ON public.playbook_review_replies FOR SELECT TO hub_app
+  USING (org_id = (SELECT public.rls_org_id())
+    OR EXISTS (SELECT 1 FROM public.playbook_reviews r WHERE r.id = review_id));
+CREATE POLICY playbook_review_replies_insert ON public.playbook_review_replies FOR INSERT TO hub_app
+  WITH CHECK (org_id = (SELECT public.rls_org_id())
+    AND public.rls_repository_org(public.rls_review_repository(review_id)) = org_id);
+CREATE POLICY playbook_review_replies_update ON public.playbook_review_replies FOR UPDATE TO hub_app
+  USING (org_id = (SELECT public.rls_org_id()))
+  WITH CHECK (org_id = (SELECT public.rls_org_id())
+    AND public.rls_repository_org(public.rls_review_repository(review_id)) = org_id);
+CREATE POLICY playbook_review_replies_delete ON public.playbook_review_replies FOR DELETE TO hub_app
+  USING (org_id = (SELECT public.rls_org_id()));
+
+-- playbook_review_moderation: operators read every row and change their own organisation's; the
+-- company whose review was hidden reads why.
+CREATE POLICY playbook_review_moderation_select ON public.playbook_review_moderation FOR SELECT
+  TO hub_app
+  USING ((SELECT public.rls_is_operator())
+    OR public.rls_review_org(review_id) = (SELECT public.rls_org_id()));
+CREATE POLICY playbook_review_moderation_insert ON public.playbook_review_moderation FOR INSERT
+  TO hub_app
+  WITH CHECK ((SELECT public.rls_is_operator()) AND org_id = (SELECT public.rls_org_id()));
+CREATE POLICY playbook_review_moderation_update ON public.playbook_review_moderation FOR UPDATE
+  TO hub_app
+  USING ((SELECT public.rls_is_operator()) AND org_id = (SELECT public.rls_org_id()))
+  WITH CHECK ((SELECT public.rls_is_operator()) AND org_id = (SELECT public.rls_org_id()));
+CREATE POLICY playbook_review_moderation_delete ON public.playbook_review_moderation FOR DELETE
+  TO hub_app
+  USING ((SELECT public.rls_is_operator()) AND org_id = (SELECT public.rls_org_id()));
 
 -- fork_adoptions: written by the forking organisation (fork_org_id) about its own fork of the source
 -- owner's (org_id) repository; both read it.

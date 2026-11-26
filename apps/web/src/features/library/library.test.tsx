@@ -74,6 +74,7 @@ describe('library screen helpers', () => {
       useCase: '',
       shared: true,
       after: 'eyJvZmZzZXQiOjIwfQ',
+      sort: '',
     });
     expect(toSearchInput(query, 20)).toEqual({
       limit: 20,
@@ -94,6 +95,12 @@ describe('library screen helpers', () => {
       after: '',
     });
     expect(libraryHref(EMPTY_QUERY)).toBe('/library');
+    // Highest rated first (change request 046) goes to the search and through the address.
+    const rated = parseLibraryQuery({ sort: 'rating' });
+    expect(rated.sort).toBe('rating');
+    expect(toSearchInput(rated)).toMatchObject({ sort: 'rating' });
+    expect(libraryHref(rated)).toBe('/library?sort=rating');
+    expect(parseLibraryQuery({ sort: 'anything' }).sort).toBe('');
     expect(parseLibraryQuery({ after: 'not a cursor!' }).after).toBe('');
     expect(isFiltered(EMPTY_QUERY)).toBe(false);
     expect(isFiltered({ ...EMPTY_QUERY, shared: true })).toBe(false);
