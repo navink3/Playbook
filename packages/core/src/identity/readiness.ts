@@ -17,9 +17,23 @@ import { loadWorkspaceEnvironment } from './environment.js';
  * and counts every visitor as one address, so thirty wrong passwords from anyone would slow
  * sign-in for everyone, and thirty bad access tokens would stop the API for a quarter of an hour.
  */
-export function startupProblems(env: Record<string, string | undefined> = process.env): string[] {
+export function startupProblems(
+  env: Record<string, string | undefined> = process.env,
+  server: 'web' | 'worker' = 'web',
+): string[] {
   const problems: string[] = [];
   const appUrl = (env.APP_URL ?? '').trim();
+  const hosted = /^https:\/\//i.test(appUrl);
+  // Security review S-07: the migration role owns the audit log and could rewrite it. Hosted, its
+  // password is used only while migrating, never kept where the running servers read settings.
+  if (hosted && (env.DATABASE_MIGRATION_URL ?? '').trim())
+    problems.push(
+      'DATABASE_MIGRATION_URL is set, but the running web app and worker must not hold the migration role’s password: it owns the audit log and could change it. Keep it only where migrations are run, for a release (docs/operations/hosting.md).',
+    );
+  if (hosted && server === 'worker' && !(env.DATABASE_AUDIT_URL ?? '').trim())
+    problems.push(
+      'DATABASE_AUDIT_URL is not set, so the worker cannot copy the audit log each hour. Set it to the hub_auditor role’s connection (docs/operations/hosting.md).',
+    );
   const hops = (env.TRUSTED_PROXY_HOPS ?? '').trim();
   if (/^https:\/\//i.test(appUrl) && (hops === '' || Number(hops) === 0))
     problems.push(
@@ -42,9 +56,9 @@ export function startupProblems(env: Record<string, string | undefined> = proces
  * Refuses to start a server whose settings are unsafe: throws one error listing every problem.
  * Reads the workspace's .env first, as the rest of core does.
  */
-export function checkStartupSettings(): void {
+export function checkStartupSettings(server: 'web' | 'worker' = 'web'): void {
   loadWorkspaceEnvironment();
-  const problems = startupProblems();
+  const problems = startupProblems(process.env, server);
   if (problems.length > 0)
     throw new Error(`The Hub cannot start with these settings.\n- ${problems.join('\n- ')}`);
 }

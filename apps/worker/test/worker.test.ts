@@ -38,6 +38,8 @@ beforeAll(async () => {
     executors: testExecutors(calls),
     keepAiGateway: true,
     work: { pollingIntervalSeconds: 0.5 },
+    // Its own test (maintenance.test.ts) covers the housekeeping, on its own database.
+    maintenance: false,
   });
 });
 

@@ -32,8 +32,14 @@ describe('review finding 9: unsafe settings stop the server starting', () => {
   });
 
   it('checkStartupSettings throws one plain error listing the problems, or nothing', () => {
-    const saved = { url: process.env.APP_URL, hops: process.env.TRUSTED_PROXY_HOPS };
+    const saved = {
+      url: process.env.APP_URL,
+      hops: process.env.TRUSTED_PROXY_HOPS,
+      migration: process.env.DATABASE_MIGRATION_URL,
+    };
     try {
+      // Hosted, the running server holds no migration password (S-07; tested below).
+      process.env.DATABASE_MIGRATION_URL = '';
       process.env.APP_URL = 'https://hub.example.com';
       process.env.TRUSTED_PROXY_HOPS = '0';
       expect(() => checkStartupSettings()).toThrow(/cannot start with these settings/);
@@ -43,10 +49,45 @@ describe('review finding 9: unsafe settings stop the server starting', () => {
       for (const [name, value] of [
         ['APP_URL', saved.url],
         ['TRUSTED_PROXY_HOPS', saved.hops],
+        ['DATABASE_MIGRATION_URL', saved.migration],
       ] as const)
         if (value === undefined) delete process.env[name];
         else process.env[name] = value;
     }
+  });
+});
+
+describe('security review S-07: hosted servers hold no migration password, and the worker copies the audit log', () => {
+  const hosted = { APP_URL: 'https://hub.example.com', TRUSTED_PROXY_HOPS: '1' };
+  const migration = 'postgres://hub_owner:secret@db:5432/hub';
+  const audit = 'postgres://hub_auditor:secret@db:5432/hub';
+
+  it('a hosted web app or worker with DATABASE_MIGRATION_URL is refused, naming it', () => {
+    for (const server of ['web', 'worker'] as const) {
+      const problems = startupProblems(
+        { ...hosted, DATABASE_MIGRATION_URL: migration, DATABASE_AUDIT_URL: audit },
+        server,
+      );
+      expect(problems, server).toHaveLength(1);
+      expect(problems[0]).toContain('DATABASE_MIGRATION_URL');
+    }
+  });
+
+  it('a hosted worker without DATABASE_AUDIT_URL is refused; the web app does not need it', () => {
+    const problems = startupProblems(hosted, 'worker');
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain('DATABASE_AUDIT_URL');
+    expect(startupProblems(hosted, 'web')).toEqual([]);
+    expect(startupProblems({ ...hosted, DATABASE_AUDIT_URL: audit }, 'worker')).toEqual([]);
+  });
+
+  it('on this machine (not https) both are allowed, as for development', () => {
+    expect(
+      startupProblems(
+        { APP_URL: 'http://localhost:3000', DATABASE_MIGRATION_URL: migration },
+        'worker',
+      ),
+    ).toEqual([]);
   });
 });
 

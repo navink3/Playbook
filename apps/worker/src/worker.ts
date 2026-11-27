@@ -1,6 +1,7 @@
 /**
  * The background worker (WP-29): registers the AI gateway, as the web app does at start
- * (apps/web/src/instrumentation-node.ts), and works the automation job queues with a runner.
+ * (apps/web/src/instrumentation-node.ts), works the automation job queues with a runner, and does
+ * the hourly housekeeping (maintenance.ts: the audit log copy and the limit sweep).
  * It reaches the database only through core services and the job queue core gives it.
  */
 import { createAiGateway } from '@hub/ai';
@@ -12,6 +13,7 @@ import {
   type Runner,
 } from '@hub/automation';
 import { appDatabase, setAiGateway, type JobWorkOptions } from '@hub/core';
+import { startMaintenance, type MaintenanceOptions } from './maintenance.js';
 import { stepExecutors, stepServices } from './steps.js';
 
 type Database = ReturnType<typeof appDatabase>;
@@ -26,6 +28,8 @@ export interface WorkerOptions {
   /** Leave the AI gateway as it is (tests register their own). */
   keepAiGateway?: boolean;
   work?: JobWorkOptions;
+  /** The hourly audit log copy and limit sweep; false leaves them out (tests of the queues). */
+  maintenance?: MaintenanceOptions | false;
 }
 
 export interface RunningWorker {
@@ -43,5 +47,13 @@ export async function startWorker(options: WorkerOptions = {}): Promise<RunningW
     createServices: options.createServices ?? stepServices(),
   });
   const working = await startAutomationWorker(db, runner, options.work);
-  return { runner, stop: (stopOptions) => working.stop(stopOptions) };
+  const maintenance =
+    options.maintenance === false ? undefined : startMaintenance(db, options.maintenance);
+  return {
+    runner,
+    async stop(stopOptions) {
+      await maintenance?.stop();
+      await working.stop(stopOptions);
+    },
+  };
 }

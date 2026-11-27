@@ -32,6 +32,7 @@
     "reencrypt-credentials": "node scripts/reencrypt-credentials.mjs",
     "backup": "node scripts/backup.mjs",
     "restore": "node scripts/restore.mjs",
+    "audit:verify": "tsx scripts/audit-verify.ts",
     "evaluate": "node scripts/evaluate.mjs",
     "test:readiness": "vitest run --config scripts/readiness.vitest.config.ts"
   },

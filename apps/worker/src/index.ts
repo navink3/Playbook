@@ -4,6 +4,7 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { checkStartupSettings } from '@hub/core';
 import { startWorker } from './worker.js';
 
 function loadEnvironment(): void {
@@ -17,6 +18,13 @@ function loadEnvironment(): void {
 }
 
 loadEnvironment();
+// Refuses unsafe settings before taking any job (change request 047), naming what to change.
+try {
+  checkStartupSettings('worker');
+} catch (error) {
+  console.error(error instanceof Error ? error.message : String(error));
+  process.exit(1);
+}
 const worker = await startWorker();
 console.log('Hub worker: working the automation queues.');
 

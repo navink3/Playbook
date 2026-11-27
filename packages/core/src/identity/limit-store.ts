@@ -6,6 +6,8 @@
  * so the database never holds either in clear.
  */
 import { createHmac } from 'node:crypto';
+import { sql } from 'drizzle-orm';
+import type { Database } from '@hub/db';
 import { identity } from './auth.js';
 
 /** A hash of a key for the limits tables. */
@@ -169,7 +171,14 @@ export const authRateLimitStorage = {
 };
 
 /** Removes every count that has expired by `nowMs`; returns how many rows went. */
-export async function sweepLimits(nowMs = Date.now()): Promise<number> {
+export async function sweepLimits(nowMs = Date.now(), db?: Database): Promise<number> {
+  // The worker sweeps on its own connection (hub_app), which may call the function too.
+  if (db) {
+    const result = await db.execute<{ value: string }>(
+      sql`select hub_limits.sweep(${nowMs}::bigint) as value`,
+    );
+    return Number(result.rows[0]?.value ?? 0);
+  }
   return Number(await call<string>('select hub_limits.sweep($1::bigint) as value', [nowMs]));
 }
 

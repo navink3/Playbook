@@ -1744,3 +1744,22 @@ export {
   type Unit,
   type Usage,
 } from './operators/index.js';
+
+export {
+  /** Copies the audit rows not yet copied to the file store, as one copy (security review S-07). */
+  copyAuditLog,
+  /** Copies until nothing is left to copy. */
+  copyAllAuditRows,
+  /** Compares the audit log with every copy: changed, deleted or later rows, and the chain. */
+  verifyAuditLog,
+  /** How often the worker copies the audit log: every hour. */
+  AUDIT_COPY_INTERVAL_MS,
+  type AuditCheck,
+  type AuditCopy,
+  type AuditCopyOptions,
+  type AuditProblem,
+} from './audit-copies/index.js';
+export {
+  /** Removes every limit count that has expired (the worker, hourly; security review S-09). */
+  sweepLimits,
+} from './identity/limit-store.js';
