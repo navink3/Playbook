@@ -38,7 +38,7 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   setTrustedProxyHops(undefined);
-  resetAttemptLimits();
+  await resetAttemptLimits();
   await h?.close();
 });
 beforeEach(() => resetAttemptLimits());
@@ -75,8 +75,8 @@ describe('review finding 6 and security review S-15: sign-in and reset attempts 
     expect(blocked.message).toContain('Wait 30 seconds');
     // A wait, not a lockout: it lets up after 30 seconds.
     const now = Date.now();
-    expect(signInWait(person.email, '203.0.113.20', now)).toBeLessThanOrEqual(30);
-    expect(signInWait(person.email, '203.0.113.20', now + 31_000)).toBe(0);
+    expect(await signInWait(person.email, '203.0.113.20', now)).toBeLessThanOrEqual(30);
+    expect(await signInWait(person.email, '203.0.113.20', now + 31_000)).toBe(0);
     // Other people are not affected.
     const other = await h.signUpPerson('Unaffected');
     expect((await signIn({ email: other.email, password: PASSWORD }, here)).userId).toBe(
@@ -84,14 +84,14 @@ describe('review finding 6 and security review S-15: sign-in and reset attempts 
     );
   });
 
-  it('S-15: the wait grows from 30 seconds, doubling, and never passes 15 minutes', () => {
+  it('S-15: the wait grows from 30 seconds, doubling, and never passes 15 minutes', async () => {
     const email = `slowed-${Date.now()}@example.test`;
     const address = '203.0.113.21';
     const t0 = Date.now();
     const waits: number[] = [];
     for (let i = 0; i < 12; i += 1) {
-      recordSignInFailure(email, address, t0 + i);
-      waits.push(signInWait(email, address, t0 + i));
+      await recordSignInFailure(email, address, t0 + i);
+      waits.push(await signInWait(email, address, t0 + i));
     }
     const free = SIGN_IN_FAILURES_PER_EMAIL_AND_ADDRESS.max;
     expect(waits.slice(0, free - 1)).toEqual([0, 0, 0, 0].slice(0, free - 1));
@@ -165,8 +165,8 @@ describe('review finding 6 and security review S-15: sign-in and reset attempts 
       expect((await signIn({ email: person.email, password: PASSWORD }, here)).userId).toBe(
         person.userId,
       );
-    expect(signInWait(person.email, '203.0.113.78')).toBe(0);
-    expect(signInWait('someone-else@example.test', '203.0.113.78')).toBe(0);
+    expect(await signInWait(person.email, '203.0.113.78')).toBe(0);
+    expect(await signInWait('someone-else@example.test', '203.0.113.78')).toBe(0);
   });
 
   it('a correct sign-in clears the count of wrong passwords', async () => {

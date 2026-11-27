@@ -6,6 +6,9 @@
 --            Bypasses row-level security, but has no grants on any other table.
 -- hub_rls:   cannot log in. Owns the SECURITY DEFINER helper functions row-level security
 --            policies call (WP-01), so they can read membership without recursion.
+-- hub_auditor: used only by the worker's hourly audit log copy and `npm run audit:verify`
+--            (security review S-07, change request 047). May read the audit log and record its
+--            copies through the hub_audit functions; no other grant, no bypass, no CREATEDB.
 DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'hub_owner') THEN
@@ -19,6 +22,9 @@ BEGIN
   END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'hub_rls') THEN
     CREATE ROLE hub_rls NOLOGIN NOSUPERUSER BYPASSRLS;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'hub_auditor') THEN
+    CREATE ROLE hub_auditor LOGIN PASSWORD 'hub_auditor' NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE;
   END IF;
 END
 $$;

@@ -14,7 +14,7 @@ export const POSTGRES_SERVICE = 'postgres';
 export const POSTGRES_SUPERUSER = 'postgres';
 
 /** The roles every Hub database needs on its server (docker/postgres/roles.sql). */
-export const HUB_ROLES = ['hub_owner', 'hub_app', 'hub_auth', 'hub_rls'];
+export const HUB_ROLES = ['hub_owner', 'hub_app', 'hub_auth', 'hub_rls', 'hub_auditor'];
 
 /** Databases no script here may ever restore into or drop. */
 export const PROTECTED_DATABASES = ['hub', 'postgres', 'template0', 'template1'];

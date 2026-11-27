@@ -124,7 +124,7 @@ export async function handleMcpRequest(
     if (!authorization) return challenge(TOKEN_NEEDED, false);
     // One rule for the visitor's address everywhere (security review S-01); unknown is shared.
     const address = clientAddress(request.headers);
-    const blocked = tokenSignInsBlocked(address);
+    const blocked = await tokenSignInsBlocked(address);
     if (!blocked.allowed)
       return refusal(429, new HubError('RATE_LIMITED').toJSON(), {
         'retry-after': String(blocked.retryAfterSeconds),
@@ -133,7 +133,7 @@ export async function handleMcpRequest(
     const bearer = /^Bearer\s+(\S+)\s*$/i.exec(authorization);
     const resolution = bearer ? await resolveAccessToken(db, bearer[1]!, { address }) : null;
     if (!resolution?.ok) {
-      recordFailedTokenSignIn(address);
+      await recordFailedTokenSignIn(address);
       return challenge(TOKEN_REFUSED, true);
     }
     const caller = resolution.caller;
@@ -154,7 +154,7 @@ export async function handleMcpRequest(
       forward = new Request(request.url, { method: 'POST', headers, body: read.text });
     }
     if (!toolCall) {
-      const decision = takeTokenRequest(caller.tokenId);
+      const decision = await takeTokenRequest(caller.tokenId);
       if (!decision.allowed)
         return refusal(429, new HubError('RATE_LIMITED').toJSON(), {
           'retry-after': String(decision.retryAfterSeconds),

@@ -100,7 +100,7 @@ export async function createApiHarness(): Promise<ApiHarness> {
   });
   const storageRoot = await mkdtemp(join(tmpdir(), 'hub-api-test-'));
   configureFileStorage(createLocalFileStorage(storageRoot));
-  resetApiRateLimits();
+  await resetApiRateLimits();
 
   const harness: ApiHarness = {
     tdb,

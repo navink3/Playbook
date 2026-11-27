@@ -26,6 +26,11 @@ export {
   type FileStorage,
 } from './storage.js';
 export {
+  createS3FileStorage,
+  s3OptionsFromEnvironment,
+  type S3StorageOptions,
+} from './s3-storage.js';
+export {
   checkFileSize,
   decodeText,
   detectFile,

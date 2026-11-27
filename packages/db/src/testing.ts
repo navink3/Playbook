@@ -13,6 +13,8 @@ export interface TestDatabase {
   appUrl: string;
   /** hub_auth connection string: the sign-in library only. */
   authUrl: string;
+  /** hub_auditor connection string: the audit log copy and its check only (S-07). */
+  auditUrl: string;
   name: string;
   drop(): Promise<void>;
 }
@@ -51,10 +53,12 @@ export async function createTestDatabase(): Promise<TestDatabase> {
     process.env.DATABASE_URL ? undefined : { name: 'hub_app', password: 'hub_app' },
   );
   const authUrl = withDatabase(base, name, { name: 'hub_auth', password: 'hub_auth' });
+  const auditUrl = withDatabase(base, name, { name: 'hub_auditor', password: 'hub_auditor' });
   return {
     ownerUrl,
     appUrl,
     authUrl,
+    auditUrl,
     name,
     async drop() {
       const c = new pg.Client({ connectionString: base });

@@ -184,7 +184,7 @@ describe('the MCP endpoint', () => {
   });
 
   it('security review S-01: failed token sign-ins are counted by the one address rule, unknown as shared', async () => {
-    resetApiRateLimits();
+    await resetApiRateLimits();
     try {
       // No trusted proxy: a different made-up X-Forwarded-For each time is still one address.
       setTrustedProxyHops(0);
@@ -207,7 +207,7 @@ describe('the MCP endpoint', () => {
       );
       expect(shared.status).toBe(429);
       // Behind one proxy, the address it added is counted, and other visitors are not held up.
-      resetApiRateLimits();
+      await resetApiRateLimits();
       setTrustedProxyHops(1);
       for (let i = 0; i < FAILED_TOKEN_SIGN_INS_PER_ADDRESS.max; i += 1)
         await mcp(
@@ -226,7 +226,7 @@ describe('the MCP endpoint', () => {
       ).toBe(200);
     } finally {
       setTrustedProxyHops(undefined);
-      resetApiRateLimits();
+      await resetApiRateLimits();
     }
   });
 

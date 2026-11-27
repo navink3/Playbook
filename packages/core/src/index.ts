@@ -132,9 +132,13 @@ export {
   PAGE_SEPARATOR,
   /** A local disk storage driver rooted at a folder; every path is checked to stay inside it. */
   createLocalFileStorage,
-  /** Sets the storage file and dataset services use; null returns to STORAGE_LOCAL_ROOT. */
+  /** An S3-compatible storage driver (AWS S3, MinIO and others) that never overwrites a key. */
+  createS3FileStorage,
+  /** The S3 driver's settings from STORAGE_S3_*, or an error naming the first one missing. */
+  s3OptionsFromEnvironment,
+  /** Sets the storage file and dataset services use; null returns to STORAGE_DRIVER's. */
   configureFileStorage,
-  /** The storage in use: the configured one, or local disk at STORAGE_LOCAL_ROOT. */
+  /** The storage in use: the configured one, or STORAGE_DRIVER's (local disk or S3). */
   fileStorage,
   /** STORAGE_LOCAL_ROOT as an absolute path; a relative one is taken from the Hub's own folder. */
   resolveStorageRoot,
@@ -173,6 +177,7 @@ export {
   type FilePage,
   type FileRecord,
   type FileStorage,
+  type S3StorageOptions,
   type FileText,
   type FileTextStatus,
   type ListFilesInput,
@@ -1739,3 +1744,22 @@ export {
   type Unit,
   type Usage,
 } from './operators/index.js';
+
+export {
+  /** Copies the audit rows not yet copied to the file store, as one copy (security review S-07). */
+  copyAuditLog,
+  /** Copies until nothing is left to copy. */
+  copyAllAuditRows,
+  /** Compares the audit log with every copy: changed, deleted or later rows, and the chain. */
+  verifyAuditLog,
+  /** How often the worker copies the audit log: every hour. */
+  AUDIT_COPY_INTERVAL_MS,
+  type AuditCheck,
+  type AuditCopy,
+  type AuditCopyOptions,
+  type AuditProblem,
+} from './audit-copies/index.js';
+export {
+  /** Removes every limit count that has expired (the worker, hourly; security review S-09). */
+  sweepLimits,
+} from './identity/limit-store.js';

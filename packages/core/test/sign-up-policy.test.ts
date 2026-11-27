@@ -26,14 +26,14 @@ beforeAll(async () => {
   h = await createIdentityHarness();
 });
 afterAll(async () => {
-  resetAttemptLimits();
+  await resetAttemptLimits();
   await h?.close();
 });
-afterEach(() => {
+afterEach(async () => {
   for (const name of NAMES)
     if (saved[name] === undefined) delete process.env[name];
     else process.env[name] = saved[name];
-  resetAttemptLimits();
+  await resetAttemptLimits();
 });
 
 const newPerson = (label: string) => ({

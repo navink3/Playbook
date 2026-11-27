@@ -36,7 +36,7 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   setTrustedProxyHops(undefined);
-  resetAttemptLimits();
+  await resetAttemptLimits();
   await h?.close();
 });
 beforeEach(() => resetAttemptLimits());

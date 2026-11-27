@@ -26,6 +26,10 @@ if (!process.env.E2E_DATABASE_READY) {
   process.env.DATABASE_URL = inDatabase(
     process.env.DATABASE_URL ?? 'postgres://hub_app:hub_app@localhost:5432/hub',
   );
+  // The worker's hourly audit log copy (security review S-07) copies this database's log.
+  process.env.DATABASE_AUDIT_URL = inDatabase(
+    process.env.DATABASE_AUDIT_URL ?? 'postgres://hub_auditor:hub_auditor@localhost:5432/hub',
+  );
   process.env.DATABASE_AUTH_URL = inDatabase(
     process.env.DATABASE_AUTH_URL ?? 'postgres://hub_auth:hub_auth@localhost:5432/hub',
   );
