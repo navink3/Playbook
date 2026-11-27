@@ -28,11 +28,21 @@
  * An attempt is counted before its password is checked and taken back if the password is right
  * (beginSignInAttempt), so attempts still being checked count too.
  *
- * Counts are kept in this process's memory, which is right for one web process on one machine
- * (S-09). A hosted deployment with several processes needs a shared store.
+ * Counts are kept in PostgreSQL (limit-store.ts, security review S-09), so they hold across
+ * restarts and every web process shares them. Emails and addresses are stored only as hashes.
  */
 import { addressKey } from './client-address.js';
 import { setting } from './environment.js';
+import {
+  clearKey,
+  clearScope,
+  isKnownAddress,
+  recentHits,
+  recordHit,
+  rememberAddress,
+  removeHit,
+  resetLimitStore,
+} from './limit-store.js';
 
 interface Rule {
   /** Attempts allowed within the window. */
@@ -78,77 +88,17 @@ export function signUpsPerHour(raw: string = setting('SIGN_UPS_PER_HOUR', '')): 
   return value;
 }
 
-const MAX_KEYS = 50_000;
-
-class AttemptCounter {
-  private readonly hits = new Map<string, number[]>();
-
-  constructor(private readonly rule: Rule) {}
-
-  /** The attempts still inside the window, oldest first. */
-  recent(key: string, now = Date.now()): number[] {
-    const kept = (this.hits.get(key) ?? []).filter((t) => now - t < this.rule.windowMs);
-    if (kept.length > 0) this.hits.set(key, kept);
-    else this.hits.delete(key);
-    return kept;
-  }
-
-  /** Whether the key has used up its attempts in the current window. */
-  exhausted(key: string, now = Date.now()): boolean {
-    return this.recent(key, now).length >= this.rule.max;
-  }
-
-  record(key: string, now = Date.now()): void {
-    if (this.hits.size >= MAX_KEYS) this.sweep(now);
-    this.hits.set(key, [...this.recent(key, now), now]);
-  }
-
-  /** Takes back one attempt counted at that moment (one let through that was not a failure). */
-  remove(key: string, at: number): void {
-    const hits = this.hits.get(key);
-    const index = hits?.indexOf(at) ?? -1;
-    if (!hits || index < 0) return;
-    const kept = [...hits.slice(0, index), ...hits.slice(index + 1)];
-    if (kept.length > 0) this.hits.set(key, kept);
-    else this.hits.delete(key);
-  }
-
-  private sweep(now: number): void {
-    for (const key of [...this.hits.keys()]) this.recent(key, now);
-  }
-
-  clear(key: string): void {
-    this.hits.delete(key);
-  }
-
-  /** Forgets every key the test accepts, such as all pairs for one email. */
-  clearWhere(test: (key: string) => boolean): void {
-    for (const key of [...this.hits.keys()]) if (test(key)) this.hits.delete(key);
-  }
-
-  clearAll(): void {
-    this.hits.clear();
-  }
-}
-
-const signInByPair = new AttemptCounter(SIGN_IN_FAILURES_PER_EMAIL_AND_ADDRESS);
-const signInByEmail = new AttemptCounter(SIGN_IN_FAILURES_PER_EMAIL);
-const signInByAddress = new AttemptCounter(SIGN_IN_FAILURES_PER_ADDRESS);
-const resetByEmail = new AttemptCounter(RESET_EMAILS_PER_EMAIL);
-const signUpRefusalsByAddress = new AttemptCounter(SIGN_UP_REFUSALS_PER_ADDRESS);
-const accountExistsByEmail = new AttemptCounter(ACCOUNT_EXISTS_EMAILS_PER_EMAIL);
-const confirmationsByEmail = new AttemptCounter(CONFIRMATION_EMAILS_PER_EMAIL);
-let signUpsByAddress: { max: number; counter: AttemptCounter } | undefined;
-
-/** The sign-up counter, made again if SIGN_UPS_PER_HOUR has changed (tests change it). */
-function signUpCounter(): AttemptCounter {
-  const max = signUpsPerHour();
-  if (signUpsByAddress?.max !== max)
-    signUpsByAddress = { max, counter: new AttemptCounter({ max, windowMs: 60 * 60_000 }) };
-  return signUpsByAddress.counter;
-}
-/** For each email, the addresses that signed in to it and when they last did. */
-const knownAddresses = new Map<string, Map<string, number>>();
+/** The counters, by name in the database. */
+const COUNTERS = {
+  signInPair: 'sign-in-email-and-address',
+  signInEmail: 'sign-in-email',
+  signInAddress: 'sign-in-address',
+  resetEmail: 'reset-email',
+  signUpRefusal: 'sign-up-refusal',
+  accountExistsEmail: 'account-exists-email',
+  confirmationEmail: 'confirmation-email',
+  signUp: 'sign-up',
+} as const;
 
 function pairKey(email: string, address: string | null): string {
   return `${email}\n${addressKey(address)}`;
@@ -165,36 +115,97 @@ function waitAfter(failures: readonly number[], free: number, now: number): numb
   return Math.max(0, failures[failures.length - 1]! + wait - now);
 }
 
-function isKnownAddress(email: string, address: string | null, now: number): boolean {
-  const seen = knownAddresses.get(email)?.get(addressKey(address));
-  return seen !== undefined && now - seen < KNOWN_ADDRESS_LIFETIME_MS;
+/** The wait, in milliseconds, that these earlier failures put on a sign-in at `now`. */
+function longestWait(
+  pair: readonly number[],
+  byEmail: readonly number[] | null,
+  byAddress: readonly number[],
+  now: number,
+): number {
+  const waits = [waitAfter(pair, SIGN_IN_FAILURES_PER_EMAIL_AND_ADDRESS.max, now)];
+  if (byEmail) waits.push(waitAfter(byEmail, SIGN_IN_FAILURES_PER_EMAIL.max, now));
+  if (byAddress.length >= SIGN_IN_FAILURES_PER_ADDRESS.max)
+    waits.push(byAddress[0]! + SIGN_IN_FAILURES_PER_ADDRESS.windowMs - now);
+  return Math.max(...waits);
 }
+
+const seconds = (ms: number): number => (ms > 0 ? Math.ceil(ms / 1000) : 0);
 
 /**
  * Whole seconds this sign-in must wait before its password is checked, or 0 when it may go
  * ahead.
  */
-export function signInWait(email: string, address: string | null, now = Date.now()): number {
-  const waits = [
-    waitAfter(
-      signInByPair.recent(pairKey(email, address), now),
-      SIGN_IN_FAILURES_PER_EMAIL_AND_ADDRESS.max,
+export async function signInWait(
+  email: string,
+  address: string | null,
+  now = Date.now(),
+): Promise<number> {
+  const known = await isKnownAddress(email, addressKey(address), now);
+  return seconds(
+    longestWait(
+      await recentHits(
+        COUNTERS.signInPair,
+        pairKey(email, address),
+        now,
+        SIGN_IN_FAILURES_PER_EMAIL_AND_ADDRESS.windowMs,
+      ),
+      known
+        ? null
+        : await recentHits(COUNTERS.signInEmail, email, now, SIGN_IN_FAILURES_PER_EMAIL.windowMs),
+      await recentHits(
+        COUNTERS.signInAddress,
+        addressKey(address),
+        now,
+        SIGN_IN_FAILURES_PER_ADDRESS.windowMs,
+      ),
       now,
     ),
-  ];
-  if (!isKnownAddress(email, address, now))
-    waits.push(waitAfter(signInByEmail.recent(email, now), SIGN_IN_FAILURES_PER_EMAIL.max, now));
-  const fromAddress = signInByAddress.recent(addressKey(address), now);
-  if (fromAddress.length >= SIGN_IN_FAILURES_PER_ADDRESS.max)
-    waits.push(fromAddress[0]! + SIGN_IN_FAILURES_PER_ADDRESS.windowMs - now);
-  const longest = Math.max(...waits);
-  return longest > 0 ? Math.ceil(longest / 1000) : 0;
+  );
 }
 
-export function recordSignInFailure(email: string, address: string | null, now = Date.now()): void {
-  signInByPair.record(pairKey(email, address), now);
-  signInByEmail.record(email, now);
-  signInByAddress.record(addressKey(address), now);
+/** Counts one wrong password; returns the failures counted before it for each of the three keys. */
+async function countFailure(
+  email: string,
+  address: string | null,
+  now: number,
+): Promise<{ pair: number[]; byEmail: number[]; byAddress: number[] }> {
+  const pair = await recordHit(
+    COUNTERS.signInPair,
+    pairKey(email, address),
+    email,
+    now,
+    SIGN_IN_FAILURES_PER_EMAIL_AND_ADDRESS.windowMs,
+  );
+  const byEmail = await recordHit(
+    COUNTERS.signInEmail,
+    email,
+    null,
+    now,
+    SIGN_IN_FAILURES_PER_EMAIL.windowMs,
+  );
+  const byAddress = await recordHit(
+    COUNTERS.signInAddress,
+    addressKey(address),
+    null,
+    now,
+    SIGN_IN_FAILURES_PER_ADDRESS.windowMs,
+  );
+  return { pair, byEmail, byAddress };
+}
+
+/** Takes back the failure counted at `now` for the three keys. */
+async function uncountFailure(email: string, address: string | null, now: number): Promise<void> {
+  await removeHit(COUNTERS.signInPair, pairKey(email, address), now);
+  await removeHit(COUNTERS.signInEmail, email, now);
+  await removeHit(COUNTERS.signInAddress, addressKey(address), now);
+}
+
+export async function recordSignInFailure(
+  email: string,
+  address: string | null,
+  now = Date.now(),
+): Promise<void> {
+  await countFailure(email, address, now);
 }
 
 /** One sign-in attempt: refused with a wait, or let through and counted until its outcome is known. */
@@ -202,114 +213,141 @@ export interface SignInAttempt {
   /** Whole seconds to wait; above 0 the password is not checked and nothing was counted. */
   waitSeconds: number;
   /** The password was right: the email's counts are cleared and the address remembered. */
-  succeeded(): void;
+  succeeded(): Promise<void>;
   /** The check itself failed (not a wrong password): the attempt is not counted. */
-  abandoned(): void;
+  abandoned(): Promise<void>;
 }
 
 /**
  * Starts one sign-in attempt. It is counted as a wrong password at once, before the password is
  * checked, and the count is taken back when the password turns out right (or the check itself
  * fails). So attempts under way count towards the limits, and guesses sent at the same moment
- * cannot all get through before any of them is counted (review after Wave 9, finding 3). A wrong
+ * cannot all get through before any of them is counted (review after Wave 9, finding 3): the
+ * database counts attempts for one key one after another, and each sees those before it. A wrong
  * password needs no further call: the attempt simply stays counted.
  */
-export function beginSignInAttempt(
+export async function beginSignInAttempt(
   email: string,
   address: string | null,
   now = Date.now(),
-): SignInAttempt {
-  const waitSeconds = signInWait(email, address, now);
-  if (waitSeconds > 0)
-    return { waitSeconds, succeeded: () => undefined, abandoned: () => undefined };
-  recordSignInFailure(email, address, now);
+): Promise<SignInAttempt> {
+  const known = await isKnownAddress(email, addressKey(address), now);
+  const earlier = await countFailure(email, address, now);
+  const waitSeconds = seconds(
+    longestWait(earlier.pair, known ? null : earlier.byEmail, earlier.byAddress, now),
+  );
+  if (waitSeconds > 0) {
+    // Refused before the password was checked: this attempt does not count.
+    await uncountFailure(email, address, now);
+    return { waitSeconds, succeeded: async () => undefined, abandoned: async () => undefined };
+  }
   let settled = false;
   return {
     waitSeconds: 0,
-    succeeded() {
+    async succeeded() {
       if (settled) return;
       settled = true;
       // The address's count is across every email, so only this attempt is taken back from it.
-      signInByAddress.remove(addressKey(address), now);
-      recordSignInSuccess(email, address);
+      await removeHit(COUNTERS.signInAddress, addressKey(address), now);
+      await recordSignInSuccess(email, address);
     },
-    abandoned() {
+    async abandoned() {
       if (settled) return;
       settled = true;
-      signInByPair.remove(pairKey(email, address), now);
-      signInByEmail.remove(email, now);
-      signInByAddress.remove(addressKey(address), now);
+      await uncountFailure(email, address, now);
     },
   };
 }
 
 /** A correct password: the email's counts are cleared and the address is remembered for it. */
-export function recordSignInSuccess(email: string, address: string | null, now = Date.now()): void {
-  clearSignInFailures(email);
-  if (knownAddresses.size >= MAX_KEYS) knownAddresses.clear();
-  const addresses = knownAddresses.get(email) ?? new Map<string, number>();
-  addresses.set(addressKey(address), now);
-  knownAddresses.set(email, addresses);
+export async function recordSignInSuccess(
+  email: string,
+  address: string | null,
+  now = Date.now(),
+): Promise<void> {
+  await clearSignInFailures(email);
+  await rememberAddress(email, addressKey(address), now, KNOWN_ADDRESS_LIFETIME_MS);
 }
 
 /** Forgets the wrong passwords counted for an email, from every address (a password reset). */
-export function clearSignInFailures(email: string): void {
-  signInByPair.clearWhere((key) => key.startsWith(`${email}\n`));
-  signInByEmail.clear(email);
+export async function clearSignInFailures(email: string): Promise<void> {
+  await clearScope(COUNTERS.signInPair, email);
+  await clearKey(COUNTERS.signInEmail, email);
+}
+
+/**
+ * Counts one attempt for a key under a rule, unless the key has used them all in the window:
+ * true when counted, false when refused (and then nothing is counted).
+ */
+async function allowAndCount(
+  counter: string,
+  rule: Rule,
+  key: string,
+  now = Date.now(),
+): Promise<boolean> {
+  const earlier = await recordHit(counter, key, null, now, rule.windowMs);
+  if (earlier.length < rule.max) return true;
+  await removeHit(counter, key, now);
+  return false;
 }
 
 /** Counts a reset request; false when this address has had its reset emails for the hour. */
-export function allowResetEmail(email: string): boolean {
-  if (resetByEmail.exhausted(email)) return false;
-  resetByEmail.record(email);
-  return true;
+export function allowResetEmail(email: string): Promise<boolean> {
+  return allowAndCount(COUNTERS.resetEmail, RESET_EMAILS_PER_EMAIL, email);
 }
 
 /** Whether sign-ups from this address must wait, after too many for addresses with accounts. */
-export function signUpBlocked(address: string | null): boolean {
-  return signUpRefusalsByAddress.exhausted(addressKey(address));
+export async function signUpBlocked(address: string | null): Promise<boolean> {
+  const recent = await recentHits(
+    COUNTERS.signUpRefusal,
+    addressKey(address),
+    Date.now(),
+    SIGN_UP_REFUSALS_PER_ADDRESS.windowMs,
+  );
+  return recent.length >= SIGN_UP_REFUSALS_PER_ADDRESS.max;
 }
 
 /** Counts a sign-up refused because the email has an account. */
-export function recordSignUpRefusal(address: string | null): void {
-  signUpRefusalsByAddress.record(addressKey(address));
+export async function recordSignUpRefusal(address: string | null): Promise<void> {
+  await recordHit(
+    COUNTERS.signUpRefusal,
+    addressKey(address),
+    null,
+    Date.now(),
+    SIGN_UP_REFUSALS_PER_ADDRESS.windowMs,
+  );
 }
 
 /** Counts an "already have an account" email; false when this address has had its share. */
-export function allowAccountExistsEmail(email: string): boolean {
-  if (accountExistsByEmail.exhausted(email)) return false;
-  accountExistsByEmail.record(email);
-  return true;
+export function allowAccountExistsEmail(email: string): Promise<boolean> {
+  return allowAndCount(COUNTERS.accountExistsEmail, ACCOUNT_EXISTS_EMAILS_PER_EMAIL, email);
 }
 
 /** Counts a confirmation link; false when this address has had its links for the hour. */
-export function allowConfirmationEmail(email: string): boolean {
-  const key = email.toLowerCase();
-  if (confirmationsByEmail.exhausted(key)) return false;
-  confirmationsByEmail.record(key);
-  return true;
+export function allowConfirmationEmail(email: string): Promise<boolean> {
+  return allowAndCount(
+    COUNTERS.confirmationEmail,
+    CONFIRMATION_EMAILS_PER_EMAIL,
+    email.toLowerCase(),
+  );
 }
 
 /**
  * Counts a sign-up that will send a confirmation link; false when this visitor's address has
  * made SIGN_UPS_PER_HOUR in the last hour.
  */
-export function allowConfirmingSignUp(address: string | null): boolean {
-  const counter = signUpCounter();
-  if (counter.exhausted(addressKey(address))) return false;
-  counter.record(addressKey(address));
-  return true;
+export function allowConfirmingSignUp(address: string | null): Promise<boolean> {
+  return allowAndCount(
+    COUNTERS.signUp,
+    { max: signUpsPerHour(), windowMs: 60 * 60_000 },
+    addressKey(address),
+  );
 }
 
-/** Forgets every count. For tests only. */
-export function resetAttemptLimits(): void {
-  signInByPair.clearAll();
-  signInByEmail.clearAll();
-  signInByAddress.clearAll();
-  resetByEmail.clearAll();
-  signUpRefusalsByAddress.clearAll();
-  accountExistsByEmail.clearAll();
-  confirmationsByEmail.clearAll();
-  signUpsByAddress = undefined;
-  knownAddresses.clear();
+/**
+ * Forgets every count, these and the API's (tokens/rate-limits.ts). Refused by the database
+ * outside a test database. For tests only.
+ */
+export async function resetAttemptLimits(): Promise<void> {
+  await resetLimitStore();
 }

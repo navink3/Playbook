@@ -208,12 +208,12 @@ describe('the API framework', () => {
   });
 
   it('limits requests per token, with Retry-After, and failed token sign-ins per network address', async () => {
-    resetApiRateLimits();
+    await resetApiRateLimits();
     const secret = await h.token(a.viewer, ['read']);
     const resolved = await resolveAccessToken(h.db, secret);
     if (!resolved.ok) throw new Error('token did not resolve');
     for (let i = 0; i < API_REQUESTS_PER_TOKEN.max; i += 1)
-      takeTokenRequest(resolved.caller.tokenId);
+      await takeTokenRequest(resolved.caller.tokenId);
     const limited = await h.call('GET', '/repositories', { token: secret });
     expect(limited).toMatchObject({ status: 429, body: { code: 'RATE_LIMITED' } });
     expect(Number(limited.headers.get('retry-after'))).toBeGreaterThan(0);
@@ -243,12 +243,12 @@ describe('the API framework', () => {
       expect(other.status).toBe(200);
     } finally {
       setTrustedProxyHops(undefined);
-      resetApiRateLimits();
+      await resetApiRateLimits();
     }
   });
 
   it('security review S-01: with no trusted proxy, a made-up X-Forwarded-For does not escape the failed token limit', async () => {
-    resetApiRateLimits();
+    await resetApiRateLimits();
     setTrustedProxyHops(0);
     try {
       for (let i = 0; i < FAILED_TOKEN_SIGN_INS_PER_ADDRESS.max; i += 1)
@@ -268,7 +268,7 @@ describe('the API framework', () => {
       expect(blocked).toMatchObject({ status: 429, body: { code: 'RATE_LIMITED' } });
     } finally {
       setTrustedProxyHops(undefined);
-      resetApiRateLimits();
+      await resetApiRateLimits();
     }
   });
 

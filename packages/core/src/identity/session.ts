@@ -238,7 +238,7 @@ async function startInFirstOrganisation(userId: string, sessionToken: string): P
 
 /** Tells the owner of an address that someone tried to create a second account with it. */
 async function sendAccountExistsEmail(email: string): Promise<void> {
-  if (!allowAccountExistsEmail(email)) return;
+  if (!(await allowAccountExistsEmail(email))) return;
   const appUrl = identity().options.appUrl;
   try {
     await sendEmail({
@@ -358,20 +358,20 @@ export async function signUp(
   const email = input.email.toLowerCase();
   const headers = toHeaders(source);
   const address = clientAddress(source instanceof Request ? source.headers : source);
-  if (signUpBlocked(address))
+  if (await signUpBlocked(address))
     throw new HubError('RATE_LIMITED', {
       message: 'Too many attempts to create an account. Wait an hour and try again.',
     });
   // SIGN_UP=invited: only an invited or listed address may create an account. Refusals count
   // towards the same hourly limit, so the answer cannot be used to find who has been invited.
   if (!(await mayCreateAccount(email))) {
-    recordSignUpRefusal(address);
+    await recordSignUpRefusal(address);
     throw new HubError('FORBIDDEN', { message: SIGN_UP_BY_INVITATION });
   }
   const confirming = emailVerificationRequired();
   // Each one sends an email, so one visitor cannot have the Hub write to any number of
   // addresses (review after the plumbing, progress and scan, finding 2).
-  if (confirming && !allowConfirmingSignUp(address))
+  if (confirming && !(await allowConfirmingSignUp(address)))
     throw new HubError('RATE_LIMITED', {
       message: 'Too many attempts to create an account. Wait an hour and try again.',
     });
@@ -383,7 +383,7 @@ export async function signUp(
       (await replaceUnconfirmedSignUp(existing.id, input, email, landing))
     )
       return { userId: null, checkEmail: true };
-    recordSignUpRefusal(address);
+    await recordSignUpRefusal(address);
     await sendAccountExistsEmail(email);
     // Takes about as long as creating an account does, so the time cannot tell them apart.
     await (await identity().auth.$context).password.hash(input.password);
@@ -405,7 +405,7 @@ export async function signUp(
   } catch (error) {
     const mapped = fromAuthError(error);
     if (mapped.details?.issues?.some((i) => i.code === 'not-unique')) {
-      recordSignUpRefusal(address);
+      await recordSignUpRefusal(address);
       await sendAccountExistsEmail(email);
     }
     throw mapped;
@@ -424,7 +424,7 @@ export async function signIn(
   const address = clientAddress(source instanceof Request ? source.headers : source);
   // Counted before the password is checked, so guesses sent together cannot all get through
   // (review after Wave 9, finding 3); taken back below unless the password was wrong.
-  const attempt = beginSignInAttempt(email, address);
+  const attempt = await beginSignInAttempt(email, address);
   if (attempt.waitSeconds > 0)
     throw new HubError('RATE_LIMITED', {
       message: `Too many wrong passwords. Wait ${waitWords(attempt.waitSeconds)} and try again, or reset your password.`,
@@ -440,12 +440,12 @@ export async function signIn(
       },
       headers,
     });
-    attempt.succeeded();
+    await attempt.succeeded();
     await startInFirstOrganisation(result.user.id, result.token);
     return { userId: result.user.id, sessionToken: result.token };
   } catch (error) {
     const mapped = fromAuthError(error);
-    if (mapped.code !== 'UNAUTHENTICATED') attempt.abandoned();
+    if (mapped.code !== 'UNAUTHENTICATED') await attempt.abandoned();
     throw mapped;
   }
 }
@@ -484,7 +484,7 @@ async function checkSignUpPassword(
     throw validationError([
       issue('/password', 'required', 'Enter the password you chose when you created the account.'),
     ]);
-  const attempt = beginSignInAttempt(email, address);
+  const attempt = await beginSignInAttempt(email, address);
   if (attempt.waitSeconds > 0)
     throw new HubError('RATE_LIMITED', {
       message: `Too many wrong passwords. Wait ${waitWords(attempt.waitSeconds)} and try again.`,
@@ -497,11 +497,11 @@ async function checkSignUpPassword(
     right =
       !!account?.password && (await context.password.verify({ hash: account.password, password }));
   } catch (error) {
-    attempt.abandoned();
+    await attempt.abandoned();
     throw fromAuthError(error);
   }
   if (!right) throw validationError([issue('/password', 'invalid', WRONG_SIGN_UP_PASSWORD)]);
-  attempt.succeeded();
+  await attempt.succeeded();
 }
 
 /**
@@ -580,7 +580,7 @@ export async function requestPasswordReset(raw: unknown): Promise<void> {
   const email = input.email.toLowerCase();
   // Over the hourly limit, send nothing but answer as usual, so the reply does not reveal
   // whether the address has an account and an inbox cannot be flooded.
-  if (!allowResetEmail(email)) return;
+  if (!(await allowResetEmail(email))) return;
   try {
     await identity().auth.api.requestPasswordReset({
       body: { email, redirectTo: '/reset-password' },
@@ -602,7 +602,7 @@ export async function resetPassword(raw: unknown): Promise<void> {
     throw fromAuthError(error);
   }
   // A new password ends any wait from wrong ones (security review S-15).
-  if (email) clearSignInFailures(email);
+  if (email) await clearSignInFailures(email);
 }
 
 /** The email address of the account a reset link is for, or null when the link is not valid. */

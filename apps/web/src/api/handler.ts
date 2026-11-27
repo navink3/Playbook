@@ -186,12 +186,12 @@ async function identify(
   if (authorization !== null && !operation.public) {
     // One rule for the visitor's address everywhere (security review S-01); unknown is shared.
     const address = clientAddress(request.headers);
-    const blocked = tokenSignInsBlocked(address);
+    const blocked = await tokenSignInsBlocked(address);
     if (!blocked.allowed) throw new RateLimited(blocked.retryAfterSeconds);
     const bearer = /^Bearer\s+(\S+)\s*$/i.exec(authorization);
     const resolution = bearer ? await resolveAccessToken(db, bearer[1]!, { address }) : null;
     if (!resolution?.ok) {
-      recordFailedTokenSignIn(address);
+      await recordFailedTokenSignIn(address);
       throw new HubError('UNAUTHENTICATED', { message: TOKEN_REFUSED });
     }
     return { kind: 'token', token: resolution.caller };
@@ -207,12 +207,12 @@ async function identify(
   return { kind: 'session', person, actor };
 }
 
-function takeRequest(caller: ApiCaller): void {
+async function takeRequest(caller: ApiCaller): Promise<void> {
   const decision =
     caller.kind === 'token'
-      ? takeTokenRequest(caller.token.tokenId)
+      ? await takeTokenRequest(caller.token.tokenId)
       : caller.kind === 'session'
-        ? takePersonRequest(caller.person.userId)
+        ? await takePersonRequest(caller.person.userId)
         : { allowed: true, retryAfterSeconds: 0 };
   if (!decision.allowed) throw new RateLimited(decision.retryAfterSeconds);
 }
@@ -337,7 +337,7 @@ export async function handleApiRequest(
     const db = options.db ?? appDatabase();
 
     const caller = await identify(request, db, operation, pathParameters);
-    takeRequest(caller);
+    await takeRequest(caller);
     const need = handler?.caller ?? (operation.public ? 'public' : 'actor');
     if (need !== 'public' && caller.kind === 'anonymous') throw new HubError('UNAUTHENTICATED');
     if (!handler) throw new HubError('NOT_FOUND', { message: NOT_MAPPED });

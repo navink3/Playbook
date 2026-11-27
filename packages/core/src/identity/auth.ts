@@ -21,6 +21,7 @@ import type { ORG_ROLES } from '@hub/contracts';
 import { poolSettings, schema, surviveConnectionErrors } from '@hub/db';
 import { composeEmail, sendEmail } from '../email/index.js';
 import { allowConfirmationEmail } from './attempts.js';
+import { authRateLimitStorage } from './limit-store.js';
 import { CLIENT_ADDRESS_HEADER, clientAddress } from './client-address.js';
 import { requiredSetting, setting } from './environment.js';
 
@@ -144,8 +145,9 @@ function buildAuth(options: IdentityOptions, pool: pg.Pool, disabledPaths: strin
     telemetry: { enabled: false },
     // Limits direct requests to /api/auth (its defaults: 3 sign-in or sign-up attempts per 10
     // seconds, 3 reset emails a minute). On by default only in production; the Hub wants it
-    // everywhere. Attempts through core's own functions are limited in attempts.ts.
-    rateLimit: { enabled: true },
+    // everywhere. Attempts through core's own functions are limited in attempts.ts. Counted in
+    // the database, so every web process shares it (security review S-09).
+    rateLimit: { enabled: true, customStorage: authRateLimitStorage },
     trustedOrigins: [options.appUrl],
     disabledPaths,
     advanced: {
@@ -189,7 +191,7 @@ function buildAuth(options: IdentityOptions, pool: pg.Pool, disabledPaths: strin
         // At most three links an hour to one address, however they are asked for (signing up,
         // signing up again, signing in before confirming). Every link stays good for 24 hours,
         // so an earlier one still works when no new one is sent.
-        if (!allowConfirmationEmail(user.email)) return;
+        if (!(await allowConfirmationEmail(user.email))) return;
         const next = new URL(url).searchParams.get('callbackURL') ?? '/';
         const link = `${options.appUrl}/verify-email?token=${encodeURIComponent(token)}${
           next && next !== '/' ? `&next=${encodeURIComponent(next)}` : ''
