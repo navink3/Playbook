@@ -1,13 +1,15 @@
 /**
- * File storage: put, get and delete bytes by key. Keys are ids the platform generates, never
- * anything derived from a file name. The local disk driver keeps every file under one root
+ * File storage: put, get, delete and list bytes by key. Keys are ids the platform generates,
+ * never anything derived from a file name. The local disk driver keeps every file under one root
  * (STORAGE_LOCAL_ROOT) and checks every resolved path, symbolic links included, stays inside it.
+ * The S3 driver (s3-storage.ts, STORAGE_DRIVER=s3) keeps them in a bucket (security review S-12).
  */
 import { randomUUID } from 'node:crypto';
 import { constants, existsSync, readFileSync } from 'node:fs';
-import { link, lstat, mkdir, open, realpath, unlink } from 'node:fs/promises';
+import { link, lstat, mkdir, open, readdir, realpath, unlink } from 'node:fs/promises';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { HubError, validationError } from '@hub/contracts';
+import { createS3FileStorage, s3OptionsFromEnvironment } from './s3-storage.js';
 
 /** Where uploaded bytes are kept. Implementations must refuse keys that fail `assertStorageKey`. */
 export interface FileStorage {
@@ -17,6 +19,8 @@ export interface FileStorage {
   get(key: string): Promise<Uint8Array>;
   /** Removes the bytes under a key. Does nothing when there are none. */
   delete(key: string): Promise<void>;
+  /** Every key that starts with `prefix`, sorted. */
+  list(prefix: string): Promise<string[]>;
 }
 
 /**
@@ -149,6 +153,27 @@ export function createLocalFileStorage(root: string): FileStorage {
         if (errorCode(error) !== 'ENOENT') throw error;
       });
     },
+
+    async list(prefix) {
+      const rootReal = await rootPath();
+      const keys: string[] = [];
+      // Keys have at most four segments; links are never followed, half-written files skipped.
+      async function walk(folder: string, segments: string[]): Promise<void> {
+        if (segments.length > 4) return;
+        for (const item of await readdir(folder, { withFileTypes: true })) {
+          const parts = [...segments, item.name];
+          const key = parts.join('/');
+          if (item.isDirectory()) {
+            if (key.startsWith(prefix) || prefix.startsWith(`${key}/`))
+              await walk(join(folder, item.name), parts);
+          } else if (item.isFile() && STORAGE_KEY_PATTERN.test(key) && key.startsWith(prefix)) {
+            keys.push(key);
+          }
+        }
+      }
+      await walk(rootReal, []);
+      return keys.sort();
+    },
   };
 }
 
@@ -162,16 +187,21 @@ export function configureFileStorage(storage: FileStorage | null): void {
   configured = storage ?? undefined;
 }
 
-/** The storage in use: the configured one, or the local disk driver at STORAGE_LOCAL_ROOT. */
+/**
+ * The storage in use: the configured one, or the one STORAGE_DRIVER names: `local` (the disk at
+ * STORAGE_LOCAL_ROOT, the default) or `s3` (a bucket, with the STORAGE_S3_* settings).
+ */
 export function fileStorage(): FileStorage {
   if (configured) return configured;
-  const driver = process.env.STORAGE_DRIVER ?? 'local';
-  if (driver !== 'local')
+  const driver = process.env.STORAGE_DRIVER?.trim() || 'local';
+  if (driver === 'local')
+    configured = createLocalFileStorage(resolveStorageRoot(process.env.STORAGE_LOCAL_ROOT));
+  else if (driver === 's3') configured = createS3FileStorage(s3OptionsFromEnvironment());
+  else
     throw new HubError('INTERNAL', {
       message: 'Something went wrong on our side. Nothing was changed.',
-      cause: { reason: `Storage driver "${driver}" is not available.` },
+      cause: { reason: `Storage driver "${driver}" is not available: use local or s3.` },
     });
-  configured = createLocalFileStorage(resolveStorageRoot(process.env.STORAGE_LOCAL_ROOT));
   return configured;
 }
 

@@ -11,6 +11,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "3.1161.0",
     "@hub/automation": "1.0.0",
     "@hub/contracts": "1.0.0",
     "@hub/db": "1.0.0",

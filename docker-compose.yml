@@ -34,5 +34,22 @@ services:
       timeout: 5s
       retries: 30
 
+  # An S3-compatible file store, for the S3 driver's tests only (security review S-12). The app
+  # keeps files on the local disk unless STORAGE_DRIVER=s3. RustFS, as MinIO's free edition was
+  # archived (decision 0013).
+  rustfs:
+    image: rustfs/rustfs:1.0.5
+    environment:
+      RUSTFS_ACCESS_KEY: hub_rustfs
+      RUSTFS_SECRET_KEY: hub_rustfs_password
+      RUSTFS_VOLUMES: /data
+      RUSTFS_ADDRESS: ':9000'
+      RUSTFS_CONSOLE_ENABLE: 'false'
+    ports:
+      - '127.0.0.1:9000:9000'
+    volumes:
+      - hub-rustfs:/data
+
 volumes:
   hub-postgres:
+  hub-rustfs:
