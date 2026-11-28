@@ -6,5 +6,5 @@
     "moduleResolution": "Bundler",
     "jsx": "react-jsx"
   },
-  "include": ["**/*.ts", "../docs/operations/security-tests/**/*.ts"]
+  "include": ["**/*.ts", "../tests/security/**/*.ts"]
 }

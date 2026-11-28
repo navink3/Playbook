@@ -1,6 +1,6 @@
 /**
  * WP-37 readiness tests: the backup and restore check (scripts/tests) and the security review's
- * proofs (docs/operations/security-tests). Kept out of `npm test`: they run the real backup and
+ * proofs (tests/security). Kept out of `npm test`: they run the real backup and
  * restore through Docker, and each security proof is marked with its finding.
  *
  *   npx vitest run --config scripts/readiness.vitest.config.ts
@@ -11,7 +11,7 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   root: fileURLToPath(new URL('..', import.meta.url)),
   test: {
-    include: ['scripts/tests/**/*.test.ts', 'docs/operations/security-tests/**/*.test.ts'],
+    include: ['scripts/tests/**/*.test.ts', 'tests/security/**/*.test.ts'],
     environment: 'node',
     // One file at a time: the machine has limited memory, and the restore check runs pg_dump.
     fileParallelism: false,
