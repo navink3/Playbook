@@ -1,5 +1,5 @@
 /**
- * Fixtures for the history browser tests (WP-13): people sign up through the screens, then their
+ * Fixtures for the history browser tests: people sign up through the screens, then their
  * repositories and versions are made through the @hub/core services as that person, using the
  * session cookie the browser holds. Nothing here touches the database except through core.
  */

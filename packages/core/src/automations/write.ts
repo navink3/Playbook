@@ -1,8 +1,8 @@
 /**
  * Writing an automation's hub.automation entry. Each workflow it is given is a new version of the
- * repository's main version, with its author and provenance (C3, C4), so every version of the
- * workflow stays readable in history. The automation's life cycle (test run, approval by a
- * permitted person) is its review: nothing written here can run until a person approves it.
+ * repository's main version, with its author and provenance, so every version of the workflow stays
+ * readable in history. The automation's life cycle (test run, approval by a permitted person) is
+ * its review: nothing written here can run until a person approves it.
  */
 import { eq, sql } from 'drizzle-orm';
 import {

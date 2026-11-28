@@ -1,7 +1,7 @@
 /**
- * Test report defect D-01: an organisation reads its own audit log (C9 queryAuditLog, C7
- * audit.view). Against real PostgreSQL as hub_app; the rows are written with the owner
- * connection so each test knows exactly what is there.
+ * An organisation reads its own audit log (queryAuditLog, the permission matrix audit.view).
+ * Against real PostgreSQL as hub_app; the rows are written with the owner connection so each test
+ * knows exactly what is there.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Actor } from '@hub/contracts';
@@ -31,8 +31,8 @@ async function row(
 
 beforeAll(async () => {
   h = await createHarness();
-  orgId = await h.createOrganisation({ name: 'D-01 Audited Ltd' });
-  otherOrgId = await h.createOrganisation({ name: 'D-01 Neighbour Ltd' });
+  orgId = await h.createOrganisation({ name: 'Audited Ltd' });
+  otherOrgId = await h.createOrganisation({ name: 'Neighbour Ltd' });
   owner = await h.createMember(orgId, 'owner');
   admin = await h.createMember(orgId, 'admin');
   await row(orgId, 'repo.create', owner.id, '2026-01-10T09:00:00.000Z');
@@ -45,7 +45,7 @@ afterAll(async () => {
   await h?.close();
 });
 
-describe('D-01: an organisation reads its own audit log', () => {
+describe('an organisation reads its own audit log', () => {
   it("owners and admins read their organisation's rows only, newest first", async () => {
     for (const actor of [owner, admin]) {
       const page = await queryAuditLog(h.db, actor, { organizationId: orgId, limit: 200 });

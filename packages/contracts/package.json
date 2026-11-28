@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Shared contracts C1 to C10. Read-only for work packages; change only through docs/contracts/changes.",
+  "description": "Shared contracts: types, versioning, provenance, automation, connectors, permissions, API, vocabulary and screens.",
   "exports": {
     ".": "./src/index.ts",
     "./data": "./src/data.ts",

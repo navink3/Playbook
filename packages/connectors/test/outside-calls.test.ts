@@ -1,8 +1,8 @@
 /**
- * Review after Wave 3, finding 8: connecting with an access key and testing a connection ask the
- * app while holding no database connection. The services here get one database connection only,
- * and the app reads the database while it is being asked: if a transaction were still open, the
- * read would wait for ever. Each test failed (timed out) before the fix.
+ * Connecting with an access key and testing a connection ask the app while holding no database
+ * connection. The services here get one database connection only, and the app reads the database
+ * while it is being asked: if a transaction were still open, the read would wait for ever. Each
+ * test failed (timed out) before the fix.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -79,7 +79,7 @@ afterAll(async () => {
   await h?.close();
 });
 
-describe('review finding 8: the app is asked outside any transaction', () => {
+describe('the app is asked outside any transaction', () => {
   it('creates, connects and tests with a single database connection', async () => {
     const services = createConnectionServices(h.env);
     answeredDuringCall = [];

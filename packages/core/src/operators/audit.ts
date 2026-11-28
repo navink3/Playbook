@@ -1,8 +1,8 @@
 /**
- * The platform-level audit log (C9 queryPlatformAudit; C7 operator.view-audit and
- * operator-limits): rows with no organisation, which only operators read. They hold every change
- * an operator made in the console (recordPlatformAudit) and every refused unknown access token
- * (change request 018). A company's own audit log is never shown here.
+ * The platform-level audit log (queryPlatformAudit; operator.view-audit and operator-limits): rows
+ * with no organisation, which only operators read. They hold every change an operator made in the
+ * console (recordPlatformAudit) and every refused unknown access token. A company's own audit log
+ * is never shown here.
  */
 import { and, desc, eq, gte, isNull, lt, type SQL } from 'drizzle-orm';
 import { schema } from '@hub/db';
@@ -16,7 +16,7 @@ import {
   type PlatformResource,
 } from './access.js';
 
-/** C9 AuditEvent. */
+/** AuditEvent. */
 export interface AuditEvent {
   id: number;
   /** Who acted. orgId is the operator's organisation, or empty for the platform itself. */

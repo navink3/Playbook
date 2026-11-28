@@ -1,7 +1,7 @@
 /**
- * WP-34 portfolio against real PostgreSQL, as hub_app: the four acceptance tests. A fund runs a
- * portfolio of five companies and shares a playbook with it; the companies fork its releases,
- * keep them up to date or not, and choose metric values from their Company Brain to share.
+ * Portfolio against real PostgreSQL, as hub_app. A fund runs a portfolio of five companies and
+ * shares a playbook with it; the companies fork its releases, keep them up to date or not, and
+ * choose metric values from their Company Brain to share.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { and, eq, sql } from 'drizzle-orm';
@@ -71,7 +71,7 @@ function adoptionTable(view: PortfolioAdoption, repositoryId: string) {
 }
 
 describe('portfolio', () => {
-  it('3. The adoption view is correct across three releases and five members', async () => {
+  it('The adoption view is correct across three releases and five members', async () => {
     const [m1, m2, m3, m4, m5] = h.members as [
       (typeof h.members)[0],
       (typeof h.members)[0],
@@ -182,7 +182,7 @@ describe('portfolio', () => {
     );
   });
 
-  it('1. The owner cannot read any fork’s content or any metric not shared', async () => {
+  it('The owner cannot read any fork’s content or any metric not shared', async () => {
     const member = h.members[0]!;
     const source = await publishSource(h, { visibility: 'shared', name: 'Isolation playbook' });
     await h.share(source.repository.id);
@@ -291,7 +291,7 @@ describe('portfolio', () => {
     );
   });
 
-  it('2. Revoking a shared metric removes access at once', async () => {
+  it('Revoking a shared metric removes access at once', async () => {
     const member = h.members[1]!;
     const brain = await writeBrain(h, member.owner, [metric('Cash conversion days')]);
     const shared = await shareMetric(h.db, member.admin, {
@@ -353,7 +353,7 @@ describe('portfolio', () => {
     ]);
   });
 
-  it('4. A recommendation notifies every member', async () => {
+  it('A recommendation notifies every member', async () => {
     const source = await publishSource(h, { visibility: 'shared', name: 'Recommended playbook' });
     await h.share(source.repository.id);
     const [taker] = h.members as [(typeof h.members)[0]];

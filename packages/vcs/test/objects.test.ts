@@ -26,7 +26,7 @@ describe('object store', () => {
     await h?.close();
   });
 
-  it('acceptance 4: objects in one repository cannot be read through another repository store', async () => {
+  it('objects in one repository cannot be read through another repository store', async () => {
     const e = entry({ title: 'Price for value' });
     const { entryHash, treeHash } = await h.as(member, async (tx) => {
       const store = createObjectStore(tx, await openRepository(tx, repoA), { isCompanyPrivate });

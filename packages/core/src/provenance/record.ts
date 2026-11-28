@@ -1,6 +1,6 @@
 /**
- * The provenance table: an index of the provenance carried in commit bodies (C4: provenance is
- * part of each version). The commit body stays the record; these rows make it queryable per entry.
+ * The provenance table: an index of the provenance carried in commit bodies (provenance is part of
+ * each version). The commit body stays the record; these rows make it queryable per entry.
  */
 import { and, desc, eq } from 'drizzle-orm';
 import { HubError, type Actor, type Commit, type EntryProvenance } from '@hub/contracts';

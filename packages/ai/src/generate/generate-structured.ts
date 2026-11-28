@@ -1,5 +1,5 @@
 /**
- * generateStructured: the one safe way to call a model (rules 2 and 6).
+ * generateStructured: the one safe way to call a model.
  *
  * 1. Prepare, as a core service (action ai.use, audited): validate the input, authorise, build the
  *    context from the sources as the actor (one unreadable source: NOT_FOUND, nothing sent),

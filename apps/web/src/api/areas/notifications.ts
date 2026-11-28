@@ -1,7 +1,6 @@
 /**
- * The inbox, notification settings and watching (C9 Notifications) to core/notifications
- * (WP-20). Everything is the caller's own, in the organisation they act in; AI agents are refused
- * by the services (C7).
+ * The inbox, notification settings and watching (Notifications) to core/notifications. Everything
+ * is the caller's own, in the organisation they act in; AI agents are refused by the services.
  */
 import {
   getNotificationPreferences,

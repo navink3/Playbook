@@ -1,13 +1,12 @@
 /**
- * The library index (C8 search_documents): one row per repository, built from its latest release
- * and the settings shown on its card. Only released content is indexed, and only knowledge
- * entries: drafts, unsaved changes, versions after the latest release and company-private
- * entries never reach it. Who may read a row is decided by row-level security (the repository's
- * own visibility), so a change of visibility or sharing takes effect at once.
- *
- * indexRepository runs inside the owning organisation's transaction: createRelease calls it when
- * a release is published, and the settings services when the card changes. This file imports
- * only leaf modules of core/repositories, so core/repositories can import it without a cycle.
+ * The library index (search_documents): one row per repository, built from its latest release and
+ * the settings shown on its card. Only released content is indexed, and only knowledge entries:
+ * drafts, unsaved changes, versions after the latest release and company-private entries never
+ * reach it. Who may read a row is decided by row-level security (the repository's own visibility),
+ * so a change of visibility or sharing takes effect at once. indexRepository runs inside the owning
+ * organisation's transaction: createRelease calls it when a release is published, and the settings
+ * services when the card changes. This file imports only leaf modules of core/repositories, so
+ * core/repositories can import it without a cycle.
  */
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import type { Entry } from '@hub/contracts';
@@ -118,7 +117,7 @@ export async function indexRepository(tx: Transaction, repositoryId: string): Pr
     setweight(to_tsvector(${config}, ${`${entryNames}\n${entryBody}`}), 'D')`;
 
   // search_documents.fork_count is no longer written: the library counts forks when it reads
-  // (rls_fork_count, change request 019).
+  // (rls_fork_count).
   const values = {
     orgId: row.orgId,
     releaseId: release.id,

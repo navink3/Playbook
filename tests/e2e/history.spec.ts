@@ -60,7 +60,7 @@ async function axeViolations(page: Page) {
 
 const historyPath = (r: RepositoryWithHistory) => `/repositories/${r.repositoryId}/history`;
 
-test('1. After five saved versions, each opens exactly as it was', async ({ page }) => {
+test('After five saved versions, each opens exactly as it was', async ({ page }) => {
   test.setTimeout(300_000);
   await signUpWithOrganisation(page, 'Hana Historian', address('one'), `Ledger ${run} one`);
   const repository = await repositoryWithFiveVersions(await actorOf(page.context()), {
@@ -124,7 +124,7 @@ test('1. After five saved versions, each opens exactly as it was', async ({ page
   await expect(page.getByText('This is the current version.')).toBeVisible();
 });
 
-test('2. Comparing two versions lists every change in plain language', async ({ page }) => {
+test('Comparing two versions lists every change in plain language', async ({ page }) => {
   test.setTimeout(300_000);
   await signUpWithOrganisation(page, 'Carl Comparer', address('two'), `Ledger ${run} two`);
   const actor = await actorOf(page.context());
@@ -204,7 +204,7 @@ test('2. Comparing two versions lists every change in plain language', async ({ 
   await expect(entryItems.nth(1)).toContainText('Added the rule for chasing invoices');
 });
 
-test('3. No banned term appears', async ({ page }) => {
+test('No banned term appears', async ({ page }) => {
   test.setTimeout(300_000);
   await signUpWithOrganisation(page, 'Wendy Wordsmith', address('three'), `Ledger ${run} three`);
   const repository = await repositoryWithFiveVersions(await actorOf(page.context()), {
@@ -236,7 +236,7 @@ test('3. No banned term appears', async ({ page }) => {
   expect(found).toEqual({});
 });
 
-test('4. A viewer without access gets "not found", not "forbidden"', async ({ browser, page }) => {
+test('A viewer without access gets "not found", not "forbidden"', async ({ browser, page }) => {
   test.setTimeout(300_000);
   await signUpWithOrganisation(page, 'Paula Private', address('four-owner'), `Ledger ${run} four`);
   const repository = await repositoryWithFiveVersions(await actorOf(page.context()), {
@@ -264,7 +264,7 @@ test('4. A viewer without access gets "not found", not "forbidden"', async ({ br
   ]) {
     const response = await outsiderPage.goto(path);
     expect(response?.status(), path).toBe(404);
-    // The repositories area's own not-found screen (WP-12).
+    // The repositories area's own not-found screen.
     await expect(outsiderPage.getByText('We could not find that.')).toBeVisible();
     const text = (await outsiderPage.locator('body').innerText()).toLowerCase();
     expect(text, path).not.toContain('forbidden');

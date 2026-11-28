@@ -1,4 +1,4 @@
-/** Provenance: checks, the provenance table, and resolving sources for a reader (acceptance test 7). */
+/** Provenance: checks, the provenance table, and resolving sources for a reader. */
 import { randomBytes, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -214,7 +214,7 @@ describe('resolveSources', () => {
     { kind: 'run', runId },
   ];
 
-  it('7. resolveSources shows INACCESSIBLE_SOURCE_LABEL, with no excerpt or link, to a reader outside the source’s organisation, and the excerpt to a member', async () => {
+  it('resolveSources shows INACCESSIBLE_SOURCE_LABEL, with no excerpt or link, to a reader outside the source’s organisation, and the excerpt to a member', async () => {
     const sources = companySources();
     for (const options of [{}, { ownerOrgId: orgA }]) {
       const outside = await withActor(h.db, readerB, (tx) =>
@@ -404,7 +404,7 @@ describe('checkProvenance', () => {
     );
   });
 
-  it('change request 013: an industry pack entry takes the industry-knowledge basis only', () => {
+  it('an industry pack entry takes the industry-knowledge basis only', () => {
     const record = (basis: string) => [{ entryId: id, basis, sources: [], ai: 'none' }];
     expect(fields('industry', record('industry-knowledge'))).toEqual([]);
     for (const basis of ['verified-fact', 'assumption', 'expert-knowledge'])

@@ -1,7 +1,7 @@
 /**
- * The pure part of an update from source (C3 UPDATE_RULES), with no database: what the source
- * changed since the release the fork last took, which of those changes overlap the company's own,
- * and what the fork looks like once the company has accepted or declined each one.
+ * The pure part of an update from source (UPDATE_RULES), with no database: what the source changed
+ * since the release the fork last took, which of those changes overlap the company's own, and what
+ * the fork looks like once the company has accepted or declined each one.
  *
  * Declining works on the merge's inputs, not its output: a declined change is put back to the
  * base in the source's tree before the three-way merge, so the merge keeps the fork's version of
@@ -35,7 +35,7 @@ import type { IncomingChange } from './model.js';
 
 /** The three versions an update is made from. */
 export interface UpdateSides {
-  /** The release the fork last took (C3 base-is-last-adopted-release). */
+  /** The release the fork last took (base-is-last-adopted-release). */
   base: Version;
   /** The fork's main version. */
   ours: Version;
@@ -54,7 +54,7 @@ function titleOf(registry: TypeRegistry) {
 
 /** What the source changed since the base, and how each change meets the fork's own changes. */
 export interface IncomingAnalysis {
-  /** Every change from the base to the source release, per entry (C3 IncomingChange). */
+  /** Every change from the base to the source release, per entry (IncomingChange). */
   incoming: IncomingChange[];
   /** Every overlap with the company's changes, if every change were accepted. */
   conflicts: Conflict[];

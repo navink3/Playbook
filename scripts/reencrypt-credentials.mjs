@@ -1,5 +1,5 @@
-// Finishes a change of the credentials encryption key (security review S-11). See
-// docs/operations/hosting.md, "Changing the credentials encryption key".
+// Finishes a change of the credentials encryption key. See
+//
 //
 //   npm run reencrypt-credentials -- [--by "<your name>"]
 //

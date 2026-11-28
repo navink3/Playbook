@@ -1,3 +1,4 @@
 # Cross-surface isolation tests
 
-WP-01 owns `tables/`; WP-36 owns `cross-surface/`.
+`tables/` tries every forbidden action on every table; `cross-surface/` checks the REST API, the
+MCP server, search, notifications, exports and the AI prompt log.

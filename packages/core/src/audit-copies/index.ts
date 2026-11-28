@@ -1,4 +1,4 @@
-/** Hourly copies of the audit log and the check against them (security review S-07). */
+/** Hourly copies of the audit log and the check against them. */
 export {
   AUDIT_COPY_FORMAT,
   AUDIT_COPY_INTERVAL_MS,

@@ -8,8 +8,8 @@ import { appDatabase } from '@hub/core';
 
 /**
  * The app's definition at the version the connection was made with (its connectorVersion), whose
- * tools are the ones the connection offers, even after a newer version of the app is published
- * (change request 020 F). Undefined when there is none.
+ * tools are the ones the connection offers, even after a newer version of the app is published.
+ * Undefined when there is none.
  */
 export async function connectionDefinition(
   actor: Actor,

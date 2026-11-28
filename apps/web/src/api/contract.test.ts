@@ -1,5 +1,5 @@
 /**
- * WP-21 acceptance test 1: every mapped operation passes its contract test.
+ * Every mapped operation passes its contract test.
  *
  * The tests are generated from the OpenAPI document: for each operation, its method, path
  * template and documented responses come from packages/contracts/api/openapi.yaml. A scenario
@@ -60,7 +60,7 @@ import type { ApiDatabase } from './types';
 import { responseIssues } from './validation';
 
 const run = randomBytes(3).toString('hex');
-// Connector settings are named after the app (security review S-02).
+// Connector settings are named after the app.
 const OAUTH_SETTING = `CONNECTOR_API_TEST_OAUTH_${run.toUpperCase()}`;
 
 const OAUTH_DEFINITION: ConnectorDefinition = {
@@ -141,7 +141,7 @@ function shapeOf(schema: unknown): { properties?: Schema; items?: unknown; open:
 
 /**
  * Fields of a body its documented schema does not declare, as JSON Pointers: what programs could
- * not rely on (change requests 026 C and 030 B).
+ * not rely on.
  */
 function undeclaredFields(schema: unknown, value: unknown, at = ''): string[] {
   if (value === null || typeof value !== 'object') return [];
@@ -158,7 +158,7 @@ function undeclaredFields(schema: unknown, value: unknown, at = ''): string[] {
   );
 }
 
-/** Every field of the operation's success body (or of the part `within` matches) is declared in C9. */
+/** Every field of the operation's success body (or of the part `within` matches) is declared in */
 function expectAllDeclared(operationId: string, body: unknown, within?: RegExp) {
   const fields = undeclaredFields(operationById(operationId).success!.schema, body);
   expect(within ? fields.filter((f) => within.test(f)) : fields).toEqual([]);
@@ -814,7 +814,7 @@ const SCENARIOS: Scenario[] = [
     query: (w) => ({ state: w.ids.oauthState!, error: 'access_denied' }),
   },
 
-  // ------------------------------------------------------------ authoring (change request 022)
+  // ------------------------------------------------------------ authoring
   {
     operationId: 'createCaptureSession',
     as: 'aEditor',
@@ -978,18 +978,18 @@ const SCENARIOS: Scenario[] = [
     },
   },
 
-  // ------------------------------------------------------------ library (WP-23 mapping)
+  // ------------------------------------------------------------ library (mapping)
   { operationId: 'searchLibrary', as: 'bViewer', query: () => ({ q: 'working capital' }) },
   {
     operationId: 'searchLibrary',
-    label: 'highest rated first (change request 046)',
+    label: 'highest rated first',
     as: 'bViewer',
     query: () => ({ sort: 'rating' }),
   },
   { operationId: 'listLibraryFilters', as: 'bViewer' },
   { operationId: 'getCreator', as: 'bViewer', path: (w) => ({ orgSlug: w.a.slug }) },
 
-  // ------------------------------------------------------------ notifications (WP-23 mapping)
+  // ------------------------------------------------------------ notifications (mapping)
   {
     operationId: 'watchRepository',
     as: 'bViewer',
@@ -1028,7 +1028,7 @@ const SCENARIOS: Scenario[] = [
     }),
   },
 
-  // ------------------------------------------------------------ export and import (WP-23)
+  // ------------------------------------------------------------ export and import
   {
     operationId: 'exportRepository',
     as: 'bViewer',
@@ -1046,7 +1046,7 @@ const SCENARIOS: Scenario[] = [
       ),
   },
 
-  // ------------------------------------------------------------ adaptation (WP-25)
+  // ------------------------------------------------------------ adaptation
   {
     operationId: 'getAdaptation',
     as: 'bViewer',
@@ -1096,7 +1096,7 @@ const SCENARIOS: Scenario[] = [
       ]);
     },
   },
-  // ------------------------------------------------------------ opportunity scan (change request 043)
+  // ------------------------------------------------------------ opportunity scan
   {
     operationId: 'listSuggestedLinks',
     as: 'bEditor',
@@ -1131,7 +1131,7 @@ const SCENARIOS: Scenario[] = [
       expect(Array.isArray(body.requirements)).toBe(true);
     },
   },
-  // ------------------------------------------------------------ ratings and reviews (change request 046)
+  // ------------------------------------------------------------ ratings and reviews
   {
     operationId: 'saveMyReview',
     as: 'bEditor',
@@ -1284,7 +1284,7 @@ const SCENARIOS: Scenario[] = [
       setAiGateway(undefined);
       w.numbers.proposal = body.number as number;
       w.ids.customisation = (body.customisations as { entryId: string }[])[0]!.entryId;
-      // What change request 026 C declared beside the change request.
+      // What the operation declares beside the change request.
       expectAllDeclared('proposeCustomisations', body, /^\/(customisations|dropped|aiCallId)/);
       expect(body).toMatchObject({
         status: 'open',
@@ -1343,7 +1343,7 @@ const SCENARIOS: Scenario[] = [
     path: (w) => ({ repositoryId: w.ids.fork!, requirementId: w.ids.requirement! }),
   },
 
-  // ------------------------------------------------------------ answers (WP-28)
+  // ------------------------------------------------------------ answers
   {
     operationId: 'askQuestion',
     as: 'bViewer',
@@ -1388,7 +1388,7 @@ const SCENARIOS: Scenario[] = [
     },
   },
 
-  // ------------------------------------------------------------ automations, runs and approvals (WP-31)
+  // ------------------------------------------------------------ automations, runs and approvals
   {
     operationId: 'createAutomation',
     as: 'aEditor',
@@ -1524,7 +1524,7 @@ const SCENARIOS: Scenario[] = [
       expect(body).toMatchObject({ state: 'paused' });
     },
   },
-  // ------------------------------------------------------------ automation progress (change request 042)
+  // ------------------------------------------------------------ automation progress
   {
     operationId: 'listAutomationProgress',
     as: 'aViewer',
@@ -1624,7 +1624,7 @@ const SCENARIOS: Scenario[] = [
     },
   },
 
-  // ------------------------------------------------------------ change requests 027 and 028
+  // ------------------------------------------------------------ pausing, roles and sources
   {
     operationId: 'pauseOrganisationAutomations',
     as: 'aOwner',
@@ -1681,7 +1681,7 @@ const SCENARIOS: Scenario[] = [
     },
   },
 
-  // ------------------------------------------------------------ automation generation (WP-33)
+  // ------------------------------------------------------------ automation generation
   {
     operationId: 'generateAutomation',
     as: 'aEditor',
@@ -1743,11 +1743,11 @@ const SCENARIOS: Scenario[] = [
       await publishDraft(h.db, w.b.editor, { repositoryId, draftId: draft.id });
     },
     path: (w) => ({ orgId: w.b.id }),
-    // Only the recipes of one fork (1.9.0, change request 037).
+    // Only the recipes of one fork (1.9.0).
     query: (w) => ({ forkRepositoryId: w.ids.fork! }),
     then: (body, w) => {
       expectAllDeclared('listAutomationRecommendations', body);
-      // The fields 1.9.0 declares (change request 037) are given and documented.
+      // The fields 1.9.0 declares are given and documented.
       expect(body.items).toContainEqual({
         title: 'Revenue alert',
         forkRepositoryId: w.ids.fork,
@@ -1765,13 +1765,14 @@ const SCENARIOS: Scenario[] = [
     },
   },
 
-  // ------------------------------------------------------------ portfolio (WP-34)
+  // ------------------------------------------------------------ portfolio
   {
     operationId: 'getPortfolioAdoption',
     as: 'aOwner',
     path: (w) => ({ groupId: w.ids.group! }),
     before: async (w, h) => {
-      // The company removed earlier joins again; the playbook it forked is shared with the portfolio.
+      // The company removed earlier joins again; the playbook it forked is shared with the
+      // portfolio.
       await inviteGroupMember(h.db, w.a.owner, { groupId: w.ids.group!, orgSlug: w.b.slug });
       await respondToGroupInvitation(h.db, w.b.owner, { groupId: w.ids.group!, accept: true });
       await addShare(h.db, w.a.owner, {
@@ -1790,7 +1791,7 @@ const SCENARIOS: Scenario[] = [
     },
   },
   {
-    // C9 1.9.0, change request 034 A: the repositories the portfolio shares, with their release.
+    // The repositories the portfolio shares, with their release.
     operationId: 'listPortfolioLibrary',
     as: 'aOwner',
     path: (w) => ({ groupId: w.ids.group! }),
@@ -1856,7 +1857,7 @@ const SCENARIOS: Scenario[] = [
     as: 'bOwner',
     path: (w) => ({ groupId: w.ids.group!, sharedMetricId: w.ids.sharedMetric! }),
   },
-  // ------------------------------------------------------------ operator console (WP-35)
+  // ------------------------------------------------------------ operator console
   {
     operationId: 'listPublishers',
     as: 'operatorOwner',
@@ -1977,7 +1978,7 @@ function automationSpec(name: string, expression: string): AutomationSpec {
   };
 }
 
-/** Takes a run as far as it goes, as the worker does (WP-29 runner, WP-30 steps). */
+/** Takes a run as far as it goes, as the worker does (runner, steps). */
 async function advanceRun(h: ApiHarness, orgId: string, runId: string): Promise<string> {
   const runner = createRunner({
     executors: builtInStepExecutors() as AnyStepExecutor[],
@@ -2036,7 +2037,7 @@ function pathFor(operation: ApiOperation, values: Record<string, string | number
   });
 }
 
-describe('acceptance 1: every mapped operation passes its contract test', () => {
+describe('every mapped operation passes its contract test', () => {
   for (const scenario of SCENARIOS) {
     const operation = operationById(scenario.operationId);
     const name = `${operation.operationId}${scenario.label ? ` (${scenario.label})` : ''}: ${operation.method} ${operation.path} gives ${operation.successStatus} and its documented body`;
@@ -2064,8 +2065,7 @@ describe('acceptance 1: every mapped operation passes its contract test', () => 
     expect([...tested].filter((id) => !(id in MAPPED_OPERATIONS))).toEqual([]);
   });
 
-  it('every C9 operation is mapped, and one without a mapping answers NOT_FOUND in the standard error shape', async () => {
-    // The last one, queryAuditLog, was mapped for test report defect D-01.
+  it('every API operation is mapped, and one without a mapping answers NOT_FOUND in the standard error shape', async () => {
     const unmapped = apiOperations().filter((o) => !(o.operationId in MAPPED_OPERATIONS));
     expect(unmapped.map((o) => o.operationId)).toEqual([]);
     const operation = operationById('queryAuditLog');

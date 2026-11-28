@@ -1,6 +1,6 @@
 /** @hub/core: Core services: one folder per module under src/. Every read and write goes through here. */
 
-// ------------------------------------------------------------ access (C7)
+// ------------------------------------------------------------ access
 export {
   /** The matrix principal an actor acts as on a resource: role, reader, operator, or agent with its effective role. */
   principalFor,
@@ -43,7 +43,7 @@ export {
   type QueryAuditLogInput,
 } from './audit/query.js';
 
-// ------------------------------------------------------------ provenance (C4)
+// ------------------------------------------------------------ provenance
 export {
   /** Enforces PROVENANCE_RULES on a write's records; throws VALIDATION_FAILED listing every issue. */
   checkProvenance,
@@ -80,7 +80,7 @@ export {
   type ServiceOptions,
 } from './service/index.js';
 
-// ------------------------------------------------------------ AI gateway (change request 022 C)
+// ------------------------------------------------------------ AI gateway
 export {
   /** The model tiers an AI call can ask for: routine, standard, complex. */
   AI_MODEL_TIERS,
@@ -102,13 +102,13 @@ export {
   type AiStructuredResult,
 } from './ai-gateway/index.js';
 
-// ------------------------------------------------------------ files (WP-09)
+// ------------------------------------------------------------ files
 export {
   /** Uploads a document (PDF, Word, plain text, Markdown), stores it and extracts its text. */
   uploadFile,
   /** A file's details; NOT_FOUND outside its organisation. */
   getFile,
-  /** The organisation's documents, newest first, a page at a time (change request 020). */
+  /** The organisation's documents, newest first, a page at a time. */
   listFiles,
   /** A file's details and its bytes, for download. */
   readFileContent,
@@ -186,7 +186,7 @@ export {
   type UploadPurpose,
 } from './files/index.js';
 
-// ------------------------------------------------------------ datasets (WP-09)
+// ------------------------------------------------------------ datasets
 export {
   /** Reads a spreadsheet without storing it: header, sample rows and suggested columns. */
   previewDataset,
@@ -218,7 +218,7 @@ export {
   readCell,
   /** The units registry from the platform tables. */
   loadUnits,
-  /** The column kinds C8 DatasetColumn allows. */
+  /** The column kinds DatasetColumn allows. */
   DATASET_COLUMN_KINDS,
   /** JSON Schema for the columns an uploader sets. */
   DATASET_COLUMNS_SCHEMA,
@@ -243,7 +243,7 @@ export {
   type Spreadsheet,
   type SpreadsheetRow,
 } from './datasets/index.js';
-// ------------------------------------------------------------ repositories (C3, WP-08)
+// ------------------------------------------------------------ repositories
 export {
   /** Creates a knowledge repository, Company Brain or industry pack with its first version and main version. */
   createRepository,
@@ -307,7 +307,7 @@ export {
   listContributors,
   /** Loads a version's full history and trees once, for authorship and provenance. */
   loadHistoryIndex,
-  /** C4 Authorship of every entry at the newest version of a history index. */
+  /** Provenance Authorship of every entry at the newest version of a history index. */
   authorshipOf,
   /** The provenance behind every entry's current content at the newest version of a history index. */
   entryProvenanceOf,
@@ -323,7 +323,7 @@ export {
   loadDraft,
   /** Resolves a version selector (main, version id, release number, draft:<id>) for the actor. */
   resolveVersion,
-  /** A C3 Repository, with review rule and latest release, from its row. */
+  /** A Repository, with review rule and latest release, from its row. */
   toRepository,
   /** The type registry as stored now, cached by a fingerprint of its rows. */
   registryFor,
@@ -371,7 +371,7 @@ export {
   type VersionState,
   type VersionSummary,
 } from './repositories/index.js';
-// ------------------------------------------------------------ identity and organisations (WP-07)
+// ------------------------------------------------------------ identity and organisations
 export {
   /** Wrong passwords for one email from one address before sign-in slows down (5 in 15 minutes). */
   SIGN_IN_FAILURES_PER_EMAIL_AND_ADDRESS,
@@ -455,7 +455,7 @@ export {
   SESSION_COOKIE_PREFIX,
   /** The shared hub_app database handle that screens and routes pass to services. */
   appDatabase,
-  /** The C4 Actor for a request: the signed-in person in their active organisation, verified, or null. */
+  /** The provenance Actor for a request: the signed-in person in their active organisation, verified, or null. */
   getActor,
   /** The person signed in on a request, from their session, or null. */
   getSignedInPerson,
@@ -576,7 +576,7 @@ export {
   type UpdateOrganisationInput,
 } from './identity/index.js';
 
-// ------------------------------------------------------------ email (WP-07)
+// ------------------------------------------------------------ email
 export {
   /** Sends one email with plain-text and HTML bodies over SMTP (Mailpit locally). */
   sendEmail,
@@ -599,7 +599,7 @@ export {
   type SmtpOptions,
 } from './email/index.js';
 
-// ------------------------------------------------------------ industry intelligence (WP-17)
+// ------------------------------------------------------------ industry intelligence
 export {
   /** Industry statuses: active (can be chosen) and deprecated (still readable). */
   INDUSTRY_STATUSES,
@@ -640,7 +640,7 @@ export {
   type PackEntrySource,
   type UpsertIndustryInput,
 } from './industry/index.js';
-// ------------------------------------------------------------ Company Brain (WP-16)
+// ------------------------------------------------------------ Company Brain
 export {
   /** The organisation's Company Brain, created on first use (always private, only one). */
   ensureBrain,
@@ -668,7 +668,7 @@ export {
   relationshipsOf,
   /** The required fields an entry leaves empty, by the latest version of its type. */
   emptyRequiredFields,
-  /** Whether a value counts as empty for a required field (C1). */
+  /** Whether a value counts as empty for a required field. */
   isEmptyValue,
   /** Whether the company profile exists with every required field filled in. */
   isProfileComplete,
@@ -701,7 +701,7 @@ export {
   type Relationship,
   type RelationshipPage,
 } from './brain/index.js';
-// ------------------------------------------------------------ forks and updates from source (C3, WP-14)
+// ------------------------------------------------------------ forks and updates from source
 export {
   /** Forks a release into the actor's organisation: copies the release only, records source, licence and adoption. */
   forkRepository,
@@ -741,7 +741,7 @@ export {
   type UpdateResult,
   type UpdateSides,
 } from './forks/index.js';
-// ------------------------------------------------------------ change requests and review (C3, WP-15)
+// ------------------------------------------------------------ change requests and review
 export {
   /** Proposes a saved draft for review: a change request from the draft to the main version. */
   createChangeRequest,
@@ -803,7 +803,7 @@ export {
   type ReviewView,
   type UpdateChangeRequestInput,
 } from './change-requests/index.js';
-// ------------------------------------------------------------ entry types and units as stored (C1, CR 008)
+// ------------------------------------------------------------ entry types and units as stored
 export {
   /** The latest version of every active entry type, optionally only those allowed in a kind of repository. */
   listEntryTypes,
@@ -816,9 +816,9 @@ export {
   type ListUnitsInput,
 } from './types/index.js';
 
-// ------------------------------------------------------------ notifications (C9 events, WP-20)
+// ------------------------------------------------------------ notifications (events)
 export {
-  /** Delivers one C9 event now (inbox and email), for code outside defineService; never throws. */
+  /** Delivers one API event now (inbox and email), for code outside defineService; never throws. */
   notify,
   /** Delivers committed events; registered with defineService, so services only call emit. */
   deliverEvents,
@@ -852,7 +852,7 @@ export {
   EVENT_LABELS as NOTIFICATION_EVENT_LABELS,
   /** The payload fields that may reach people outside the event's organisation. */
   OUTSIDE_FIELDS,
-  /** The inbox line of an event, from its C9 title and payload. */
+  /** The inbox line of an event, from its API title and payload. */
   renderTitle,
   /** The screen a notification opens, as a path. */
   linkFor,
@@ -867,7 +867,7 @@ export {
   type NotificationPreferences,
   type WatchStatus,
 } from './notifications/index.js';
-// ------------------------------------------------------------ access tokens and AI agents (C7, WP-21)
+// ------------------------------------------------------------ access tokens and AI agents
 export {
   /** Creates an access token for the person, or for an AI agent working for them; the secret is shown once. */
   createToken,
@@ -897,7 +897,7 @@ export {
   TOKEN_REFUSALS,
   /** The system actor id that records refused tokens. */
   TOKEN_RESOLVER_ACTOR_ID,
-  /** Throws unless a token holds a scope, for calls that are not a C7 action; the refusal is audited. */
+  /** Throws unless a token holds a scope, for calls that are not a permission action; the refusal is audited. */
   requireTokenScope,
   /** SHA-256 of a token secret, as stored. */
   hashTokenSecret,
@@ -939,13 +939,13 @@ export {
   type TokenResolution,
 } from './tokens/index.js';
 
-// ------------------------------------------------------------ discovery and the library (WP-19)
+// ------------------------------------------------------------ discovery and the library
 export {
-  /** Searches released playbooks the actor may see, by text and the five library filters (C9 searchLibrary). */
+  /** Searches released playbooks the actor may see, by text and the five library filters (searchLibrary). */
   searchLibrary,
   /** The choices for each library filter, with counts of the repositories the actor can see. */
   listLibraryFilters,
-  /** An author's page: the organisation and its released playbooks the actor can see (C9 getCreator). */
+  /** An author's page: the organisation and its released playbooks the actor can see (getCreator). */
   getCreator,
   /** Builds, replaces or removes a repository's library document inside the owner's transaction. */
   indexRepository,
@@ -964,13 +964,13 @@ export {
   type SearchLibraryInput,
 } from './discovery/index.js';
 
-// ------------------------------------------------------------ export, import and outside AI tools (WP-23)
+// ------------------------------------------------------------ export, import and outside AI tools
 export {
-  /** Exports a version as a folder of Markdown files with structured headers (C9 exportRepository). */
+  /** Exports a version as a folder of Markdown files with structured headers (exportRepository). */
   exportRepository,
   /** An export as one ZIP file holding its folder. */
   exportArchive,
-  /** Imports an exported folder into a new draft, every file checked by file and field (C9 importRepository). */
+  /** Imports an exported folder into a new draft, every file checked by file and field (importRepository). */
   importRepository,
   /** Whether an outside AI tool may work with a repository or Company Brain: the publisher's switch. */
   checkOutsideToolAccess,
@@ -1008,7 +1008,7 @@ export {
   type UploadedText,
 } from './exchange/index.js';
 
-// ------------------------------------------------------------ AI-assisted authoring (WP-24)
+// ------------------------------------------------------------ AI-assisted authoring
 export {
   /** The guided capture interview: one question per part of a playbook, with the entry types it leads to. */
   CAPTURE_QUESTIONS,
@@ -1034,15 +1034,15 @@ export {
   MAX_ANSWER_LENGTH,
   /** Most documents one interview can hold. */
   MAX_MATERIALS,
-  /** Starts a guided capture interview for a playbook (C9 createCaptureSession). */
+  /** Starts a guided capture interview for a playbook (createCaptureSession). */
   createCaptureSession,
   /** The capture interviews of a playbook; none for readers outside its organisation. */
   listCaptureSessions,
-  /** An interview's questions, answers and documents (C9 getCaptureSession). */
+  /** An interview's questions, answers and documents (getCaptureSession). */
   getCaptureSession,
-  /** Records an answer to an interview question, kept as given (C9 answerCaptureQuestion). */
+  /** Records an answer to an interview question, kept as given (answerCaptureQuestion). */
   answerCaptureQuestion,
-  /** Adds an uploaded document to an interview's material (C9 addCaptureMaterial). */
+  /** Adds an uploaded document to an interview's material (addCaptureMaterial). */
   addCaptureMaterial,
   /** What extraction calls are logged as in the AI call log. */
   EXTRACTION_PURPOSE,
@@ -1050,7 +1050,7 @@ export {
   MAX_EXTRACTION_SOURCES,
   /** Most entries one extraction may propose. */
   MAX_PROPOSED_ITEMS,
-  /** Organises an interview's material into proposed entries, each citing it, through the AI gateway (C9 extractProposals). */
+  /** Organises an interview's material into proposed entries, each citing it, through the AI gateway (extractProposals). */
   extractProposals,
   /** The citations of a proposed entry whose quotes are found in the sources they name, as pointers. */
   checkCitations,
@@ -1066,15 +1066,15 @@ export {
   AUTHORING_SOURCE_READERS,
   /** The proposals of an interview, newest first. */
   listProposals,
-  /** Proposed entries with their sources resolved and excerpts read for the reader (C9 getProposal). */
+  /** Proposed entries with their sources resolved and excerpts read for the reader (getProposal). */
   getProposal,
-  /** Accepts, edits or rejects a proposed entry; accepting checks it against its type (C9 decideProposalItem). */
+  /** Accepts, edits or rejects a proposed entry; accepting checks it against its type (decideProposalItem). */
   decideProposalItem,
   /** Accepts every pending entry that cites the material; suggestions stay out. */
   acceptCitedItems,
   /** Adds an entry written by hand beside the answers: the path that works without AI. */
   writeProposalItem,
-  /** Puts a proposal's accepted entries into the interview's draft (C9 createDraftFromProposal). */
+  /** Puts a proposal's accepted entries into the interview's draft (createDraftFromProposal). */
   createDraftFromProposal,
   /** The provenance an accepted entry goes into the draft with. */
   provenanceForItem,
@@ -1098,17 +1098,17 @@ export {
   type WriteProposalItemInput,
 } from './authoring/index.js';
 
-// ------------------------------------------------------------ adaptation (WP-25)
+// ------------------------------------------------------------ adaptation
 export {
-  /** C2 types adaptation reads and writes: data requirements, parameters, conditions, recipes, data links, settings, condition checks. */
+  /** Types adaptation reads and writes: data requirements, parameters, conditions, recipes, data links, settings, condition checks. */
   ADAPTATION_TYPES,
-  /** What AI proposals may cover (C9 ProposalRequest scope) and the entry types of each. */
+  /** What AI proposals may cover (ProposalRequest scope) and the entry types of each. */
   PROPOSAL_SCOPES,
   /** What proposal calls are logged as in the AI call log. */
   ADAPTATION_PURPOSE,
   /** Statuses of an adaptation: in progress, or complete when nothing is missing. */
   ADAPTATION_STATUSES,
-  /** A fork's requirements, links, gaps, parameters, warnings and automation opportunities (C9 getAdaptation). */
+  /** A fork's requirements, links, gaps, parameters, warnings and automation opportunities (getAdaptation). */
   getAdaptation,
   /** Works out a fork's adaptation inside a transaction another core service holds. */
   buildAdaptation,
@@ -1118,15 +1118,15 @@ export {
   summaryOf,
   /** The weakest of some bases: what a conclusion drawn from all of them rests on. */
   weakestBasis,
-  /** Links a data requirement to company data as a company-private data link in the fork (C9 linkRequirement). */
+  /** Links a data requirement to company data as a company-private data link in the fork (linkRequirement). */
   linkRequirement,
-  /** Removes a requirement's data links from the fork (C9 unlinkRequirement). */
+  /** Removes a requirement's data links from the fork (unlinkRequirement). */
   unlinkRequirement,
   /** Records a fork's adaptation status and counts in the adaptations table. */
   recordAdaptation,
   /** The title of drafts started to apply a person's data links to the main version. */
   DATA_LINKS_DRAFT_TITLE,
-  /** Asks AI for customisations of a fork, proposed as a change request with basis and sources (C9 proposeCustomisations). */
+  /** Asks AI for customisations of a fork, proposed as a change request with basis and sources (proposeCustomisations). */
   proposeCustomisations,
   /** The output format proposal calls ask the model for. */
   proposalOutputSchema,
@@ -1136,13 +1136,13 @@ export {
   MAX_CUSTOMISATIONS,
   /** Most sources one proposal call may use. */
   MAX_PROPOSAL_SOURCES,
-  /** The answers a company's condition check gives: yes, no, not sure (change request 026 D). */
+  /** The answers a company's condition check gives: yes, no, not sure. */
   CHECK_ANSWERS,
-  /** Chooses the company's value for a playbook parameter as a setting in the fork (C9 setParameterValue). */
+  /** Chooses the company's value for a playbook parameter as a setting in the fork (setParameterValue). */
   setParameterValue,
-  /** Removes the company's setting for a parameter from the fork (C9 clearParameterValue). */
+  /** Removes the company's setting for a parameter from the fork (clearParameterValue). */
   clearParameterValue,
-  /** Declines one AI-proposed customisation, taking it out of its change request (C9 declineCustomisation). */
+  /** Declines one AI-proposed customisation, taking it out of its change request (declineCustomisation). */
   declineCustomisation,
   /** The draft a change request on a fork was opened from, or null. */
   proposalDraftId,
@@ -1187,9 +1187,9 @@ export {
   type WarningKind,
 } from './adaptation/index.js';
 
-// ------------------------------------------------------------ cited answers (WP-28)
+// ------------------------------------------------------------ cited answers
 export {
-  /** Asks a question of a repository or the Company Brain; every statement cites its entries (C9 askQuestion). */
+  /** Asks a question of a repository or the Company Brain; every statement cites its entries (askQuestion). */
   askQuestion,
   /** An answer the person asked earlier, with its sources resolved for them now. */
   getAnswer,
@@ -1240,7 +1240,7 @@ export {
   type Retrievable,
   type RetrievedEntry,
 } from './answers/index.js';
-// ------------------------------------------------------------ reports and what runs send (WP-30)
+// ------------------------------------------------------------ reports and what runs send
 export {
   /** Saves a report for a live run, with the sources the step gave and every source the run recorded. */
   saveReport,
@@ -1250,7 +1250,7 @@ export {
   listReports,
   /** Every source a run's steps have recorded so far, each once. */
   listRunSources,
-  /** Sends an in-app message from a live run to members holding roles and to named people (C9 automation.message). */
+  /** Sends an in-app message from a live run to members holding roles and to named people (automation.message). */
   sendRunMessage,
   /** Emails members (by role or by person) and outside addresses from a live run, one email each. */
   sendRunEmail,
@@ -1291,25 +1291,25 @@ export {
   type SendRunEmailInput,
   type SendRunMessageInput,
 } from './reports/index.js';
-// ------------------------------------------------------------ automation runs (C5 run record, WP-29)
+// ------------------------------------------------------------ automation runs (run record)
 export {
   /** Starts a run: live (the approved version of an active automation) or test (the spec given); queued for the worker. */
   startRun,
-  /** One run with every step, input, output and decision (C9 getRun). */
+  /** One run with every step, input, output and decision (getRun). */
   getRun,
-  /** An automation's runs, newest first, paged (C9 listRuns). */
+  /** An automation's runs, newest first, paged (listRuns). */
   listRuns,
-  /** Cancels a run that has not ended; the runner stops before its next step (C9 cancelRun). */
+  /** Cancels a run that has not ended; the runner stops before its next step (cancelRun). */
   cancelRun,
-  /** Approvals waiting for the person in their organisation, oldest first (C9 listPendingApprovals). */
+  /** Approvals waiting for the person in their organisation, oldest first (listPendingApprovals). */
   listPendingApprovals,
-  /** Approves or rejects a waiting approval step, by one of its approvers; the run carries on (C9 decideApproval). */
+  /** Approves or rejects a waiting approval step, by one of its approvers; the run carries on (decideApproval). */
   decideApproval,
   /** Makes the job queue's schedule for an automation match its state and approved trigger. */
   syncAutomationSchedule,
-  /** Turns on the organisation's pause switch: no live run starts, runs under way stop before their next step (C9). */
+  /** Turns on the organisation's pause switch: no live run starts, runs under way stop before their next step. */
   pauseOrganisationAutomations,
-  /** Turns off the organisation's pause switch, leaving every automation as it was (C9). */
+  /** Turns off the organisation's pause switch, leaving every automation as it was. */
   resumeOrganisationAutomations,
   /** The organisation's pause switch, for its own members. */
   getOrganisationAutomationsPause,
@@ -1325,7 +1325,7 @@ export {
   requestApproval,
   /** Runner: whether a waiting approval was decided; one past its time is marked expired. */
   checkApproval,
-  /** Runner: ends a run as succeeded, failed or cancelled, emitting the C9 run events. */
+  /** Runner: ends a run as succeeded, failed or cancelled, emitting the API run events. */
   finishRun,
   /** Runner: who a job's run acts as, its mode and status, read as the platform. */
   runJobContext,
@@ -1349,9 +1349,9 @@ export {
   runsPerDayLimit,
   /** LIMIT_REACHED when the organisation has started its runs for the day. */
   checkDailyLimit,
-  /** The C7 action a run of a mode is taken under. */
+  /** The permission action a run of a mode is taken under. */
   runAction,
-  /** The C7 action that cancels a run of a mode. */
+  /** The permission action that cancels a run of a mode. */
   cancelAction,
   /** The platform's actor for the runner's bookkeeping in an organisation. */
   runnerIn,
@@ -1359,7 +1359,7 @@ export {
   specHash,
   /** JSON with keys sorted at every level, which specHash hashes. */
   canonicalJson,
-  /** Whether a value has the outline of a C5 spec. */
+  /** Whether a value has the outline of an automation spec spec. */
   isSpecShaped,
   /** An automation's approved spec, or AUTOMATION_NOT_APPROVED. */
   readApprovedSpec,
@@ -1430,7 +1430,7 @@ export {
   type WorkOptions as JobWorkOptions,
 } from './runs/index.js';
 
-// ------------------------------------------------------------ automation life cycle (C5, WP-31)
+// ------------------------------------------------------------ automation life cycle
 export {
   /** The entry type that holds an automation (hub.automation). */
   AUTOMATION_TYPE_ID,
@@ -1444,7 +1444,7 @@ export {
   listAutomations,
   /** Every version of an automation's workflow, newest first, with the workflow each held. */
   listAutomationVersions,
-  /** Checks the workflow as it stands against the C5 safety rules and the connections now. */
+  /** Checks the workflow as it stands against the automation spec safety rules and the connections now. */
   validateAutomation,
   /** A plain-language explanation of each step of the workflow as it stands. */
   explainAutomation,
@@ -1489,7 +1489,7 @@ export {
   type UpdateAutomationInput,
   type UpdateAutomationSpecInput,
 } from './automations/index.js';
-// ------------------------------------------------------------ automation progress (change request 042)
+// ------------------------------------------------------------ automation progress
 export {
   /** How one automation is doing over 7, 30 or 90 days: activity, results and its goal. */
   getAutomationProgress,
@@ -1522,7 +1522,7 @@ export {
   type RunMoment,
   type SetAutomationGoalInput,
 } from './progress/index.js';
-// ------------------------------------------------------------ opportunity scan (change request 043)
+// ------------------------------------------------------------ opportunity scan
 export {
   /** Every playbook the company can see, ranked by how well its data fits (nothing stored). */
   scanOpportunities,
@@ -1547,7 +1547,7 @@ export {
   type RequirementFit,
   type SuggestedLink,
 } from './opportunities/index.js';
-// ------------------------------------------------------------ ratings and reviews (change request 046)
+// ------------------------------------------------------------ ratings and reviews
 export {
   /** How the companies that use a playbook rate it, and whether the reader may review it. */
   getReviewSummary,
@@ -1586,7 +1586,7 @@ export {
   type ReplyToReviewInput,
   type SaveMyReviewInput,
 } from './reviews/index.js';
-// ------------------------------------------------------------ automation generation (WP-33)
+// ------------------------------------------------------------ automation generation
 export {
   /** Proposes a draft automation from a recipe of an adapted playbook or a description, validated first. */
   generateAutomation,
@@ -1623,7 +1623,7 @@ export {
   type GenerationSource,
   type ListAutomationRecommendationsInput,
 } from './automation-generation/index.js';
-// ------------------------------------------------------------ portfolio (C7 portfolio-limits, WP-34)
+// ------------------------------------------------------------ portfolio (portfolio-limits)
 export {
   /** The portfolio library: the owner's repositories shared with the portfolio, with their latest release. */
   listPortfolioLibrary,
@@ -1660,7 +1660,7 @@ export {
   type UpdateRecommendation,
 } from './portfolio/index.js';
 
-// ------------------------------------------------------------ operator console (C7 operators, WP-35)
+// ------------------------------------------------------------ operator console (operators)
 export {
   /** Whether the actor works in a Hub operator organisation; screens show the console only then. */
   isHubOperator,
@@ -1688,9 +1688,9 @@ export {
   addUnit,
   /** Every stored connector definition version, newest first. */
   listConnectorDefinitionVersions,
-  /** Publishes a connector definition or new version, checked against the C6 schema (operator.manage-connectors). */
+  /** Publishes a connector definition or new version, checked against the connector schema (operator.manage-connectors). */
   publishConnectorDefinition,
-  /** Every problem with a connector definition under the C6 definition schema. */
+  /** Every problem with a connector definition under the connector definition schema. */
   connectorDefinitionIssues,
   /** The form of every connector setting: CONNECTOR_<APP_ID>_CLIENT_ID or _CLIENT_SECRET. */
   CONNECTOR_SETTING_PATTERN,
@@ -1746,7 +1746,7 @@ export {
 } from './operators/index.js';
 
 export {
-  /** Copies the audit rows not yet copied to the file store, as one copy (security review S-07). */
+  /** Copies the audit rows not yet copied to the file store, as one copy. */
   copyAuditLog,
   /** Copies until nothing is left to copy. */
   copyAllAuditRows,
@@ -1760,6 +1760,6 @@ export {
   type AuditProblem,
 } from './audit-copies/index.js';
 export {
-  /** Removes every limit count that has expired (the worker, hourly; security review S-09). */
+  /** Removes every limit count that has expired (the worker, hourly). */
   sweepLimits,
 } from './identity/limit-store.js';

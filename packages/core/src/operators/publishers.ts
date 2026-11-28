@@ -1,9 +1,9 @@
 /**
- * Publisher curation (C9 listPublishers, setPublisherStatus; C7 operator.curate-publishers).
- * Publisher status lives in organization_platform, which only operators write and no organisation
- * may change for itself (C7 rule 11). Verified and featured publishers are shown with a badge;
- * a suspended publisher's repositories are hidden everywhere outside its own organisation
- * (rls_can_see_repository), while forks already made keep their last version (C3).
+ * Publisher curation (listPublishers, setPublisherStatus, operator.curate-publishers). Publisher
+ * status lives in organization_platform, which only operators write and no organisation may change
+ * for itself. Verified and featured publishers are shown with a badge; a suspended publisher's
+ * repositories are hidden everywhere outside its own organisation (rls_can_see_repository), while
+ * forks already made keep their last version.
  */
 import { and, asc, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { HubError } from '@hub/contracts';
@@ -22,7 +22,7 @@ import {
 /** Every publisher status an operator can set. */
 export const PUBLISHER_STATUSES = ['none', 'verified', 'featured', 'suspended'] as const;
 
-/** One organisation as operators curate it (C9 Publisher, plus why and whether it is an operator). */
+/** One organisation as operators curate it (Publisher, plus why and whether it is an operator). */
 export interface Publisher {
   organisation: Organisation;
   status: PublisherStatus;
@@ -70,7 +70,7 @@ async function readPublishers(
       slug: o.slug,
       logo: o.logo,
       createdAt: o.createdAt,
-      // The directory fields only: the rest of the settings row is the organisation's own (S-13).
+      // The directory fields only: the rest of the settings row is the organisation's own.
       industryCode: sql<
         string | null
       >`(select d.industry_code from public.rls_organization_directory(${o.id}) d)`,
@@ -141,8 +141,8 @@ function escapeLike(text: string): string {
 }
 
 /**
- * Every organisation, by name, with its publisher status and how many public playbooks it shows,
- * a page at a time (C9 listPublishers). Operators only; anyone else gets NOT_FOUND.
+ * Every organisation, by name, with its publisher status and how many public playbooks it shows, a
+ * page at a time (listPublishers). Operators only; anyone else gets NOT_FOUND.
  */
 export const listPublishers = defineService<
   ListPublishersInput,
@@ -209,9 +209,9 @@ export async function loadTargetOrganisation(
 }
 
 /**
- * Verifies, features or suspends a publisher, or clears its status (C9 setPublisherStatus).
- * Operators only, and never for their own organisation (C7 rule 11). Takes effect at once:
- * suspending hides every repository of the organisation outside it.
+ * Verifies, features or suspends a publisher, or clears its status (setPublisherStatus). Operators
+ * only, and never for their own organisation. Takes effect at once: suspending hides every
+ * repository of the organisation outside it.
  */
 export const setPublisherStatus = defineService<
   SetPublisherStatusInput,

@@ -1,6 +1,6 @@
 /**
- * AI and automation usage by organisation, and usage limits (C9 getUsage, setLimits; C7
- * operator.view-usage, operator.set-limits; PLAN risk 1: AI is metered per company, limits set by
+ * AI and automation usage by organisation, and usage limits (getUsage, setLimits; the permission
+ * matrix operator.view-usage, operator.set-limits: AI is metered per company, with limits set by
  * operators). ai_calls and automation_runs are readable only inside each organisation, so usage
  * comes from rls_usage_totals, which gives operators totals only: never a prompt, purpose, source
  * or who made a call. Limits are organization_limits, which only operators write.
@@ -35,7 +35,7 @@ export interface OrganisationUsage {
   customLimits: boolean;
 }
 
-/** C9 Usage: the month (YYYY-MM, UTC) and every organisation that used something or has limits set. */
+/** Usage: the month (YYYY-MM, UTC) and every organisation that used something or has limits set. */
 export interface Usage {
   period: string;
   organisations: OrganisationUsage[];
@@ -46,7 +46,7 @@ export interface GetUsageInput {
   period?: string;
 }
 
-/** Limits as stored (C9 Limits). A limit left out uses the platform default. */
+/** Limits as stored (Limits). A limit left out uses the platform default. */
 export interface Limits {
   aiMonthlyLimitUsd?: number;
   automationRunsPerDay?: number;
@@ -72,8 +72,8 @@ interface TotalsRow {
 }
 
 /**
- * Usage per organisation for one month, by organisation name (C9 getUsage): AI calls, tokens and
- * cost, automation runs, and the limits that apply. Operators only; anyone else gets NOT_FOUND.
+ * Usage per organisation for one month, by organisation name (getUsage): AI calls, tokens and cost,
+ * automation runs, and the limits that apply. Operators only; anyone else gets NOT_FOUND.
  */
 export const getUsage = defineService<GetUsageInput, PlatformResource, Usage>({
   action: 'operator.view-usage',
@@ -181,9 +181,9 @@ export const getOrganisationLimits = defineService<
 });
 
 /**
- * Sets an organisation's usage limits (C9 setLimits). The body replaces what is stored: a limit
- * left out goes back to the platform default. An AI limit of 0 turns AI off for the organisation;
- * 0 runs a day pauses its automations. Operators only; takes effect on the next call or run.
+ * Sets an organisation's usage limits (setLimits). The body replaces what is stored: a limit left
+ * out goes back to the platform default. An AI limit of 0 turns AI off for the organisation; 0 runs
+ * a day pauses its automations. Operators only; takes effect on the next call or run.
  */
 export const setLimits = defineService<
   SetLimitsInput,

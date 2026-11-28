@@ -1,4 +1,4 @@
-/** Paths of the automation screens (C10 routes owned by WP-32). Safe for client components. */
+/** Paths of the automation screens (apps/web/src/app/automations). Safe for client components. */
 
 export const AUTOMATIONS_PATH = '/automations';
 export const APPROVALS_PATH = '/approvals';
@@ -18,5 +18,5 @@ export function versionHref(repositoryId: string, versionId: string): string {
   return `/repositories/${encodeURIComponent(repositoryId)}/versions/${encodeURIComponent(versionId)}`;
 }
 
-/** How every automation is doing (change request 042). */
+/** How every automation is doing. */
 export const PROGRESS_PATH = '/automations/progress';

@@ -1,5 +1,5 @@
 /**
- * WP-19 browser test: the library. A publisher's repositories are made and released through
+ * Browser test: the library. A publisher's repositories are made and released through
  * @hub/core as the person signed in, as the history tests do; searching, filtering, the
  * "Shared with you" tab and the author's page are used on screen by a reader in another company.
  */

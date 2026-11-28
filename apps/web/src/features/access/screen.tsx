@@ -1,7 +1,7 @@
 /**
- * Settings, AI tools and access (C10 screen `tokens`, /settings/access): the person's access
- * tokens, and the organisation's AI agents. Owners and admins also see everyone's tokens and
- * manage the agents. Everything is read and changed through core/tokens.
+ * Settings, AI tools and access (screen `tokens`, /settings/access): the person's access tokens,
+ * and the organisation's AI agents. Owners and admins also see everyone's tokens and manage the
+ * agents. Everything is read and changed through core/tokens.
  */
 import { TERMS } from '@hub/contracts';
 import {

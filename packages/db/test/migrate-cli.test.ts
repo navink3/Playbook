@@ -1,4 +1,4 @@
-/** `npm run db:migrate` reads .env (S-20) and warns about development passwords elsewhere (S-03). */
+/** `npm run db:migrate` reads .env and warns about development passwords elsewhere. */
 import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestDatabase, type TestDatabase } from '../src/testing.js';
@@ -15,20 +15,20 @@ afterAll(async () => {
 });
 
 describe('migrate command settings', () => {
-  it('S-20: reads DATABASE_MIGRATION_URL from .env when it is not set', async () => {
+  it('reads DATABASE_MIGRATION_URL from .env when it is not set', async () => {
     const result = await runCli(CLI, UNREACHABLE_ENV);
     expect(result.stderr).not.toMatch(/is not set/);
     // It tried the database named in .env, which is not there.
     expect(result.code).not.toBe(0);
   });
 
-  it('S-20: a setting already set wins over .env', async () => {
+  it('a setting already set wins over .env', async () => {
     const result = await runCli(CLI, UNREACHABLE_ENV, { DATABASE_MIGRATION_URL: db.ownerUrl });
     expect(result.stdout).toContain('Database is up to date.');
     expect(result.code).toBe(0);
   });
 
-  it('S-03: warns when a development password is used against another machine', async () => {
+  it('warns when a development password is used against another machine', async () => {
     const remote = await runCli(
       CLI,
       'DATABASE_MIGRATION_URL=postgres://hub_owner:hub_owner@db.hub.invalid:5432/hub\n' +

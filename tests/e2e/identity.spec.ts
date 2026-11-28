@@ -151,7 +151,7 @@ test('browser test: sign up, create organisation, invite, accept from the email,
   await invitee.close();
 });
 
-test('browser test: security review S-01, S-05, S-08 and S-14 on the running app', async ({
+test('browser test: sign-in limits, safe redirects, security headers and sign-up on the running app', async ({
   browser,
   page,
   request,
@@ -159,7 +159,7 @@ test('browser test: security review S-01, S-05, S-08 and S-14 on the running app
 }) => {
   test.setTimeout(180_000);
 
-  // S-08: every page says it must not be framed, nor its type guessed, and does not name Next.js.
+  // Every page says it must not be framed, nor its type guessed, and does not name Next.js.
   const headers = (await request.get('/sign-in')).headers();
   expect(headers['x-frame-options']).toBe('DENY');
   expect(headers['content-security-policy']).toContain("frame-ancestors 'none'");
@@ -167,9 +167,9 @@ test('browser test: security review S-01, S-05, S-08 and S-14 on the running app
   expect(headers['referrer-policy']).toBe('strict-origin-when-cross-origin');
   expect(headers['x-powered-by']).toBeUndefined();
 
-  // S-08, the fuller policy: each screen has a policy whose nonce is new every time; Next.js's
-  // own scripts carry it and the page works, nothing is refused, and an injected script (here
-  // an inline event handler, as a cross-site scripting attack would add) does not run.
+  // The content security policy: each screen has a policy whose nonce is new every time; Next.js's
+  // own scripts carry it and the page works, nothing is refused, and an injected script (here an
+  // inline event handler, as a cross-site scripting attack would add) does not run.
   const policy = headers['content-security-policy']!;
   expect(policy).toMatch(/script-src 'self' 'nonce-[A-Za-z0-9+/=]+' 'strict-dynamic'/);
   expect(policy).toContain("object-src 'none'");
@@ -209,7 +209,7 @@ test('browser test: security review S-01, S-05, S-08 and S-14 on the running app
   expect(injected).toBe(false);
   expect(refused.length).toBeGreaterThan(0);
 
-  // S-01: the sign-in library's own sign-up, sign-in and password endpoints are switched off.
+  // The sign-in library's own sign-up, sign-in and password endpoints are switched off.
   const email = address('guarded');
   for (const [path, data] of [
     ['/api/auth/sign-up/email', { name: 'Direct', email, password: PASSWORD }],
@@ -226,13 +226,13 @@ test('browser test: security review S-01, S-05, S-08 and S-14 on the running app
   await signUp(page, 'Grace Guarded', email);
   await createOrganisation(page, `Guarded ${run}`);
 
-  // S-05: a crafted "next" address keeps a signed-in person on the Hub.
+  // A crafted "next" address keeps a signed-in person on the Hub.
   for (const crafted of ['/.//evil.example', '/%2e//evil.example/x']) {
     await visit(page, `/sign-in?next=${encodeURIComponent(crafted)}`);
     await expect(page).toHaveURL(`${baseURL}/`);
   }
 
-  // S-14: signing up again with the address does not say outright that it has an account.
+  // Signing up again with the address does not say outright that it has an account.
   const stranger = await browser.newContext();
   const strangerPage = await stranger.newPage();
   await signUp(strangerPage, 'Someone Else', email, '/sign-up', false);

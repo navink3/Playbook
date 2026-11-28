@@ -1,10 +1,9 @@
 /**
- * Fixtures for the database-backed step tests (WP-30). Organisations, people, automations and
- * runs are created with the owner connection (no service creates people, and WP-29 and WP-31
- * build the run and automation services alongside); everything under test runs as hub_app
- * through the core and connector services. Sign-in is pointed at the test database, so emails go
- * to each person's own address (unique per run) and arrive in Mailpit. Files are stored in a
- * temporary folder of the test's own.
+ * Fixtures for the database-backed step tests. Organisations, people, automations and runs are
+ * created with the owner connection (no service creates people, and runs and automations are set up
+ * directly here); everything under test runs as hub_app through the core and connector services.
+ * Sign-in is pointed at the test database, so emails go to each person's own address (unique per
+ * run) and arrive in Mailpit. Files are stored in a temporary folder of the test's own.
  */
 import { randomBytes, randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -135,8 +134,8 @@ export async function createStepsHarness(): Promise<StepsHarness> {
     };
   }
 
-  const bakery = await organisation('WP-30 Steps Bakery');
-  const foundry = await organisation('WP-30 Steps Foundry');
+  const bakery = await organisation('Steps Bakery');
+  const foundry = await organisation('Steps Foundry');
 
   // The bakery's Company Brain, with one fact.
   const brain = await ensureBrain(db, bakery.owner);

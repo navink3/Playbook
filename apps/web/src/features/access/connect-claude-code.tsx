@@ -1,6 +1,6 @@
 /**
- * "Connect Claude Code" on Settings, AI tools and access (WP-23): the Hub's MCP address and the
- * exact command that connects Claude Code to it with an access token made on the same screen.
+ * "Connect Claude Code" on Settings, AI tools and access: the Hub's MCP address and the exact
+ * command that connects Claude Code to it with an access token made on the same screen.
  */
 
 /** Where the MCP server is, at the app's own address (APP_URL). */

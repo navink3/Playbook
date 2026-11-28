@@ -1,6 +1,6 @@
 /**
- * Automation life cycle (C5 lifecycle, C7 automation.*, C9 Automations, WP-31): versioned
- * hub.automation entries, tested, approved and switched on before they can ever run live.
+ * Automation life cycle (lifecycle, automation.*, Automations): versioned hub.automation entries,
+ * tested, approved and switched on before they can ever run live.
  */
 export {
   AUTOMATION_TYPE_ID,

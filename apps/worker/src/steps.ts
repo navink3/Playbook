@@ -1,6 +1,6 @@
 /**
- * The built-in steps the worker runs automations with (WP-30, packages/automation/src/steps):
- * one StepExecutor per kind, and createStepServices over core services. Approval steps need no
+ * The built-in steps the worker runs automations with (packages/automation/src/steps): one
+ * StepExecutor per kind, and createStepServices over core services. Approval steps need no
  * executor: the runner pauses the run itself.
  */
 import {

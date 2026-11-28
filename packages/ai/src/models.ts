@@ -5,7 +5,7 @@
  * Prices are Anthropic's first-party list prices in US dollars per million tokens (November 2026).
  */
 
-/** How demanding a call is. Routine calls use a smaller, cheaper model (PLAN section 9, risk 1). */
+/** How demanding a call is. Routine calls use a smaller, cheaper model. */
 export const MODEL_TIERS = ['routine', 'standard', 'complex'] as const;
 export type ModelTier = (typeof MODEL_TIERS)[number];
 

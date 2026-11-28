@@ -1,10 +1,10 @@
 /**
- * C1 Ontology metamodel.
+ * Metamodel Ontology metamodel.
  *
  * An entry type is data: a definition listing labelled, typed fields. Every entry in every
  * repository is validated against the exact type version it records. `compileEntrySchema` is the
  * normative mapping from a type definition to the JSON Schema its entries must satisfy; the
- * ontology engine (WP-02) uses it and adds the registry, reference checks and error messages.
+ * ontology engine uses it and adds the registry, reference checks and error messages.
  */
 
 export const CONTRACT_VERSION_ONTOLOGY = '1.0.0';
@@ -13,7 +13,7 @@ export const SCHEMA_BASE = 'https://schemas.hub.local';
 export const METAMODEL_SCHEMA_ID = `${SCHEMA_BASE}/ontology/metamodel.schema.json`;
 export const AUTOMATION_SPEC_SCHEMA_ID = `${SCHEMA_BASE}/automation/spec.schema.json`;
 
-/** Repository kinds (C3). Declared here because types state where they may be used. */
+/** Repository kinds. Declared here because types state where they may be used. */
 export const REPOSITORY_KINDS = ['knowledge', 'brain', 'industry'] as const;
 export type RepositoryKind = (typeof REPOSITORY_KINDS)[number];
 
@@ -168,7 +168,7 @@ export interface FormulaField extends FieldBase {
   kind: 'formula';
 }
 /**
- * An automation spec (C5). `template`: may contain requirement bindings (recipes in playbooks).
+ * An automation spec. `template`: may contain requirement bindings (recipes in playbooks).
  * `concrete`: every binding resolved to company data (company-private automations).
  */
 export interface AutomationSpecField extends FieldBase {
@@ -412,9 +412,9 @@ function compileObject(fields: FieldDefinition[], ctx: CompileContext): JsonSche
 
 /**
  * The JSON Schema (draft 2020-12) that an entry's `data` must satisfy for this type version.
- * Requires Ajv with ajv-formats and the C5 automation spec schema registered.
- * Not covered here, and enforced by the ontology engine: that references point at existing
- * entries of an allowed type, and that `concrete` automation specs contain no requirement bindings.
+ * Requires Ajv with ajv-formats and the automation spec automation spec schema registered. Not
+ * covered here, and enforced by the ontology engine: that references point at existing entries of
+ * an allowed type, and that `concrete` automation specs contain no requirement bindings.
  */
 export function compileEntrySchema(def: EntryTypeDefinition, ctx: CompileContext): JsonSchema {
   return {

@@ -1,7 +1,7 @@
-/** @hub/connectors: Connector framework and runtime. WP-10. */
+/** @hub/connectors: Connector framework and runtime. */
 import { createConnectionServices } from './connections/services.js';
 
-// ------------------------------------------------------------ catalogue (C6 rule 1)
+// ------------------------------------------------------------ catalogue
 export {
   /** Loads connector definitions (by default the contract catalogue) into connector_definitions, idempotently, as hub_owner. */
   seedCatalogue,
@@ -9,14 +9,14 @@ export {
   listDefinitions,
   /** One connector definition by id: the given version, or the latest; null when there is none. */
   getDefinition,
-  /** Every reason a connector definition is not valid against C6, as validation issues. */
+  /** Every reason a connector definition is not valid against the connector contract, as validation issues. */
   checkConnectorDefinition,
   /** checkConnectorDefinition, throwing VALIDATION_FAILED listing every issue. */
   assertValidConnectorDefinition,
   type CatalogueSeedSummary,
 } from './catalogue/catalogue.js';
 
-// ------------------------------------------------------------ connection services (C6 rule 4)
+// ------------------------------------------------------------ connection services
 export {
   /** Creates the connection services over a connector environment (tests pass their own). */
   createConnectionServices,
@@ -57,11 +57,11 @@ export const completeAuthorisation = connectionServices.completeAuthorisation;
 
 // ------------------------------------------------------------ connections: shape
 export {
-  /** The C6 Connection from a connection row; never includes credentials. */
+  /** The connector Connection from a connection row; never includes credentials. */
   toConnection,
 } from './connections/rows.js';
 
-// ------------------------------------------------------------ credentials (C6 rule 5)
+// ------------------------------------------------------------ credentials
 export {
   /** A keyring of AES-256-GCM keys: the current key encrypts, previous keys only decrypt. */
   createKeyring,
@@ -81,7 +81,7 @@ export {
   reencryptCredentials,
 } from './credentials/store.js';
 export {
-  /** Re-encrypts every organisation's credentials as its system actor, audits it, and reports what still uses an old key (S-11). */
+  /** Re-encrypts every organisation's credentials as its system actor, audits it, and reports what still uses an old key. */
   rotateCredentialKeys,
   /** The system actor the re-encryption runs as in each organisation. */
   REENCRYPT_ACTOR_ID,
@@ -106,7 +106,7 @@ export {
   type ConnectorEnvironmentOptions,
 } from './environment.js';
 
-// ------------------------------------------------------------ runtime (C6 rule 6)
+// ------------------------------------------------------------ runtime
 export {
   /** The ConnectorRuntime for one actor: org, grant and validation checks around every tool call. */
   createConnectorRuntime,
@@ -152,7 +152,7 @@ export {
   secretsOf,
 } from './runtime/secrets.js';
 
-// ------------------------------------------------------------ incoming data (C6 rule 7)
+// ------------------------------------------------------------ incoming data
 export {
   /** Every issue with data against a tool's input or output fields, through the ontology. */
   validateFields,

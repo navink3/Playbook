@@ -1,8 +1,7 @@
 /**
- * Reports (C9 Automations: listReports, getReport, change request 028 D) to core/reports (WP-30).
- * Reports are saved by live automation runs and read with report.view, inside the organisation
- * only: outside it every operation is NOT_FOUND. Saving one is the run's own work, never an
- * operation.
+ * Reports (Automations: listReports, getReport) to core/reports. Reports are saved by live
+ * automation runs and read with report.view, inside the organisation only: outside it every
+ * operation is NOT_FOUND. Saving one is the run's own work, never an operation.
  */
 import { getReport, listReports } from '@hub/core';
 import { operations } from '../types';
@@ -28,7 +27,7 @@ export const reportOperations = operations({
   },
 });
 
-/** The C9 MCP tools for reports, each calling one operation above (both read). */
+/** The MCP tools for reports, each calling one operation above (both read). */
 export const REPORT_MCP_TOOLS = {
   list_reports: 'listReports',
   get_report: 'getReport',

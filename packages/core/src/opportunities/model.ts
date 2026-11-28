@@ -1,7 +1,6 @@
 /**
- * Which playbooks fit a company (change request 043, C9 1.14.0). Worked out on request from what
- * the Hub already knows about the company and from each playbook's latest release; nothing is
- * stored.
+ * Which playbooks fit a company. Worked out on request from what the Hub already knows about the
+ * company and from each playbook's latest release; nothing is stored.
  */
 import type { Basis, DataSourceValue } from '@hub/contracts';
 
@@ -141,7 +140,7 @@ export interface NeedCounts {
   essentialMissing: number;
 }
 
-/** One playbook in the scan (C9 OpportunitySummary). */
+/** One playbook in the scan (OpportunitySummary). */
 export interface OpportunitySummary {
   repository: {
     id: string;
@@ -162,12 +161,12 @@ export interface OpportunitySummary {
   fork?: { repositoryId: string; name: string };
 }
 
-/** One playbook in full (C9 Opportunity). */
+/** One playbook in full (Opportunity). */
 export interface Opportunity extends OpportunitySummary {
   requirements: RequirementFit[];
 }
 
-/** A link the scan suggests for a fork's unlinked requirement (C9 SuggestedLink). */
+/** A link the scan suggests for a fork's unlinked requirement (SuggestedLink). */
 export interface SuggestedLink {
   requirementId: string;
   title: string;

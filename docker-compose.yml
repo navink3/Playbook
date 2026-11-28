@@ -2,7 +2,7 @@ name: hub
 
 # Local development only. The ports are published on this Mac's loopback address, never the
 # network, and the passwords are development defaults: a hosted copy generates its own
-# (docs/operations/hosting.md). Images are pinned to exact versions.
+#. Images are pinned to exact versions.
 services:
   postgres:
     image: postgres:17.12
@@ -34,9 +34,8 @@ services:
       timeout: 5s
       retries: 30
 
-  # An S3-compatible file store, for the S3 driver's tests only (security review S-12). The app
-  # keeps files on the local disk unless STORAGE_DRIVER=s3. RustFS, as MinIO's free edition was
-  # archived (decision 0013).
+  # An S3-compatible file store, for the S3 driver's tests only. The app keeps files on the local
+  # disk unless STORAGE_DRIVER=s3. RustFS, as MinIO's free edition was archived.
   rustfs:
     image: rustfs/rustfs:1.0.5
     environment:

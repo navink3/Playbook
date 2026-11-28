@@ -1,6 +1,6 @@
 /**
- * Shapes the authoring services return (C9 CaptureSession and Proposal), and the conversions from
- * the C8 rows. Source material (answers and documents) never leaves its organisation; proposed
+ * Shapes the authoring services return (CaptureSession and Proposal), and the conversions from the
+ * database rows. Source material (answers and documents) never leaves its organisation; proposed
  * items hold their citations as source pointers only.
  */
 import type { ResolvedSource, SourceRef } from '@hub/contracts';

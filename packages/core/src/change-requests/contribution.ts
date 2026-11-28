@@ -1,5 +1,5 @@
 /**
- * The contribution builder (C3 CONTRIBUTION_RULES, C4 contributions-strip-company-sources). A
+ * The contribution builder (CONTRIBUTION_RULES, contributions-strip-company-sources). A
  * contribution back to the source is built fresh, on top of the release the fork last took:
  *
  * 1. only the knowledge entries the company selects, as they stand on the fork's main version;
@@ -98,7 +98,7 @@ export interface ContributionPreview {
   sourceRepositoryId: string;
   /** The release the contribution is built on: the one the fork last took. */
   baseRelease: { id: string; version: string; commitId: string };
-  /** The changes relative to that release, field by field (C3 EntryChange). */
+  /** The changes relative to that release, field by field (EntryChange). */
   entries: EntryChange[];
   /** The entries, and their provenance, exactly as they would be sent. */
   payload: ContributionEntry[];
@@ -332,7 +332,7 @@ async function createScanner(
 
 // ---------------------------------------------------------------- provenance
 
-/** C4 contributions-strip-company-sources, and no ids of the company's AI calls or people. */
+/** Contributions-strip-company-sources, and no ids of the company's AI calls or people. */
 function stripProvenance(
   record: EntryProvenance,
   contributedBy: SourceRef,

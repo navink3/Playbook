@@ -16,7 +16,7 @@ describe('AppShell', () => {
         organisations={organisations}
         currentOrganisationId="one"
         pathname="/settings/members"
-        shippedPackages={['WP-04', 'WP-07']}
+        enabledAreas={['home', 'identity']}
       >
         <p>Content</p>
       </AppShell>,
@@ -34,13 +34,13 @@ describe('AppShell', () => {
     expect(screen.getByRole('main').textContent).toContain('Content');
   });
 
-  it('shows the Operators link only when the layout does not hide it (change request 035)', () => {
+  it('shows the Operators link only when the layout does not hide it', () => {
     const shell = (
       <AppShell
         organisations={organisations}
         currentOrganisationId="one"
         pathname="/"
-        shippedPackages={['WP-04', 'WP-35']}
+        enabledAreas={['home', 'operators']}
       >
         <p>Content</p>
       </AppShell>
@@ -68,7 +68,7 @@ describe('AppShell', () => {
         organisations={organisations}
         currentOrganisationId="one"
         pathname="/"
-        shippedPackages={['WP-04', 'WP-35']}
+        enabledAreas={['home', 'operators']}
         hiddenSections={['operators']}
       >
         <p>Content</p>
@@ -78,13 +78,13 @@ describe('AppShell', () => {
     expect(within(nav).queryByRole('link', { name: 'Operator console' })).toBeNull();
   });
 
-  it('shows the audit log link only when the frame says the person may read it (D-01)', () => {
+  it('shows the audit log link only when the frame says the person may read it', () => {
     const shell = (hiddenScreens?: readonly string[]) => (
       <AppShell
         organisations={organisations}
         currentOrganisationId="one"
         pathname="/settings"
-        shippedPackages={['WP-04', 'WP-07']}
+        enabledAreas={['home', 'identity']}
         {...(hiddenScreens ? { hiddenScreens } : {})}
       >
         <p>Content</p>

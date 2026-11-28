@@ -1,8 +1,8 @@
 /**
- * Capturing expertise with AI help (C9 Authoring) to core/authoring (WP-24, change request 022 A).
- * Interviews and their material stay in their organisation: outside it every operation is
- * NOT_FOUND and the list is empty. Organising the material asks a model through the AI gateway;
- * without one it is AI_NOT_CONNECTED, and writeProposalItem is the manual path.
+ * Capturing expertise with AI help (Authoring) to core/authoring. Interviews and their material
+ * stay in their organisation: outside it every operation is NOT_FOUND and the list is empty.
+ * Organising the material asks a model through the AI gateway; without one it is AI_NOT_CONNECTED,
+ * and writeProposalItem is the manual path.
  */
 import {
   acceptCitedItems,

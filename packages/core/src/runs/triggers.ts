@@ -1,9 +1,9 @@
 /**
- * Runs started by a schedule or an event (C5 triggers). Both run as the automation's activated_by
- * person, recorded on the run (WP-29 note). If that person is no longer a member, or no longer
- * allowed to run it, nothing runs: the automation is paused and the audit log says why.
+ * Runs started by a schedule or an event (triggers). Both run as the automation's activated_by
+ * person, recorded on the run (note). If that person is no longer a member, or no longer allowed to
+ * run it, nothing runs: the automation is paused and the audit log says why.
  *
- * Trigger events reach the worker through the job queue: every committed C9 event with
+ * Trigger events reach the worker through the job queue: every committed API event with
  * automationTrigger is queued (withAutomationTriggers wraps the notification delivery), and the
  * worker matches it against the organisation's active automations.
  */
@@ -149,7 +149,7 @@ export async function startTriggeredRuns(db: Database, event: HubEvent): Promise
     const runTrigger: NonNullable<StartRunInput['trigger']> = { kind: 'event', event: event.name };
     if (event.name === 'automation.run-succeeded') {
       const parentAutomationId = payloadText(event, 'automationId');
-      // C5 safety rule 6: never itself, and only the automation it names.
+      // Safety rule 6: never itself, and only the automation it names.
       if (!trigger.filter?.automationId || parentAutomationId === automation.id) continue;
       const parentRunId = payloadText(event, 'runId');
       const parentDepth = event.payload.chainDepth;

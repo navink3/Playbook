@@ -1,4 +1,4 @@
-/** The REST API (C9). Every request under /api/v1 goes to one handler; nothing is decided here. */
+/** The REST API. Every request under /api/v1 goes to one handler; nothing is decided here. */
 import { handleApiRequest } from '../../../../api';
 
 export const dynamic = 'force-dynamic';

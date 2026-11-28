@@ -1,6 +1,5 @@
 /**
- * Words for ratings and reviews (change request 046). Product text: British English, no banned
- * term.
+ * Words for ratings and reviews. Product text: British English, no banned term.
  */
 import type { WhyNoReview } from '@hub/core';
 

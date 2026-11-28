@@ -1,4 +1,4 @@
-/** Screen words for the five C7 roles, used in emails. The web app has the same labels. */
+/** Screen words for the five permission roles, used in emails. The web app has the same labels. */
 import type { OrgRole } from '@hub/contracts';
 
 export const ROLE_LABELS: Record<OrgRole, string> = {

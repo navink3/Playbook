@@ -1,8 +1,8 @@
 /**
  * explain(spec): an automation in plain language, step by step, for the person who approves it.
- * Step kinds are named with STEP_KIND_LABELS and the product's words come from C10 TERMS; no
- * word in BANNED_TERMS is ever written. What the author wrote (labels, messages, their own
- * explanation of a step) is quoted as it is.
+ * Step kinds are named with STEP_KIND_LABELS and the product's words come from TERMS; no word in
+ * BANNED_TERMS is ever written. What the author wrote (labels, messages, their own explanation of a
+ * step) is quoted as it is.
  */
 import {
   DEFAULT_LIMITS,
@@ -32,7 +32,7 @@ export interface StepExplanation {
   kindLabel: string;
   /** The author's name for the step. */
   label: string;
-  /** What the step does, in plain language (C9 Explanation `explanation`). */
+  /** What the step does, in plain language (Explanation `explanation`). */
   explanation: string;
   /** The author's own explanation, when they gave one. */
   authorNote?: string;
@@ -402,7 +402,7 @@ export function explain(spec: AutomationSpec, options: ExplainOptions = {}): Spe
   };
 }
 
-/** The C9 Explanation shape (explainAutomation): the trigger and every step, for-each steps in order. */
+/** The API Explanation shape (explainAutomation): the trigger and every step, for-each steps in order. */
 export function explanationForApi(explanation: SpecExplanation): {
   trigger: string;
   steps: { stepId: string; label: string; explanation: string; risk: RiskClass }[];

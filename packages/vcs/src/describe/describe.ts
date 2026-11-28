@@ -1,7 +1,7 @@
 /**
- * Plain-language descriptions of changes, for executives: the type label, the entry's title and
- * the labels of the fields that changed, e.g. 'Changed "Price review" (Process): Owner, Steps.'
- * Never a field path, an identity or a word from C10 BANNED_TERMS.
+ * Plain-language descriptions of changes, for executives: the type label, the entry's title and the
+ * labels of the fields that changed, e.g. 'Changed "Price review" (Process): Owner, Steps.' Never a
+ * field path, an identity or a word from standard BANNED_TERMS.
  */
 import type { EntryChange, EntryObject, EntryTypeDefinition } from '@hub/contracts';
 import type { TypeRegistry } from '@hub/ontology';

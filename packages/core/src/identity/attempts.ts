@@ -1,11 +1,10 @@
 /**
- * Limits on sign-in, sign-up and password-reset attempts. Every sign-in goes through core's
- * signIn: Better Auth's own sign-in, sign-up and password endpoints are switched off for the web
- * (auth.ts, security review S-01).
+ * Limits on sign-in, sign-up and password-reset attempts. Every sign-in goes through core's signIn:
+ * Better Auth's own sign-in, sign-up and password endpoints are switched off for the web (auth.ts).
  *
- * Wrong passwords slow sign-in down; they do not lock an account (S-15). The wait is counted for
- * an email address and network address together, so a stranger elsewhere who types wrong
- * passwords for someone's email does not make that person wait:
+ * Wrong passwords slow sign-in down; they do not lock an account. The wait is counted for an email
+ * address and network address together, so a stranger elsewhere who types wrong passwords for
+ * someone's email does not make that person wait:
  *
  * - one address, one email: 5 wrong passwords in 15 minutes are free, then each further try must
  *   wait 30 seconds after the last wrong one, doubling each time, up to 15 minutes;
@@ -22,14 +21,13 @@
  * Emails are limited too, so the Hub cannot be used to fill someone's inbox: three confirmation
  * links, three reset links and three "you already have an account" emails an hour to one address;
  * and, while EMAIL_VERIFICATION is required (each new account is sent a link), SIGN_UPS_PER_HOUR
- * new accounts an hour from one visitor's address (10 unless set; review after the plumbing,
- * progress and scan, finding 2).
+ * new accounts an hour from one visitor's address (10 unless set).
  *
  * An attempt is counted before its password is checked and taken back if the password is right
  * (beginSignInAttempt), so attempts still being checked count too.
  *
- * Counts are kept in PostgreSQL (limit-store.ts, security review S-09), so they hold across
- * restarts and every web process shares them. Emails and addresses are stored only as hashes.
+ * Counts are kept in PostgreSQL (limit-store.ts), so they hold across restarts and every web
+ * process shares them. Emails and addresses are stored only as hashes.
  */
 import { addressKey } from './client-address.js';
 import { setting } from './environment.js';
@@ -222,9 +220,9 @@ export interface SignInAttempt {
  * Starts one sign-in attempt. It is counted as a wrong password at once, before the password is
  * checked, and the count is taken back when the password turns out right (or the check itself
  * fails). So attempts under way count towards the limits, and guesses sent at the same moment
- * cannot all get through before any of them is counted (review after Wave 9, finding 3): the
- * database counts attempts for one key one after another, and each sees those before it. A wrong
- * password needs no further call: the attempt simply stays counted.
+ * cannot all get through before any of them is counted: the Database counts attempts for one key
+ * one after another, and each sees those before it. A wrong password needs no further call: the
+ * attempt simply stays counted.
  */
 export async function beginSignInAttempt(
   email: string,

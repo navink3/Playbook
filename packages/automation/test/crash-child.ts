@@ -1,7 +1,7 @@
 /**
- * A worker process for the crash test (runner.test.ts, acceptance test 2): it advances one run
- * with executors that write each call to a file, and hangs in the step named "slow", where the
- * test kills it with SIGKILL. Run with tsx: crash-child.ts <app url> <org id> <run id> <directory>.
+ * A worker process for the crash test (runner.test.ts): it advances one run with executors that
+ * write each call to a file, and hangs in the step named "slow", where the test kills it with
+ * SIGKILL. Run with tsx: crash-child.ts <app url> <org id> <run id> <directory>.
  */
 import { appendFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';

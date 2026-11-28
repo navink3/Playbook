@@ -1,7 +1,7 @@
 /**
- * Runs a command-line entry point (migrate or seed) in a folder of its own holding the given
- * .env, with none of the database settings in its environment unless they are passed. For the
- * S-20 and S-03 tests of each command.
+ * Runs a command-line entry point (migrate or seed) in a folder of its own holding the given .env,
+ * with none of the database settings in its environment unless they are passed. For the Tests of
+ * each command.
  */
 import { execFile } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';

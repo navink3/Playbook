@@ -1,7 +1,7 @@
 /**
- * Reviews (C9 Reviews, change request 046) to core/reviews: ratings and reviews of playbooks by
- * the companies that use them, the publisher's replies, and operators hiding a review. No MCP
- * tool: an AI agent never writes a review (AGENT_FORBIDDEN).
+ * Reviews (Reviews) to core/reviews: ratings and reviews of playbooks by the companies that use
+ * them, the publisher's replies, and operators hiding a review. No MCP tool: an AI agent never
+ * writes a review (AGENT_FORBIDDEN).
  */
 import {
   deleteMyReview,

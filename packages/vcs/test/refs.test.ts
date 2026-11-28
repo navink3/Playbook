@@ -75,7 +75,7 @@ describe('refs', () => {
     throw new Error('The second writer never waited for the first');
   }
 
-  it('acceptance 3: two writers move one ref: one succeeds, the other gets CONFLICT_STALE, nothing lost', async () => {
+  it('two writers move one ref: one succeeds, the other gets CONFLICT_STALE, nothing lost', async () => {
     const { repositoryId, root } = await repositoryWithMain();
     const ours = await childOf(repositoryId, root, 'Ours');
     const theirs = await childOf(repositoryId, root, 'Theirs');
@@ -163,7 +163,7 @@ describe('refs', () => {
     });
   });
 
-  it('acceptance 5: a ref name outside REF_NAME_PATTERN is refused', async () => {
+  it('a ref name outside REF_NAME_PATTERN is refused', async () => {
     const { repositoryId, root } = await repositoryWithMain();
     const bad = [
       '',

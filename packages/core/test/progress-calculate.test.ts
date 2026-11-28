@@ -1,6 +1,6 @@
 /**
- * Change request 042: progress worked out from run records, with no database. Counts, what the
- * runs did, failures, the numbers charted, and how far a goal has come.
+ * Progress worked out from run records, with no database. Counts, what the runs did, failures, the
+ * numbers charted, and how far a goal has come.
  */
 import { describe, expect, it } from 'vitest';
 import type { AutomationSpec, Step, StepRunRecord } from '@hub/contracts';

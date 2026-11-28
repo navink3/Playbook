@@ -1,7 +1,7 @@
 /**
- * The automation screens (WP-32), as server components: the organisation's automations with its
- * pause switch; one automation with its visual workflow, plain-language explanation, step editor,
- * life cycle, runs and versions; one run's record; and the approvals inbox. Route files under
+ * The automation screens, as server components: the organisation's automations with its pause
+ * switch; one automation with its visual workflow, plain-language explanation, step editor, life
+ * cycle, runs and versions; one run's record; and the approvals inbox. Route files under
  * app/automations and app/approvals only render these. Every read goes through @hub/core.
  *
  * There is no way to run an automation before it is approved: "Run now" appears only on an
@@ -354,9 +354,9 @@ export async function AutomationsScreen({ searchParams }: { searchParams: Search
 }
 
 /**
- * Generating an automation (WP-33's service on screen): the recipes of the organisation's
- * adapted playbooks, each with what it still needs or the way to create it, and a description
- * in plain language for AI to propose from.
+ * Generating an automation (core/automation-generation, on screen): the recipes of the
+ * organisation's adapted playbooks, each with what it still needs or the way to create it, and a
+ * description in plain language for AI to propose from.
  */
 async function GenerateSection({ actor }: { actor: Actor }) {
   const db = appDatabase();

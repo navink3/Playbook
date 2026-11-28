@@ -1,10 +1,10 @@
 /**
- * What a model may read when it proposes an automation, and how each source reads (rule 6). The
- * sources are the organisation's own: the entries of the repository the automation goes into
- * (for a fork: the recipe, the playbook and the company's data links and settings), its datasets
- * with their columns, the app actions it has allowed for automations, and its Company Brain. Each
- * is a C4 pointer, read as the actor through row-level security by the readers below, so the AI
- * call log lists exactly what the model saw.
+ * What a model may read when it proposes an automation, and how each source reads. The sources are
+ * the organisation's own: the entries of the repository the automation goes into (for a fork: the
+ * recipe, the playbook and the company's data links and settings), its datasets with their columns,
+ * the app actions it has allowed for automations, and its Company Brain. Each is a provenance
+ * pointer, read as the actor through row-level security by the readers below, so the AI call log
+ * lists exactly what the model saw.
  *
  * The readers show the identifiers a workflow uses (entry, dataset, connection and action ids),
  * so the model binds a workflow to what it was given and nothing else; the proposal is then

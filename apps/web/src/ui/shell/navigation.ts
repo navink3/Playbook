@@ -1,8 +1,8 @@
 /**
- * Navigation built from the C10 screen map. Pure functions, used by the shell and its tests.
+ * Navigation built from the screen map. Pure functions, used by the shell and its tests.
  */
 import { NAV_SECTIONS, SCREENS, type NavSection, type Screen } from '@hub/contracts';
-import { SHIPPED_PACKAGES } from './shipped-packages';
+import { ENABLED_AREAS } from './enabled-areas';
 
 /** Section headings shown in the navigation. Home has no heading. */
 export const NAV_SECTION_LABELS: Record<NavSection, string> = {
@@ -27,28 +27,28 @@ export interface NavGroup {
   items: NavItem[];
 }
 
-/** True when the screen's owning package has shipped. */
-export function isScreenShipped(
-  screen: Pick<Screen, 'owner'>,
-  shipped: readonly string[] = SHIPPED_PACKAGES,
+/** True when the screen's area is enabled. */
+export function isScreenEnabled(
+  screen: Pick<Screen, 'area'>,
+  enabled: readonly string[] = ENABLED_AREAS,
 ): boolean {
-  return shipped.includes(screen.owner);
+  return enabled.includes(screen.area);
 }
 
 /**
  * Screens only some roles may use, left out of the navigation unless the frame around the shell
- * says the person may use them: the audit log, for owners and admins (C7 audit.view; D-01).
+ * says the person may use them: the audit log, for owners and admins (audit.view).
  */
 export const ROLE_RESTRICTED_SCREENS: readonly string[] = ['audit-log'];
 
 /**
- * The navigation: every screen with a nav section whose owner has shipped, grouped by section in
- * NAV_SECTIONS order. Sections with nothing shipped are left out, and so are hidden sections,
- * such as Operators for people outside an operator organisation (change request 035), and hidden
- * screens, such as the audit log for people who may not read it.
+ * The navigation: every screen with a nav section whose area is enabled, grouped by section in
+ * NAV_SECTIONS order. Sections with nothing enabled are left out, and so are hidden sections, such
+ * as Operators for people outside an operator organisation, and hidden screens, such as the audit
+ * log for people who may not read it.
  */
 export function buildNavigation(
-  shipped: readonly string[] = SHIPPED_PACKAGES,
+  enabled: readonly string[] = ENABLED_AREAS,
   screens: readonly Screen[] = SCREENS,
   hiddenSections: readonly NavSection[] = [],
   hiddenScreens: readonly string[] = [],
@@ -59,7 +59,7 @@ export function buildNavigation(
       label: NAV_SECTION_LABELS[section],
       items: screens
         .filter(
-          (s) => s.nav === section && isScreenShipped(s, shipped) && !hiddenScreens.includes(s.id),
+          (s) => s.nav === section && isScreenEnabled(s, enabled) && !hiddenScreens.includes(s.id),
         )
         .map((s) => ({ id: s.id, href: s.path, title: s.title })),
     }))

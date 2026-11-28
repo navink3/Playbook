@@ -1,7 +1,7 @@
 /**
- * Change requests 012 and 010 in @hub/vcs: re-attested provenance records (a version that changes
- * only an entry's provenance) in createCommit and saveDraft, and commitMerge's declined and
- * provenanceOf options for an update from source. Real PostgreSQL, as hub_app.
+ * In @hub/vcs: re-attested provenance records (a version that changes only an entry's provenance)
+ * in createCommit and saveDraft, and commitMerge's declined and provenanceOf options for an update
+ * from source. Real PostgreSQL, as hub_app.
  */
 import { randomUUID } from 'node:crypto';
 import type { Commit, EntryProvenance } from '@hub/contracts';
@@ -36,7 +36,7 @@ const verified = (entryId: string, url = 'https://example.test/report'): EntryPr
   ai: 'none',
 });
 
-describe('re-attested provenance (change request 012)', () => {
+describe('re-attested provenance', () => {
   let h: Harness;
   let member: Member;
 
@@ -150,7 +150,7 @@ describe('re-attested provenance (change request 012)', () => {
   });
 });
 
-describe('commitMerge declined and provenanceOf (change request 010)', () => {
+describe('commitMerge declined and provenanceOf', () => {
   let h: Harness;
   let author: Member;
 

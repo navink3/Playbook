@@ -1,4 +1,4 @@
--- Unknown access tokens, counted (security review S-10). Core (packages/core/src/tokens/resolve.ts)
+-- Unknown access tokens, counted. Core (packages/core/src/tokens/resolve.ts)
 -- counts the well-formed tokens that match nothing, per network address, for a minute, and then
 -- records them as one platform-level audit row with the count and the address, instead of one row
 -- per request. The guards are those of rls_audit_unknown_token (0001-helpers.sql): only while

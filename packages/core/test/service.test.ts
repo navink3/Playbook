@@ -1,6 +1,6 @@
 /**
- * defineService, end to end against real PostgreSQL as hub_app: acceptance tests 3 to 6.
- * The services here are small stand-ins for the real ones later packages build.
+ * defineService, end to end against real PostgreSQL as hub_app. The services here are small
+ * stand-ins for the real ones.
  */
 import { randomBytes, randomUUID } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
@@ -202,7 +202,7 @@ const brainProvenance = (entryId: string, overrides: Partial<EntryProvenance> = 
 });
 
 describe('defineService', () => {
-  it('3. a content write with missing or incomplete provenance is rejected and nothing is saved', async () => {
+  it('a content write with missing or incomplete provenance is rejected and nothing is saved', async () => {
     const attempts: {
       label: string;
       provenance?: (entryId: string) => unknown[];
@@ -265,7 +265,7 @@ describe('defineService', () => {
     expect(allowed).toMatchObject([{ resource_kind: 'repository', resource_id: brainRepository }]);
   });
 
-  it('4. an agent’s action records the agent and the person it acts for; an agent never exceeds that person’s role, its ceiling, or AGENT_FORBIDDEN', async () => {
+  it('an agent’s action records the agent and the person it acts for; an agent never exceeds that person’s role, its ceiling, or AGENT_FORBIDDEN', async () => {
     // Records both.
     const agentId = await h.createAgent(orgA, ownerA.id, 'editor');
     const agent: Actor = { kind: 'agent', id: agentId, orgId: orgA, onBehalfOf: editorA.id };
@@ -351,7 +351,7 @@ describe('defineService', () => {
     expect(await count('refs', privateRepository)).toBe(1);
   });
 
-  it('5. a denied action is in the audit log after its transaction rolled back', async () => {
+  it('a denied action is in the audit log after its transaction rolled back', async () => {
     const before = await count('refs', privateRepository);
     const error = await expectHubError(
       createDraft(h.db, viewerA, { repositoryId: privateRepository }),
@@ -383,7 +383,7 @@ describe('defineService', () => {
     expect(editorRows).toMatchObject([{ result: 'denied', details: { code: 'FORBIDDEN' } }]);
   });
 
-  it('6. another organisation’s private resource gives NOT_FOUND, never FORBIDDEN', async () => {
+  it('another organisation’s private resource gives NOT_FOUND, never FORBIDDEN', async () => {
     for (const repositoryId of [privateRepository, brainRepository]) {
       await expectHubError(viewRepository(h.db, ownerB, { repositoryId }), 'NOT_FOUND');
       await expectHubError(updateSettings(h.db, ownerB, { repositoryId }), 'NOT_FOUND');

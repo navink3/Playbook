@@ -1,5 +1,5 @@
 /**
- * The AI gateway (change request 022 C) against real PostgreSQL as hub_app.
+ * The AI gateway against real PostgreSQL as hub_app.
  *
  * Core never imports @hub/ai: it calls aiGateway(), which answers AI_NOT_CONNECTED until a
  * gateway is registered. These tests register one from @hub/ai backed by the scripted provider

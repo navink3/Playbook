@@ -1,7 +1,7 @@
 /**
- * WP-35: the operator usage helper rls_usage_totals. ai_calls and automation_runs are readable
- * only inside each organisation; the helper gives operators totals per organisation and month,
- * and nothing else to anyone else.
+ * The operator usage helper rls_usage_totals. ai_calls and automation_runs are readable only inside
+ * each organisation; the helper gives operators totals per organisation and month, and nothing else
+ * to anyone else.
  */
 import { sql } from 'drizzle-orm';
 import pg from 'pg';
@@ -9,7 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createDatabase, withActor, type Transaction } from '../src/client/index.js';
 import { createTestDatabase, type TestDatabase } from '../src/testing.js';
 
-describe('WP-35 rls_usage_totals', () => {
+describe('rls_usage_totals', () => {
   let tdb: TestDatabase;
   let owner: pg.Client;
   beforeAll(async () => {

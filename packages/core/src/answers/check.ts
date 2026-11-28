@@ -1,8 +1,8 @@
 /**
- * Checking an answer before anyone sees it (C4 no-source-no-statement): every statement needs at
- * least one source, and every source must be one of the entries retrieved for the question, at
- * the version they were read at. A model's statements that cite nothing usable are dropped; an
- * answer that still holds an unsourced statement fails validation and is never stored or shown.
+ * Checking an answer before anyone sees it (no-source-no-statement): every statement needs at least
+ * one source, and every source must be one of the entries retrieved for the question, at the
+ * version they were read at. A model's statements that cite nothing usable are dropped; an answer
+ * that still holds an unsourced statement fails validation and is never stored or shown.
  */
 import { SOURCE_KINDS, validationError, type ValidationIssue } from '@hub/contracts';
 import {

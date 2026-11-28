@@ -1,7 +1,7 @@
 /**
- * Pure three-way merge of trees (no database), following C3 MERGE_RULES: a change made on one
- * side only is taken, the same change on both sides is taken once, and overlaps are detected per
- * top-level field. Every overlap is returned as a conflict; nothing is resolved automatically.
+ * Pure three-way merge of trees (no database), following versioning MERGE_RULES: a change made on
+ * one side only is taken, the same change on both sides is taken once, and overlaps are detected
+ * per top-level field. Every overlap is returned as a conflict; nothing is resolved automatically.
  */
 import type { Conflict, EntryChange, EntryObject, MergeResult, TreeObject } from '@hub/contracts';
 import { hashEntry } from '../hashing/index.js';
@@ -37,8 +37,8 @@ export interface MergeTreesInput {
 }
 
 /**
- * A C3 MergeResult with the merged entries, so that applyResolutions can finish the merge.
- * `tree` is present only when there are no conflicts.
+ * A MergeResult with the merged entries, so that applyResolutions can finish the merge. `tree` is
+ * present only when there are no conflicts.
  */
 export interface TreeMergeResult extends MergeResult {
   /**
@@ -74,9 +74,9 @@ function entryConflict(
 }
 
 /**
- * Three-way merge of two trees against their base. Returns every conflict (C3 CONFLICT_KINDS,
- * ids `${entryId}` or `${entryId}${fieldPath}`), the changes taken automatically relative to
- * ours, and the merged tree when nothing conflicts.
+ * Three-way merge of two trees against their base. Returns every conflict (versioning
+ * CONFLICT_KINDS, ids `${entryId}` or `${entryId}${fieldPath}`), the changes taken automatically
+ * relative to ours, and the merged tree when nothing conflicts.
  */
 export function mergeTrees(input: MergeTreesInput): TreeMergeResult {
   const { base, ours, theirs, entries } = input;
@@ -206,9 +206,9 @@ function appliedChanges(
 }
 
 /**
- * The state a merge agrees on, for use as a virtual base (C3 MERGE_RULES base): everything the
- * merge took, with each conflict left absent. A field in conflict is absent from its entry; an
- * entry in an entry-level conflict keeps only the fields both sides hold with the same value.
+ * The state a merge agrees on, for use as a virtual base (MERGE_RULES base): everything the merge
+ * took, with each conflict left absent. A field in conflict is absent from its entry; an entry in
+ * an entry-level conflict keeps only the fields both sides hold with the same value.
  */
 export function agreedState(result: TreeMergeResult): {
   tree: TreeObject;

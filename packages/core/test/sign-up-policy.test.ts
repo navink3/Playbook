@@ -1,7 +1,7 @@
 /**
- * The owner's decision after the review of Wave 9: who may create an account. Open by default,
- * as the plan says; with SIGN_UP=invited only an address with an invitation waiting, or one
- * listed in SIGN_UP_ALLOWED, may. Against real PostgreSQL; invitation emails go to Mailpit.
+ * Who may create an account. Open by default, with SIGN_UP=invited only an address with an
+ * invitation waiting, or one listed in SIGN_UP_ALLOWED, may. Against real PostgreSQL; invitation
+ * emails go to Mailpit.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import {

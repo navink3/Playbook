@@ -1,6 +1,6 @@
 /**
- * Turns Ajv errors into C10 validation issues: a JSON Pointer, an issue code and a plain-language
- * message that names the field by its label.
+ * Turns Ajv errors into standard validation issues: a JSON Pointer, an issue code and a
+ * plain-language message that names the field by its label.
  */
 import type { ErrorObject } from 'ajv/dist/2020.js';
 import { ISSUE_CODES, type IssueCode, type ValidationIssue } from '@hub/contracts';
@@ -305,7 +305,7 @@ function mapOne(
   }
 }
 
-/** Maps Ajv errors for `data` to C10 issues, one per field and problem, labelled from `fields`. */
+/** Maps Ajv errors for `data` to standard issues, one per field and problem, labelled from `fields`. */
 export function mapAjvErrors(
   errors: readonly ErrorObject[] | null | undefined,
   data: unknown,

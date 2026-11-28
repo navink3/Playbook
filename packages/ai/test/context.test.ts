@@ -93,7 +93,7 @@ describe('buildContext', () => {
       text: 'month,sales\n2026-10,100',
     });
 
-    // The shared registry: what later packages use.
+    // The shared registry: what the services use.
     registerSourceReader('run', async () => {
       throw new HubError('NOT_FOUND');
     });

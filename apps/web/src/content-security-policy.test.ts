@@ -1,7 +1,7 @@
 /**
- * Security review S-08, the fuller policy: every screen is sent with a content security policy
- * whose nonce is new on each request, so only the scripts Next.js puts on the page run. The
- * browser tests (tests/e2e/identity.spec.ts) check the same on real pages, with no script refused.
+ * The content security policy: every screen is sent with a content security policy whose nonce is
+ * new on each request, so only the scripts Next.js puts on the page run. The browser tests
+ * (tests/e2e/identity.spec.ts) check the same on real pages, with no script refused.
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import { NextRequest } from 'next/server';
@@ -16,7 +16,7 @@ const directives = (policy: string) =>
     }),
   );
 
-describe('security review S-08: the content security policy', () => {
+describe('the content security policy', () => {
   it('runs only scripts carrying the nonce, and loads, sends and frames nothing elsewhere', () => {
     const policy = directives(
       contentSecurityPolicy({ nonce: 'abc123', development: false, https: false }),
@@ -56,7 +56,7 @@ describe('security review S-08: the content security policy', () => {
   });
 });
 
-describe('security review S-08: the proxy sends it with every screen', () => {
+describe('the proxy sends it with every screen', () => {
   const saved = process.env.APP_URL;
   afterEach(() => {
     if (saved === undefined) delete process.env.APP_URL;

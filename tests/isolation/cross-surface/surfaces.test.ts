@@ -1,12 +1,11 @@
 /**
- * WP-36 cross-surface isolation: two companies (Thistlewick Provisions and Oxbury Tannery) and a
+ * Cross-surface isolation: two companies (Thistlewick Provisions and Oxbury Tannery) and a
  * portfolio owner (Larkspur Growth Fund), each keeping private things marked with a word of their
  * own (world.ts). Every surface a program or person reads through is probed as the other
  * organisations: the REST API, the MCP server, library search, notifications, export and the AI
- * call log (the prompts the model receives and the ai_calls rows). Nothing of one company may
- * reach another, and the portfolio owner sees only what was shared with it. Each surface also
- * checks the company itself reads the same things, so a refusal is never mistaken for an
- * empty world.
+ * call log (the prompts the model receives and the ai_calls rows). Nothing of one company may reach
+ * another, and the portfolio owner sees only what was shared with it. Each surface also checks the
+ * company itself reads the same things, so a refusal is never mistaken for an empty world.
  *
  * Real PostgreSQL as hub_app through the REST API's harness; AI through the scripted provider.
  */
@@ -611,7 +610,7 @@ describe('the AI call log', () => {
 });
 
 describe('criterion 8', () => {
-  it('criterion 8: private repositories are visible only where shared; no company’s data appears in another’s repository, API responses or AI prompts', async () => {
+  it('private repositories are visible only where shared; no company’s data appears in another’s repository, API responses or AI prompts', async () => {
     // A private repository of Thistlewick's, shared with Oxbury only.
     const created = await h.call('POST', '/repositories', {
       token: world.a.ownerToken,

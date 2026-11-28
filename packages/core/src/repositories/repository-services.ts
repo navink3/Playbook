@@ -1,6 +1,6 @@
 /**
- * Repositories: create, read, list, settings, visibility and sharing (C3 REPOSITORY_KIND_RULES,
- * PRIVATE_CLASS_RULES, FORK_RULES; C7 repo.*).
+ * Repositories: create, read, list, settings, visibility and sharing (versioning
+ * REPOSITORY_KIND_RULES, PRIVATE_CLASS_RULES, FORK_RULES; permission repo.*).
  */
 import { and, asc, count, eq, isNotNull, isNull, sql } from 'drizzle-orm';
 import {
@@ -75,7 +75,7 @@ function refuseVisibility(message: string, field = '/visibility'): HubError {
   return new HubError('VISIBILITY_NOT_ALLOWED', { field, message });
 }
 
-/** Industry codes must come from the industry list (C2), loaded as data. */
+/** Industry codes must come from the industry list, loaded as data. */
 function checkIndustries(registry: TypeRegistry, codes: readonly string[] | undefined): void {
   if (!codes) return;
   const known = new Set(registry.industries.industries.map((i) => i.code));
@@ -432,7 +432,7 @@ export const updateRepository = defineService<
       .set({ ...patch, updatedAt: sql`now()` })
       .where(eq(schema.repositories.id, row.id))
       .returning();
-    // The library card shows these settings (WP-19); archiving takes the repository out of it.
+    // The library card shows these settings; archiving takes the repository out of it.
     if (CARD_SETTINGS.some((key) => key in patch)) await indexRepository(tx, row.id);
     return toRepository(updated!, await latestReleaseRow(tx, row.id));
   },

@@ -1,9 +1,8 @@
 /**
  * Where the limits in attempts.ts and tokens/rate-limits.ts are counted: PostgreSQL's hub_limits
- * schema (security review S-09, change request 047), so they hold across restarts and across
- * several web processes. Reached on the sign-in connection (hub_auth), which may only call the
- * schema's functions. Keys are HMAC-SHA-256 hashes of the email or address, keyed by AUTH_SECRET,
- * so the database never holds either in clear.
+ * schema, so they hold across restarts and across several web processes. Reached on the sign-in
+ * connection (hub_auth), which may only call the schema's functions. Keys are HMAC-SHA-256 hashes
+ * of the email or address, keyed by AUTH_SECRET, so the database never holds either in clear.
  */
 import { createHmac } from 'node:crypto';
 import { sql } from 'drizzle-orm';

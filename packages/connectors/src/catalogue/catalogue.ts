@@ -1,7 +1,7 @@
 /**
- * The connector catalogue (C6 rule 1): connector definitions are data in connector_definitions.
- * Seeding loads the contract catalogue; listing reads the table, so a definition added as data
- * appears with no code change.
+ * The connector catalogue: connector definitions are data in connector_definitions. Seeding loads
+ * the contract catalogue; listing reads the table, so a definition added as data appears with no
+ * code change.
  */
 import { and, desc, eq } from 'drizzle-orm';
 import {
@@ -27,9 +27,9 @@ function canonical(value: unknown): string {
 }
 
 /**
- * Every reason a connector definition is not valid: the C6 definition schema (which includes the
- * C1 field rules for tool inputs and outputs), unique tool ids, a base URL for http tools, and
- * OAuth settings named after the app (CONNECTOR_<APP_ID>_CLIENT_ID and _CLIENT_SECRET, S-02).
+ * Every reason a connector definition is not valid: the connector definition schema (which includes
+ * the Field rules for tool inputs and outputs), unique tool ids, a base URL for http tools, and
+ * OAuth settings named after the app (CONNECTOR_<APP_ID>_CLIENT_ID and _CLIENT_SECRET).
  */
 export function checkConnectorDefinition(definition: unknown): ValidationIssue[] {
   const validate = connectorAjv().getSchema(CONNECTOR_DEFINITION_SCHEMA_ID);

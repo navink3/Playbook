@@ -1,6 +1,5 @@
 /**
- * Fixes from the review after Wave 3 (docs/work-packages/review-after-wave-3.md), findings 1, 4
- * and 5. Each test failed before its fix.
+ * Repository rules that were once broken. Each test failed before its fix.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -33,7 +32,7 @@ const overview = (name: string) => ({
   data: { name, problem: 'Cash is tied up.', outcome: 'Cash is released.' },
 });
 
-describe('review finding 1: starting outside private needs the right to change visibility', () => {
+describe('starting outside private needs the right to change visibility', () => {
   it('refuses an editor and an agent creating a public or shared repository', async () => {
     for (const visibility of ['public', 'shared'] as const) {
       await expectHubError(
@@ -71,7 +70,7 @@ describe('review finding 1: starting outside private needs the right to change v
   });
 });
 
-describe('review finding 4: repository rules apply to a merged main version', () => {
+describe('repository rules apply to a merged main version', () => {
   it('refuses a second overview arriving through a merge, and changes nothing', async () => {
     const repo = await h.newRepository(h.org.owner, { name: 'Two overviews' });
     const a = await createDraft(h.db, h.org.editor, { repositoryId: repo.id, title: 'A' });
@@ -131,7 +130,7 @@ describe('review finding 4: repository rules apply to a merged main version', ()
   });
 });
 
-describe('review finding 5: putting an entry back unchanged leaves no unsaved change', () => {
+describe('putting an entry back unchanged leaves no unsaved change', () => {
   it('keeps the draft able to save and publish', async () => {
     const repo = await h.newRepository(h.org.owner, { name: 'Unchanged entry' });
     const spec = principle('Cash before profit');

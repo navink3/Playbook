@@ -1,8 +1,7 @@
 /**
- * Review after Wave 9, finding 1: "approve" and "reject" sent for one approval at the same
- * moment. Exactly one is taken; the other is told it was already decided; and the approval, the
- * step and the run all say the same thing. Failed before the fix: both were accepted and the
- * approval record contradicted what the run did.
+ * "approve" and "reject" sent for one approval at the same moment. Exactly one is taken; the other
+ * is told it was already decided; and the approval, the step and the run all say the same thing.
+ * Failed before the fix: both were accepted and the approval record contradicted what the run did.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { cancelRun, decideApproval, getRun, listPendingApprovals, startRun } from '@hub/core';
@@ -60,7 +59,7 @@ async function approvalStatus(approvalId: string): Promise<string> {
   return row.rows[0]!.status;
 }
 
-describe('review finding 1: an approval is decided once', () => {
+describe('an approval is decided once', () => {
   it('approve and reject at the same moment: one is taken, and every record agrees', async () => {
     for (let round = 0; round < 5; round += 1) {
       const { s, runner, run, approvalId } = await waitingRun(`Payment run ${round}`);

@@ -1,7 +1,7 @@
 /**
- * Keeping credentials out of errors (C6 rule 5). Anything a handler, an app or the network throws
- * is rebuilt as a HubError whose message and details have every credential value removed, and
- * whose original error is dropped, so nothing secret can reach a log, an API response or a screen.
+ * Keeping credentials out of errors. Anything a handler, an app or the network throws is rebuilt as
+ * a HubError whose message and details have every credential value removed, and whose original
+ * error is dropped, so nothing secret can reach a log, an API response or a screen.
  */
 import { HubError, type Credentials } from '@hub/contracts';
 

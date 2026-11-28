@@ -1,6 +1,6 @@
 /**
- * The Hub design system (WP-04): the app frame and the components every screen uses.
- * Screen text comes from TERMS, STATUS_LABELS and STEP_KIND_LABELS in @hub/contracts.
+ * The Hub design system: the app frame and the components every screen uses. Screen text comes from
+ * TERMS, STATUS_LABELS and STEP_KIND_LABELS in @hub/contracts.
  */
 
 /** Joins class names, letting later Tailwind classes override earlier ones. */
@@ -106,16 +106,16 @@ export { OrganisationSwitcher } from './shell/organisation-switcher';
 export type { OrganisationOption, OrganisationSwitcherProps } from './shell/organisation-switcher';
 export { PageHeader, Panel, Section } from './shell/page-header';
 export type { Breadcrumb, PageHeaderProps } from './shell/page-header';
-/** Navigation helpers and the single list of shipped work packages. */
+/** Navigation helpers and the list of enabled product areas. */
 export {
   NAV_SECTION_LABELS,
   activeNavItemId,
   buildNavigation,
-  isScreenShipped,
+  isScreenEnabled,
   matchScreen,
 } from './shell/navigation';
 export type { NavGroup, NavItem } from './shell/navigation';
-export { SHIPPED_PACKAGES } from './shell/shipped-packages';
+export { ENABLED_AREAS } from './shell/enabled-areas';
 
 /** An editable form generated from an entry type, for every field kind. */
 export { SchemaForm } from './schema-form/schema-form';

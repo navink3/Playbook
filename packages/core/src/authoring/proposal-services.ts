@@ -1,8 +1,8 @@
 /**
- * Reviewing proposed entries (WP-24): read them with their excerpts, accept, edit or reject each
- * one, write entries by hand beside the answers when there is no AI, and put the accepted ones
- * into a draft. Nothing reaches the repository unless the interviewer accepted it, and even then
- * only as a draft they publish themselves.
+ * Reviewing proposed entries: read them with their excerpts, accept, edit or reject each one, write
+ * entries by hand beside the answers when there is no AI, and put the accepted ones into a draft.
+ * Nothing reaches the repository unless the interviewer accepted it, and even then only as a draft
+ * they publish themselves.
  */
 import { randomUUID } from 'node:crypto';
 import { and, desc, eq, inArray, isNull, ne } from 'drizzle-orm';
@@ -122,7 +122,7 @@ export const listProposals = defineService<
 });
 
 /**
- * Proposed entries with each source resolved for the reader, excerpts read now (C9 getProposal).
+ * Proposed entries with each source resolved for the reader, excerpts read now (getProposal).
  * NOT_FOUND outside the organisation.
  */
 export const getProposal = defineService<ProposalInput, ProposalResource, Proposal>({
@@ -142,9 +142,9 @@ export interface DecideProposalItemInput extends ProposalInput {
 }
 
 /**
- * Accepts, edits or rejects one proposed entry (C9 decideProposalItem). Accepting or editing
- * checks the entry against its type, so only valid entries can be accepted. Only the
- * interviewer decides, and an AI agent never accepts.
+ * Accepts, edits or rejects one proposed entry (decideProposalItem). Accepting or editing checks
+ * the entry against its type, so only valid entries can be accepted. Only the interviewer decides,
+ * and an AI agent never accepts.
  */
 export const decideProposalItem = defineService<
   DecideProposalItemInput,
@@ -439,10 +439,10 @@ export function provenanceForItem(
 }
 
 /**
- * Puts the accepted entries of a proposal into a draft (C9 createDraftFromProposal): the
- * interview's draft when it still exists, otherwise a new one. Pending and rejected items are
- * never put in. Each entry keeps the item's id, so doing this again adds only what was accepted
- * since. The draft is the person's own: they save and publish it like any other. A token's scopes
+ * Puts the accepted entries of a proposal into a draft (createDraftFromProposal): the interview's
+ * draft when it still exists, otherwise a new one. Pending and rejected items are never put in.
+ * Each entry keeps the item's id, so doing this again adds only what was accepted since. The draft
+ * is the person's own: they save and publish it like any other. A token's scopes
  * (options.tokenScopes) apply to every step.
  */
 export async function createDraftFromProposal(

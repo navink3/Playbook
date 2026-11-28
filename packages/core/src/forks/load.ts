@@ -1,8 +1,8 @@
 /**
  * Loading forks, their source and their adoption as the actor, through row-level security. A fork
- * is a repositories row with fork_of_repository_id, fork_of_release_id and fork_of_commit_id set
- * (C8). Everything about a fork's source is read live, so a source the organisation can no longer
- * see is simply not loaded (C3 FORK_RULES revocation).
+ * is a repositories row with fork_of_repository_id, fork_of_release_id and fork_of_commit_id set.
+ * Everything about a fork's source is read live, so a source the organisation can no longer see is
+ * simply not loaded (FORK_RULES revocation).
  */
 import { desc, eq, sql } from 'drizzle-orm';
 import { HubError, type Actor } from '@hub/contracts';

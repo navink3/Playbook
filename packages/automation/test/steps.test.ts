@@ -1,7 +1,7 @@
 /**
- * WP-30 acceptance tests 2 to 5, and the step services, against real PostgreSQL, the connector
- * runtime with the built-in test app, the AI gateway (scripted provider, or no key) and Mailpit.
- * Acceptance test 1 is in steps-executors.test.ts.
+ * To 5, and the step services, against real PostgreSQL, the connector runtime with the built-in
+ * test app, the AI gateway (scripted provider, or no key) and Mailpit. Each step's valid and
+ * invalid input is tested in steps-executors.test.ts.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { HubError, type Step, type StepResult } from '@hub/contracts';
@@ -70,7 +70,7 @@ async function countFor(table: 'reports' | 'notifications', orgId: string): Prom
 const SUMMARY_FIELDS = [{ key: 'summary', label: 'Summary', kind: 'text', required: true }];
 
 describe('built-in steps with the real services', () => {
-  it('2. A test run performs no side effect', async () => {
+  it('A test run performs no side effect', async () => {
     const { run, services } = await runFor('test');
     const outside = outsideAddress('test-run');
     const before = {
@@ -163,7 +163,7 @@ describe('built-in steps with the real services', () => {
     expect(await emailCount(outside)).toBe(0);
   });
 
-  it('3. An AI task with no key fails clearly and the run takes its error path', async () => {
+  it('An AI task with no key fails clearly and the run takes its error path', async () => {
     // The gateway the app and worker register, with no ANTHROPIC_API_KEY.
     expect(process.env.ANTHROPIC_API_KEY ?? '').toBe('');
     setAiGateway(createAiGateway());
@@ -232,7 +232,7 @@ describe('built-in steps with the real services', () => {
     expect(calls).toContainEqual({ status: 'not-connected', error_code: 'AI_NOT_CONNECTED' });
   });
 
-  it('4. A connector call with invalid input is rejected', async () => {
+  it('A connector call with invalid input is rejected', async () => {
     const { run, services } = await runFor('live');
     const before = hubTestApp.records(h.connectionId).length;
     const bad = (await runStep(
@@ -286,7 +286,7 @@ describe('built-in steps with the real services', () => {
     ]);
   });
 
-  it('5. A report lists the sources it used', async () => {
+  it('A report lists the sources it used', async () => {
     const provider = new ScriptedProvider().queue(AI_TASK_PURPOSE, {
       output: { result: { summary: 'Sales rose to 1,500 in March.' }, sources: ['source-3'] },
     });
@@ -446,8 +446,7 @@ describe('built-in steps with the real services', () => {
       services,
       { runId: run.id },
     )) as Succeeded;
-    // C5 1.1.0 (change request 028 B): the step hands the roles to sendEmail, and core finds
-    // who holds them.
+    // The step hands the roles to sendEmail, and core finds who holds them.
     expect(mailed.output).toEqual({
       to: { roles: ['admin'], addresses: [outside] },
       subject: 'Margin review',
@@ -542,7 +541,7 @@ describe('built-in steps with the real services', () => {
     // A playbook with a setting, and the company's own value for it.
     const owner = h.bakery.owner;
     const repository = await createRepository(h.db, owner, {
-      name: 'WP-30 Steps pricing playbook',
+      name: 'Steps pricing playbook',
     });
     const draft = await createDraft(h.db, owner, { repositoryId: repository.id });
     const setting = await putDraftEntry(h.db, owner, {

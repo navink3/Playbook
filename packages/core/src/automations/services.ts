@@ -1,20 +1,19 @@
 /**
- * The automation life cycle (C5 lifecycle, C7 automation.*, C9 Automations, WP-31): automations
- * are company-private, versioned hub.automation entries in a fork or the Company Brain, each with
- * an automations row holding its state.
- *
+ * The automation life cycle (lifecycle, automation.*, Automations): automations are
+ * company-private, versioned hub.automation entries in a fork or the Company Brain, each with an
+ * automations row holding its state.
  *   draft -> (a test run succeeds) tested -> approved -> active <-> paused; any -> retired.
  *
- * A test run of the workflow as it stands is required before approval (TEST_RUN_REQUIRED).
- * Approval is by an owner, admin or approver who did not build or change it, never an AI agent
- * (C7 N cell and AGENT_FORBIDDEN), and stores the approved version with its spec hash, which the
- * runner checks before every step. Any edit sends it back to draft ("Needs approval again"), and
- * so does adopting a source update that changes an entry it is based on (returnAutomationsToDraft,
- * called by core/forks). The job queue's schedule is brought into line after every state change.
+ * A test run of the workflow as it stands is required before approval (TEST_RUN_REQUIRED). Approval
+ * is by an owner, admin or approver who did not build or change it, never an AI agent (N cell and
+ * AGENT_FORBIDDEN), and stores the approved version with its spec hash, which the runner checks
+ * before every step. Any edit sends it back to draft ("Needs approval again"), and so does adopting
+ * a source update that changes an entry it is based on (returnAutomationsToDraft, called by
+ * core/forks). The job queue's schedule is brought into line after every state change.
  *
- * Every spec is checked with the C5 validator (@hub/automation/validate) before it is stored, and
- * again before it is tested, approved or switched on, so it is never stored or run with a problem
- * the safety rules find.
+ * Every spec is checked with the automation spec validator (@hub/automation/validate) before it is
+ * stored, and again before it is tested, approved or switched on, so it is never stored or run with
+ * a problem the safety rules find.
  */
 import { randomUUID } from 'node:crypto';
 import { and, desc, eq } from 'drizzle-orm';
@@ -71,7 +70,7 @@ import {
 import type { AutomationVersion, AutomationView } from './model.js';
 import { automationProvenance, writeEntryToMain, type WrittenEntry } from './write.js';
 
-/** The entry type that holds an automation (C2). */
+/** The entry type that holds an automation. */
 export const AUTOMATION_TYPE_ID = 'hub.automation';
 
 const UUID = { type: 'string', format: 'uuid' } as const;
@@ -143,9 +142,9 @@ async function settled(
 }
 
 /**
- * Brings the job queue's schedule into line after a state change (WP-29 syncAutomationSchedule).
- * An AI agent may not manage schedules (automation.pause); the only state change an agent makes is
- * back to draft, so its automation's schedule is simply removed.
+ * Brings the job queue's schedule into line after a state change (syncAutomationSchedule). An AI
+ * agent may not manage schedules (automation.pause); the only state change an agent makes is back
+ * to draft, so its automation's schedule is simply removed.
  */
 async function syncSchedule(
   db: Database,
@@ -196,9 +195,9 @@ export interface CreateAutomationInput {
   spec: AutomationSpec;
   /** Version message. Defaults to "Added the automation ...". */
   message?: string;
-  /** Automation generation (WP-33): proposed rather than built by hand. */
+  /** Automation generation: proposed rather than built by hand. */
   generated?: boolean;
-  /** The entry's provenance (C4). Defaults by repository kind, written by a person. */
+  /** The entry's provenance. Defaults by repository kind, written by a person. */
   provenance?: ProvenanceInput;
 }
 
@@ -221,7 +220,7 @@ const createFor = perDatabase((db) =>
         provenance: PROVENANCE,
       },
     },
-    // C7 brain-private: automations exist only inside their organisation.
+    // Brain-private: automations exist only inside their organisation.
     load: async (tx, input, actor) => {
       const resource = await loadRepository(tx, input.repositoryId);
       return resource && resource.orgId === actor.orgId ? resource : null;
@@ -287,8 +286,8 @@ const createFor = perDatabase((db) =>
 );
 
 /**
- * Creates a draft automation (C9 createAutomation): its workflow is checked against C5 and the
- * organisation's connections (AUTOMATION_INVALID listing every issue), then saved as a new
+ * Creates a draft automation (createAutomation): its workflow is checked against automation spec
+ * and the organisation's connections (AUTOMATION_INVALID listing every issue), then saved as a new
  * hub.automation entry in the repository's main version. It cannot run until a person tests and
  * approves it.
  */
@@ -303,7 +302,7 @@ export async function createAutomation(
 
 // ------------------------------------------------------------ read
 
-/** One automation with its workflow as it stands (C9 getAutomation). */
+/** One automation with its workflow as it stands (getAutomation). */
 export const getAutomation = defineService<
   { automationId: string },
   LifecycleResource,
@@ -326,7 +325,7 @@ export interface ListAutomationsInput {
   repositoryId?: string;
 }
 
-/** The organisation's automations, newest first (C9 listAutomations), optionally in one state. */
+/** The organisation's automations, newest first (listAutomations), optionally in one state. */
 export const listAutomations = defineService<
   ListAutomationsInput,
   OrganisationResource,
@@ -369,8 +368,7 @@ export const listAutomations = defineService<
 
 /**
  * Every version of an automation's workflow, newest first, each with the workflow it held: the
- * history of its entry, across every version of its repository (C5: an automation is a versioned
- * spec).
+ * history of its entry, across every version of its repository (an automation is a versioned spec).
  */
 export const listAutomationVersions = defineService<
   { automationId: string },
@@ -415,7 +413,7 @@ export const listAutomationVersions = defineService<
 
 // ------------------------------------------------------------ check and explain
 
-/** C9 ValidationResult. */
+/** ValidationResult. */
 export interface AutomationValidation {
   valid: boolean;
   issues: { rule: string; stepId?: string; message: string; field: string; code: string }[];
@@ -438,8 +436,8 @@ const validateFor = perDatabase((db) =>
 );
 
 /**
- * Checks the workflow as it stands against the C5 safety rules and the organisation's connections
- * now (C9 validateAutomation). A connection lost since it was saved shows here.
+ * Checks the workflow as it stands against the automation spec safety rules and the organisation's
+ * connections now (validateAutomation). A connection lost since it was saved shows here.
  */
 export function validateAutomation(
   db: Database,
@@ -450,7 +448,7 @@ export function validateAutomation(
   return validateFor(db)(db, actor, input, options);
 }
 
-/** C9 Explanation. */
+/** Explanation. */
 export interface AutomationExplanation {
   trigger: string;
   steps: { stepId: string; label: string; explanation: string; risk: string }[];
@@ -472,7 +470,7 @@ const explainFor = perDatabase((db) =>
   }),
 );
 
-/** A plain-language explanation of each step of the workflow as it stands (C9 explainAutomation). */
+/** A plain-language explanation of each step of the workflow as it stands (explainAutomation). */
 export function explainAutomation(
   db: Database,
   actor: Actor,
@@ -542,7 +540,7 @@ const updateFor = perDatabase((db) =>
         automationProvenance(actor, repository, entry.id),
         input.message ?? `Changed the workflow of "${before.name}"`,
       );
-      // C5 lifecycle rule 3: any edit sends it back to draft, its test and approval withdrawn.
+      // Lifecycle rule 3: any edit sends it back to draft, its test and approval withdrawn.
       const row = await updateRow(
         tx,
         before.id,
@@ -569,9 +567,9 @@ const updateFor = perDatabase((db) =>
 );
 
 /**
- * Edits the workflow (C9 updateAutomationSpec): checked as on create, then saved as a new version
- * of its entry. Any change sends the automation back to draft, so an active automation is switched
- * off and needs a test run and approval again. The same workflow again changes nothing.
+ * Edits the workflow (updateAutomationSpec): checked as on create, then saved as a new version of
+ * its entry. Any change sends the automation back to draft, so an active automation is switched off
+ * and needs a test run and approval again. The same workflow again changes nothing.
  */
 export async function updateAutomationSpec(
   db: Database,
@@ -656,10 +654,10 @@ const detailsFor = defineService<UpdateAutomationInput, LifecycleResource, Chang
 });
 
 /**
- * Changes an automation's name or description (C9 updateAutomation, change request 039), saved as
- * a new version of its entry. The workflow is unchanged, so the automation keeps its state, its
- * test run and its approval; the person who made the change counts among its authors, so they
- * cannot approve it later. A retired automation cannot be changed.
+ * Changes an automation's name or description (updateAutomation), saved as a new version of its
+ * entry. The workflow is unchanged, so the automation keeps its state, its test run and its
+ * approval; the person who made the change counts among its authors, so they cannot approve it
+ * later. A retired automation cannot be changed.
  */
 export async function updateAutomation(
   db: Database,
@@ -726,14 +724,14 @@ const recordTestRun = defineService<
 
 export interface TestRunAutomationInput {
   automationId: string;
-  /** Values for the inputs bound to run-input (C9 RunRequest.inputs). */
+  /** Values for the inputs bound to run-input (RunRequest.inputs). */
   inputs?: Record<string, unknown>;
 }
 
 /**
- * Starts a test run of the workflow as it stands (C9 testRunAutomation): every side effect is
- * simulated and labelled (C5 lifecycle rule 1). The workflow is checked first. Once the run
- * succeeds, the automation is tested and ready for approval. AI agents may test.
+ * Starts a test run of the workflow as it stands (testRunAutomation): every side effect is
+ * simulated and labelled (lifecycle rule 1). The workflow is checked first. Once the run succeeds,
+ * the automation is tested and ready for approval. AI agents may test.
  */
 export async function testRunAutomation(
   db: Database,
@@ -820,8 +818,8 @@ const approveFor = perDatabase((db) =>
 );
 
 /**
- * Approves the tested version (C9 approveAutomation). Needs a succeeded test run of the workflow
- * as it stands (TEST_RUN_REQUIRED), an owner, admin or approver who did not build or change it
+ * Approves the tested version (approveAutomation). Needs a succeeded test run of the workflow as it
+ * stands (TEST_RUN_REQUIRED), an owner, admin or approver who did not build or change it
  * (SELF_APPROVAL_NOT_ALLOWED) and never an AI agent (AGENT_NOT_ALLOWED). Stores the version and its
  * spec hash: the only version live runs may execute.
  */
@@ -878,9 +876,9 @@ const activateFor = perDatabase((db) =>
 );
 
 /**
- * Switches on an approved (or paused) automation (C9 activateAutomation). Refused with
- * AUTOMATION_NOT_APPROVED without a test run and an approval, or when the workflow changed since
- * it was approved. Scheduled and event runs then act as the person who switched it on.
+ * Switches on an approved (or paused) automation (activateAutomation). Refused with
+ * AUTOMATION_NOT_APPROVED without a test run and an approval, or when the workflow changed since it
+ * was approved. Scheduled and event runs then act as the person who switched it on.
  */
 export async function activateAutomation(
   db: Database,
@@ -909,7 +907,7 @@ function defineMove(
       if (before.state === 'retired') throw retired();
       if (to === 'paused' && before.state !== 'active')
         throw notInState('Only an automation that is switched on can be paused.');
-      // Why it is paused is shown with the paused state (change request 027).
+      // Why it is paused is shown with the paused state.
       const row = await updateRow(tx, before.id, {
         state: to,
         pausedReason: to === 'paused' ? 'by-person' : null,
@@ -923,7 +921,7 @@ function defineMove(
 const pause = defineMove('automation.pause', 'paused');
 const retire = defineMove('automation.retire', 'retired');
 
-/** Pauses an active automation (C9 pauseAutomation): runs under way stop before their next step. */
+/** Pauses an active automation (pauseAutomation): runs under way stop before their next step. */
 export async function pauseAutomation(
   db: Database,
   actor: Actor,
@@ -935,7 +933,7 @@ export async function pauseAutomation(
   return out.automation;
 }
 
-/** Retires an automation for good (C9 retireAutomation): it never runs again, not even as a test. */
+/** Retires an automation for good (retireAutomation): it never runs again, not even as a test. */
 export async function retireAutomation(
   db: Database,
   actor: Actor,

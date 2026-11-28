@@ -1,5 +1,5 @@
 /**
- * Problems with a spec, in the C10 issue shape plus the rule broken and the step it is in.
+ * Problems with a spec, in the standard issue shape plus the rule broken and the step it is in.
  * Messages name the step by number and label, then say what is wrong in plain language.
  */
 import {
@@ -10,7 +10,7 @@ import {
 } from '@hub/contracts';
 import { stepSubject, type StepInfo } from './steps.js';
 
-/** The rule names in C5 AUTOMATION_RULES, e.g. "consequential-covered". */
+/** The rule names in AUTOMATION_RULES, e.g. "consequential-covered". */
 export type AutomationRuleId =
   | 'step-ids-unique'
   | 'forward-only'
@@ -24,15 +24,15 @@ export type AutomationRuleId =
   | 'formulas-parse'
   | 'ai-output-typed';
 
-/** Every C5 rule id, in contract order. */
+/** Every automation spec rule id, in contract order. */
 export const AUTOMATION_RULE_IDS = AUTOMATION_RULES.map(
   (rule) => rule.slice(0, rule.indexOf(':')) as AutomationRuleId,
 );
 
 /**
- * The rule a problem breaks: a C5 rule, `structure` (the C5 JSON Schema), or a check this
- * validator adds: `input-keys-unique`, `approval-covers` (an approval may only list later steps)
- * and `references-exist` (bindings point at entries and datasets that exist).
+ * The rule a problem breaks: an automation spec rule, `structure` (the JSON Schema), or a check
+ * this validator adds: `input-keys-unique`, `approval-covers` (an approval may only list later
+ * steps) and `references-exist` (bindings point at entries and datasets that exist).
  */
 export type SpecRule =
   AutomationRuleId | 'structure' | 'input-keys-unique' | 'approval-covers' | 'references-exist';
@@ -172,7 +172,7 @@ export function subjectOf(index: readonly StepInfo[], pointer: string): string {
   return where;
 }
 
-/** A plain message: the subject, the C10 text for the code, and a hint. */
+/** A plain message: the subject, the standard text for the code, and a hint. */
 export function issueText(subject: string, code: IssueCode, hint?: string): string {
   const text = hint ? `${ISSUE_CODES[code]} ${hint}` : ISSUE_CODES[code];
   return subject ? `${subject}: ${text}` : text;
@@ -188,7 +188,7 @@ export class IssueList {
     this.addMessage(rule, field, code, issueText(subjectOf(this.index, field), code, hint));
   }
 
-  /** With a message of its own, after the subject, instead of the C10 text. */
+  /** With a message of its own, after the subject, instead of the standard text. */
   addOwn(rule: SpecRule, field: string, code: IssueCode, message: string): void {
     const subject = subjectOf(this.index, field);
     this.addMessage(rule, field, code, subject ? `${subject}: ${message}` : message);

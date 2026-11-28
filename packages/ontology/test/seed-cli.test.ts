@@ -1,4 +1,4 @@
-/** `npm run seed -w @hub/ontology` reads .env like the app, without overriding settings (S-20). */
+/** `npm run seed -w @hub/ontology` reads .env like the app, without overriding settings. */
 import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestDatabase, type TestDatabase } from '@hub/db/testing';
@@ -15,7 +15,7 @@ afterAll(async () => {
 });
 
 describe('platform data seed command settings', () => {
-  it('S-20: reads DATABASE_MIGRATION_URL from .env, and a setting already set wins', async () => {
+  it('reads DATABASE_MIGRATION_URL from .env, and a setting already set wins', async () => {
     const fromFile = await runCli(CLI, UNREACHABLE_ENV);
     expect(fromFile.stderr).not.toMatch(/is not set/);
     expect(fromFile.code).not.toBe(0);

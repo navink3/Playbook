@@ -1,17 +1,18 @@
--- WP-29 job queue for the automation runner: pg-boss 12.38.1 (docs/decisions/0011-jobs.md) in its
+-- Job queue for the automation runner: pg-boss 12.38.1 in its
 -- own schema, hub_jobs, owned by hub_owner. Applied on every migration run, so it is idempotent:
 -- the pg-boss schema is installed once, then the queues and grants are restated.
 --
 -- Why a queue outside the public schema: the worker must find work in every organisation, and
 -- row-level security lets hub_app see one organisation's rows at a time. Jobs carry ids only
--- (organisation, run, automation) and the payload of C9 trigger events, which holds ids and
+-- (organisation, run, automation) and the payload of API trigger events, which holds ids and
 -- labels; everything else is read through core services as the run's actor.
 --
 -- The block between the markers is pg-boss's own construction SQL, generated with
 --   node -e "import('pg-boss').then(m => console.log(m.getConstructionPlans('hub_jobs')))"
 -- with its BEGIN and COMMIT removed (the migration runs it inside one statement). Upgrading
 -- pg-boss to a release with another schema version needs a new migration from getMigrationPlans:
--- the product starts pg-boss with migrate: false, which refuses a schema version it does not expect.
+-- the product starts pg-boss with migrate: false, which refuses a schema version it does not
+-- expect.
 
 DO $install$
 BEGIN
@@ -524,7 +525,7 @@ $install$;
 --                        retries the job after 60 seconds, which resumes the run.
 --   automation-timer     delayed wake-ups: a step's retry after its backoff, an approval's expiry.
 --   automation-schedule  the pg-boss schedules of automations with a schedule trigger fire here.
---   automation-event     C9 events that can start automations (C5 event triggers).
+--   automation-event     API events that can start automations (event triggers).
 SELECT hub_jobs.create_queue('automation-run', '{"policy": "stately", "retryLimit": 20, "retryDelay": 5, "retryBackoff": true, "retryDelayMax": 300, "expireInSeconds": 4200, "heartbeatSeconds": 60, "retentionSeconds": 2592000, "deleteAfterSeconds": 604800}'::jsonb);
 SELECT hub_jobs.create_queue('automation-timer', '{"policy": "standard", "retryLimit": 10, "retryDelay": 5, "retryBackoff": true, "retryDelayMax": 300, "expireInSeconds": 300, "retentionSeconds": 2851200, "deleteAfterSeconds": 604800}'::jsonb);
 SELECT hub_jobs.create_queue('automation-schedule', '{"policy": "standard", "retryLimit": 5, "retryDelay": 5, "retryBackoff": true, "retryDelayMax": 300, "expireInSeconds": 300, "deleteAfterSeconds": 604800}'::jsonb);

@@ -96,7 +96,7 @@ async function membersOf(tx: Transaction, groupId: string): Promise<GroupMemberS
     .leftJoin(schema.organization, eq(schema.organization.id, schema.groupMembers.orgId))
     .where(eq(schema.groupMembers.groupId, groupId))
     .orderBy(asc(schema.organization.name));
-  // A removed organisation is no longer visible (C7 organisation directory): its name is empty.
+  // A removed organisation is no longer visible (organisation directory): its name is empty.
   return rows.map((r) => ({ orgId: r.orgId, status: r.status, name: r.name ?? '' }));
 }
 

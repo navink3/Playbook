@@ -1,4 +1,4 @@
-/** @hub/ontology: Ontology engine: type registry, validation, units. WP-02. */
+/** @hub/ontology: Ontology engine: type registry, validation, units. */
 
 /** The type registry: type versions, units and industries held as data, with registration checks. */
 export { TypeRegistry, RESERVED_TYPE_PREFIX, type TypeRegistryInput } from './registry.js';
@@ -43,7 +43,7 @@ export {
   type SeedSummary,
 } from './database.js';
 
-/** Maps Ajv errors to C10 validation issues with labelled, plain-language messages. */
+/** Maps Ajv errors to standard validation issues with labelled, plain-language messages. */
 export {
   mapAjvErrors,
   locateField,

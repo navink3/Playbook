@@ -1,7 +1,7 @@
 /**
- * The identity screens, as server components. Route files under app/ only render these. Data
- * comes from @hub/core services with the request's actor; anything the actor cannot see is a
- * 404 (C7 not found, not forbidden, and the organisation directory rule).
+ * The identity screens, as server components. Route files under app/ only render these. Data comes
+ * from @hub/core services with the request's actor; anything the actor cannot see is a 404 (not
+ * found, not forbidden, and the organisation directory rule).
  */
 import { notFound, redirect } from 'next/navigation';
 import { HubError, TERMS, type OrgRole } from '@hub/contracts';

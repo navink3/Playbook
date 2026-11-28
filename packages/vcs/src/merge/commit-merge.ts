@@ -1,8 +1,8 @@
 /**
  * Writing a merge: the merged entries and tree, a commit with both parents and the provenance of
- * every entry the merge adds or changes, and a compare-and-swap move of the target ref.
- * Nothing is written unless every conflict is resolved and every entry is valid
- * (C3 MERGE_RULES complete-or-nothing, validated; C4 every-change-has-provenance).
+ * every entry the merge adds or changes, and a compare-and-swap move of the target ref. Nothing is
+ * written unless every conflict is resolved and every entry is valid (MERGE_RULES
+ * complete-or-nothing, validated, every-change-has-provenance).
  */
 import {
   DEFAULT_BASIS,
@@ -30,7 +30,7 @@ import { findMergeBase } from './merge-base.js';
 import { mergeTrees, type TreeMergeResult } from './merge-trees.js';
 import { applyResolutions, unresolvedConflicts, type ResolvedMerge } from './resolutions.js';
 
-/** Commit kinds a two-parent commit may have (C3 COMMIT_KINDS, UPDATE_RULES two-parents). */
+/** Commit kinds a two-parent commit may have (COMMIT_KINDS, UPDATE_RULES two-parents). */
 export const MERGE_COMMIT_KINDS = ['merge', 'update-from-source'] as const;
 export type MergeCommitKind = (typeof MERGE_COMMIT_KINDS)[number];
 
@@ -49,9 +49,9 @@ export interface CommitMergeInput {
   /** One resolution per conflict. */
   resolutions?: readonly Resolution[];
   /**
-   * Entry ids whose change on the theirs side is not taken (C3 UPDATE_RULES decline-keeps-ours):
-   * theirs is put back to the base for those entries before merging, so the merge keeps ours and
-   * a declined change raises no conflict.
+   * Entry ids whose change on the theirs side is not taken (UPDATE_RULES decline-keeps-ours):
+   * theirs is put back to the base for those entries before merging, so the merge keeps ours and a
+   * declined change raises no conflict.
    */
   declined?: readonly string[];
   /**

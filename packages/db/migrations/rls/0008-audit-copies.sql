@@ -1,4 +1,4 @@
--- Hourly copies of the audit log (security review S-07, change request 047). Idempotent: applied
+-- Hourly copies of the audit log. Idempotent: applied
 -- on every migration run.
 --
 -- The migration role owns the audit log, so it could drop the triggers that keep it append-only

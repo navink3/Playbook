@@ -89,7 +89,7 @@ describe('collaboration screen rules', () => {
     expect(approvalSentence(blocked)).toMatch(/asked for changes/);
   });
 
-  it('follows the C7 matrix for reviewing and closing, and knows who opened a request', () => {
+  it('follows the permission matrix for reviewing and closing, and knows who opened a request', () => {
     expect(mayReview('owner')).toBe(true);
     expect(mayReview('approver')).toBe(true);
     expect(mayReview('editor')).toBe(false);

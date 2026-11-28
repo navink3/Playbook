@@ -1,8 +1,8 @@
 /**
- * The world the cross-surface isolation tests probe (WP-36): two companies and a portfolio owner,
- * each with everything a company keeps private, on the REST API's test harness. Set-up goes
- * through the @hub/core services as each organisation's own people; every probe then goes through
- * a surface (REST, MCP, search, notifications, export, the AI call log).
+ * The world the cross-surface isolation tests probe: two companies and a portfolio owner, each with
+ * everything a company keeps private, on the REST API's test harness. Set-up goes through the
+ * @hub/core services as each organisation's own people; every probe then goes through a surface
+ * (REST, MCP, search, notifications, export, the AI call log).
  *
  * - Larkspur Growth Fund (the portfolio owner) publishes a public playbook, shares it with its
  *   portfolio and invites both companies, who accept.

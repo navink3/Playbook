@@ -1,6 +1,6 @@
 /**
- * Platform (C9): health, and the entry types and units as stored (core/types, change request
- * 008). The services return whole lists; C9 pages them.
+ * Platform: health, and the entry types and units as stored (core/types). The services return whole
+ * lists; the API contract pages them.
  */
 import { getEntryType, listEntryTypes, listUnits } from '@hub/core';
 import { operations } from '../types';

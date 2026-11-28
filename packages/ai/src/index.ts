@@ -1,4 +1,4 @@
-/** @hub/ai: AI provider layer, context builder, call log. WP-11. */
+/** @hub/ai: AI provider layer, context builder, call log. */
 
 // ------------------------------------------------------------ the service
 export {
@@ -16,7 +16,7 @@ export {
   type GenerateStructuredInput,
 } from './generate/input.js';
 
-// ------------------------------------------------------------ the gateway for @hub/core (change request 022 C)
+// ------------------------------------------------------------ the gateway for @hub/core
 export {
   /** The AI gateway @hub/core calls, built on generateStructured; register it with setAiGateway at start-up. */
   createAiGateway,

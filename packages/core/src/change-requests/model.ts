@@ -1,6 +1,7 @@
 /**
- * What the change request service returns: C3 shapes built from C8 rows, plus the review state
- * the screens and the API show (C9 ChangeRequest: approvals, requiredApprovals, upToDate).
+ * What the change request service returns: versioning shapes built from database rows, plus the
+ * review state the screens and the API show (ChangeRequest: approvals, requiredApprovals,
+ * upToDate).
  */
 import type {
   Actor,
@@ -70,7 +71,7 @@ export interface ChangeRequestChanges {
   mainVersionId: string;
 }
 
-/** One version, as accepting a change request reports it (C9 Version). */
+/** One version, as accepting a change request reports it (Version). */
 export interface AcceptedVersion {
   id: string;
   parents: string[];

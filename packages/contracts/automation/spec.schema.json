@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemas.hub.local/automation/spec.schema.json",
   "title": "Automation spec",
-  "description": "C5. An automation is data in this format. The runner executes only declared steps of these kinds; it never runs generated code. Ordering rules (approvals before consequential steps, forward-only jumps, resolvable inputs) are checked by the validator (WP-26).",
+  "description": "An automation is data in this format. The runner executes only declared steps of these kinds; it never runs generated code. Ordering rules (approvals before consequential steps, forward-only jumps, resolvable inputs) are checked by the validator.",
   "type": "object",
   "additionalProperties": false,
   "required": ["specVersion", "name", "trigger", "inputs", "steps"],

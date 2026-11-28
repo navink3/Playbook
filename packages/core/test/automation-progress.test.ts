@@ -1,7 +1,7 @@
 /**
- * Change request 042 against real PostgreSQL as hub_app: how an automation is doing, worked out
- * from its live runs (test runs never counted), and the goal a company sets for one of its
- * numbers, stored apart from the workflow so its state, test run and approval stand.
+ * Against real PostgreSQL as hub_app: how an automation is doing, worked out from its live runs
+ * (test runs never counted), and the goal a company sets for one of its numbers, stored apart from
+ * the workflow so its state, test run and approval stand.
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import pg from 'pg';
@@ -103,7 +103,7 @@ async function trackedAutomation(name: string) {
   return on;
 }
 
-describe('change request 042: automation progress', () => {
+describe('automation progress', () => {
   it('counts live runs only, says what they did, and charts the numbers they worked out', async () => {
     const on = await trackedAutomation('Overdue invoices');
     const progress = await getAutomationProgress(h.db, h.org.viewer, {
@@ -208,7 +208,7 @@ describe('change request 042: automation progress', () => {
   });
 
   it('reads only what progress shows from the database, however much each step read', async () => {
-    // Review after the plumbing, progress and scan, finding 3: every step record was read whole.
+    // Every step record was read whole.
     const on = await trackedAutomation('Overdue invoices, large records');
     const runs = await h.owner.query<{ id: string }>(
       `select id from automation_runs where automation_id = $1 and mode = 'live'`,
@@ -261,7 +261,6 @@ describe('change request 042: automation progress', () => {
   });
 
   it('a goal cannot be due on a date already past', async () => {
-    // Review after the plumbing, progress and scan, finding 9.
     const on = await trackedAutomation('Overdue invoices, late goal');
     const past = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
     const error = await expectHubError(

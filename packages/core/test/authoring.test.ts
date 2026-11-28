@@ -1,9 +1,9 @@
 /**
- * AI-assisted authoring (WP-24) against real PostgreSQL as hub_app, with the scripted provider.
- * Acceptance tests 1 to 5. Storage is a temporary folder, never ./storage.
+ * AI-assisted authoring against real PostgreSQL as hub_app, with the scripted provider. Storage is
+ * a temporary folder, never ./storage.
  *
- * Core reaches AI through its gateway (change request 022 C): each test that needs a model
- * registers one backed by the scripted provider, and the gateway is removed after each test.
+ * Core reaches AI through its gateway: each test that needs a model registers one backed by the
+ * scripted provider, and the gateway is removed after each test.
  */
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
@@ -294,7 +294,7 @@ describe('guided capture', () => {
 });
 
 describe('extraction', () => {
-  it('1. Every proposed item carries a citation that exists in the source material', async () => {
+  it('Every proposed item carries a citation that exists in the source material', async () => {
     const session = await interview();
     const { proposal, provider } = await extracted(session);
 
@@ -355,7 +355,7 @@ describe('extraction', () => {
     expect(calls.find((c) => c.id === proposal.aiCallId)?.purpose).toBe(EXTRACTION_PURPOSE);
   });
 
-  it('2. An uncited item is flagged and excluded by default', async () => {
+  it('An uncited item is flagged and excluded by default', async () => {
     const session = await interview();
     const { proposal } = await extracted(session);
     const uncited = proposal.items.filter((i) => !i.cited);
@@ -404,7 +404,7 @@ describe('extraction', () => {
     expect(again.pendingChanges.map((c) => c.title)).not.toContain('Price in euros');
   });
 
-  it('3. Nothing reaches the repository without the creator accepting it', async () => {
+  it('Nothing reaches the repository without the creator accepting it', async () => {
     const before = await listEntries(h.db, expert, { repositoryId });
     const draftsBefore = (await listDrafts(h.db, expert, { repositoryId })).length;
     const session = await interview();
@@ -500,7 +500,7 @@ describe('extraction', () => {
     );
   });
 
-  it("4. Source material is private to the creator's organisation", async () => {
+  it("Source material is private to the creator's organisation", async () => {
     const session = await interview();
     const { proposal } = await extracted(session);
     const ids = { sessionId: session.id, proposalId: proposal.id };
@@ -612,7 +612,7 @@ describe('extraction', () => {
     expect(inside.sources[0]!.excerpt).toBe('When a customer asks for a discount above 10%,');
   });
 
-  it('5. With no key, the manual path completes', async () => {
+  it('With no key, the manual path completes', async () => {
     const session = await interview();
     // No key: extraction refuses, the call is logged, nothing is proposed.
     const offline = new ScriptedProvider({ connected: false });

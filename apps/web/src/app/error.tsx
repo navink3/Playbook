@@ -11,9 +11,9 @@ function referenceOf(error: unknown): string | undefined {
 }
 
 /**
- * Shown in place of a screen that failed unexpectedly, inside the shell (review after Wave 9,
- * finding 8). It says what happened in plain words, offers to try again, and gives the reference
- * the server logged, never the fault's own text.
+ * Shown in place of a screen that failed unexpectedly, inside the shell. It says what happened in
+ * plain words, offers to try again, and gives the reference the server logged, never the fault's
+ * own text.
  */
 export default function ScreenError({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {

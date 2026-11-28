@@ -19,7 +19,7 @@ export const CATEGORY_LABELS: Record<ConnectorCategory, string> = {
   other: 'Other',
 };
 
-/** What a tool can do, by its risk class (C6), in screen words. */
+/** What a tool can do, by its risk class, in screen words. */
 export const RISK_LABELS: Record<RiskClass, { label: string; description: string }> = {
   read: { label: 'Reads information', description: 'It only reads from the app.' },
   write: { label: 'Makes changes', description: 'It adds or changes records in the app.' },

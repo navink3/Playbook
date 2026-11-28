@@ -1,4 +1,4 @@
-/** Checking a spec against the C5 JSON Schema, with every problem named by step and field. */
+/** Checking a spec against the JSON Schema, with every problem named by step and field. */
 import { Ajv2020, type ErrorObject, type ValidateFunction } from 'ajv/dist/2020.js';
 import addFormatsModule from 'ajv-formats';
 import { AUTOMATION_SPEC_SCHEMA_ID, ISSUE_CODES, type Step } from '@hub/contracts';
@@ -71,7 +71,7 @@ function narrowAlternatives(errors: readonly ErrorObject[]): ErrorObject[] {
   return out;
 }
 
-/** Every way a value fails the C5 JSON Schema, as spec issues. */
+/** Every way a value fails the JSON Schema, as spec issues. */
 export function checkStructure(spec: unknown): SpecIssue[] {
   const validate = specValidator();
   if (validate(spec)) return [];

@@ -19,7 +19,7 @@ export interface OrganisationResource extends AccessResource {
   kind: 'organization';
 }
 
-/** Loads an organisation the actor can see (C7 organisation directory), or null. */
+/** Loads an organisation the actor can see (organisation directory), or null. */
 export async function loadOrganisation(
   tx: Transaction,
   organizationId: string,
@@ -42,8 +42,8 @@ async function actingIn(tx: Transaction, organizationId: string): Promise<boolea
 
 /**
  * Reads an organisation's profile through the actor's transaction. The automation pause switch
- * (C9 Organisation.automationsPaused, change request 032) is given to the organisation's own
- * members only, never to outsiders who see it as a directory entry.
+ * (Organisation.automationsPaused) is given to the organisation's own members only, never to
+ * outsiders who see it as a directory entry.
  */
 export async function readOrganisation(
   tx: Transaction,
@@ -130,9 +130,10 @@ export function suggestSlug(fromName: string): string {
 }
 
 /**
- * Creates an organisation. Any signed-in person may; they become its owner. C7 has no matrix row
- * for this (the person is not yet in the organisation), so it is recorded as org.create in the
- * new organisation's audit log, after the settings row is written as its first member.
+ * Creates an organisation. Any signed-in person may; they become its owner. the permission matrix
+ * has no matrix row for this (the person is not yet in the organisation), so it is recorded as
+ * org.create in the new organisation's audit log, after the settings row is written as its first
+ * member.
  */
 export async function createOrganization(
   db: Database,

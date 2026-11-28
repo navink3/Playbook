@@ -1,6 +1,6 @@
 /**
- * WP-30: each built-in step executor on its own, with services that only record what they are
- * asked (no database). The database-backed tests, with the real services, are in steps.test.ts.
+ * Each built-in step executor on its own, with services that only record what they are asked (no
+ * database). The database-backed tests, with the real services, are in steps.test.ts.
  */
 import { describe, expect, it } from 'vitest';
 import {
@@ -31,7 +31,7 @@ const sales = [
   { month: '2026-03', revenue: 1500 },
 ];
 
-/** One valid and one invalid case per step kind, each checked by the acceptance test. */
+/** One valid and one invalid case per step kind, each checked below. */
 const CASES: Record<
   Exclude<(typeof STEP_KINDS)[number], 'approval'>,
   {
@@ -374,7 +374,7 @@ const CASES: Record<
 };
 
 describe('built-in step executors', () => {
-  it('1. Each step passes its own tests with valid and invalid input', async () => {
+  it('Each step passes its own tests with valid and invalid input', async () => {
     // Every step kind has an executor, except approval, which the runner carries out itself.
     expect(Object.keys(BUILT_IN_STEP_EXECUTORS).sort()).toEqual(
       STEP_KINDS.filter((k) => !(RUNNER_STEP_KINDS as readonly string[]).includes(k)).sort(),
@@ -593,7 +593,7 @@ describe('built-in step executors', () => {
     )) as Failed;
     expect(noSubject.error.message).toContain('The subject is empty. The email has no text.');
     expect(s.sideEffects()).toBe(0);
-    // C5 1.1.0 (change request 028 B): roles go to the services, which find who holds them.
+    // Roles go to the services, which find who holds them.
     const roles = await runStep(
       step('mail', 'email', { to: { roles: ['owner'] }, subject: 'Hello', body: 'Text' }),
       s,

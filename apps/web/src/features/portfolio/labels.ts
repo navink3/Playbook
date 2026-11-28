@@ -1,17 +1,17 @@
 /**
- * Plain words for the portfolio screens (WP-34), kept apart from the components so they can be
- * tested and checked for banned terms. Safe for client components.
+ * Plain words for the portfolio screens, kept apart from the components so they can be tested and
+ * checked for banned terms. Safe for client components.
  */
 import { decisionFor, type Action, type OrgRole } from '@hub/contracts';
 
-/** The C7 actions the portfolio screens offer, by role. */
+/** The permission actions the portfolio screens offer, by role. */
 export const PORTFOLIO_ACTIONS = {
   viewAdoption: 'portfolio.view-adoption',
   recommend: 'portfolio.recommend-update',
   share: 'metrics.share',
 } as const satisfies Record<string, Action>;
 
-/** Whether the role may take a portfolio action in its own organisation (C7 matrix). */
+/** Whether the role may take a portfolio action in its own organisation (matrix). */
 export function portfolioAllows(role: OrgRole, action: keyof typeof PORTFOLIO_ACTIONS): boolean {
   return decisionFor(PORTFOLIO_ACTIONS[action], role) === 'A';
 }

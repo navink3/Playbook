@@ -1,7 +1,7 @@
 /**
- * C5 Automation spec, lifecycle, run record and step executor interface.
- * The JSON Schema in automation/spec.schema.json is normative for the spec's shape; these types
- * mirror it. Ordering and safety rules are listed in AUTOMATION_RULES and enforced by WP-26.
+ * Automation spec Automation spec, lifecycle, run record and step executor interface. The JSON
+ * Schema in automation/spec.schema.json is normative for the spec's shape; these types mirror it.
+ * Ordering and safety rules are listed in AUTOMATION_RULES and enforced by
  */
 import type { FieldDefinition } from './ontology.js';
 import type { OrgRole } from './permissions.js';
@@ -196,7 +196,7 @@ export const DEFAULT_LIMITS = {
   maxTriggerChainDepth: 3,
 } as const;
 
-/** Rules the validator (WP-26) enforces. Each has a named test. */
+/** Rules the validator enforces. Each has a named test. */
 export const AUTOMATION_RULES = [
   'step-ids-unique: every step id is unique across the whole spec, including inside for-each.',
   'forward-only: next, branch goto and onError goto may only point to a later step at the same level, or "end".',
@@ -263,11 +263,11 @@ export const AUTOMATION_TRANSITIONS: Record<AutomationState, readonly Automation
 export type InvalidationReason = 'edited' | 'source-updated' | 'connection-changed';
 
 /**
- * Why an automation is paused (change request 027), shown on screen with the paused state and
- * cleared when it is switched on again. `by-person`: someone paused it. `actor-not-allowed`: the
- * person its scheduled and event runs act as left the organisation or lost the right to run it.
- * `no-activator`: nobody is recorded as having switched it on. `organisation-paused`: the
- * organisation's pause switch is on (the automation keeps its own state underneath).
+ * Why an automation is paused, shown on screen with the paused state and cleared when it is
+ * switched on again. `by-person`: someone paused it. `actor-not-allowed`: the person its scheduled
+ * and event runs act as left the organisation or lost the right to run it. `no-activator`: nobody
+ * is recorded as having switched it on. `organisation-paused`: the organisation's pause switch is
+ * on (the automation keeps its own state underneath).
  */
 export const PAUSED_REASONS = [
   'by-person',
@@ -362,14 +362,14 @@ export interface RunRecord {
   error?: { code: string; message: string; stepId?: string };
 }
 
-/** How RunRecord.specHash is computed (change request 027 D). */
+/** How RunRecord.specHash is computed. */
 export const SPEC_HASH_RULE =
   'spec-hash: "sha256:" followed by the SHA-256, in lowercase hex, of the spec\'s canonical JSON: object keys sorted at every level (by UTF-16 code unit), object members whose value is undefined left out, arrays kept in order (an undefined item reads as null), strings and numbers as JSON.stringify writes them, no white space. specHash in @hub/core (core/runs/spec.ts) computes it.';
 
 /**
  * Services the runner gives a step. Every call is made as the run's actor and is permission
- * checked. Reads give the sources the value came from (C4 pointers), so a run records every
- * source it used (1.1.0, change request 028).
+ * checked. Reads give the sources the value came from (pointers), so a run records every source it
+ * used (1.1.0).
  */
 export interface StepServices {
   evaluate(expression: Expression, scope: Record<string, unknown>): Promise<unknown>;

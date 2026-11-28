@@ -1,11 +1,11 @@
 /**
- * Change requests (C3, C7 cr.*): propose a saved draft for review, list and read requests, see
- * what one changes and where it overlaps the main version, edit its title, close it, and accept
- * it. Accepting moves the main version with @hub/vcs commitMerge, checks the repository's rules on
- * the merged result and records its provenance, all in one transaction; it is refused without the
- * approvals the repository requires (C3 ReviewPolicy) and while any overlap is unresolved.
+ * Change requests (cr.*): propose a saved draft for review, list and read requests, see what one
+ * changes and where it overlaps the main version, edit its title, close it, and accept it.
+ * Accepting moves the main version with @hub/vcs commitMerge, checks the repository's rules on the
+ * merged result and records its provenance, all in one transaction; it is refused without the
+ * approvals the repository requires (ReviewPolicy) and while any overlap is unresolved.
  *
- * Requests are addressed as in C9: by their target repository and number.
+ * Requests are addressed as in the API contract: by their target repository and number.
  */
 import { randomUUID } from 'node:crypto';
 import { and, desc, eq, lt } from 'drizzle-orm';
@@ -67,7 +67,7 @@ const NUMBER = { type: 'integer', minimum: 1 } as const;
 const TITLE = { type: 'string', minLength: 1, maxLength: 200 } as const;
 const DESCRIPTION = { type: 'string', maxLength: 20000 } as const;
 
-/** A change request, addressed as in C9: its target repository and its number. */
+/** A change request, addressed as in the API contract: its target repository and its number. */
 export interface ChangeRequestInput {
   repositoryId: string;
   number: number;
@@ -102,7 +102,7 @@ export function contributorPlan(operation: Exclude<CrossOrgOperationName, 'token
   };
 }
 
-/** A C9 change request event: ids and labels the request's author and reviewers can see. */
+/** An API change request event: ids and labels the request's author and reviewers can see. */
 function changeRequestEvent<
   N extends 'change-request.opened' | 'change-request.merged' | 'change-request.closed',
 >(name: N, repositoryName: string, request: ChangeRequestDetails): EmittedEvent<N> {
@@ -377,8 +377,8 @@ async function contributorText(
 }
 
 /**
- * Edits a change request's title or description (C9 updateChangeRequest). Allowed to those who may
- * close it (C7 cr.close: owners, admins and approvers, or the person who opened it, including a
+ * Edits a change request's title or description (updateChangeRequest). Allowed to those who may
+ * close it (cr.close: owners, admins and approvers, or the person who opened it, including a
  * contributor for its own contribution). A contributor's text is scanned for company information.
  */
 export const updateChangeRequest = defineService<
@@ -457,13 +457,12 @@ export interface AcceptChangeRequestInput extends ChangeRequestInput {
 }
 
 /**
- * Accepts a change request into the main version (C9 acceptChangeRequest, C7 cr.merge). Refused
- * with APPROVALS_MISSING until it holds the approvals the repository requires for its latest
- * version and nobody who may approve has asked for changes, and with MERGE_CONFLICTS while an
- * overlap with the main version has no resolution. Then, in one transaction: commitMerge moves the
- * main version, checkEntries applies the repository's rules to the merged result (a breach rolls
- * everything back), recordCommitProvenance records the new version, and the request is marked
- * accepted.
+ * Accepts a change request into the main version (acceptChangeRequest, cr.merge). Refused with
+ * APPROVALS_MISSING until it holds the approvals the repository requires for its latest version and
+ * nobody who may approve has asked for changes, and with MERGE_CONFLICTS while an overlap with the
+ * main version has no resolution. Then, in one transaction: commitMerge moves the main version,
+ * checkEntries applies the repository's rules to the merged result (a breach rolls everything
+ * back), recordCommitProvenance records the new version, and the request is marked accepted.
  */
 export const acceptChangeRequest = defineService<
   AcceptChangeRequestInput,
@@ -563,8 +562,8 @@ export const acceptChangeRequest = defineService<
       changed,
     );
     await recordCommitProvenance(tx, scope, commit);
-    // C5 lifecycle rule 3 (change request 031 A): an automation whose entry, or an entry it is
-    // based on, changed here needs approval again.
+    // Lifecycle rule 3: an automation whose entry, or an entry it is based on, changed here needs
+    // approval again.
     await returnAutomationsToDraft(tx, actor, {
       repositoryId: repository.id,
       entryIds: [

@@ -1,8 +1,8 @@
 /**
- * WP-35 operator console services (core/operators): publisher curation, entry types, units and
- * connector definitions as data, usage and limits, and the platform-level audit log. Everything
- * runs as hub_app through the services; set-up the services cannot do (AI calls, organisations,
- * people) is written with the owner connection.
+ * Operator console services (core/operators): publisher curation, entry types, units and Connector
+ * definitions as data, usage and limits, and the platform-level audit log. Everything runs as
+ * hub_app through the services; set-up the services cannot do (AI calls, organisations, people) is
+ * written with the owner connection.
  */
 import { randomBytes, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -103,8 +103,8 @@ async function publicRelease(name: string) {
 const publisherOf = (items: Publisher[], orgId: string) =>
   items.find((p) => p.organisation.id === orgId);
 
-describe('WP-35 operator console', () => {
-  it('1. an entry type published in the console is usable at once with no deploy', async () => {
+describe('operator console', () => {
+  it('an entry type published in the console is usable at once with no deploy', async () => {
     const typeId = `acme.service-tier-${run}`;
     const definition = parseDefinitionText(serviceTierText(typeId));
     const repository = await h.newRepository(h.org.editor, { name: `Tiers ${run}` });
@@ -160,7 +160,7 @@ describe('WP-35 operator console', () => {
     ).toContain(unit);
     await put({ name: 'Token tier', price: { value: 1, unit } });
 
-    // So is an industry, through upsertIndustry (WP-17).
+    // So is an industry, through upsertIndustry.
     const industry = `retail.operators-${run}`;
     await upsertIndustry(h.db, h.operator.owner, {
       code: industry,
@@ -219,7 +219,7 @@ describe('WP-35 operator console', () => {
       'VALIDATION_FAILED',
     );
     expect(unreadable.details).toMatchObject({ issues: [{ field: '/definition' }] });
-    // A knowledge type with a data-source field, and no sharing class: refused (WP-02 checks).
+    // A knowledge type with a data-source field, and no sharing class: refused (checks).
     const leaky = parseDefinitionText(
       serviceTierText(`acme.leaky-${run}`).replace('sharingClass: knowledge\n', '') +
         '  - { key: source, label: Source, kind: dataSource }\n',
@@ -252,7 +252,7 @@ describe('WP-35 operator console', () => {
       (unit.details as { issues: { field: string }[] }).issues.map((i) => i.field).sort(),
     ).toEqual(['/code', '/dimension']);
 
-    // Connector definitions: the C6 schema, unique tools, a base address for web requests.
+    // Connector definitions: the connector schema, unique tools, a base address for web requests.
     const bad = await expectHubError(
       publishConnectorDefinition(h.db, op, {
         ...connector(`bad-${run}`),
@@ -302,7 +302,7 @@ describe('WP-35 operator console', () => {
     await publishConnectorDefinition(h.db, op, connector(id, 3, { status: 'not-yet-available' }));
   });
 
-  it('S-02: a connector definition names only its own settings, the test app is not published here, and the audit row holds the definition', async () => {
+  it('a connector definition names only its own settings, the test app is not published here, and the audit row holds the definition', async () => {
     const op = h.operator.owner;
     const oauth = (clientIdSetting: string, clientSecretSetting: string) => ({
       kind: 'oauth2' as const,
@@ -356,7 +356,7 @@ describe('WP-35 operator console', () => {
     expect(testApp.details).toMatchObject({ issues: [{ field: '/id' }] });
   });
 
-  it('2. an operator cannot read a private repository or any Company Brain', async () => {
+  it('an operator cannot read a private repository or any Company Brain', async () => {
     const secret = `Secret pricing ${run}`;
     const repository = await h.newRepository(h.org.owner, { name: secret });
     await h.write(h.org.owner, repository.id, [principle(`${secret} principle`)]);
@@ -414,7 +414,7 @@ describe('WP-35 operator console', () => {
     await getRepository(h.db, h.org.viewer, { repositoryId: brain.id });
   });
 
-  it('3. suspending a publisher hides their public repositories', async () => {
+  it('suspending a publisher hides their public repositories', async () => {
     const name = `Open playbook ${run}`;
     const { repository, release } = await publicRelease(name);
     const reader = h.outside.editor;
@@ -610,7 +610,7 @@ describe('WP-35 operator console', () => {
     await setLimits(h.db, h.operator.owner, { orgId: h.org.id });
   });
 
-  it('4. every operator action is in the audit log', async () => {
+  it('every operator action is in the audit log', async () => {
     const op = h.operator.admin;
     const typeId = `acme.audited-${run}`;
     const orgId = await h.createOrganisation({ name: `Audited ${run}` });
@@ -676,7 +676,7 @@ describe('WP-35 operator console', () => {
       ['operator.manage-connectors', 'connector-definition', `audited-${run}@1`],
       ['operator.curate-publishers', 'organisation', orgId],
       ['operator.set-limits', 'organisation', orgId],
-      // Industry changes too, through WP-17's upsertIndustry (change request 035).
+      // Industry changes too, through upsertIndustry.
       ['operator.manage-industries', 'industry', `retail.audited-${run}`],
     ]);
     expect(platform.at(-1)?.details).toMatchObject({ status: 'active' });

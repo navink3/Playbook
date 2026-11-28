@@ -1,10 +1,10 @@
 'use client';
 
 /**
- * The rich-text editor for entries' rich-text fields (change request 008 A), given to SchemaForm
- * through its richTextEditor slot. It reads and writes Markdown, so what is stored does not change:
- * Tiptap (ProseMirror) with its Markdown extension. A toolbar offers the common formatting, and
- * "Edit as text" shows the Markdown itself, for anything the toolbar does not cover.
+ * The rich-text editor for entries' rich-text fields, given to SchemaForm through its
+ * richTextEditor slot. It reads and writes Markdown, so what is stored does not change: Tiptap
+ * (ProseMirror) with its Markdown extension. A toolbar offers the common formatting, and "Edit as
+ * text" shows the Markdown itself, for anything the toolbar does not cover.
  *
  * Keyboard: Tab always moves on (lists do not capture it); the toolbar is one stop, with the arrow
  * keys moving between its buttons; Ctrl or Cmd with B and I make text bold and italic.

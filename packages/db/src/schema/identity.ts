@@ -1,6 +1,6 @@
 /**
- * People, organisations, groups, agents and tokens.
- * The first seven tables follow Better Auth's core and organization-plugin schema (WP-07).
+ * People, organisations, groups, agents and tokens. The first seven tables follow Better Auth's
+ * core and organization-plugin schema.
  */
 import {
   boolean,
@@ -135,9 +135,9 @@ export const invitation = pgTable(
 );
 
 /**
- * Settings the organisation edits itself, read and written by the organisation only (security
- * review S-13), since the row holds who paused its automations and when. Its directory fields
- * (industry, publisher text) are read by others through rls_organization_directory.
+ * Settings the organisation edits itself, read and written by the organisation only, since the row
+ * holds who paused its automations and when. Its directory fields (industry, publisher text) are
+ * read by others through rls_organization_directory.
  */
 export const organizationSettings = pgTable('organization_settings', {
   orgId: ref('org_id')
@@ -146,9 +146,9 @@ export const organizationSettings = pgTable('organization_settings', {
   industryCode: text('industry_code'),
   publisherBio: text('publisher_bio'),
   /**
-   * The organisation's pause switch for its automations (change request 027): while set, no live
-   * run starts and runs under way stop before their next step. Each automation keeps its own
-   * state, so turning it off leaves every automation as it was.
+   * The organisation's pause switch for its automations: while set, no live run starts and runs
+   * under way stop before their next step. Each automation keeps its own state, so turning it off
+   * leaves every automation as it was.
    */
   automationsPausedAt: ts('automations_paused_at'),
   automationsPausedBy: ref('automations_paused_by').references(() => user.id),

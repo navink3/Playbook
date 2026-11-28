@@ -1,13 +1,13 @@
 /**
- * Entry types and units as stored (C1: types and units are data). Screens, the API and MCP read
- * them here instead of the contract files, so a type or unit an operator publishes is offered at
- * once, with no restart (checkpoint 2, check 3). Everything comes from the registry the
- * repository services validate with (registryFor), which is cached by a fingerprint of the stored
- * rows: a read costs one small query unless something changed.
+ * Entry types and units as stored (types and units are data). Screens, the API and MCP read them
+ * here instead of the contract files, so a type or unit an operator publishes is offered at once,
+ * with no restart. Everything comes from the registry the repository services validate with
+ * (registryFor), which is cached by a fingerprint of the stored rows: a read costs one small query
+ * unless something changed.
  *
  * Platform data is readable by every signed-in actor and is not tenant content, so these take no
- * C7 matrix action and are not audited, like listIndustries (WP-17). They still read as the actor,
- * through withActor. The industry list is listIndustries in core/industry.
+ * Matrix action and are not audited, like listIndustries. They still read as the actor, through
+ * withActor. The industry list is listIndustries in core/industry.
  */
 import {
   HubError,

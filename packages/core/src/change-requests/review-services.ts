@@ -1,5 +1,5 @@
 /**
- * Reviews and comments on change requests (C3 Review, ReviewComment; C7 cr.review, cr.comment).
+ * Reviews and comments on change requests (Review, ReviewComment, cr.review, cr.comment).
  *
  * Reviewing is for the target organisation's owners, admins and approvers, never the request's
  * authors (the N cell: the creator, the person an agent acted for, the draft's owner and everyone
@@ -55,8 +55,8 @@ export interface CreateReviewInput extends ChangeRequestInput {
 
 /**
  * Approves a change request, asks for changes, or leaves a review comment (cr.review). The review
- * is recorded against the request's latest version: an approval counts only while the request
- * stays at that version (C3 approvals-on-head).
+ * is recorded against the request's latest version: an approval counts only while the request stays
+ * at that version (approvals-on-head).
  */
 export const createReview = defineService<CreateReviewInput, ChangeRequestResource, ReviewView>({
   action: 'cr.review',

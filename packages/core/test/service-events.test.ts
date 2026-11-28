@@ -1,7 +1,7 @@
 /**
- * defineService event emission (WP-20): events emitted during act are handed to the registered
- * delivery handler only after the transaction commits, never when the call fails, and a failed
- * delivery is audited without undoing the action or reaching the caller.
+ * defineService event emission: events emitted during act are handed to the registered delivery
+ * handler only after the transaction commits, never when the call fails, and a failed delivery is
+ * audited without undoing the action or reaching the caller.
  */
 import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';

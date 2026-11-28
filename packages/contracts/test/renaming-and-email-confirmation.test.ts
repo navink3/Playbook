@@ -1,6 +1,6 @@
 /**
- * Change requests 039 and 040: changing an automation's name and description (C9 1.11.0), and
- * the screen that confirms an email address (C10 screens 1.2.0).
+ * Changing an automation's name and description, and the screen that confirms an email address
+ * (screens 1.2.0).
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -21,8 +21,8 @@ const tools = (
   }
 ).tools;
 
-describe('change requests 039 and 040: contracts', () => {
-  it('C9 1.11.0: an automation’s name and description change through updateAutomation', () => {
+describe('contracts', () => {
+  it('an automation’s name and description change through updateAutomation', () => {
     expect(['1.11.0', '1.12.0', '1.13.0', '1.14.0', '1.14.1', '1.15.0']).toContain(
       doc.info.version,
     );
@@ -39,7 +39,7 @@ describe('change requests 039 and 040: contracts', () => {
     );
   });
 
-  it('C10 screens 1.2.0: confirming an email address is a signed-out screen', () => {
+  it('screens 1.2.0: confirming an email address is a signed-out screen', () => {
     expect(['1.2.0', '1.3.0', '1.4.0', '1.5.0']).toContain(CONTRACT_VERSION_SCREENS);
     expect(SCREENS.find((s) => s.id === 'verify-email')).toMatchObject({
       path: '/verify-email',

@@ -78,7 +78,7 @@ export const LOST_ACTOR_MESSAGE =
 
 /**
  * Stops a run whose actor may no longer run it (no longer a member, or no longer allowed). A
- * scheduled or event run also pauses its automation (WP-29 note: do not run, pause, record why).
+ * scheduled or event run also pauses its automation (note: do not run, pause, record why).
  */
 export async function stopRunForLostActor(
   db: Database,
@@ -125,7 +125,7 @@ export async function stopRunForLostActor(
       });
     return { run, automationName: found.automationName };
   });
-  // Tell the author, as for any failed run (C9 automation.run-failed).
+  // Tell the author, as for any failed run (automation.run-failed).
   if (stopped)
     await notify(db, runnerIn(job.orgId), {
       name: 'automation.run-failed',
@@ -143,10 +143,10 @@ export const RUN_ABANDONED_MESSAGE =
   'The Hub tried many times to carry this run on and could not, so it stopped. Nothing more will happen in this run. Run the automation again; if it keeps happening, contact support.';
 
 /**
- * Ends a run the worker could not carry on, on the last try the job queue allows (review after
- * Wave 9, finding 6). Without this the job is dropped and the run would stay "Running" for ever
- * with nobody told. The run fails with a plain reason, its waiting approvals lapse, and the
- * people told of failed runs are told. True when a run was ended.
+ * Ends a run the worker could not carry on, on the last try the job queue allows. Without this the
+ * job is dropped and the run would stay "Running" for ever with nobody told. The run fails with a
+ * plain reason, its waiting approvals lapse, and the people told of failed runs are told. True when
+ * a run was ended.
  */
 export async function stopRunAfterWorkerFailures(
   db: Database,
@@ -187,7 +187,7 @@ export async function stopRunAfterWorkerFailures(
     });
     return { run, automationName: found.automationName };
   });
-  // Tell the author, as for any failed run (C9 automation.run-failed).
+  // Tell the author, as for any failed run (automation.run-failed).
   if (stopped)
     await notify(db, runnerIn(job.orgId), {
       name: 'automation.run-failed',

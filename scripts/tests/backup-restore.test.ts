@@ -1,6 +1,6 @@
 /**
- * WP-37 acceptance test 1: restore from a backup reproduces a repository, its history and a run
- * record (and the uploaded files).
+ * Restore from a backup reproduces a repository, its history and a run record (and the uploaded
+ * files).
  *
  * The source is a test database of its own (createTestDatabase, hub_test_*), filled through the
  * core services and the worker. It is backed up with scripts/backup.mjs and restored with
@@ -94,16 +94,13 @@ beforeAll(async () => {
   mkdirSync(sourceFiles, { recursive: true });
   configureFileStorage(createLocalFileStorage(sourceFiles));
   h = await createRunnerHarness();
-  org = await h.organisation('WP-37 Restore Check Ltd');
+  org = await h.organisation('Restore Check Ltd');
 
   // A repository with history: the automation's first version, a release, a second entry and a
   // second release.
   automation = await h.automation(
     org,
-    spec('WP-37 restore check', [
-      calc('total', '20 + 22'),
-      calc('double', 'steps.total.output * 2'),
-    ]),
+    spec('restore check', [calc('total', '20 + 22'), calc('double', 'steps.total.output * 2')]),
   );
   await createRelease(h.db, org.owner, { repositoryId: automation.repositoryId, version: '1.0' });
   const draft = await createDraft(h.db, org.editor, {
@@ -116,8 +113,8 @@ beforeAll(async () => {
     entry: {
       typeId: 'hub.automation',
       data: {
-        name: 'WP-37 second automation',
-        spec: spec('WP-37 second automation', [calc('one', '1')]),
+        name: 'second automation',
+        spec: spec('second automation', [calc('one', '1')]),
       },
     },
   });
@@ -171,7 +168,7 @@ afterAll(async () => {
   rmSync(scratch, { recursive: true, force: true });
 });
 
-describe('WP-37 backup and restore', () => {
+describe('backup and restore', () => {
   it('refuses to restore into the shared hub database or one that already exists', () => {
     const into = (name: string) =>
       node('restore.mjs', ['--from', backups, '--database', name, '--skip-files']);
@@ -183,7 +180,7 @@ describe('WP-37 backup and restore', () => {
     expect(postgres.out).toContain('Refusing to restore');
   });
 
-  it('acceptance 1: restore from a backup reproduces a repository, its history and a run record', async () => {
+  it('restore from a backup reproduces a repository, its history and a run record', async () => {
     const before = await snapshot(h.db);
     expect(before.versions.length).toBeGreaterThanOrEqual(3);
     expect(before.releases.map((r) => r.version)).toEqual(['1.1', '1.0']);

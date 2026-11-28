@@ -1,8 +1,8 @@
 /**
- * Outgoing requests to apps (C6 rule 3: a declared web request to the connector's own host). The
- * runtime refuses private, loopback, link-local and other non-public addresses, checked on the
- * literal host, on what the host resolves to before the call, and again on the address actually
- * connected to (see transport.ts), so a name that changes its answer cannot slip through.
+ * Outgoing requests to apps (a declared web request to the connector's own host). The runtime
+ * refuses private, loopback, link-local and other non-public addresses, checked on the literal
+ * host, on what the host resolves to before the call, and again on the address actually connected
+ * to (see transport.ts), so a name that changes its answer cannot slip through.
  */
 import { BlockList, isIP } from 'node:net';
 import { lookup as dnsLookup } from 'node:dns/promises';

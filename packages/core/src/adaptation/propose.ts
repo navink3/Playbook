@@ -1,17 +1,16 @@
 /**
- * AI-proposed customisations (WP-25, C9 proposeCustomisations): a model reads the playbook (the
- * fork) and the organisation's own information (its Company Brain, its data links and the
- * datasets they use) and proposes settings for parameters and edits to steps, processes and
- * decision rules. Nothing else is placed in the prompt, so the call log lists only the
- * organisation's sources and the playbook (rule 6).
+ * AI-proposed customisations (proposeCustomisations): a model reads the playbook (the fork) and the
+ * organisation's own information (its Company Brain, its data links and the datasets they use) and
+ * proposes settings for parameters and edits to steps, processes and decision rules. Nothing else
+ * is placed in the prompt, so the call log lists only the organisation's sources and the playbook.
  *
- * The proposals never reach content directly (rule 2): they go into a draft and a change request
- * on the fork, marked as proposed by AI, which a person reviews and accepts. Each one carries its
- * basis and its sources: the cited sources as pointers, and a basis worked out from them, never
- * stronger than the weakest company information cited (an assumption when it cites none).
+ * The proposals never reach content directly: they go into a draft and a change request on the
+ * fork, marked as proposed by AI, which a person reviews and accepts. Each one carries its basis
+ * and its sources: the cited sources as pointers, and a basis worked out from them, never stronger
+ * than the weakest company information cited (an assumption when it cites none).
  *
- * Core reaches AI only through the AI gateway (change request 022). Without a model the call is
- * AI_NOT_CONNECTED and nothing is written; adaptation is completed by hand instead.
+ * Core reaches AI only through the AI gateway. Without a model the call is AI_NOT_CONNECTED and
+ * nothing is written; adaptation is completed by hand instead.
  */
 import { randomUUID } from 'node:crypto';
 import {
@@ -70,7 +69,7 @@ export const CUSTOMISATIONS_TITLE = 'Customisations proposed by AI';
 
 export interface ProposeCustomisationsInput {
   repositoryId: string;
-  /** Which entries to customise (C9 ProposalRequest): all, parameters, steps or rules. */
+  /** Which entries to customise (ProposalRequest): all, parameters, steps or rules. */
   scope?: ProposalScope;
   /** What the person asking wants the AI to bear in mind. */
   instructions?: string;
@@ -264,7 +263,7 @@ const CITATIONS = {
 } as const;
 const REASON = { type: 'string', minLength: 1, maxLength: 1000 } as const;
 
-/** What the model may give as a company's value for a parameter (a C2 setting's value fields). */
+/** What the model may give as a company's value for a parameter (a base type setting's value fields). */
 const SETTING_VALUE = {
   type: 'object',
   additionalProperties: false,
@@ -343,8 +342,7 @@ Rules:
 
 /**
  * The task: the entries to customise, by id and entry type only. Their titles are the publisher's
- * words and reach the model only inside the source blocks, as data, never among its instructions
- * (security review S-06).
+ * words and reach the model only inside the source blocks, as data, never among its instructions.
  */
 function taskFor(prepared: Prepared): string {
   const instructions = prepared.instructions;
@@ -494,11 +492,11 @@ function descriptionOf(customisations: readonly ProposedCustomisation[], leftOut
 }
 
 /**
- * Asks AI to propose customisations of a fork as a change request (C9 proposeCustomisations):
- * settings for its parameters and edits to its steps, processes and decision rules, from the
- * playbook and the organisation's own information only. Each proposal carries its basis and its
- * sources, is marked as suggested by AI, and waits for a person to review and accept it. Without
- * an AI model this is AI_NOT_CONNECTED and nothing is written.
+ * Asks AI to propose customisations of a fork as a change request (proposeCustomisations): settings
+ * for its parameters and edits to its steps, processes and decision rules, from the playbook and
+ * the organisation's own information only. Each proposal carries its basis and its sources, is
+ * marked as suggested by AI, and waits for a person to review and accept it. Without an AI model
+ * this is AI_NOT_CONNECTED and nothing is written.
  */
 export async function proposeCustomisations(
   db: Database,

@@ -26,7 +26,7 @@ export interface EvaluateFormulaOptions {
   field?: string;
 }
 
-/** A formula evaluator, as the runner gives steps (C5 StepServices.evaluate). */
+/** A formula evaluator, as the runner gives steps (StepServices.evaluate). */
 export type FormulaEvaluator = (
   expression: string,
   scope: Record<string, unknown>,

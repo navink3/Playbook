@@ -1,14 +1,13 @@
 /**
- * Automation generation (WP-33, C9 generateAutomation and listAutomationRecommendations): what a
- * request asks for, what a proposal returns, and the recommendations a company's linked data
- * makes possible.
+ * Automation generation (generateAutomation and listAutomationRecommendations): what a request asks
+ * for, what a proposal returns, and the recommendations a company's linked data makes possible.
  */
 import type { AutomationView } from '../automations/index.js';
 
 /** What generation calls are logged as in the AI call log. */
 export const GENERATION_PURPOSE = 'automation.generate';
 
-/** Where a proposal starts from (C9 AutomationGenerate `from`). */
+/** Where a proposal starts from (AutomationGenerate `from`). */
 export const GENERATION_SOURCES = ['recipe', 'description'] as const;
 export type GenerationSource = (typeof GENERATION_SOURCES)[number];
 

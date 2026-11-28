@@ -1,7 +1,7 @@
 /**
- * WP-33: the rules around automation generation, beyond the acceptance tests. Who may generate,
- * what happens without AI, recipes with no workflow template, recommendations, isolation and
- * input problems. Real PostgreSQL as hub_app; AI through the gateway with the scripted provider.
+ * The rules around automation generation. Who may generate, what happens without AI, recipes with
+ * no workflow template, recommendations, isolation and input problems. Real PostgreSQL as hub_app;
+ * AI through the gateway with the scripted provider.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { Actor, AutomationSpec } from '@hub/contracts';
@@ -90,7 +90,7 @@ const answer = (spec: AutomationSpec) => ({
 
 const count = async (actor: Actor) => (await listAutomations(h.db, actor, {})).length;
 
-describe('WP-33 automation generation: rules', () => {
+describe('automation generation: rules', () => {
   it('only the organisation itself generates: outsiders get NOT_FOUND, viewers FORBIDDEN', async () => {
     const recipe = {
       from: 'recipe',

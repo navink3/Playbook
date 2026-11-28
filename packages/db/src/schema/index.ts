@@ -1,8 +1,8 @@
 /**
- * C8 Database schema. Read-only for work packages; change through docs/contracts/changes.
+ * Database schema.
  *
- * TABLE_ISOLATION states, for every table, who may read and who may write. WP-01 writes the
- * row-level security policies from it, and its test fails if a table is missing here.
+ * TABLE_ISOLATION states, for every table, who may read and who may write. The row-level security
+ * policies follow it, and its test fails if a table is missing here.
  */
 export * from './_common.js';
 export * from './identity.js';
@@ -22,19 +22,18 @@ export * from './workflows.js';
  *             organisations in a group with it (owner or member, any status but removed),
  *             and anyone who can read a release of one of its repositories.
  * repository: the owning organisation reads every row. Outside it, where the repository is
- *             visible (C7), only rows marked published (releases). Company-private entry
+ *             visible, only rows marked published (releases). Company-private entry
  *             objects are never readable outside the owning organisation.
  * listed:     the organisations named in orgColumns.
  */
 export type ReadRule = 'everyone' | 'auth' | 'org' | 'directory' | 'repository' | 'listed';
 
 /**
- * Who may write.
- * org:       members of the row's organisation (the first org column), subject to C7 in services.
- * operators: only actors whose organisation has organization_platform.is_operator.
- * auth:      only hub_auth.
- * Cross-organisation writes are allowed only through withCrossOrg and only for the tables and
- * operations listed in CROSS_ORG_OPERATIONS (packages/db/src/client).
+ * Who may write. org: members of the row's organisation (the first org column), subject to
+ * permission in services. operators: only actors whose organisation has
+ * organization_platform.is_operator. auth: only hub_auth. Cross-organisation writes are allowed
+ * only through withCrossOrg and only for the tables and operations listed in CROSS_ORG_OPERATIONS
+ * (packages/db/src/client).
  */
 export type WriteRule = 'org' | 'operators' | 'auth';
 
@@ -77,7 +76,7 @@ export const TABLE_ISOLATION: Record<string, TableIsolation> = {
   ),
   invitation: t('org', 'auth', ['organization_id'], 'Written through the sign-in library.'),
   organization_settings: org(
-    'Read and written by the organisation only (security review S-13). Outsiders read its directory fields (industry, publisher text) through rls_organization_directory, never the row.',
+    'Read and written by the organisation only. Outsiders read its directory fields (industry, publisher text) through rls_organization_directory, never the row.',
   ),
   organization_platform: t(
     'directory',
@@ -164,7 +163,7 @@ export const TABLE_ISOLATION: Record<string, TableIsolation> = {
     'repository',
     'org',
     ['org_id'],
-    'Ratings and reviews (change request 046). The reviewing company reads its own; others read it wherever the reviewed playbook (repository_id) is visible, unless an operator hid it; operators read hidden ones too. Written by the reviewing company only, with its own fork of the playbook (rls_is_own_fork_of).',
+    'Ratings and reviews. The reviewing company reads its own; others read it wherever the reviewed playbook (repository_id) is visible, unless an operator hid it; operators read hidden ones too. Written by the reviewing company only, with its own fork of the playbook (rls_is_own_fork_of).',
   ),
 
   audit_log: org('Append-only. Rows with null org_id are platform-level: operators only.'),

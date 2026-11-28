@@ -1,11 +1,11 @@
 /**
  * People in an organisation: list them, invite by email, change a role, remove someone, leave.
  *
- * Core authorises with the C7 matrix first (defineService), then Better Auth writes member and
- * invitation through the sign-in connection, then the audit row is written. PERMISSION_RULES
+ * Core authorises with the permission matrix first (defineService), then Better Auth writes member
+ * and invitation through the sign-in connection, then the audit row is written. PERMISSION_RULES
  * owner-protection: an admin cannot remove an owner, change an owner's role or make anyone an
- * owner, and an organisation always keeps at least one owner. Changes to one organisation's
- * members are serialised with a transaction lock, so two owners cannot both step down at once.
+ * owner, and an organisation always keeps at least one owner. Changes to one organisation's members
+ * are serialised with a transaction lock, so two owners cannot both step down at once.
  */
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { HubError, ORG_ROLES, type Actor, type OrgRole } from '@hub/contracts';
@@ -221,9 +221,9 @@ const parseLeave = inputSchema<{ organizationId: string }>({
 });
 
 /**
- * The person leaves the organisation the actor is acting in. Any member may, except the last
- * owner. C7 has no matrix row for leaving (it is not managing other people), so it is recorded
- * as member.leave; the audit row is written while the person is still a member.
+ * The person leaves the organisation the actor is acting in. Any member may, except the last owner.
+ * the permission matrix has no matrix row for leaving (it is not managing other people), so it is
+ * recorded as member.leave; the audit row is written while the person is still a member.
  */
 export async function leaveOrganization(
   db: Database,

@@ -1,8 +1,8 @@
 /**
- * copyRelease (C3 FORK_RULES release-only-copy and knowledge-only, UPDATE_RULES copy-release):
- * copies one released commit, its tree and its entries from one repository into another, for
- * forks and updates from source. Nothing earlier is copied: the commit's parents are recorded in
- * its body but not brought across, so the target's history starts at this commit.
+ * copyRelease (FORK_RULES release-only-copy and knowledge-only, UPDATE_RULES copy-release): copies
+ * one released commit, its tree and its entries from one repository into another, for forks and
+ * updates from source. Nothing earlier is copied: the commit's parents are recorded in its body but
+ * not brought across, so the target's history starts at this commit.
  */
 import { HubError, type Commit, type EntryObject, type TreeObject } from '@hub/contracts';
 import { schema, type Transaction } from '@hub/db';

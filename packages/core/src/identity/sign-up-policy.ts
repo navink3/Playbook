@@ -1,7 +1,7 @@
 /**
- * Who may create an account (the owner's decision after the review of Wave 9). By default anyone
- * who reaches the Hub may, as the plan says: any organisation can publish and consume. A hosted
- * copy for design partners can set SIGN_UP=invited, and then only two kinds of address may:
+ * Who may create an account. By default anyone who reaches the Hub may: any organisation can
+ * publish and consume. A hosted copy for design partners can set SIGN_UP=invited, and then only two
+ * kinds of address may:
  *
  * - one with an invitation waiting, from any organisation (not expired, not yet accepted);
  * - one listed in SIGN_UP_ALLOWED: whole addresses or "@domain" entries, separated by commas,

@@ -1,8 +1,7 @@
 /**
- * Change request 012, part 2: what a company-private entry links to is checked in every
- * repository kind, through the repository services themselves (checkEntries), not only through
- * putBrainEntry. Here: data links and private notes in a company's own knowledge repository.
- * Real PostgreSQL, as hub_app.
+ * What a company-private entry links to is checked in every repository kind, through the repository
+ * services themselves (checkEntries), not only through putBrainEntry. Here: data links and private
+ * notes in a company's own knowledge repository. Real PostgreSQL, as hub_app.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createDraft, putDraftEntry, saveVersion } from '../src/index.js';
@@ -45,7 +44,7 @@ async function setUp() {
   return { org, repo, draft, requirementId, put };
 }
 
-describe('change request 012: link checks in every repository', () => {
+describe('link checks in every repository', () => {
   it('a data link in a knowledge repository must point at the organisation’s own data', async () => {
     const { org, repo, draft, requirementId, put } = await setUp();
     const own = await insertDataset(h, org.id, org.owner.id, ['revenue']);

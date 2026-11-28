@@ -1,8 +1,8 @@
 /**
- * Access tokens and AI agent accounts (C7 token scopes, agents-ceiling; C9 Access). A token lets a
- * program or an AI tool act through the API as a person, or as an AI agent working for a person,
- * in one organisation and within its scopes. Tokens are hashed at rest and can be revoked;
- * disabling an agent revokes its tokens.
+ * Access tokens and AI agent accounts (token scopes, agents-ceiling, Access). A token lets a
+ * program or an AI tool act through the API as a person, or as an AI agent working for a person, in
+ * one organisation and within its scopes. Tokens are hashed at rest and can be revoked; disabling
+ * an agent revokes its tokens.
  *
  * Who may do what:
  * - Everyone in the organisation manages their own tokens (token.manage-own), including tokens
@@ -65,7 +65,7 @@ export interface AgentAccount {
   disabledAt?: string;
 }
 
-/** The roles an AI agent can be given as its ceiling (C9 AgentCreate). */
+/** The roles an AI agent can be given as its ceiling (AgentCreate). */
 export const AGENT_ROLE_CEILINGS = ['editor', 'viewer'] as const;
 /** The longest name a token or an AI agent may have. */
 export const MAX_ACCESS_NAME_LENGTH = 100;

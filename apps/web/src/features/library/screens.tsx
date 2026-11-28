@@ -1,8 +1,8 @@
 /**
- * The library (C10 /library) and an author's page (C10 /creators/[orgSlug]), as server
- * components (WP-19). Every read goes through @hub/core with the request's actor, so the library
- * shows only released repositories the person's organisation may see, and an author the person
- * cannot see is the not-found screen.
+ * The library (/library) and an author's page (/creators/[orgSlug]), as server components. Every
+ * read goes through @hub/core with the request's actor, so the library shows only released
+ * repositories the person's organisation may see, and an author the person cannot see is the
+ * not-found screen.
  */
 import Link from 'next/link';
 import { notFound } from 'next/navigation';

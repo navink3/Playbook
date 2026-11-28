@@ -1,11 +1,11 @@
 /**
- * The Company Brain (C2 brain types, C3 REPOSITORY_KIND_RULES brain): the organisation's one
- * private repository of kind brain. What the brain services return, and the named constants the
+ * The Company Brain (brain types, REPOSITORY_KIND_RULES brain): the organisation's one private
+ * repository of kind brain. What the brain services return, and the named constants the
  * missing-information list is built from.
  */
 import type { RepositoryDetails } from '../repositories/index.js';
 
-/** The name a Company Brain is created with (C10 TERMS brain). */
+/** The name a Company Brain is created with (TERMS brain). */
 export const BRAIN_NAME = 'Company Brain';
 
 /**
@@ -37,7 +37,7 @@ export { BRAIN_RELATIONSHIP_TYPE } from '../links/index.js';
 export const MISSING_ITEM_KINDS = ['no-entries', 'required-field', 'assumption'] as const;
 export type MissingItemKind = (typeof MISSING_ITEM_KINDS)[number];
 
-/** One piece of information the Company Brain is still missing (C9 MissingItem). */
+/** One piece of information the Company Brain is still missing (MissingItem). */
 export interface MissingItem {
   /** Stable while the item stays missing: type:<typeId>, field:<entryId>:<fieldKey> or confirm:<entryId>. */
   key: string;
@@ -59,7 +59,7 @@ export interface MissingItemPage {
   nextCursor?: string;
 }
 
-/** A typed relationship between two brain entries (C9 Relationship). */
+/** A typed relationship between two brain entries (Relationship). */
 export interface Relationship {
   /** The relationship entry's id. */
   id: string;
@@ -78,7 +78,7 @@ export interface RelationshipPage {
   nextCursor?: string;
 }
 
-/** The Company Brain as getBrain returns it (C9 Brain). */
+/** The Company Brain as getBrain returns it (Brain). */
 export interface Brain {
   repository: RepositoryDetails;
   /** True when the company profile exists and none of its required fields is empty. */

@@ -1,4 +1,4 @@
--- Change request 006: releases are immutable in the database, not only in the service layer.
+-- Releases are immutable in the database, not only in the service layer.
 -- Idempotent: applied on every migration run.
 --
 -- 1. A release row can never be updated, and can be deleted only when its repository (or the

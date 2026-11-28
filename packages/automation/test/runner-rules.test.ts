@@ -1,6 +1,6 @@
 /**
- * The runner's other rules (WP-29): control flow, chains and event triggers, who a run acts as,
- * limits, test runs, cancelling, approvals that expire, events and isolation.
+ * The runner's other rules: control flow, chains and event triggers, who a run acts as, limits,
+ * test runs, cancelling, approvals that expire, events and isolation.
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -76,15 +76,15 @@ function event(name: HubEvent['name'], payload: HubEvent['payload'], orgId = org
 
 beforeAll(async () => {
   h = await createRunnerHarness();
-  org = await h.organisation('WP-29 Rules Ironmongers');
-  outside = await h.organisation('WP-29 Rules Outsiders');
+  org = await h.organisation('Rules Ironmongers');
+  outside = await h.organisation('Rules Outsiders');
 });
 
 afterAll(async () => {
   await h?.close();
 });
 
-describe('WP-29 runner rules', () => {
+describe('runner rules', () => {
   it('follows a chosen path and repeats steps for each item, recording skipped steps and decisions', async () => {
     const s = script();
     const runner = createRunner({ executors: testExecutors(s) });
@@ -178,7 +178,7 @@ describe('WP-29 runner rules', () => {
   });
 
   it('stops a chain of automations after three and records where it stopped', async () => {
-    const chainOrg = await h.organisation('WP-29 Rules Chain Bakery');
+    const chainOrg = await h.organisation('Rules Chain Bakery');
     const s = script();
     const runner = createRunner({ executors: testExecutors(s) });
     const first = await h.automation(chainOrg, spec('Chain one', [calc('one', '1')]));
@@ -228,7 +228,7 @@ describe('WP-29 runner rules', () => {
   });
 
   it('does not run as a person who may no longer run it: the automation is paused and audited', async () => {
-    const lostOrg = await h.organisation('WP-29 Rules Lost Florist');
+    const lostOrg = await h.organisation('Rules Lost Florist');
     const runner = createRunner({ executors: testExecutors(script()) });
     const leaver = await h.member(lostOrg.id, 'approver', 'Leaver');
     const scheduled = await h.automation(
@@ -254,7 +254,7 @@ describe('WP-29 runner rules', () => {
         )
       ).rows[0].n,
     ).toBe(0);
-    // Why it was paused is kept with it, for the screens (change request 027 B).
+    // Why it was paused is kept with it, for the screens.
     expect(
       (
         await h.owner.query(`select state, paused_reason from automations where id = $1`, [
@@ -447,7 +447,7 @@ describe('WP-29 runner rules', () => {
   });
 
   it('limits the runs an organisation starts in a day', async () => {
-    const busy = await h.organisation('WP-29 Rules Busy Dairy');
+    const busy = await h.organisation('Rules Busy Dairy');
     await h.owner.query(
       `insert into organization_limits (org_id, automation_runs_per_day) values ($1, 2)`,
       [busy.id],
@@ -498,8 +498,8 @@ describe('WP-29 runner rules', () => {
       'check:simulated',
       'tell:simulated',
     ]);
-    // C5 1.1.0 (change request 027 C): a simulated step keeps its description in `simulated`,
-    // in the run record as stored, and is not dressed up as a decision.
+    // A simulated step keeps its description in `simulated`, in the run record as stored, and is
+    // not dressed up as a decision.
     expect(result.run?.steps[2]?.simulated).toEqual({ description: 'Would tell the owners.' });
     expect(result.run?.steps[2]?.decision).toBeUndefined();
     expect(result.run?.steps[1]?.simulated?.description).toContain('nobody is asked to approve');
@@ -517,7 +517,7 @@ describe('WP-29 runner rules', () => {
     expect((await queuedEvents(since)).filter((e) => e.payload.automationId === draft.id)).toEqual(
       [],
     );
-    // Agents may test, never run live (C7).
+    // Agents may test, never run live.
     const agentId = randomUUID();
     await h.owner.query(
       `insert into agent_accounts (id, org_id, name, role_ceiling, created_by) values ($1, $2, 'Helper', 'editor', $3)`,
@@ -606,7 +606,7 @@ describe('WP-29 runner rules', () => {
   });
 
   it('tells approvers an approval is needed and the builder when a run fails', async () => {
-    const tellOrg = await h.organisation('WP-29 Rules Telling Mill');
+    const tellOrg = await h.organisation('Rules Telling Mill');
     const s = script();
     s.failTimes.set('broken', 99);
     const runner = createRunner({ executors: testExecutors(s) });
@@ -638,8 +638,8 @@ describe('WP-29 runner rules', () => {
     ).toBe(false);
   });
 
-  it('tells the roles and people a spec names in onFailure.notify when a run fails (change request 027 E)', async () => {
-    const tellOrg = await h.organisation('WP-29 Rules Failure Notice Dairy');
+  it('tells the roles and people a spec names in onFailure.notify when a run fails', async () => {
+    const tellOrg = await h.organisation('Rules Failure Notice Dairy');
     const s = script();
     s.failTimes.set('broken', 99);
     const runner = createRunner({ executors: testExecutors(s) });
@@ -666,12 +666,12 @@ describe('WP-29 runner rules', () => {
       expect(row).toMatchObject({ event: 'automation.run-failed', title: 'Stock count failed' });
   });
 
-  it('records the sources a step read, through the run limits (change request 028 B)', async () => {
-    const sourceOrg = await h.organisation('WP-29 Rules Sources Bakery');
+  it('records the sources a step read, through the run limits', async () => {
+    const sourceOrg = await h.organisation('Rules Sources Bakery');
     const datasetId = randomUUID();
     const services: StepServices = {
       ...formulaOnlyServices(),
-      // C5 1.1.0: a read gives its sources with its value, whatever services the runner wraps.
+      // A read gives its sources with its value, whatever services the runner wraps.
       readBinding: async () => ({
         value: [{ revenue: 1200 }],
         sources: [{ kind: 'dataset', datasetId, version: 1 }],

@@ -1,8 +1,8 @@
 /**
- * When a schedule next starts a run (change request 042: progress shows the next scheduled run).
- * Works in the schedule's own time zone, minute by minute only where it has to: a day that does
- * not match is skipped whole, an hour that does not match is skipped whole. Daylight saving is
- * handled by reading the local time again after every jump.
+ * When a schedule next starts a run (progress shows the next scheduled run). Works in the
+ * schedule's own time zone, minute by minute only where it has to: a day that does not match is
+ * skipped whole, an hour that does not match is skipped whole. Daylight saving is handled by
+ * reading the local time again after every jump.
  */
 import { parseSchedule, type Schedule } from './schedule.js';
 

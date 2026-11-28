@@ -1,8 +1,7 @@
 /**
- * WP-37 readiness tests: the backup and restore check (scripts/tests) and the security review's
- * proofs (tests/security). Kept out of `npm test`: they run the real backup and
- * restore through Docker, and each security proof is marked with its finding.
- *
+ * Readiness tests: the backup and restore check (scripts/tests) and the security tests
+ * (tests/security). Kept out of `npm test`: they run the real backup and restore through Docker,
+ * and each security proof is marked with its finding.
  *   npx vitest run --config scripts/readiness.vitest.config.ts
  */
 import { fileURLToPath } from 'node:url';

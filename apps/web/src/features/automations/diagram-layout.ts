@@ -1,8 +1,8 @@
 /**
- * Lays out an automation's workflow as a diagram (WP-32): a start box, one box per step in order
- * from top to bottom, for-each steps as a box holding their own steps, and an end box. Arrows
- * show what comes next: the next step, a jump, each path of a choose-a-path step, and where a
- * step goes if it fails. Pure, so it is tested without a browser; workflow-diagram.tsx draws it.
+ * Lays out an automation's workflow as a diagram: a start box, one box per step in order from top
+ * to bottom, for-each steps as a box holding their own steps, and an end box. Arrows show what
+ * comes next: the next step, a jump, each path of a choose-a-path step, and where a step goes if it
+ * fails. Pure, so it is tested without a browser; workflow-diagram.tsx draws it.
  */
 import type { AutomationSpec, RiskClass, Step, StepRunStatus } from '@hub/contracts';
 import { stepKindLabel } from './labels';

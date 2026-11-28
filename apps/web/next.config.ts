@@ -3,12 +3,12 @@ import { dirname, join } from 'node:path';
 import type { NextConfig } from 'next';
 
 /**
- * Headers sent with every page and response (security review S-08): no other site may show the
- * Hub in a frame (so nobody can be tricked into clicking Approve inside someone else's page),
- * browsers must not guess content types, other sites see only the Hub's address in Referer, and,
- * when the Hub is served over HTTPS, browsers keep to HTTPS for a year. Screens also get the full
- * content security policy, with a new nonce each request, from proxy.ts
- * (content-security-policy.ts); the frame-ancestors policy here covers the API and MCP too.
+ * Headers sent with every page and response: no other site may show the Hub in a frame (so nobody
+ * can be tricked into clicking Approve inside someone else's page), browsers must not guess content
+ * types, other sites see only the Hub's address in Referer, and, when the Hub is served over HTTPS,
+ * browsers keep to HTTPS for a year. Screens also get the full content security policy, with a new
+ * nonce each request, from proxy.ts (content-security-policy.ts); the frame-ancestors policy here
+ * covers the API and MCP too.
  */
 export function securityHeaders(appUrl: string | undefined): { key: string; value: string }[] {
   const headers = [
@@ -24,10 +24,10 @@ export function securityHeaders(appUrl: string | undefined): { key: string; valu
 
 /**
  * Reads the nearest .env above a folder into the environment, without replacing anything already
- * set; returns the file it read. These headers are fixed when the app is built, and the build
- * reads settings files only from apps/web, not from the workspace's .env where the Hub keeps
- * them: without this a hosted copy would be built without the "always use HTTPS" header (review
- * after Wave 9, finding 10). The same rule as core's loadWorkspaceEnvironment.
+ * set; returns the file it read. These headers are fixed when the app is built, and the build reads
+ * settings files only from apps/web, not from the workspace's .env where the Hub keeps them:
+ * without this a hosted copy would be built without the "always use HTTPS" header. The same rule as
+ * core's loadWorkspaceEnvironment.
  */
 export function loadWorkspaceSettings(from: string = process.cwd()): string | undefined {
   for (let dir = from; ; dir = dirname(dir)) {

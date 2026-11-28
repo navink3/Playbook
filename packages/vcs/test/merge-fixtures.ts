@@ -1,7 +1,7 @@
 /**
  * Fixtures for compare and merge tests: generated trees of entries with text, number, list and
  * rich-text fields (fast-check), and helpers to commit real base-type entries with chosen
- * provenance.
+ * Provenance.
  */
 import fc from 'fast-check';
 import { sql } from 'drizzle-orm';

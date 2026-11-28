@@ -22,7 +22,7 @@ export function automationJobHandlers(db: Database, runner: Runner): JobHandlers
       try {
         await runner.advance(db, job);
       } catch (error) {
-        // Logged every time, so the cause is on record (review after Wave 9, finding 6).
+        // Logged every time, so the cause is on record.
         console.error(
           `Automation run ${job.runId}: try ${attempt?.number ?? 1} could not carry it on: ${
             error instanceof Error ? error.message : String(error)

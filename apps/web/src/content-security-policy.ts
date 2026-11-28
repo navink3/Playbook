@@ -1,9 +1,9 @@
 /**
- * The content security policy every screen is sent with (security review S-08, the fuller
- * policy). proxy.ts makes a fresh nonce for each request and sends this policy, so a browser
- * runs only the scripts Next.js itself puts on the page (each carries the nonce, and the scripts
- * they load are trusted through 'strict-dynamic'): a script injected into a page, inline or from
- * another site, does not run. Nothing is loaded from, sent to or framed by another site.
+ * The content security policy every screen is sent with. proxy.ts makes a fresh nonce for each
+ * request and sends this policy, so a browser runs only the scripts Next.js itself puts on the page
+ * (each carries the nonce, and the scripts they load are trusted through 'strict-dynamic'): a
+ * script injected into a page, inline or from another site, does not run. Nothing is loaded from,
+ * sent to or framed by another site.
  *
  * Styles may be inline: React and the workflow diagram set style attributes, which a nonce cannot
  * cover, and a style cannot run code. In development React needs eval for its error overlay; a

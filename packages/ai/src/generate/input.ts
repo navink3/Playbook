@@ -1,7 +1,7 @@
 /**
  * The input of generateStructured, checked before anything else happens. Every problem is listed
- * with its field path. Sources are checked variant by variant (C4 SourceRef): pointers only, no
- * other fields.
+ * with its field path. Sources are checked variant by variant (SourceRef): pointers only, no other
+ * fields.
  */
 import {
   SOURCE_KINDS,

@@ -1,9 +1,9 @@
 /**
- * C7 Permissions and visibility.
+ * Permission Permissions and visibility.
  *
- * Every action is decided by `can(actor, action, resource)` (WP-06), driven by PERMISSION_MATRIX.
- * Row-level security (WP-01) enforces organisation boundaries underneath, so a bug in the
- * application cannot expose another organisation's rows.
+ * Every action is decided by `can(actor, action, resource)`, driven by PERMISSION_MATRIX. Row-level
+ * security enforces organisation boundaries underneath, so a bug in the application cannot expose
+ * another organisation's rows.
  */
 
 export const CONTRACT_VERSION_PERMISSIONS = '1.2.0';
@@ -112,12 +112,12 @@ export const PERMISSION_MATRIX = {
   'automation.approve':           'N N N D D D D D',
   'automation.activate':          'A A A D D D D D',
   'automation.pause':             'A A A A D D D D',
-  /** The organisation's pause switch for all its automations, and resuming (change request 027). */
+  /** The organisation's pause switch for all its automations, and resuming. */
   'automation.pause-all':         'A A D D D D D D',
   'automation.retire':            'A A D D D D D D',
   'automation.run-manual':        'A A A A D D D D',
   'run.view':                     'A A A A A D A D',
-  /** Reading the reports live runs saved (change request 028; saving one is automation.run-manual). */
+  /** Reading the reports live runs saved (saving one is automation.run-manual). */
   'report.view':                  'A A A A A D A D',
   'run.decide-approval':          'A A A D D D D D',
 
@@ -129,8 +129,8 @@ export const PERMISSION_MATRIX = {
   // notifications
   'notification.manage-own':      'A A A A A A D D',
 
-  // ratings and reviews of playbooks (change request 046). Writing is decided on the playbook, so a
-  // company outside it is a reader, and also needs repo.create in its own organisation.
+  // ratings and reviews of playbooks. Writing is decided on the playbook, so a company outside it
+  // is a reader, and also needs repo.create in its own organisation.
   'review.write':                 'A A A A D A D D',
   /** The publisher's one reply under a review of its playbook. */
   'review.reply':                 'A A A A D D D D',
@@ -143,7 +143,7 @@ export const PERMISSION_MATRIX = {
   'operator.view-usage':          'D D D D D D D A',
   'operator.set-limits':          'D D D D D D D A',
   'operator.view-audit':          'D D D D D D D A',
-  /** Hiding a review that breaks the rules, and showing it again (change request 046). */
+  /** Hiding a review that breaks the rules, and showing it again. */
   'operator.moderate-reviews':    'D D D D D D D A',
 } as const satisfies Record<string, string>;
 
@@ -258,6 +258,6 @@ export const PERMISSION_RULES = [
   'organisation-directory: an organisation is visible only to its members, to organisations in a group with it, and to anyone who can read a release of one of its repositories. Organisations cannot be listed or searched otherwise.',
   "cross-organisation-writes: writing another organisation's rows is possible only through the operations in CROSS_ORG_OPERATIONS (@hub/db), each audited and limited to named tables and one target organisation.",
   "composite: COMPOSITE_ACTIONS lists actions that also need a second action in the actor's own organisation.",
-  "automation-versions: an automation's versions are written to its repository's main version by core/automations under automation.edit, by people and agents, whatever the repository's review rule; the automation's own test run and approval are its review, and a draft automation cannot run (change request 031 D).",
-  "reports: reports saved by live runs are read with report.view, inside the organisation only (brain-private); saving one, and sending a run's message or email, is automation.run-manual on the run, so agents never write them (change request 028 C).",
+  "automation-versions: an automation's versions are written to its repository's main version by core/automations under automation.edit, by people and agents, whatever the repository's review rule; the automation's own test run and approval are its review, and a draft automation cannot run.",
+  "reports: reports saved by live runs are read with report.view, inside the organisation only (brain-private); saving one, and sending a run's message or email, is automation.run-manual on the run, so agents never write them.",
 ] as const;

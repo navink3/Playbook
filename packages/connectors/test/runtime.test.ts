@@ -191,7 +191,7 @@ async function connect(
 const connectTestApp = (toolIds: string[]) => connect(TEST_CONNECTOR_ID, toolIds, { apiKey: KEY });
 
 describe('builtin tools', () => {
-  it('2. A tool call with invalid input is rejected before it reaches the connector', async () => {
+  it('A tool call with invalid input is rejected before it reaches the connector', async () => {
     const connection = await connectTestApp(['create-record', 'list-records']);
     const runtime = h.runtime(owner);
 
@@ -246,7 +246,7 @@ describe('builtin tools', () => {
     expect(h.app.records(connection.id)).toHaveLength(1);
   });
 
-  it('3. Invalid incoming data is rejected with the standard error', async () => {
+  it('Invalid incoming data is rejected with the standard error', async () => {
     const connection = await connectTestApp(['list-records']);
     const runtime = h.runtime(owner);
     h.app.seed(connection.id, [
@@ -301,7 +301,7 @@ describe('builtin tools', () => {
     });
   });
 
-  it('7. A tool not granted is refused with TOOL_NOT_PERMITTED; a test-mode call makes no write', async () => {
+  it('A tool not granted is refused with TOOL_NOT_PERMITTED; a test-mode call makes no write', async () => {
     const connection = await connectTestApp([]);
     const runtime = h.runtime(owner);
     await expectHubError(
@@ -446,7 +446,7 @@ describe('http tools', () => {
     expect(sent).toHaveLength(0);
   });
 
-  it('S-02: a new version of the test app with web tools gets the same address checks as any app', async () => {
+  it('a new version of the test app with web tools gets the same address checks as any app', async () => {
     const localTestApp: ConnectorDefinition = {
       ...WEB_DEFINITION,
       id: TEST_CONNECTOR_ID,

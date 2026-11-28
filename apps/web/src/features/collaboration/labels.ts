@@ -13,7 +13,7 @@ import {
 } from '@hub/contracts';
 import { actionNamed } from '../repository/labels';
 
-/** Paths of the collaboration screens (C10 screen map). */
+/** Paths of the collaboration screens (screen map). */
 export const collaborationPaths = {
   fork: (id: string) => `/repositories/${id}/fork`,
   updates: (id: string, query = '') => `/repositories/${id}/updates${query}`,
@@ -119,7 +119,7 @@ export const FORM_NAMES = {
 };
 
 /**
- * Whether a role may review change requests at all (C7 cr.review). "N" allows everyone but the
+ * Whether a role may review change requests at all (cr.review). "N" allows everyone but the
  * request's authors, which the service checks; outsiders never review.
  */
 export function mayReview(role: OrgRole | null): boolean {
@@ -129,8 +129,8 @@ export function mayReview(role: OrgRole | null): boolean {
 }
 
 /**
- * Whether a role may close a change request (C7 cr.close): "A" any request, "O" only one the
- * person opened, or for an outsider one their organisation contributed. Outsiders read as reader.
+ * Whether a role may close a change request (cr.close): "A" any request, "O" only one the person
+ * opened, or for an outsider one their organisation contributed. Outsiders read as reader.
  */
 export function mayClose(role: OrgRole | null, ownRequest: boolean): boolean {
   const decision = decisionFor(actionNamed('crClose'), role ?? 'reader');

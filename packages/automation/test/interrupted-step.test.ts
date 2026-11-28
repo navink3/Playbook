@@ -1,8 +1,8 @@
 /**
- * Review after Wave 9, finding 5: a step that acts outside the Hub (an email, a notice to people,
- * an app action) and was under way when its worker stopped is not carried out again. Nobody can
- * tell whether it happened, so the run stops there, whatever the step's error path says, and the
- * people told of failed runs are told. Before the fix the step simply ran again.
+ * A step that acts outside the Hub (an email, a notice to people, an app action) and was under way
+ * when its worker stopped is not carried out again. Nobody can tell whether it happened, so the run
+ * stops there, whatever the step's error path says, and the people told of failed runs are told.
+ * Before the fix the step simply ran again.
  *
  * A worker that died mid-step is stood in for by a runner whose step never finishes: the step's
  * record is left "running", exactly as a killed process leaves it (runner.test.ts, acceptance 2,
@@ -71,7 +71,7 @@ async function runLeftIn(stepId: string, steps: Step[], mode: 'live' | 'test', n
   return { run, firstWorkerCalls };
 }
 
-describe('review finding 5: an interrupted step that acts outside the Hub is not repeated', () => {
+describe('an interrupted step that acts outside the Hub is not repeated', () => {
   it('a live notice left under way: not sent again, the run stops there, and people are told', async () => {
     const { run, firstWorkerCalls } = await runLeftIn(
       'tell',

@@ -1,4 +1,4 @@
--- WP-01 row-level security policies, one block per table in TABLE_ISOLATION
+-- Row-level security policies, one block per table in TABLE_ISOLATION
 -- (packages/db/src/schema/index.ts). Idempotent: every policy in the public schema is dropped and
 -- recreated on each migration run, so this file is the single statement of them.
 --
@@ -132,7 +132,7 @@ CREATE POLICY invitation_select ON public.invitation FOR SELECT TO hub_app
   USING (organization_id = (SELECT public.rls_org_id()));
 
 -- organization_settings: read and written by the organisation only, since the row holds who
--- paused its automations and when (S-13). Its directory fields (industry, publisher text) are
+-- paused its automations and when. Its directory fields (industry, publisher text) are
 -- read elsewhere through rls_organization_directory, under the directory rule.
 CREATE POLICY organization_settings_select ON public.organization_settings FOR SELECT TO hub_app
   USING (org_id = (SELECT public.rls_org_id()));
@@ -343,7 +343,7 @@ CREATE POLICY search_documents_update ON public.search_documents FOR UPDATE TO h
 CREATE POLICY search_documents_delete ON public.search_documents FOR DELETE TO hub_app
   USING (org_id = (SELECT public.rls_org_id()));
 
--- playbook_reviews (change request 046): the reviewing company reads and writes its own, and only
+-- playbook_reviews: the reviewing company reads and writes its own, and only
 -- with its own fork of the playbook. Everyone who can see the playbook reads it unless an
 -- operator hid it; operators who can see the playbook read hidden ones too.
 CREATE POLICY playbook_reviews_select ON public.playbook_reviews FOR SELECT TO hub_app
@@ -391,8 +391,8 @@ CREATE POLICY playbook_review_moderation_delete ON public.playbook_review_modera
   TO hub_app
   USING ((SELECT public.rls_is_operator()) AND org_id = (SELECT public.rls_org_id()));
 
--- fork_adoptions: written by the forking organisation (fork_org_id) about its own fork of the source
--- owner's (org_id) repository; both read it.
+-- fork_adoptions: written by the forking organisation (fork_org_id) about its own fork of the
+-- source owner's (org_id) repository; both read it.
 CREATE POLICY fork_adoptions_select ON public.fork_adoptions FOR SELECT TO hub_app
   USING (fork_org_id = (SELECT public.rls_org_id()) OR org_id = (SELECT public.rls_org_id()));
 CREATE POLICY fork_adoptions_insert ON public.fork_adoptions FOR INSERT TO hub_app
@@ -576,7 +576,7 @@ CREATE POLICY notification_preferences_delete ON public.notification_preferences
 
 -- shared_metrics: written by the sharing (member) organisation, to its group's owner only; the
 -- owner reads it while it is not revoked and the sharing organisation is still an active member
--- (change request 034 B: a company that leaves or is removed stops sharing at once).
+-- (a company that leaves or is removed stops sharing at once).
 CREATE POLICY shared_metrics_select ON public.shared_metrics FOR SELECT TO hub_app
   USING (org_id = (SELECT public.rls_org_id())
     OR (owner_org_id = (SELECT public.rls_org_id()) AND revoked_at IS NULL

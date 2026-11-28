@@ -1,7 +1,7 @@
 /**
- * Cited answers (WP-28, C9 askQuestion): the shapes, limits and words of an answer. An answer is
- * a list of statements, each resting on one or more entries at the version they were read at
- * (C4 SourceRef). A statement with no source is never given (C4 no-source-no-statement).
+ * Cited answers (askQuestion): the shapes, limits and words of an answer. An answer is a list of
+ * statements, each resting on one or more entries at the version they were read at (SourceRef). A
+ * statement with no source is never given (no-source-no-statement).
  */
 import type { ResolvedSource, SourceRef } from '@hub/contracts';
 
@@ -17,10 +17,10 @@ export const MAX_RETRIEVED_ENTRIES = 12;
 /** Most statements one answer may hold. */
 export const MAX_STATEMENTS = 20;
 
-/** Longest question (C9 AnswerRequest). */
+/** Longest question (AnswerRequest). */
 export const MAX_QUESTION_LENGTH = 2000;
 
-/** What a question is asked of (C9 AnswerRequest scope). */
+/** What a question is asked of (AnswerRequest scope). */
 export const ANSWER_SCOPE_KINDS = ['repository', 'brain'] as const;
 export type AnswerScopeKind = (typeof ANSWER_SCOPE_KINDS)[number];
 
@@ -32,14 +32,14 @@ export interface AnswerScope {
 
 export type EntrySource = Extract<SourceRef, { kind: 'entry' }>;
 
-/** One statement of an answer (C9 Answer statements): its text and the entries it rests on. */
+/** One statement of an answer (Answer statements): its text and the entries it rests on. */
 export interface AnswerStatement {
   text: string;
   /** At least one, each an entry at the version it was read at. */
   sources: EntrySource[];
 }
 
-/** The stored and returned answer (C9 Answer, C8 answer_queries.answer). */
+/** The stored and returned answer (Answer, answer_queries.answer). */
 export interface CitedAnswer {
   statements: AnswerStatement[];
   /** True when nothing the asker may read answers the question: "not enough information". */
@@ -47,10 +47,10 @@ export interface CitedAnswer {
 }
 
 /**
- * A source of a statement as this reader sees it: resolveSources' label, and a link that opens
- * the entry at the version cited (`/repositories/<id>/entries/<entryId>?at=<versionId>`; a
- * Company Brain entry `/company/entries/<entryId>?at=<versionId>`, change request 030 C). A source
- * the reader can no longer open has no link.
+ * A source of a statement as this reader sees it: resolveSources' label, and a link that opens the
+ * entry at the version cited (`/repositories/<id>/entries/<entryId>?at=<versionId>`; a Company
+ * Brain entry `/company/entries/<entryId>?at=<versionId>`). A source the reader can no longer open
+ * has no link.
  */
 export type AnswerSourceLink = ResolvedSource;
 

@@ -1,5 +1,5 @@
 {
-  "$comment": "C9 MCP tools. Built by scripts/contracts/build-api.mjs. Each tool calls exactly one API operation, with the same permissions. Write tools never publish, accept, approve or activate anything: those need a person.",
+  "$comment": "MCP tools. Built by scripts/contracts/build-api.mjs. Each tool calls exactly one API operation, with the same permissions. Write tools never publish, accept, approve or activate anything: those need a person.",
   "version": "1.0.0",
   "tools": [
     {

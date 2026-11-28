@@ -1,10 +1,9 @@
 /**
- * Generating an automation on screen (WP-33's service, its screens built after the review of
- * Wave 9). People sign up through the screens; the expert's playbook, the company's Company Brain
- * fact, its fork and the data link are made through @hub/core as those people (linking on screen
- * is tested in adaptation.spec.ts). Everything about generating is done on screen. The server has
- * no AI key, so only a recipe with a workflow template can be turned into an automation; the AI
- * paths say AI is not connected and offer the way to build it by hand.
+ * Generating an automation on screen. People sign up through the screens; the expert's playbook,
+ * the company's Company Brain fact, its fork and the data link are made through @hub/core as those
+ * people (linking on screen is tested in adaptation.spec.ts). Everything about generating is done
+ * on screen. The server has no AI key, so only a recipe with a workflow template can be turned into
+ * an automation; the AI paths say AI is not connected and offer the way to build it by hand.
  */
 import { createRequire } from 'node:module';
 import { randomBytes } from 'node:crypto';
@@ -238,7 +237,7 @@ test.afterAll(async () => {
   await companyContext?.close();
 });
 
-test('1. A ready recipe becomes a draft automation from the Adapt page, to be checked and approved', async () => {
+test('A ready recipe becomes a draft automation from the Adapt page, to be checked and approved', async () => {
   test.setTimeout(300_000);
   const page = await companyContext.newPage();
   await visit(page, `/repositories/${forkId}/adapt`);
@@ -275,7 +274,7 @@ test('1. A ready recipe becomes a draft automation from the Adapt page, to be ch
   await page.close();
 });
 
-test('2. The automations screen lists the recipes; without AI, the AI paths offer building by hand', async () => {
+test('The automations screen lists the recipes; without AI, the AI paths offer building by hand', async () => {
   test.setTimeout(300_000);
   const page = await companyContext.newPage();
   await visit(page, '/automations');

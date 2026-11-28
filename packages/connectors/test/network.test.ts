@@ -46,7 +46,7 @@ describe('addresses', () => {
       expect(isNonPublicAddress(address), address).toBe(false);
   });
 
-  it('S-17: refuses every IPv6 form that carries or reaches a private address', () => {
+  it('refuses every IPv6 form that carries or reaches a private address', () => {
     for (const address of [
       // 6to4 carrying 127.0.0.1, 192.168.1.1 and 10.0.0.1.
       '2002:7f00:1::',
@@ -210,7 +210,7 @@ describe('tool addresses', () => {
   });
 });
 
-describe('S-02 connector settings', () => {
+describe('connector settings', () => {
   const keyring = createKeyring(Buffer.alloc(32, 3).toString('base64'));
   const auth = (id: string, secret: string): Extract<ConnectorAuth, { kind: 'oauth2' }> => ({
     kind: 'oauth2',

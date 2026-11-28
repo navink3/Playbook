@@ -1,7 +1,7 @@
 /**
- * What the portfolio services return (C9 Portfolios: Adoption, UpdateRecommendation,
- * SharedMetric). A portfolio owner sees which members forked which release and the metrics a
- * member chose to share, never fork content, the Company Brain, data or runs (C7 portfolio-limits).
+ * What the portfolio services return (Portfolios: Adoption, UpdateRecommendation, SharedMetric). A
+ * portfolio owner sees which members forked which release and the metrics a member chose to share,
+ * never fork content, the Company Brain, data or runs (portfolio-limits).
  */
 import type { QuantityValue } from '@hub/contracts';
 import type { ReleaseSummary, RepositoryDetails } from '../repositories/index.js';
@@ -13,7 +13,7 @@ export interface PortfolioRepository {
   latestRelease: ReleaseSummary | null;
 }
 
-/** One active member organisation's adoption of one repository (C9 Adoption member). */
+/** One active member organisation's adoption of one repository (Adoption member). */
 export interface MemberAdoption {
   orgId: string;
   name: string;
@@ -35,13 +35,13 @@ export interface RepositoryAdoption {
   members: MemberAdoption[];
 }
 
-/** C9 Adoption: for each released repository in the library, which members forked which release. */
+/** Adoption: for each released repository in the library, which members forked which release. */
 export interface PortfolioAdoption {
   groupId: string;
   repositories: RepositoryAdoption[];
 }
 
-/** C9 UpdateRecommendation, with what the screens show. */
+/** UpdateRecommendation, with what the screens show. */
 export interface UpdateRecommendation {
   id: string;
   groupId: string;
@@ -67,7 +67,7 @@ export interface SharedMetricValue {
   value: QuantityValue;
 }
 
-/** C9 SharedMetric: a metric a member chose to share with the portfolio owner, as copied. */
+/** SharedMetric: a metric a member chose to share with the portfolio owner, as copied. */
 export interface SharedMetric {
   id: string;
   groupId: string;

@@ -4,7 +4,6 @@
  * decided, finish. Each is a defineService call under the run's action (automation.run-manual for
  * live runs, automation.test-run for test runs), so the actor's right to run the automation is
  * checked again before every step, and each record is audited.
- *
  * openRun and startStep also check that the run may go on (checks.ts); when it may not, they end
  * the run and say why.
  */
@@ -40,7 +39,7 @@ import {
   type StepRow,
 } from './rows.js';
 
-/** The longest an approval waits (C5 decision 3: up to 30 days). */
+/** The longest an approval waits (decision 3: up to 30 days). */
 export const MAX_APPROVAL_HOURS = 30 * 24;
 
 export interface RunResource extends AccessResource {
@@ -76,7 +75,7 @@ function runPayload(run: RunRow, automationName: string): EmittedEvent['payload'
   return { automationId: run.automationId, automationName, runId: run.id };
 }
 
-/** Ends a run with a status and error, and tells the author when it failed (C9 automation.run-failed). */
+/** Ends a run with a status and error, and tells the author when it failed (automation.run-failed). */
 export async function endRun(
   tx: Transaction,
   run: RunRow,
@@ -307,7 +306,7 @@ const startStepServices = forModes((mode) =>
 );
 
 /**
- * Before a step: checks the run may go on (C5: the version must still be approved and active, the
+ * Before a step: checks the run may go on (the version must still be approved and active, the
  * automation and organisation not paused, the run not cancelled, and the actor still allowed),
  * ending the run if not; otherwise records the step as running.
  */
@@ -329,7 +328,7 @@ export interface RecordStepInput extends StepKey {
   output?: unknown;
   inputs?: Record<string, unknown>;
   decision?: StepRunRecord['decision'];
-  /** A step simulated in a test run: what it would have done (C5 1.1.0, change request 027 C). */
+  /** A step simulated in a test run: what it would have done. */
   simulated?: StepRunRecord['simulated'];
   sources?: SourceRef[];
   aiCallId?: string;
@@ -551,8 +550,8 @@ const approvalRequesters = new WeakMap<
 
 /**
  * Pauses a run at an approval step: records the approval and the step as waiting, sets the run
- * waiting for approval, tells the approvers (C9 automation.approval-needed) and wakes the run when
- * the approval expires.
+ * waiting for approval, tells the approvers (automation.approval-needed) and wakes the run when the
+ * approval expires.
  */
 export function requestApproval(
   db: Database,
@@ -597,7 +596,7 @@ const checkApprovalServices = forModes((mode) =>
           status: 'pending',
           ...(approval.expiresAt ? { expiresAt: new Date(approval.expiresAt).toISOString() } : {}),
         };
-      // C5 decision 3: an expired approval counts as rejected.
+      // Decision 3: an expired approval counts as rejected.
       await tx.update(p).set({ status: 'expired' }).where(eq(p.id, approval.id));
       await writeStep(tx, run, input, step.attempt, 'failed', {
         endedAt: new Date().toISOString(),
@@ -689,7 +688,7 @@ const finishRunServices = forModes((mode) =>
   }),
 );
 
-/** Ends a run: succeeded (C9 automation.run-succeeded, for live runs), failed (automation.run-failed) or cancelled. */
+/** Ends a run: succeeded (automation.run-succeeded, for live runs), failed (automation.run-failed) or cancelled. */
 export function finishRun(
   db: Database,
   actor: Actor,

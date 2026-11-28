@@ -1,6 +1,7 @@
 /**
- * @hub/vcs: Versioning engine: objects, commits, refs, history (WP-03); compare, merge, describe (WP-05).
- * Every function that touches the database takes a Transaction from withActor and never opens its own.
+ * @hub/vcs: Versioning engine: objects, commits, refs, history; compare, merge, describe.
+ * Every function that touches the database takes a Transaction from withActor and never opens its
+ * own.
  */
 
 // ------------------------------------------------------------ hashing (pure, no database)
@@ -9,17 +10,17 @@ export {
   canonicalize,
   /** Thrown by canonicalize for a value that is not JSON. */
   CanonicalJsonError,
-  /** SHA-256 identity of a commit body (C3 hub-commit-v1). */
+  /** SHA-256 identity of a commit body (hub-commit-v1). */
   hashCommit,
-  /** SHA-256 identity of an entry object (C3 hub-entry-v1). */
+  /** SHA-256 identity of an entry object (hub-entry-v1). */
   hashEntry,
-  /** SHA-256 identity of a value in any C3 hash domain. */
+  /** SHA-256 identity of a value in any versioning hash domain. */
   hashObject,
-  /** SHA-256 identity of a tree object (C3 hub-tree-v1). */
+  /** SHA-256 identity of a tree object (hub-tree-v1). */
   hashTree,
   /** The exact text that is hashed: domain tag, newline, canonical JSON. */
   identityPreimage,
-  /** Whether a value is a well-formed identity (C3 HASH_PATTERN). */
+  /** Whether a value is a well-formed identity (HASH_PATTERN). */
   isHash,
   type HashDomain,
 } from './hashing/index.js';
@@ -55,11 +56,11 @@ export {
   createRef,
   /** Delete a draft or contribution ref, with its unsaved changes. */
   deleteRef,
-  /** Whether a name matches C3 REF_NAME_PATTERN. */
+  /** Whether a name matches versioning REF_NAME_PATTERN. */
   isRefName,
   /** List a repository's refs, optionally of one kind. */
   listRefs,
-  /** Compare-and-swap move (C3 MoveRef); CONFLICT_STALE if another writer moved it first. */
+  /** Compare-and-swap move (MoveRef); CONFLICT_STALE if another writer moved it first. */
   moveRef,
   /** Read one ref; NOT_FOUND when it does not exist. */
   readRef,
@@ -107,7 +108,7 @@ export {
   type Version,
 } from './history/index.js';
 
-// ------------------------------------------------------------ compare and merge (WP-05)
+// ------------------------------------------------------------ compare and merge
 export {
   /** The change between two versions of one entry, field by field; null when the same. */
   compareEntries,
@@ -115,7 +116,7 @@ export {
   compareFields,
   /** Pure compare of two trees: every entry added, removed or changed, per top-level field. */
   compareTrees,
-  /** Compare two versions of a repository, with a plain-language summary (C3 Comparison). */
+  /** Compare two versions of a repository, with a plain-language summary (Comparison). */
   compareVersions,
   /** The title used when no registry is at hand: the entry's name or title text. */
   defaultTitleOf,

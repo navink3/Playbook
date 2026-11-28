@@ -1,4 +1,4 @@
-/** Change request 043: the Opportunities screens say how much of what a playbook needs a company has. */
+/** The Opportunities screens say how much of what a playbook needs a company has. */
 import { describe, expect, it } from 'vitest';
 import { findBannedTerms } from '@hub/contracts';
 import { FIT_LABELS, MATCH_LABELS, needsSentence, nextStepOf } from './labels';
@@ -23,7 +23,6 @@ describe('opportunity wording', () => {
   });
 
   it('offers forking only to people who may fork; a copy the company has, to anyone in it', () => {
-    // Review after the plumbing, progress and scan, finding 8.
     const playbook = { repository: { id: 'p1' } };
     for (const role of ['owner', 'admin', 'approver', 'editor'] as const)
       expect(nextStepOf(playbook, role)).toEqual({

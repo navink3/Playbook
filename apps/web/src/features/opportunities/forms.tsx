@@ -1,6 +1,6 @@
 'use client';
 
-/** Asking AI why a playbook fits or not (change request 043): a button and what it says. */
+/** Asking AI why a playbook fits or not: a button and what it says. */
 import { Button } from '../../ui';
 import { FormFeedback } from '../identity/form-feedback';
 import { useFormAction } from '../repository/use-form-action';

@@ -1,8 +1,7 @@
 /**
- * Security review S-09 (change request 047): the limits on sign-in attempts, emails and API use
- * are counted in PostgreSQL, so a restart forgets nothing and every web process shares them.
- * A "web process" here is a fresh sign-in connection on the same database, as a second process
- * or a restarted one has.
+ * The limits on sign-in attempts, emails and API use are counted in PostgreSQL, so a restart
+ * forgets nothing and every web process shares them. A "web process" here is a fresh sign-in
+ * connection on the same database, as a second process or a restarted one has.
  */
 import { randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -38,7 +37,7 @@ afterAll(async () => {
 });
 beforeEach(() => resetAttemptLimits());
 
-describe('S-09: limits are kept in the database', () => {
+describe('limits are kept in the database', () => {
   it('a restarted web process still makes a guessed account wait', async () => {
     const email = `restart-${Date.now()}@example.test`;
     const address = '203.0.113.90';

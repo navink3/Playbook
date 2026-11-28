@@ -1,10 +1,10 @@
 /**
- * WP-36: a run is carried out by the worker started as its own process (`npm run worker`), with
- * the same settings as the browser tests' server (playwright.config.ts gives this process the
- * browser-test database; the worker inherits them and reads the rest from .env). Nothing in this
- * test process works the job queue: the screen queues the run, the worker takes it to the end,
- * and the run record on screen shows it completed. A schedule switched on is carried out by the
- * worker at the minute it names, with nobody starting it.
+ * A run is carried out by the worker started as its own process (`npm run worker`), with the same
+ * settings as the browser tests' server (playwright.config.ts gives this process the browser-test
+ * database; the worker inherits them and reads the rest from .env). Nothing in this test process
+ * works the job queue: the screen queues the run, the worker takes it to the end, and the run
+ * record on screen shows it completed. A schedule switched on is carried out by the worker at the
+ * minute it names, with nobody starting it.
  *
  * The owner of Penrose Cooperage signs up through the screens; the colleague who approves and the
  * automation are made through @hub/core as those people, as tests/e2e/automations.spec.ts does.

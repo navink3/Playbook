@@ -1,7 +1,7 @@
 /**
- * Change requests, reviews and comments (C3). Visible to the target organisation and, for
- * contributions, the contributor. Also ratings and reviews of playbooks by the companies that use
- * them (change request 046), which are not change-request reviews.
+ * Change requests, reviews and comments. Visible to the target organisation and, for contributions,
+ * the contributor. Also ratings and reviews of playbooks by the companies that use them, which are
+ * not change-request reviews.
  */
 import { sql } from 'drizzle-orm';
 import {
@@ -107,7 +107,7 @@ export const reviewComments = pgTable(
   (t) => [index('review_comments_cr_idx').on(t.changeRequestId)],
 );
 
-// ------------------------------------------------------------ ratings and reviews (CR 046)
+// ------------------------------------------------------------ ratings and reviews
 
 /**
  * A company's review of a playbook it has forked: 1 to 5 stars and optional text, one per company

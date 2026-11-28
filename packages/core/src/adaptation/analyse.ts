@@ -1,10 +1,9 @@
 /**
- * Working out an adaptation from a version of the fork (pure: no database). The fork's entries
- * hold the playbook (data requirements, parameters, where it applies, automation recipes) and the
- * company's own entries beside them (data links and settings, C2 rule 2). What a link points at
- * is checked by the caller against the Company Brain, datasets and connections (load.ts), and
- * what each condition check (hub.applicability-check) rests on is read by the caller from its
- * provenance.
+ * Working out an adaptation from a version of the fork (pure: no database). The fork's entries hold
+ * the playbook (data requirements, parameters, where it applies, automation recipes) and the
+ * company's own entries beside them (data links and settings). What a link points at is checked by
+ * the caller against the Company Brain, datasets and connections (load.ts), and what each condition
+ * check (hub.applicability-check) rests on is read by the caller from its Provenance.
  */
 import type { Basis, Entry } from '@hub/contracts';
 import type { TypeRegistry } from '@hub/ontology';

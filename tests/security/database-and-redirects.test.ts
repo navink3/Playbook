@@ -1,14 +1,13 @@
 /**
- * Security review proofs that need little set-up:
- *   S-05 the sign-in "next" address can still lead to another site;
- *   S-07 the migration role can switch off the audit log's guards and rewrite it (still true of
- *        the database; fixed by detecting it: the hourly copies and `npm run audit:verify`,
- *        packages/core/test/audit-copies.test.ts and scripts/tests/audit-verify.test.ts);
- *   S-10 anyone can add permanent rows to the platform audit log;
- *   S-13 (fixed) another organisation cannot read who paused an organisation's automations;
- *   S-17 (fixed) IPv6 forms of private addresses are refused by the connector address check.
+ * Security tests that need little set-up:
+ *   the sign-in "next" address cannot lead to another site;
+ *   the migration role can still switch off the audit log's guards, which the hourly copies and
+ *        `npm run audit:verify` detect (packages/core/test/audit-copies.test.ts and
+ *        scripts/tests/audit-verify.test.ts);
+ *   made-up access tokens cannot fill the platform audit log;
+ *   another organisation cannot read who paused an organisation's automations;
+ *   IPv6 forms of private addresses are refused by the connector address check.
  *
- * Each test shows the weakness as it is today and FAILS once the fix is applied; invert it then.
  * Runs on a test database of its own: npx vitest run --config scripts/readiness.vitest.config.ts
  */
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -47,8 +46,8 @@ afterAll(async () => {
   await h?.close();
 });
 
-describe('S-05 sign-in next address', () => {
-  it('S-05 fixed: a dot segment can no longer turn an address on the site into one for another site', () => {
+describe('sign-in next address', () => {
+  it('a dot segment can no longer turn an address on the site into one for another site', () => {
     for (const crafted of ['/.//evil.example', '/..//evil.example', '/%2e//evil.example/x']) {
       expect(safeNext(crafted)).toBe('/');
       expect(new URL(safeNext(crafted), 'https://hub.example.com').host).toBe('hub.example.com');
@@ -58,9 +57,9 @@ describe('S-05 sign-in next address', () => {
   });
 });
 
-describe('S-07 audit log and the migration role', () => {
-  it('S-07 still reproduces in the database (the fix detects it): hub_owner can drop the append-only guards and delete audit rows', async () => {
-    const orgId = await h.createOrganisation({ name: 'WP-37 Audited Ltd' });
+describe('audit log and the migration role', () => {
+  it('still reproduces in the database (the fix detects it): hub_owner can drop the append-only guards and delete audit rows', async () => {
+    const orgId = await h.createOrganisation({ name: 'Audited Ltd' });
     await h.owner.query(
       `insert into audit_log (org_id, actor_kind, actor_id, action, resource_kind, result, details)
        values ($1, 'system', 'wp37', 'repo.view', 'repository', 'allowed', '{}')`,
@@ -77,8 +76,8 @@ describe('S-07 audit log and the migration role', () => {
   });
 });
 
-describe('S-10 unknown access tokens', () => {
-  it('S-10 fixed: unknown tokens are limited when no address is known, and make one counted row per address a minute', async () => {
+describe('unknown access tokens', () => {
+  it('unknown tokens are limited when no address is known, and make one counted row per address a minute', async () => {
     await resetApiRateLimits();
     await flushUnknownTokenRecords();
     const before = (await h.auditRows({ action: 'token.use' })).length;
@@ -119,15 +118,15 @@ describe('S-10 unknown access tokens', () => {
   });
 });
 
-describe('S-13 organisation settings', () => {
-  it('S-13 fixed: an organisation in the same portfolio cannot read who paused the automations, but still sees the directory fields', async () => {
-    const owner = await h.createOrganisation({ name: 'WP-37 Portfolio Owner' });
-    const member = await h.createOrganisation({ name: 'WP-37 Portfolio Member' });
+describe('organisation settings', () => {
+  it('an organisation in the same portfolio cannot read who paused the automations, but still sees the directory fields', async () => {
+    const owner = await h.createOrganisation({ name: 'Portfolio Owner' });
+    const member = await h.createOrganisation({ name: 'Portfolio Member' });
     const ownerPerson = await h.createMember(owner, 'owner');
     const outsider = await h.createMember(member, 'viewer');
     const groupId = randomUUID();
     await h.owner.query(
-      `insert into groups (id, owner_org_id, kind, name, created_by) values ($1, $2, 'portfolio', 'WP-37 fund', $3)`,
+      `insert into groups (id, owner_org_id, kind, name, created_by) values ($1, $2, 'portfolio', 'fund', $3)`,
       [groupId, owner, ownerPerson.id],
     );
     await h.owner.query(
@@ -136,7 +135,7 @@ describe('S-13 organisation settings', () => {
     );
     await h.owner.query(
       `insert into organization_settings (org_id, publisher_bio, automations_paused_at, automations_paused_by)
-       values ($1, 'WP-37 publisher text', now(), $2)`,
+       values ($1, 'publisher text', now(), $2)`,
       [owner, ownerPerson.id],
     );
     const seen = await withActor(h.db, outsider, (tx) =>
@@ -150,9 +149,7 @@ describe('S-13 organisation settings', () => {
     const directory = await withActor(h.db, outsider, (tx) =>
       tx.execute(sql`select * from public.rls_organization_directory(${owner})`),
     );
-    expect(directory.rows).toEqual([
-      { industry_code: null, publisher_bio: 'WP-37 publisher text' },
-    ]);
+    expect(directory.rows).toEqual([{ industry_code: null, publisher_bio: 'publisher text' }]);
     // The organisation itself reads its own switch.
     const own = await withActor(h.db, ownerPerson, (tx) =>
       tx
@@ -164,8 +161,8 @@ describe('S-13 organisation settings', () => {
   });
 });
 
-describe('S-17 connector address check', () => {
-  it('S-17 fixed: 6to4, local NAT64, Teredo and written-out forms of private addresses are refused', () => {
+describe('connector address check', () => {
+  it('6to4, local NAT64, Teredo and written-out forms of private addresses are refused', () => {
     // 2002:7f00:0001:: carries 127.0.0.1; 2002:c0a8:0101:: carries 192.168.1.1;
     // 64:ff9b:1::a00:1 is a local-use NAT64 form of 10.0.0.1; 2001:0:… is Teredo;
     // the last two are 127.0.0.1 mapped, written out in full.

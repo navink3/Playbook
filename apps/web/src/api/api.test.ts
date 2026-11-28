@@ -1,7 +1,7 @@
 /**
- * WP-21 acceptance tests 2 to 5, and the API framework's own behaviour (sign-in, the document,
- * limits, errors). Every request goes through handleApiRequest, as the route sends it, against a
- * real PostgreSQL database as hub_app. Acceptance test 1 is contract.test.ts.
+ * To 5, and the API framework's own behaviour (sign-in, the document, limits, errors). Every
+ * request goes through handleApiRequest, as the route sends it, against a real PostgreSQL database
+ * as hub_app. Each operation's contract is checked in contract.test.ts.
  */
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -168,7 +168,7 @@ describe('the API framework', () => {
     expect(same.status).toBe(201);
   });
 
-  it('security review S-16: a session request that changes something needs an Origin or Referer from APP_URL', async () => {
+  it('a session request that changes something needs an Origin or Referer from APP_URL', async () => {
     const { cookie } = await h.sessionFor(a.id, 'editor');
     const body = () => ({ name: 'Unsigned', slug: `unsigned-${randomUUID().slice(0, 8)}` });
     // Neither header: refused (it was allowed before).
@@ -247,7 +247,7 @@ describe('the API framework', () => {
     }
   });
 
-  it('security review S-01: with no trusted proxy, a made-up X-Forwarded-For does not escape the failed token limit', async () => {
+  it('with no trusted proxy, a made-up X-Forwarded-For does not escape the failed token limit', async () => {
     await resetApiRateLimits();
     setTrustedProxyHops(0);
     try {
@@ -285,7 +285,7 @@ describe('the API framework', () => {
   });
 });
 
-describe('acceptance 2: another organisation’s identifiers return "not found"', () => {
+describe('another organisation’s identifiers return "not found"', () => {
   it('every read and write of A’s resources by B gives NOT_FOUND, exactly as a missing id does, and reveals nothing', async () => {
     const { repositoryId, draftId, entryId } = await repositoryWithEntry(aEditor);
     const release = await h.call('POST', `/repositories/${repositoryId}/releases`, {
@@ -428,7 +428,7 @@ describe('acceptance 2: another organisation’s identifiers return "not found"'
   });
 });
 
-describe('acceptance 3: an invalid payload returns the standard error naming the field', () => {
+describe('an invalid payload returns the standard error naming the field', () => {
   it('names every field at fault, in the request’s own terms, in the documented error shape', async () => {
     const bad = await h.call('POST', '/repositories', {
       token: aEditor,
@@ -507,7 +507,7 @@ describe('acceptance 3: an invalid payload returns the standard error naming the
   });
 });
 
-describe('acceptance 4: a token cannot act beyond its scope; a revoked token is refused', () => {
+describe('a token cannot act beyond its scope; a revoked token is refused', () => {
   it('a read token reads but cannot write or manage; a write token without read cannot read', async () => {
     const { repositoryId } = await repositoryWithEntry(aEditor);
     const readOnly = await h.token(a.editor, ['read']);
@@ -627,7 +627,7 @@ describe('acceptance 4: a token cannot act beyond its scope; a revoked token is 
   });
 });
 
-describe('acceptance 5: actions by an AI agent obey the same review rules as people', () => {
+describe('actions by an AI agent obey the same review rules as people', () => {
   it('an agent drafts and proposes, but cannot apply, review, accept or release; its person cannot approve its work', async () => {
     const { repositoryId } = await repositoryWithEntry(aEditor, { reviewRequired: true });
     const agent = await h.agent(a);
@@ -745,7 +745,7 @@ describe('acceptance 5: actions by an AI agent obey the same review rules as peo
   });
 });
 
-describe('change request 018: what the API mapping found in C9', () => {
+describe('what the API mapping found in the API contract', () => {
   it('getVersion takes a version id, main or a release number, as the document says', async () => {
     const parameter = operationById('getVersion').parameters.find((p) => p.name === 'versionId');
     expect(parameter?.schema).not.toHaveProperty('format');
@@ -864,7 +864,7 @@ describe('change request 018: what the API mapping found in C9', () => {
   });
 });
 
-describe('change request 020: documents and entries with provenance', () => {
+describe('documents and entries with provenance', () => {
   it("listFiles lists the organisation's documents newest first, a page at a time, and nothing to anyone else", async () => {
     const uploaded: string[] = [];
     for (const name of ['First notes.txt', 'Second notes.txt']) {
@@ -933,7 +933,7 @@ describe('change request 020: documents and entries with provenance', () => {
   });
 });
 
-describe('change request 022: capturing expertise through the API', () => {
+describe('capturing expertise through the API', () => {
   const ANSWER =
     'When a customer asks for a discount above 10%, the sales director must approve it.';
   const RULE = {
@@ -1104,7 +1104,7 @@ describe('change request 022: capturing expertise through the API', () => {
   });
 });
 
-describe('WP-25: adapting a fork through the API', () => {
+describe('adapting a fork through the API', () => {
   /** A public playbook of A with an essential data requirement, released, and B's fork of it. */
   async function forkOfPlaybook() {
     const repository = await createRepository(h.db, a.owner, {
@@ -1268,7 +1268,7 @@ describe('WP-25: adapting a fork through the API', () => {
     ]);
   });
 
-  it('the MCP tools C9 lists for adaptation each call one mapped adaptation operation', () => {
+  it('the MCP tools the API contract lists for adaptation each call one mapped adaptation operation', () => {
     const { tools } = JSON.parse(readFileSync(API_FILES.mcpTools, 'utf8')) as {
       tools: { name: string; operationId: string; access: string }[];
     };
@@ -1285,7 +1285,7 @@ describe('WP-25: adapting a fork through the API', () => {
     ]);
   });
 
-  it('change request 026: an agent reads its own draft, and the AI errors and fields are documented', async () => {
+  it('an agent reads its own draft, and the AI errors and fields are documented', async () => {
     const { forkId, requirementId } = await forkOfPlaybook();
     const datasetId = await datasetOfB();
     const agentId = await h.agent(b);
@@ -1334,7 +1334,7 @@ describe('WP-25: adapting a fork through the API', () => {
     expect(propose.responses.has(502)).toBe(true);
   });
 
-  it('change request 029: settings through the API follow the same rules as the screen', async () => {
+  it('settings through the API follow the same rules as the screen', async () => {
     const { forkId, parameterId } = await forkOfPlaybook();
     const path = `/repositories/${forkId}/adaptation/parameters/${parameterId}`;
     const operation = operationById('setParameterValue');
@@ -1399,7 +1399,7 @@ describe('WP-25: adapting a fork through the API', () => {
   });
 });
 
-describe('WP-28: asking questions through the API', () => {
+describe('asking questions through the API', () => {
   const askBody = (repositoryId: string, question: string, kind = 'repository') => ({
     scope: { kind, repositoryId },
     question,
@@ -1506,7 +1506,7 @@ describe('WP-28: asking questions through the API', () => {
     }
   });
 
-  it('the MCP tool C9 lists for answers calls the mapped operation', () => {
+  it('the MCP tool the API contract lists for answers calls the mapped operation', () => {
     const { tools } = JSON.parse(readFileSync(API_FILES.mcpTools, 'utf8')) as {
       tools: { name: string; operationId: string; access: string }[];
     };
@@ -1521,7 +1521,7 @@ describe('WP-28: asking questions through the API', () => {
     ]);
   });
 
-  it('change request 030: a model answering in the wrong format is 502 as documented; an answer is read again by its asker only', async () => {
+  it('a model answering in the wrong format is 502 as documented; an answer is read again by its asker only', async () => {
     const { repositoryId } = await repositoryWithEntry(aOwner);
     const operation = operationById('askQuestion');
     // A: 502 is documented; 503 never happens, since without a model the entries are the answer.
@@ -1572,7 +1572,7 @@ describe('WP-28: asking questions through the API', () => {
   });
 });
 
-describe('WP-35: operator tools through the API', () => {
+describe('operator tools through the API', () => {
   it('a company gets NOT_FOUND from the operator reads and is refused every change; an operator token needs the admin scope', async () => {
     const operator = await h.organisation({ operator: true, name: 'Hub operations' });
     const reads: [string, string][] = [
@@ -1641,7 +1641,7 @@ describe('WP-35: operator tools through the API', () => {
   });
 });
 
-describe('review finding 4: the API does not read a request of any size', () => {
+describe('the API does not read a request of any size', () => {
   const repository = () => ({
     name: 'Size limit',
     slug: `size-limit-${randomUUID().slice(0, 8)}`,

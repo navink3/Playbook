@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { createDatabase } from '@hub/db';
 import { seedPlatformData } from './database.js';
 
-/** Loads the nearest .env above the working directory, as the app does; settings already set are kept (S-20). */
+/** Loads the nearest .env above the working directory, as the app does; settings already set are kept. */
 function loadEnvironmentFile(): void {
   for (let dir = process.cwd(); ; dir = dirname(dir)) {
     const file = join(dir, '.env');

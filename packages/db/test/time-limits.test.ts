@@ -1,5 +1,5 @@
 /**
- * Review after Wave 9, findings 7 and 14, against real PostgreSQL.
+ * Time limits on database and mail connections, against real PostgreSQL.
  *
  * 7: every connection made by createDatabase carries time limits, so a stuck statement or a
  * transaction left open cannot hold a connection for ever. Failed before the fix (no limits).
@@ -20,7 +20,7 @@ afterAll(async () => {
   await tdb?.drop();
 });
 
-describe('review finding 7: database connections have time limits', () => {
+describe('database connections have time limits', () => {
   it('every connection carries the statement and idle-transaction limits', async () => {
     const { pool, close } = createDatabase(tdb.appUrl, { max: 1 });
     try {
@@ -70,7 +70,7 @@ describe('review finding 7: database connections have time limits', () => {
   });
 });
 
-describe('review finding 14: one statement says who is acting', () => {
+describe('one statement says who is acting', () => {
   it('withActor sends its session settings in a single statement, and they all apply', async () => {
     const { db, close } = createDatabase(tdb.appUrl, { max: 1 });
     // Count the statements with set_config that one withActor sends.

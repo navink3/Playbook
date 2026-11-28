@@ -1,7 +1,7 @@
 /**
- * Browser tests for cited answers (WP-28). People sign up through the screens, in organisations
- * named with "Quillmere", a word no other test file uses. There is no AI key, so questions asked
- * in the browser give the matching entries; an AI answer is asked in the test process through
+ * Browser tests for cited answers. People sign up through the screens, in organisations named with
+ * "Quillmere", a word no other test file uses. There is no AI key, so questions asked in the
+ * browser give the matching entries; an AI answer is asked in the test process through
  * @hub/core with the scripted provider, then opened in the browser.
  */
 import { createRequire } from 'node:module';
@@ -261,8 +261,8 @@ test('an AI answer lists statements with their sources, each opening the cited v
   expect(findBannedTerms(await productText(page))).toEqual([]);
   const answerAddress = page.url();
 
-  // The fact changes afterwards. Its link opens the fact's own screen as it was when asked
-  // (change request 030 C), and leads on to the fact as it is now.
+  // The fact changes afterwards. Its link opens the fact's own screen as it was when asked, and
+  // leads on to the fact as it is now.
   const changed = await putBrainEntry(db, actor, {
     entryId: fact.entryId,
     entry: {

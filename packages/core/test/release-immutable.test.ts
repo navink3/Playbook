@@ -1,7 +1,7 @@
 /**
- * Change request 006: releases are immutable in the database. Neither the application role nor
- * the table owner can change or remove a release, or change, withdraw or remove released content;
- * deleting the whole repository still removes it.
+ * Releases are immutable in the database. Neither the application role nor the table owner can
+ * change or remove a release, or change, withdraw or remove released content; deleting the whole
+ * repository still removes it.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'drizzle-orm';
@@ -67,7 +67,7 @@ function bind(statement: string, params: unknown[]): string {
   return statement.replace(/\$(\d+)/g, (_, n: string) => `'${String(params[Number(n) - 1])}'`);
 }
 
-describe('change request 006: releases are immutable in the database', () => {
+describe('releases are immutable in the database', () => {
   it('a release cannot be changed or deleted', async () => {
     const { repo, release } = await released();
     await refusedForEveryone(`update releases set notes = 'Rewritten' where id = $1`, [release.id]);

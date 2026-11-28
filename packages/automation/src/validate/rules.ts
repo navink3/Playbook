@@ -1,6 +1,6 @@
 /**
- * The C5 safety rules (AUTOMATION_RULES), checked on a spec that already matches the C5 JSON
- * Schema. Each problem names the step it is in and the rule it breaks.
+ * The automation spec safety rules (AUTOMATION_RULES), checked on a spec that already matches the
+ * JSON Schema. Each problem names the step it is in and the rule it breaks.
  */
 import {
   lintTypeDefinition,
@@ -304,7 +304,7 @@ function checkAiOutput(list: IssueList, info: StepInfo, registry: TypeRegistry):
   }
 }
 
-/** Runs every rule. Assumes the spec matches the C5 JSON Schema. */
+/** Runs every rule. Assumes the spec matches the JSON Schema. */
 export async function checkRules(spec: AutomationSpec, options: RuleOptions): Promise<RuleResult> {
   const index = indexSteps(spec.steps);
   const byId = stepsById(index);

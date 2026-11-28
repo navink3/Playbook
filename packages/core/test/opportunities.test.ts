@@ -1,9 +1,8 @@
 /**
- * Change request 043 against real PostgreSQL as hub_app: which playbooks fit a company, worked
- * out from what the Hub knows about it, read as the company and stored nowhere; nothing of one
- * company reaches another or the publisher; suggested links for a fork; and AI's reason, each
- * statement citing its sources, with the prompt holding only this company's sources and the
- * playbook.
+ * Against real PostgreSQL as hub_app: which playbooks fit a company, worked out from what the Hub
+ * knows about it, read as the company and stored nowhere; nothing of one company reaches another or
+ * the publisher; suggested links for a fork; and AI's reason, each statement citing its sources,
+ * with the prompt holding only this company's sources and the playbook.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import pg from 'pg';
@@ -84,9 +83,9 @@ async function queriesDuring(work: () => Promise<unknown>): Promise<number> {
   return count;
 }
 
-describe('change request 043: the opportunity scan', () => {
+describe('the opportunity scan', () => {
   it('reads each release once: a later scan works from what it kept', async () => {
-    // Review after the plumbing, progress and scan, finding 7: every scan read every release again.
+    // Every scan read every release again.
     await publishPlaybook(h);
     await publishPlaybook(h);
     const c = await companyWithData();
@@ -200,7 +199,8 @@ describe('change request 043: the opportunity scan', () => {
     const publisher = await scanOpportunities(h.db, h.org.viewer, {});
     expect(publisher.some((o) => o.repository.id === playbook.repositoryId)).toBe(false);
 
-    // A private playbook of a third organisation, released but shared with no one, is never scanned.
+    // A private playbook of a third organisation, released but shared with no one, is never
+    // scanned.
     const hidden = await h.newRepository(h.outside.owner, {
       name: 'Private method',
       visibility: 'private',

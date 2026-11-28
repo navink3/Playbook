@@ -1,4 +1,4 @@
-/** Security review S-21: `npm run grant-operator` records who ran it, on a test database of its own. */
+/** `npm run grant-operator` records who ran it, on a test database of its own. */
 import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { hostname, userInfo } from 'node:os';
@@ -34,7 +34,7 @@ function run(args: string[]): Promise<{ code: number; stdout: string; stderr: st
 }
 
 describe('grant-operator command', () => {
-  it('S-21: refuses to run without --by, and records the name, the computer user and the reason', async () => {
+  it('refuses to run without --by, and records the name, the computer user and the reason', async () => {
     const id = randomUUID();
     const slug = `staff-${id.slice(0, 8)}`;
     await owner.query(`insert into organization (id, name, slug) values ($1, 'Hub staff', $2)`, [

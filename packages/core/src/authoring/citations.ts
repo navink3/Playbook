@@ -1,8 +1,8 @@
 /**
- * Citations for proposed entries (WP-24). The model quotes the words of the source material an
- * item rests on; a quote counts only when it is found in that source's text, and it is then
- * stored as a position (C4 sources-are-pointers), never as text. Documents are offered to the
- * model in pieces no longer than an excerpt, so each piece is one source with its own position.
+ * Citations for proposed entries. The model quotes the words of the source material an item rests
+ * on; a quote counts only when it is found in that source's text, and it is then stored as a
+ * position (sources-are-pointers), never as text. Documents are offered to the model in pieces no
+ * longer than an excerpt, so each piece is one source with its own position.
  */
 import type { SourceLocation } from '@hub/contracts';
 import { MAX_EXCERPT_LENGTH } from '../provenance/index.js';

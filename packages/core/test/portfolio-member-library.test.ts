@@ -1,8 +1,7 @@
 /**
- * Change request 034 A: a portfolio's active member companies list its library, the repositories
- * the owner shares with the portfolio. Invited and departed members, and companies outside the
- * portfolio, get NOT_FOUND, and the database helper gives them nothing. Failed before the change
- * (members got NOT_FOUND).
+ * A portfolio's active member companies list its library, the repositories the owner shares with
+ * the portfolio. Invited and departed members, and companies outside the portfolio, get NOT_FOUND,
+ * and the database helper gives them nothing. Failed before the change (members got NOT_FOUND).
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'drizzle-orm';
@@ -37,7 +36,7 @@ async function helperRows(actor: Actor): Promise<string[]> {
   });
 }
 
-describe('change request 034 A: the portfolio library for members', () => {
+describe('the portfolio library for members', () => {
   it('an active member lists the library, with the latest release', async () => {
     const member = h.members[0]!;
     const library = await listPortfolioLibrary(h.db, member.viewer, { groupId: h.group.id });

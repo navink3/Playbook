@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemas.hub.local/connectors/definition.schema.json",
   "title": "Connector definition",
-  "description": "C6. A connector is data: how to sign in, and which tools it offers with typed inputs and outputs and a risk class. Adding a definition needs no code change; an http operation is executed by the generic runtime, a builtin operation names a handler registered in code.",
+  "description": "A connector is data: how to sign in, and which tools it offers with typed inputs and outputs and a risk class. Adding a definition needs no code change; an http operation is executed by the generic runtime, a builtin operation names a handler registered in code.",
   "type": "object",
   "additionalProperties": false,
   "required": ["id", "version", "name", "category", "description", "status", "tools"],
@@ -552,7 +552,7 @@
       }
     },
     "fieldPath": {
-      "description": "Where a value is in an app's reply: field names separated by dots, such as data.items. JavaScript's own object machinery (__proto__, constructor, prototype) is never a field name (change request 044).",
+      "description": "Where a value is in an app's reply: field names separated by dots, such as data.items. JavaScript's own object machinery (__proto__, constructor, prototype) is never a field name.",
       "type": "string",
       "pattern": "^(?!(?:.*\\.)?(?:__proto__|constructor|prototype)(?:\\.|$))"
     }

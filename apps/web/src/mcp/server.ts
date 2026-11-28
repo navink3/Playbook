@@ -1,8 +1,8 @@
 /**
- * The MCP server for one request (C9 MCP tools): the tools the caller's token may use, each
- * calling its one REST operation through the API handler with the caller's own token. Before a
- * tool that names a repository or the Company Brain, core/exchange checks the publisher's switch
- * "allow export and outside AI tools" (checkOutsideToolAccess); a refusal is the tool's answer.
+ * The MCP server for one request (MCP tools): the tools the caller's token may use, each calling
+ * its one REST operation through the API handler with the caller's own token. Before a tool that
+ * names a repository or the Company Brain, core/exchange checks the publisher's switch "allow
+ * export and outside AI tools" (checkOutsideToolAccess); a refusal is the tool's answer.
  */
 import { HubError, type HubErrorShape } from '@hub/contracts';
 import { checkOutsideToolAccess, type TokenCaller } from '@hub/core';
@@ -112,7 +112,7 @@ export async function callTool(
       headers,
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     }),
-    // The operation answers as for an outside AI tool (change request 044).
+    // The operation answers as for an outside AI tool.
     { db: session.db, outsideTool: true },
   );
   const text = await response.text();

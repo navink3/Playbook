@@ -1,7 +1,7 @@
 /**
- * Notifications (C9 events, WP-20): delivery of committed events to the inbox and by email,
- * the inbox itself, notification settings and watching repositories. Importing this module
- * registers the delivery handler with defineService.
+ * Notifications (events): delivery of committed events to the inbox and by email, the inbox itself,
+ * notification settings and watching repositories. Importing this module registers the delivery
+ * handler with defineService.
  */
 import { setEventDelivery } from '../service/index.js';
 import { deliverEvents } from './deliver.js';

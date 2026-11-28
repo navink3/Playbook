@@ -1,7 +1,7 @@
 /**
- * Review after Wave 9, finding 2: a process using createDatabase survives the server closing its
- * connections, as on a database restart. Before the fix the 'error' event had no listener and
- * ended the process (vitest reports it as an unhandled error, which fails the run).
+ * A process using createDatabase survives the server closing its connections, as on a database
+ * restart. Before the fix the 'error' event had no listener and ended the process (vitest reports
+ * it as an unhandled error, which fails the run).
  */
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -31,7 +31,7 @@ async function closeFromServer(pid: number): Promise<void> {
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 500));
 
-describe('review finding 2: a lost database connection does not end the process', () => {
+describe('a lost database connection does not end the process', () => {
   it('a connection waiting in the pool is closed by the server: logged, and the next query works', async () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const { pool, close } = createDatabase(tdb.ownerUrl, { max: 1 });

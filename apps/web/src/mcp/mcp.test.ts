@@ -1,9 +1,9 @@
 /**
- * WP-23 acceptance tests 1, 2 and 4, and the MCP endpoint's own behaviour. Every request goes
- * through handleMcpRequest as the /mcp route sends it, speaking JSON-RPC the way Claude Code does
- * (streamable HTTP, protocol 2025-06-18, one fresh server per request), against a real PostgreSQL
- * database as hub_app. Tool calls go on through the REST handler and the core services.
- * Acceptance tests 3 and 5 are in packages/core/test/exchange.test.ts.
+ * And 4, and the MCP endpoint's own behaviour. Every request goes through handleMcpRequest as the
+ * /mcp route sends it, speaking JSON-RPC the way Claude Code does (streamable HTTP, protocol
+ * 2025-06-18, one fresh server per request), against a real PostgreSQL Database as hub_app. Tool
+ * calls go on through the REST handler and the core services. Export and import are tested in
+ * packages/core/test/exchange.test.ts.
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -83,7 +83,7 @@ async function callTool(
   return body.result as ToolResult;
 }
 
-/** The C10 error a refused tool call answers with. */
+/** The standard error a refused tool call answers with. */
 function errorOf(result: ToolResult): { code: string; message: string } {
   expect(result.isError).toBe(true);
   return JSON.parse(result.content[0]!.text) as { code: string; message: string };
@@ -183,7 +183,7 @@ describe('the MCP endpoint', () => {
     expect(site.status).toBe(403);
   });
 
-  it('security review S-01: failed token sign-ins are counted by the one address rule, unknown as shared', async () => {
+  it('failed token sign-ins are counted by the one address rule, unknown as shared', async () => {
     await resetApiRateLimits();
     try {
       // No trusted proxy: a different made-up X-Forwarded-For each time is still one address.
@@ -230,7 +230,7 @@ describe('the MCP endpoint', () => {
     }
   });
 
-  it('introduces itself and offers the C9 tools the token may use', async () => {
+  it('introduces itself and offers the API tools the token may use', async () => {
     const init = await mcp(tokens.aOwner!, 'initialize', {
       protocolVersion: '2025-06-18',
       capabilities: {},
@@ -245,7 +245,8 @@ describe('the MCP endpoint', () => {
 
     const served = mcpTools();
     const contract = contractTools();
-    // Every served tool is a contract tool, and every contract tool whose operation is mapped is served.
+    // Every served tool is a contract tool, and every contract tool whose operation is mapped is
+    // served.
     expect(served.map((t) => t.name)).toEqual(
       contract
         .filter((t) => served.some((s) => s.operationId === t.operationId))
@@ -308,8 +309,8 @@ describe('the MCP endpoint', () => {
   });
 });
 
-describe('acceptance 1: every MCP tool refuses another organisation’s content', () => {
-  it('1. every MCP tool refuses another organisation’s content', async () => {
+describe('every MCP tool refuses another organisation’s content', () => {
+  it('every MCP tool refuses another organisation’s content', async () => {
     const own = await releasedRepository('Harbourline private playbook');
     // A's Company Brain, started by its owner.
     expect(
@@ -427,7 +428,7 @@ describe('acceptance 1: every MCP tool refuses another organisation’s content'
         error: (await callTool(tokens.aViewer!, name, args)).isError ?? false,
       }).toEqual({ name, error: false });
     }
-    // Asking a question of it: refused from outside, answered from its entries inside (WP-28).
+    // Asking a question of it: refused from outside, answered from its entries inside.
     const question = bodies.askQuestion;
     expect(errorOf(await callTool(tokens.bOwner!, 'ask_question', { body: question })).code).toBe(
       'NOT_FOUND',
@@ -451,8 +452,8 @@ describe('acceptance 1: every MCP tool refuses another organisation’s content'
   });
 });
 
-describe('acceptance 2: "propose change" creates a change request that needs human review', () => {
-  it('2. "Propose change" creates a change request that needs human review', async () => {
+describe('"propose change" creates a change request that needs human review', () => {
+  it('"Propose change" creates a change request that needs human review', async () => {
     const { repositoryId } = await releasedRepository('Reviewed playbook', {
       reviewRequired: true,
     });
@@ -547,8 +548,8 @@ describe('acceptance 2: "propose change" creates a change request that needs hum
   });
 });
 
-describe('acceptance 4: export and MCP reads are refused when the publisher’s switch is off', () => {
-  it('4. Export and MCP reads are refused when the publisher’s switch is off', async () => {
+describe('export and MCP reads are refused when the publisher’s switch is off', () => {
+  it('Export and MCP reads are refused when the publisher’s switch is off', async () => {
     const { repositoryId, entryId } = await releasedRepository('Shared playbook');
     await h.call('PUT', `/repositories/${repositoryId}/visibility`, {
       token: tokens.aOwner,
@@ -616,9 +617,8 @@ describe('acceptance 4: export and MCP reads are refused when the publisher’s 
   });
 });
 
-describe('change request 044: the scan through outside AI tools', () => {
+describe('the scan through outside AI tools', () => {
   it('leaves out playbooks closed to outside AI tools, and is refused when the company closes its own Company Brain', async () => {
-    // Review after the plumbing, progress and scan, finding 4.
     const { repositoryId } = await releasedRepository('Kiln firing schedule');
     await h.call('PUT', `/repositories/${repositoryId}/visibility`, {
       token: tokens.aOwner,

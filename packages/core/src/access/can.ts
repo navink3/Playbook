@@ -1,5 +1,5 @@
 /**
- * The permission decision (C7): can() and authorize(). One function decides every action from
+ * The permission decision: can() and authorize(). One function decides every action from
  * PERMISSION_MATRIX, the agent column and AGENT_FORBIDDEN, COMPOSITE_ACTIONS and token scopes.
  * Visibility is not decided here: the caller loads the resource through withActor, so row-level
  * security has already hidden what the actor cannot see.

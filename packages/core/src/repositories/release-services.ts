@@ -1,9 +1,8 @@
 /**
- * Releases (C3): numbered, immutable versions with notes. Creating one is the moment of
- * publication (VISIBILITY_RULES publish-on-release): the version, its tree and its knowledge
- * entries are marked published, files its entries attach become readable where the release is,
- * the provenance rows of the version are published, and the authorship and provenance snapshot
- * is stored on the release.
+ * Releases: numbered, immutable versions with notes. Creating one is the moment of publication
+ * (VISIBILITY_RULES publish-on-release): the version, its tree and its knowledge entries are marked
+ * published, files its entries attach become readable where the release is, the provenance rows of
+ * the version are published, and the authorship and provenance snapshot is stored on the release.
  */
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import {
@@ -223,9 +222,9 @@ export const createRelease = defineService<CreateReleaseInput, RepositoryResourc
         throw new HubError('RELEASE_VERSION_NOT_HIGHER', { field: '/version', cause: error });
       throw error;
     }
-    // The library lists the repository at this release (WP-19).
+    // The library lists the repository at this release.
     await indexRepository(tx, row.id);
-    // C9: delivered after commit, to every fork's maintainers and the repository's watchers.
+    // Delivered after commit, to every fork's maintainers and the repository's watchers.
     emit({
       name: 'release.published',
       subject: { kind: 'release', id: inserted!.id },

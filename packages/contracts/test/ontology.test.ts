@@ -23,7 +23,7 @@ const industries = loadIndustries();
 const ctx = { units, industries, knownTypeIds: new Set(types.map((t) => t.id)) };
 const ajv = makeAjv();
 
-describe('C1 metamodel and C2 base types', () => {
+describe('metamodel and base types', () => {
   it('every schema compiles', () => {
     expect(() => ajv.getSchema(METAMODEL_SCHEMA_ID)).not.toThrow();
     expect(ajv.getSchema(METAMODEL_SCHEMA_ID)).toBeTypeOf('function');

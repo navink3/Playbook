@@ -1,7 +1,7 @@
 /**
- * WP-22 browser tests: the Company Brain, data and connected-app screens. Each test signs up a
- * person with an organisation of their own, named with the run code and "Brainfield", a word no
- * other test file uses.
+ * Browser tests: the Company Brain, data and connected-app screens. Each test signs up a person
+ * with an organisation of their own, named with the run code and "Brainfield", a word no other test
+ * file uses.
  */
 import { randomBytes } from 'node:crypto';
 import { createRequire } from 'node:module';
@@ -295,7 +295,7 @@ test('browser test 3: every fact shows a basis and a working source link', async
   await expect(page.getByText('The board agreed that cash stays tight')).toBeVisible();
   const constraintPage = new URL(page.url()).pathname;
 
-  // The document is listed on the data screen and downloads from there (change request 020 D).
+  // The document is listed on the data screen and downloads from there.
   await visit(page, '/data');
   const documentRow = page.getByRole('row').filter({ hasText: 'board-minutes.txt' });
   await expect(documentRow).toContainText('by Sam Sourcer');

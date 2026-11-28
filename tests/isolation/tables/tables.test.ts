@@ -1,6 +1,6 @@
 /**
- * WP-01 isolation harness. Seeds organisations as hub_owner, then, as hub_app inside withActor,
- * attempts every read and write the rules in TABLE_ISOLATION forbid.
+ * Isolation harness. Seeds organisations as hub_owner, then, as hub_app inside withActor, attempts
+ * every read and write the rules in TABLE_ISOLATION forbid.
  */
 import { randomUUID } from 'node:crypto';
 import { sql, type SQL } from 'drizzle-orm';
@@ -150,8 +150,8 @@ const OPERATOR_TABLES = ['organization_platform', 'organization_limits'];
 
 /** What an outsider may read of the target's rows (any organisation column), by table. Others: 0. */
 function expectedOutsideReads(reader: string): Record<string, number> {
-  // organization_settings is the organisation's own (S-13); outsiders read its directory fields
-  // through rls_organization_directory, never the row.
+  // organization_settings is the organisation's own; outsiders read its directory fields through
+  // rls_organization_directory, never the row.
   const releasesOnly = {
     organization: 1,
     organization_platform: 1,
@@ -168,7 +168,7 @@ function expectedOutsideReads(reader: string): Record<string, number> {
     case 'C':
       return releasesOnly;
     case 'operator':
-      // Operators read why any review was hidden (change request 046).
+      // Operators read why any review was hidden.
       return { ...releasesOnly, organization_limits: 1, playbook_review_moderation: 1 };
     case 'D':
       return { ...releasesOnly, groups: 1 };
@@ -196,8 +196,8 @@ function expectedOutsideReads(reader: string): Record<string, number> {
 /** Tables whose rows can never be updated, by anyone. */
 const NEVER_UPDATED = new Set(['audit_log', 'releases']);
 
-describe('WP-01 tenancy and isolation', () => {
-  it('1. every cross-organisation read and write on every table that the rules forbid is refused or returns nothing', async () => {
+describe('tenancy and isolation', () => {
+  it('every cross-organisation read and write on every table that the rules forbid is refused or returns nothing', async () => {
     const pairs: [string, OrgFixture, OrgFixture, Record<string, number>][] = [
       ['C reads A', s.c, s.a, expectedOutsideReads('C')],
       ['D reads A', s.d, s.a, expectedOutsideReads('D')],
@@ -256,7 +256,7 @@ describe('WP-01 tenancy and isolation', () => {
     expect(failures).toEqual([]);
   });
 
-  it('1a. inside its own organisation an actor can read and write every table its write rule allows', async () => {
+  it('inside its own organisation an actor can read and write every table its write rule allows', async () => {
     const failures: string[] = [];
     const run = asActor(userOf(s.c));
     for (const table of TENANT_TABLES) {
@@ -265,7 +265,7 @@ describe('WP-01 tenancy and isolation', () => {
         failures.push(`${table}: own rows not readable`);
       if (rule.write !== 'org') continue;
       const update = await attempt(run, updateOwned(table, s.c.org));
-      // audit_log is append-only (WP-06); releases never change (change request 006).
+      // audit_log is append-only; releases never change.
       if (!NEVER_UPDATED.has(table) && !(update.ok && update.rowCount >= 1))
         failures.push(`${table}: own update refused (${update.error ?? update.rowCount})`);
       if (table === 'group_members') continue; // inserted only through group.invite
@@ -301,7 +301,7 @@ describe('WP-01 tenancy and isolation', () => {
     expect(failures).toEqual([]);
   });
 
-  it('2. a table in TABLE_ISOLATION without row-level security enabled, or without a policy, fails the suite; hub_app owns no table', async () => {
+  it('a table in TABLE_ISOLATION without row-level security enabled, or without a policy, fails the suite; hub_app owns no table', async () => {
     const c = new pg.Client({ connectionString: tdb.ownerUrl });
     await c.connect();
     try {
@@ -319,7 +319,7 @@ describe('WP-01 tenancy and isolation', () => {
     }
   });
 
-  it('3. a query outside withActor returns no tenant rows', async () => {
+  it('a query outside withActor returns no tenant rows', async () => {
     const plain = new pg.Client({ connectionString: tdb.appUrl });
     await plain.connect();
     try {
@@ -372,7 +372,7 @@ describe('WP-01 tenancy and isolation', () => {
     }
   });
 
-  it('4. outside the owning organisation: released content of a visible repository is readable; unreleased versions, drafts, refs and company-private objects are not', async () => {
+  it('outside the owning organisation: released content of a visible repository is readable; unreleased versions, drafts, refs and company-private objects are not', async () => {
     for (const reader of [s.b, s.c, s.d]) {
       const run = asActor(userOf(reader));
       const objects = await run((tx) =>
@@ -419,7 +419,8 @@ describe('WP-01 tenancy and isolation', () => {
       ])
         expect(await count(run, sql`select count(*)::int as n from (${q}) q`), reader.name).toBe(0);
     }
-    // Shared with A's group: its active member B reads the release; invited D and stranger C do not.
+    // Shared with A's group: its active member B reads the release; invited D and stranger C do
+    // not.
     const sharedReleases = sql`select count(*)::int as n from releases where repository_id = ${s.sharedRepo}`;
     expect(await count(asActor(userOf(s.b)), sharedReleases)).toBe(1);
     expect(await count(asActor(userOf(s.c)), sharedReleases)).toBe(0);
@@ -433,7 +434,7 @@ describe('WP-01 tenancy and isolation', () => {
     ).toBe(4);
   });
 
-  describe('5. each CROSS_ORG_OPERATIONS entry can write its tables in its target organisation only, and nothing once the transaction ends', () => {
+  describe('each CROSS_ORG_OPERATIONS entry can write its tables in its target organisation only, and nothing once the transaction ends', () => {
     /** Every write an operation does not list must be refused, even into its target organisation. */
     async function unlistedWritesRefused(
       run: (fn: (tx: Transaction) => Promise<unknown>) => Promise<unknown>,
@@ -712,7 +713,7 @@ describe('WP-01 tenancy and isolation', () => {
     });
   });
 
-  it('6. a company cannot change its own organization_platform or organization_limits row; an operator can', async () => {
+  it('a company cannot change its own organization_platform or organization_limits row; an operator can', async () => {
     const company = asActor(userOf(s.a));
     for (const q of [
       sql`update organization_platform set is_operator = true where org_id = ${s.a.org}`,
@@ -771,7 +772,7 @@ describe('WP-01 tenancy and isolation', () => {
     ).toBe(0);
   });
 
-  it('6a. a user in an operator organisation can register a type: read its platform row, add an entry type, record its own audit row', async () => {
+  it('a user in an operator organisation can register a type: read its platform row, add an entry type, record its own audit row', async () => {
     const operator = userOf(s.operator);
     const type = ROWS.entry_types!(s.operator);
     await withActor(app.db, operator, async (tx) => {
@@ -796,7 +797,7 @@ describe('WP-01 tenancy and isolation', () => {
     ).toBe(false);
   });
 
-  it('7. a user who is not a member of the organisation in hub.org_id sees nothing', async () => {
+  it('a user who is not a member of the organisation in hub.org_id sees nothing', async () => {
     const agentOfA = s.a.agent;
     const outsiderOfA = await addPerson(owner.db, s.c.org, 'C colleague');
     const disabledAgent = randomUUID();
@@ -842,11 +843,11 @@ describe('WP-01 tenancy and isolation', () => {
         asActor({ kind: 'agent', id: agentOfA, orgId: s.a.org, onBehalfOf: s.a.user }),
         sql`select count(*)::int as n from repositories where org_id = ${s.a.org}`,
       ),
-      // Four from the scenario and the base row, and the fork A reviews (change request 046).
+      // Four from the scenario and the base row, and the fork A reviews.
     ).toBe(5);
   });
 
-  it('8. the application role cannot disable row-level security', async () => {
+  it('the application role cannot disable row-level security', async () => {
     const statements = [
       'alter table repositories disable row level security',
       'alter table objects no force row level security',

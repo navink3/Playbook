@@ -1,6 +1,6 @@
 /**
- * Shapes the identity services return. They follow the C9 schemas (Organisation, Member,
- * Invitation, Group) so the REST API (WP-21) can return them as they are.
+ * Shapes the identity services return. They follow the API schemas (Organisation, Member,
+ * Invitation, Group) so the REST API can return them as they are.
  */
 import type { GroupKind, OrgRole } from '@hub/contracts';
 
@@ -34,7 +34,7 @@ export interface Organisation {
   publisherStatus?: PublisherStatus;
   publisherBio?: string;
   createdAt: string;
-  /** The organisation's automation pause switch, for its own members only (change request 032). */
+  /** The organisation's automation pause switch, for its own members only. */
   automationsPaused?: { paused: boolean; pausedAt?: string; pausedBy?: string };
 }
 

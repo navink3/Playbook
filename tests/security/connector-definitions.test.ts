@@ -1,11 +1,10 @@
 /**
- * Security review S-02, fixed: a connector definition published by an operator may name only the
- * two settings called after its own app (CONNECTOR_<APP_ID>_CLIENT_ID and _CLIENT_SECRET), checked
- * when it is published and again when the settings are read, from the connector settings only. The
- * built-in test app cannot be published from the console, and no version of it may call a private
- * network address. The platform audit row holds the whole definition.
- *
- * These were the proofs of the weakness; they now test the fixed behaviour.
+ * A connector definition published by an operator may name only the two settings called after its
+ * own app (CONNECTOR_<APP_ID>_CLIENT_ID and _CLIENT_SECRET), checked when it is published and again
+ * when the settings are read, from the connector settings only. The built-in test app cannot be
+ * published from the console, and no version of it may call a private network address. The platform
+ * audit row holds the whole definition.
+
  * Runs on a test database of its own: npx vitest run --config scripts/readiness.vitest.config.ts
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -47,7 +46,7 @@ beforeAll(async () => {
   } finally {
     await owner.close();
   }
-  const operatorOrg = await h.createOrganisation({ operator: true, name: 'WP-37 Operators' });
+  const operatorOrg = await h.createOrganisation({ operator: true, name: 'Operators' });
   operator = await h.createMember(operatorOrg, 'owner');
 });
 afterAll(async () => {
@@ -85,8 +84,8 @@ function lookalike(clientIdSetting: string, clientSecretSetting: string) {
   };
 }
 
-describe('S-02 operator-published connector definitions', () => {
-  it('S-02 fixed: a definition naming any setting but its own is refused, and never gets a server setting', async () => {
+describe('operator-published connector definitions', () => {
+  it('a definition naming any setting but its own is refused, and never gets a server setting', async () => {
     // Refused when published.
     const refused = await refusal(
       publishConnectorDefinition(
@@ -133,7 +132,7 @@ describe('S-02 operator-published connector definitions', () => {
     expect(sent).toHaveLength(0);
   });
 
-  it('S-02 fixed: a definition with its own settings is published, with the whole definition in the audit log', async () => {
+  it('a definition with its own settings is published, with the whole definition in the audit log', async () => {
     const definition = lookalike(
       'CONNECTOR_WP37_LOOKALIKE_CLIENT_ID',
       'CONNECTOR_WP37_LOOKALIKE_CLIENT_SECRET',
@@ -145,7 +144,7 @@ describe('S-02 operator-published connector definitions', () => {
     expect(row?.details).toMatchObject({ definition });
   });
 
-  it('S-02 fixed: the test app cannot be published, and no version of it may call private network addresses', async () => {
+  it('the test app cannot be published, and no version of it may call private network addresses', async () => {
     const original = loadConnectorCatalogue().find((d) => d.id === TEST_CONNECTOR_ID)!;
     const operation: Extract<ToolOperation, { kind: 'http' }> = {
       kind: 'http',

@@ -1,6 +1,6 @@
 /**
- * Helpers shared by compare and merge: looking entry objects up by identity, comparing field
- * values as whole values (C3 MERGE_RULES field-granularity) and top-level field paths.
+ * Helpers shared by compare and merge: looking entry objects up by identity, comparing field values
+ * as whole values (MERGE_RULES field-granularity) and top-level field paths.
  */
 import { HubError, type EntryObject, type TreeObject } from '@hub/contracts';
 import { canonicalize } from '../hashing/index.js';
@@ -83,17 +83,17 @@ export function sameTypeRef(a: EntryObject, b: EntryObject): boolean {
   return a.typeId === b.typeId && a.typeVersion === b.typeVersion;
 }
 
-/** The C3 field path of a top-level field: a JSON Pointer such as /steps. */
+/** The versioning field path of a top-level field: a JSON Pointer such as /steps. */
 export function fieldPathOf(key: string): string {
   return `/${pointerSegment(key)}`;
 }
 
-/** The top-level field key of a C3 field path. */
+/** The top-level field key of a versioning field path. */
 export function fieldKeyOf(path: string): string {
   return path.slice(1).replace(/~1/g, '/').replace(/~0/g, '~');
 }
 
-/** A copy of an entry object with exactly the C1 Entry members. */
+/** A copy of an entry object with exactly the metamodel Entry members. */
 export function entryObject(entry: EntryObject, data: Record<string, unknown> = entry.data) {
   return { id: entry.id, typeId: entry.typeId, typeVersion: entry.typeVersion, data };
 }

@@ -4,9 +4,9 @@ import { useEffect } from 'react';
 
 /**
  * Shown when the shell itself fails (the root layout), so nothing of the Hub's own design is
- * available: a whole document with its own plain styles (review after Wave 9, finding 8). The
- * wording matches the INTERNAL message in C10; the contracts are not imported here, to keep this
- * page free of anything that could fail with the rest.
+ * available: a whole document with its own plain styles. The wording matches the INTERNAL message
+ * in the contracts; the contracts are not imported here, to keep this page free of anything that
+ * could fail with the rest.
  */
 export default function GlobalError({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {

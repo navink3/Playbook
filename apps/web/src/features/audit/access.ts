@@ -1,4 +1,4 @@
-/** Who may read an organisation's audit log: C7 audit.view (owners and admins). */
+/** Who may read an organisation's audit log: audit.view (owners and admins). */
 import { decisionFor, type OrgRole } from '@hub/contracts';
 
 /** Whether someone with this role may read the organisation's audit log. */

@@ -1,7 +1,7 @@
 /**
- * WP-33: automation generation through the API (C9 generateAutomation and
- * listAutomationRecommendations), sent through handleApiRequest as the route sends it, against
- * real PostgreSQL as hub_app. AI comes through the gateway with the scripted provider.
+ * Automation generation through the API (generateAutomation and listAutomationRecommendations),
+ * sent through handleApiRequest as the route sends it, against real PostgreSQL as hub_app. AI comes
+ * through the gateway with the scripted provider.
  */
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -71,7 +71,7 @@ async function automationCount(orgId: string, token: string): Promise<number> {
   return (listed.body as { items: unknown[] }).items.length;
 }
 
-describe('WP-33: automation generation through the API', () => {
+describe('automation generation through the API', () => {
   it('a proposal arrives as a draft; invalid AI output is 502 with every problem and nothing is saved', async () => {
     const editor = await h.token(a.editor);
     const description = { from: 'description', description: 'Add up the week and tell us.' };
@@ -96,12 +96,12 @@ describe('WP-33: automation generation through the API', () => {
         details: { issues: [expect.objectContaining({ rule: 'consequential-covered' })] },
       },
     });
-    // C9 documents the 502 (1.9.0, change request 037), so programs can rely on its shape.
+    // Documents the 502 (1.9.0), so programs can rely on its shape.
     expect(responseIssues(operationById('generateAutomation'), 502, refused.body)).toEqual([]);
     expect(await automationCount(a.id, editor)).toBe(before);
   });
 
-  it('change request 037: C9 documents 502 and 503, aiCallId and the recommendation fields, and the fork filter', async () => {
+  it('the API documents 502 and 503, aiCallId and the recommendation fields, and the fork filter', async () => {
     const operation = operationById('generateAutomation');
     expect([...operation.responses.keys()]).toEqual(expect.arrayContaining([201, 502, 503]));
     const editor = await h.token(a.editor);
@@ -113,7 +113,7 @@ describe('WP-33: automation generation through the API', () => {
     expect(unconnected).toMatchObject({ status: 503, body: { code: 'AI_NOT_CONNECTED' } });
     expect(responseIssues(operation, 503, unconnected.body)).toEqual([]);
 
-    // With one: the AI call that proposed it, declared in C9.
+    // With one: the AI call that proposed it, declared in
     model(totals);
     const made = await generate(a.id, editor, description);
     expect(made.status).toBe(201);
@@ -219,7 +219,7 @@ describe('WP-33: automation generation through the API', () => {
     expect((await generate(b.id, viewer, body)).status).toBe(403);
   });
 
-  it('the MCP tool C9 lists for automation generation calls the mapped operation', () => {
+  it('the MCP tool the API contract lists for automation generation calls the mapped operation', () => {
     const { tools } = JSON.parse(readFileSync(API_FILES.mcpTools, 'utf8')) as {
       tools: { name: string; operationId: string; access: string }[];
     };

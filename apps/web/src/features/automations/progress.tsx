@@ -1,8 +1,8 @@
 /**
- * How automations are doing (change request 042), as server components: the Progress screen,
- * listing every automation with its runs, last and next run and goal; and the Progress section on
- * an automation's screen, with what it did, why it failed, the numbers it works out as charts and
- * its goal. Everything comes from @hub/core; test runs are never counted.
+ * How automations are doing, as server components: the Progress screen, listing every automation
+ * with its runs, last and next run and goal; and the Progress section on an automation's screen,
+ * with what it did, why it failed, the numbers it works out as charts and its goal. Everything
+ * comes from @hub/core; test runs are never counted.
  */
 import Link from 'next/link';
 import { TrendingUp } from 'lucide-react';

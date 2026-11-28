@@ -1,6 +1,6 @@
 /**
  * Checks a server makes of itself: its settings when it starts, and whether it can serve when a
- * hosting service asks (review after Wave 9, findings 9 and 11).
+ * hosting service asks.
  */
 import { sql } from 'drizzle-orm';
 import type { Database } from '@hub/db';
@@ -24,20 +24,20 @@ export function startupProblems(
   const problems: string[] = [];
   const appUrl = (env.APP_URL ?? '').trim();
   const hosted = /^https:\/\//i.test(appUrl);
-  // Security review S-07: the migration role owns the audit log and could rewrite it. Hosted, its
-  // password is used only while migrating, never kept where the running servers read settings.
+  // The migration role owns the audit log and could rewrite it. Hosted, its password is used only
+  // while migrating, never kept where the running servers read settings.
   if (hosted && (env.DATABASE_MIGRATION_URL ?? '').trim())
     problems.push(
-      'DATABASE_MIGRATION_URL is set, but the running web app and worker must not hold the migration role’s password: it owns the audit log and could change it. Keep it only where migrations are run, for a release (docs/operations/hosting.md).',
+      'DATABASE_MIGRATION_URL is set, but the running web app and worker must not hold the migration role’s password: it owns the audit log and could change it. Keep it only where migrations are run, for a release.',
     );
   if (hosted && server === 'worker' && !(env.DATABASE_AUDIT_URL ?? '').trim())
     problems.push(
-      'DATABASE_AUDIT_URL is not set, so the worker cannot copy the audit log each hour. Set it to the hub_auditor role’s connection (docs/operations/hosting.md).',
+      'DATABASE_AUDIT_URL is not set, so the worker cannot copy the audit log each hour. Set it to the hub_auditor role’s connection.',
     );
   const hops = (env.TRUSTED_PROXY_HOPS ?? '').trim();
   if (/^https:\/\//i.test(appUrl) && (hops === '' || Number(hops) === 0))
     problems.push(
-      'APP_URL is an https address, but TRUSTED_PROXY_HOPS is 0 or not set. Every visitor would count as one network address, so a few wrong passwords from anyone would slow sign-in for everyone. Set TRUSTED_PROXY_HOPS to the number of web servers in front of the Hub that add the visitor’s address to X-Forwarded-For (1 behind Caddy, nginx or a load balancer). See docs/operations/hosting.md.',
+      'APP_URL is an https address, but TRUSTED_PROXY_HOPS is 0 or not set. Every visitor would count as one network address, so a few wrong passwords from anyone would slow sign-in for everyone. Set TRUSTED_PROXY_HOPS to the number of web servers in front of the Hub that add the visitor’s address to X-Forwarded-For (1 behind Caddy, nginx or a load balancer).',
     );
   const verification = (env.EMAIL_VERIFICATION ?? '').trim().toLowerCase();
   if (verification && verification !== 'required' && verification !== 'off')

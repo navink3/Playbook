@@ -62,8 +62,8 @@ beforeAll(async () => {
   appConnection = createDatabase(tdb.appUrl, { max: 4 });
   db = appConnection.db;
 
-  const orgA = await createOrganisation('WP-26 Validator Bakery');
-  const orgB = await createOrganisation('WP-26 Validator Foundry');
+  const orgA = await createOrganisation('Validator Bakery');
+  const orgB = await createOrganisation('Validator Foundry');
   ownerA = await createMember(orgA, 'owner');
   viewerA = await createMember(orgA, 'viewer');
   ownerB = await createMember(orgB, 'owner');

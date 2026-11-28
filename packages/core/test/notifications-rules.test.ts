@@ -1,7 +1,7 @@
 /**
- * WP-20: the other notification rules. Change requests reach their reviewers and authors; the
- * inbox, settings and watching are each person's own; a delivery that cannot send its email is
- * audited and keeps the inbox item; notify() delivers any C9 event to its audience.
+ * The other notification rules. Change requests reach their reviewers and authors; the inbox,
+ * settings and watching are each person's own; a delivery that cannot send its email is audited and
+ * keeps the inbox item; notify() delivers any API event to its audience.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -219,7 +219,7 @@ describe('notification rules', () => {
     );
   });
 
-  it('change request 017: a reader elsewhere who watches without forking hears of each release while they can see it', async () => {
+  it('a reader elsewhere who watches without forking hears of each release while they can see it', async () => {
     const { repository } = await h.source([principle('Watched from afar')]);
     await watchRepository(h.db, h.bystander.viewer, { repositoryId: repository.id });
     let before = await h.notifications();
@@ -287,7 +287,7 @@ describe('notification rules', () => {
     });
   });
 
-  it('notify() delivers any event to its C9 audience', async () => {
+  it('notify() delivers any event to its API audience', async () => {
     const before = await h.notifications();
     const event = await notify(h.db, h.third.owner, {
       name: 'ai.limit-near',

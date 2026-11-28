@@ -1,6 +1,6 @@
 /**
- * Which app actions an organisation can use in automations (C6): its connections, each with the
- * connector definition version it was made with and the tools granted to automations.
+ * Which app actions an organisation can use in automations: its connections, each with the
+ * Connector definition version it was made with and the tools granted to automations.
  */
 import {
   HubError,

@@ -1,6 +1,6 @@
 /**
- * The exchange folder as one file: a ZIP archive (fflate, decision 0004), with limits checked
- * before anything is unpacked. A single Markdown file is accepted too, as a folder of one entry.
+ * The exchange folder as one file: a ZIP archive (fflate), with limits checked before anything is
+ * unpacked. A single Markdown file is accepted too, as a folder of one entry.
  */
 import { HubError, validationError } from '@hub/contracts';
 import { strToU8, unzipSync, zipSync, type Zippable } from 'fflate';

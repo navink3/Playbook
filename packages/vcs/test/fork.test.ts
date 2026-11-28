@@ -97,7 +97,7 @@ describe('copyRelease and forks', () => {
     return { commits: commits.rows, objects: objects.rows };
   }
 
-  it('acceptance 6: copyRelease copies the release commit, tree and knowledge entries only', async () => {
+  it('copyRelease copies the release commit, tree and knowledge entries only', async () => {
     const { sourceId, earlier, release, newPrinciple } = await releasedSource();
     const forkId = await h.createRepository(company);
 
@@ -191,7 +191,7 @@ describe('copyRelease and forks', () => {
     expect(objects).toEqual([]);
   });
 
-  it('acceptance 7: history of a forked repository starts at the copied release without error', async () => {
+  it('history of a forked repository starts at the copied release without error', async () => {
     const { sourceId, earlier, release, newPrinciple } = await releasedSource();
     const forkId = await h.createRepository(company);
     const draft = draftName();

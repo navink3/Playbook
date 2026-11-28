@@ -1,5 +1,5 @@
 /**
- * Visibility (C7), answered by the same SQL helpers the row-level security policies use
+ * Visibility, answered by the same SQL helpers the row-level security policies use
  * (packages/db/migrations/rls/0001-helpers.sql), so TypeScript and the database never disagree.
  * There is deliberately no second implementation of the visibility rules here.
  */

@@ -1,14 +1,14 @@
 /**
- * createStepServices: the C5 StepServices a run gives its steps, built on core services. Every
- * call acts as the run's actor and is permission checked by the service it uses:
+ * createStepServices: the StepServices a run gives its steps, built on core services. Every call
+ * acts as the run's actor and is permission checked by the service it uses:
  *
  * | StepServices        | Through                                                              |
  * | ------------------- | -------------------------------------------------------------------- |
- * | evaluate            | the formula sandbox (WP-26 createFormulaEvaluator)                   |
+ * | evaluate            | the formula sandbox (createFormulaEvaluator)                   |
  * | readBinding         | Company Brain and playbook entries (getEntry), datasets               |
  * |                     | (getDatasetVersion, listDatasetRows), read app actions               |
  * | callTool            | the connector runtime (@hub/connectors); test mode simulates writes  |
- * | generateStructured  | the AI gateway (core aiGateway, CLAUDE.md rule 6); "fast" is routine |
+ * | generateStructured  | the AI gateway (core aiGateway); "fast" is routine |
  * | saveReport          | core/reports saveReport                                              |
  * | notify              | core/reports sendRunMessage (in-app)                                 |
  * | sendEmail           | core/reports sendRunEmail (core/email); roles are found there        |
@@ -22,7 +22,8 @@
  * what it rests on; core/reports also adds every source the run's steps recorded.
  *
  * @hub/core and @hub/connectors are loaded when first used, not when this module loads, so a core
- * module may depend on @hub/automation without a cycle at load time (as WP-26 does for tools).
+ * module may depend on @hub/automation without a cycle at load time (as the validator does for
+ * tools).
  */
 import {
   HubError,
@@ -42,7 +43,7 @@ import { loadRegistry, type TypeRegistry } from '@hub/ontology';
 import { createFormulaEvaluator } from '../formulas/evaluate.js';
 import type { FormulaLimits } from '../formulas/limits.js';
 
-/** The run the services act for: a C5 RunRecord, or the parts of one the steps need. */
+/** The run the services act for: a RunRecord, or the parts of one the steps need. */
 export type StepRun = Pick<RunRecord, 'id' | 'automationId' | 'orgId' | 'mode'> &
   Partial<Pick<RunRecord, 'basedOn' | 'trigger'>> & {
     /** The repository holding the automation (a fork or the Company Brain), for playbook bindings. */
@@ -108,7 +109,7 @@ function testRunRefusal(what: string): HubError {
   });
 }
 
-/** The JSON Schema an AI task's fields compile to (C1), with the registry's units and industries. */
+/** The JSON Schema an AI task's fields compile to, with the registry's units and industries. */
 export function aiOutputSchema(
   registry: TypeRegistry,
   fields: readonly FieldDefinition[],

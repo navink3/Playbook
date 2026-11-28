@@ -1,6 +1,6 @@
 /**
- * The library (C9 searchLibrary, getCreator): released playbooks the actor may see, found by text
- * and by the five filters of the brief (objective, industry, function, creator, use case).
+ * The library (searchLibrary, getCreator): released playbooks the actor may see, found by text and
+ * by the five filters (objective, industry, function, creator, use case).
  *
  * Every query reads search_documents joined to repositories as the actor, so row-level security
  * decides what appears: the organisation's own repositories, public ones, and shared ones only
@@ -33,7 +33,7 @@ export const MATCHED_PARTS = [
 ] as const;
 export type MatchedPart = (typeof MATCHED_PARTS)[number];
 
-/** One result (C9 LibraryResult). */
+/** One result (LibraryResult). */
 export interface LibraryResult {
   repository: RepositoryDetails;
   /** The organisation that publishes it. */
@@ -42,11 +42,11 @@ export interface LibraryResult {
   forkCount: number;
   /** With a text query: the parts it matched. Empty without one. */
   matched: MatchedPart[];
-  /** Its visible reviews' average and number (change request 046), when it has any. */
+  /** Its visible reviews' average and number, when it has any. */
   rating?: { average: number; count: number };
 }
 
-/** A page of results (C9 LibraryResultPage), with the number of results across every page. */
+/** A page of results (LibraryResultPage), with the number of results across every page. */
 export interface LibraryResultPage {
   items: LibraryResult[];
   nextCursor?: string;
@@ -69,8 +69,8 @@ export interface SearchLibraryInput {
   /** Only repositories another organisation shares with this one or its portfolios. */
   sharedWithMe?: boolean;
   /**
-   * best-match (the default): best match first with q, otherwise by name. rating (change request
-   * 046): highest average first, then most reviews; playbooks with no review last.
+   * best-match (the default): best match first with q, otherwise by name. rating: highest average
+   * first, then most reviews; playbooks with no review last.
    */
   sort?: 'best-match' | 'rating';
   cursor?: string;
@@ -101,8 +101,8 @@ const d = schema.searchDocuments;
 const r = schema.repositories;
 
 /**
- * The repository's forks, counted when read (change request 019): a fork made by another
- * organisation counts at once. rls_fork_count reveals the count only, never who forked.
+ * The repository's forks, counted when read: a fork made by another organisation counts at once.
+ * rls_fork_count reveals the count only, never who forked.
  */
 function forkCount(): SQL<number> {
   return sql<number>`public.rls_fork_count(${r.id})`.mapWith(Number);
@@ -305,9 +305,9 @@ function matchedOf(q: string | undefined, parts: string[] | null): MatchedPart[]
 }
 
 /**
- * Searches the library (C9 searchLibrary): released playbooks the actor may see, best match
- * first with a text query, otherwise by name. Filters combine; a creator the actor cannot see
- * gives no results.
+ * Searches the library (searchLibrary): released playbooks the actor may see, best match first with
+ * a text query, otherwise by name. Filters combine; a creator the actor cannot see gives no
+ * results.
  */
 export const searchLibrary = defineService<
   SearchLibraryInput,
@@ -466,7 +466,7 @@ export const listLibraryFilters = defineService<
 
 // ------------------------------------------------------------ creator
 
-/** An author (C9 Creator): the organisation and its released playbooks the actor can see. */
+/** An author (Creator): the organisation and its released playbooks the actor can see. */
 export interface Creator {
   organisation: Organisation;
   repositories: RepositoryDetails[];
@@ -475,8 +475,8 @@ export interface Creator {
 }
 
 /**
- * An author's page (C9 getCreator), by the organisation's web address. NOT_FOUND unless the
- * organisation is visible to the actor under the C7 directory rule.
+ * An author's page (getCreator), by the organisation's web address. NOT_FOUND unless the
+ * organisation is visible to the actor under the permission directory rule.
  */
 export const getCreator = defineService<{ orgSlug: string }, OrganisationResource, Creator>({
   action: 'repo.view',

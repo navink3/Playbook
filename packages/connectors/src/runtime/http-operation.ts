@@ -8,14 +8,14 @@
  * With no declared body, POST, PUT and PATCH send the whole input. Bodies are JSON unless the
  * operation says `form`.
  *
- * The address is the definition's baseUrl, or its baseUrlTemplate filled in from the account
- * values and then checked: https, and a host the definition names in baseUrlHosts. Every request
- * goes to a public https address, for every app (S-02). The built-in test app is no exception:
- * its own tools are builtin and run inside the Hub, so it never needs a local address, and a new
- * version of it with web tools gets the same checks as any other app.
+ * The address is the definition's baseUrl, or its baseUrlTemplate filled in from the account values
+ * and then checked: https, and a host the definition names in baseUrlHosts. Every request goes to a
+ * public https address, for every app. The built-in test app is no exception: its own tools are
+ * builtin and run inside the Hub, so it never needs a local address, and a new version of it with
+ * web tools gets the same checks as any other app.
  *
- * A list is read page by page when the operation declares `paging` (change request 041), and an
- * app that says "slow down" (429, or 503 to a read) is waited for and asked again.
+ * A list is read page by page when the operation declares `paging`, and an app that says "slow
+ * down" (429, or 503 to a read) is waited for and asked again.
  */
 import {
   HubError,
@@ -271,8 +271,7 @@ export async function buildHttpRequest(
 
 /**
  * The field names of a path. Only an object's own fields are ever followed or written, never
- * JavaScript's own object machinery: the definition schema refuses those names too (change
- * request 044; review after the plumbing, progress and scan, finding 6).
+ * JavaScript's own object machinery: the definition schema refuses those names too.
  */
 function pathKeys(path: string): string[] {
   return path.split('.').filter(Boolean);

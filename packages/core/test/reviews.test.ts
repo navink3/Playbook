@@ -1,10 +1,10 @@
 /**
- * Change request 046 against real PostgreSQL as hub_app: ratings and reviews of playbooks. Only a
- * company that forked a playbook reviews it, once, about the release its fork is on; the database
- * itself refuses a review without the company's own fork. The writer chooses whether names are
- * shown, and an unnamed review stores none. The publisher replies; operators hide and show; a
- * hidden review leaves every list and count except its company's own. AI never writes a review.
- * The Library shows each playbook's rating and sorts by it.
+ * Against real PostgreSQL as hub_app: ratings and reviews of playbooks. Only a company that forked
+ * a playbook reviews it, once, about the release its fork is on; the database itself refuses a
+ * review without the company's own fork. The writer chooses whether names are shown, and an unnamed
+ * review stores none. The publisher replies; operators hide and show; a hidden review leaves every
+ * list and count except its company's own. AI never writes a review. The Library shows each
+ * playbook's rating and sorts by it.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'drizzle-orm';
@@ -58,7 +58,7 @@ const review = (org: Organisation, rating: number, showNames = true, text?: stri
     ...(text ? { text } : {}),
   });
 
-describe('change request 046: ratings and reviews', () => {
+describe('ratings and reviews', () => {
   it('only a company that forked the playbook reviews it, once, about the release its fork is on', async () => {
     const stranger = await freshOrganisation(h);
     const before = await getReviewSummary(h.db, stranger.editor, {

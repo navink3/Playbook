@@ -1,6 +1,6 @@
 /**
- * Change request 008 C: listEntries with each entry's authorship from one history read, and
- * getEntry with its sources resolved for the reader. Real PostgreSQL as hub_app.
+ * ListEntries with each entry's authorship from one history read, and getEntry with its sources
+ * resolved for the reader. Real PostgreSQL as hub_app.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { INACCESSIBLE_SOURCE_LABEL } from '@hub/contracts';
@@ -137,7 +137,7 @@ describe('repository reads for the screens', () => {
     expect(outside.sources[1]).not.toHaveProperty('excerpt');
   });
 
-  it('change request 020: a statement links to its entry’s history, a cited entry opens as cited, and listEntries gives what getEntry gives', async () => {
+  it('a statement links to its entry’s history, a cited entry opens as cited, and listEntries gives what getEntry gives', async () => {
     const repo = await h.newRepository(h.org.owner, { name: 'Cited' });
     const base = await h.write(h.org.editor, repo.id, [principle('Margin floor')]);
     const [cited] = base.entryIds as [string];

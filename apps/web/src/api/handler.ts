@@ -1,5 +1,5 @@
 /**
- * The REST API (C9) under /api/v1: one handler for every operation. For each request it
+ * The REST API under /api/v1: one handler for every operation. For each request it
  *
  * 1. finds the operation in the OpenAPI document (unknown paths are NOT_FOUND);
  * 2. works out who is calling: a bearer access token (resolved by core/tokens), or the person's
@@ -8,7 +8,7 @@
  * 4. checks the path, query and body against the document (VALIDATION_FAILED naming each field);
  * 5. calls the operation's mapping in src/api/areas, which calls one core service with the
  *    actor and, for tokens, the token's scopes;
- * 6. returns the documented status and body, or the C10 error shape.
+ * 6. returns the documented status and body, or the standard error shape.
  *
  * Routes add nothing to this. Every rule lives in the core services.
  */
@@ -55,7 +55,7 @@ export interface ApiOptions {
   handlers?: OperationMap;
   /**
    * The MCP server calling on an outside AI tool's behalf: operations that answer outside AI tools
-   * differently say so in their mapping (change request 044). Server-side only.
+   * differently say so in their mapping. Server-side only.
    */
   outsideTool?: boolean;
 }
@@ -63,9 +63,9 @@ export interface ApiOptions {
 const NO_STORE = { 'cache-control': 'no-store' };
 
 /**
- * The largest request bodies the API reads, in bytes (review after Wave 9, finding 4): 1 MB of
- * JSON, and for a file upload just over the largest file core accepts (documents, 25 MB).
- * Anything larger is refused before it is read into memory.
+ * The largest request bodies the API reads, in bytes: 1 MB of JSON, and for a file upload just over
+ * the largest file core accepts (documents, 25 MB). Anything larger is refused before it is read
+ * into memory.
  */
 export const API_BODY_LIMITS = {
   jsonBytes: 1024 * 1024,
@@ -152,7 +152,7 @@ function remapFields(error: HubError, fields: OperationHandler['fields']): HubEr
   });
 }
 
-/** The C10 error response for anything thrown. Unexpected failures are logged and shown plainly. */
+/** The standard error response for anything thrown. Unexpected failures are logged and shown plainly. */
 export function errorResponse(thrown: unknown): Response {
   const error = thrown instanceof HubError ? thrown : new HubError('INTERNAL', { cause: thrown });
   if (error.code === 'INTERNAL') console.error(thrown);
@@ -184,7 +184,7 @@ async function identify(
 ): Promise<ApiCaller> {
   const authorization = request.headers.get('authorization');
   if (authorization !== null && !operation.public) {
-    // One rule for the visitor's address everywhere (security review S-01); unknown is shared.
+    // One rule for the visitor's address everywhere; unknown is shared.
     const address = clientAddress(request.headers);
     const blocked = await tokenSignInsBlocked(address);
     if (!blocked.allowed) throw new RateLimited(blocked.retryAfterSeconds);
@@ -228,9 +228,9 @@ function originOf(value: string | null): string | null {
 }
 
 /**
- * Session requests that change something must come from the Hub's own pages (security review
- * S-16): their Origin, or failing that their Referer, must be APP_URL's. A request with neither
- * is refused, and request.url is not used, since behind a proxy it may hold an internal address.
+ * Session requests that change something must come from the Hub's own pages: their Origin, or
+ * failing that their Referer, must be APP_URL's. A request with neither is refused, and request.url
+ * is not used, since behind a proxy it may hold an internal address.
  */
 function checkOrigin(request: Request, caller: ApiCaller): void {
   if (caller.kind !== 'session' || request.method === 'GET') return;

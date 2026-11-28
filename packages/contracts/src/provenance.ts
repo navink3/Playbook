@@ -1,6 +1,6 @@
 /**
- * C4 Provenance. Who did something, on whose behalf, what it is based on, and whether AI was involved.
- * Provenance for entry changes is written into the commit (C3), so it is versioned, immutable and
+ * Provenance. Who did something, on whose behalf, what it is based on, and whether AI was involved.
+ * Provenance for entry changes is written into the commit, so it is versioned, immutable and
  * travels with forks. The `provenance` table indexes it for queries.
  */
 
@@ -10,8 +10,8 @@ export const ACTOR_KINDS = ['user', 'agent', 'system'] as const;
 export type ActorKind = (typeof ACTOR_KINDS)[number];
 
 /**
- * user: a person. agent: an agent account (ours or a customer's) acting for a person.
- * system: the platform itself (scheduler, migrations); never used for a decision a person must make.
+ * user: a person. agent: an agent account (ours or a customer's) acting for a person. system: the
+ * platform itself (scheduler, migrations); never used for a decision a person must make.
  */
 export interface Actor {
   kind: ActorKind;
@@ -23,11 +23,10 @@ export interface Actor {
 }
 
 /**
- * What a statement rests on. Shown as a badge next to every fact.
- * verified-fact: confirmed company fact (company data, or a person in the company stated it).
- * industry-knowledge: from an industry pack or external source; true of many companies, not checked for this one.
- * assumption: believed but not confirmed. Shown with a prompt to confirm.
- * expert-knowledge: from the playbook's author.
+ * What a statement rests on. Shown as a badge next to every fact. verified-fact: confirmed company
+ * fact (company data, or a person in the company stated it). industry-knowledge: from an industry
+ * pack or external source; true of many companies, not checked for this one. assumption: believed
+ * but not confirmed. Shown with a prompt to confirm. expert-knowledge: from the playbook's author.
  */
 export const BASES = [
   'verified-fact',
@@ -38,11 +37,10 @@ export const BASES = [
 export type Basis = (typeof BASES)[number];
 
 /**
- * The basis an entry is given by repository kind when it is created or changed and none is
- * stated. In an industry pack it is also required: every pack entry is industry knowledge
- * (change request 013). In a Company Brain it is a default: any basis but expert-knowledge may be
- * given (brain-needs-source). In a knowledge repository it is a default, and any basis may be
- * given.
+ * The basis an entry is given by repository kind when it is created or changed and none is stated.
+ * In an industry pack it is also required: every pack entry is industry knowledge. In a Company
+ * Brain it is a default: any basis but expert-knowledge may be given (brain-needs-source). In a
+ * knowledge repository it is a default, and any basis may be given.
  */
 export const DEFAULT_BASIS: Record<'knowledge' | 'brain' | 'industry', Basis> = {
   knowledge: 'expert-knowledge',
@@ -151,9 +149,10 @@ export interface ResolvedSource {
   /**
    * In-product link, for accessible sources only. An entry opens as cited
    * (`/repositories/<id>/entries/<entryId>?at=<commitId>`; a Company Brain entry at
-   * `/company/entries/<entryId>?at=<commitId>`, change request 030). A person's statement has no page of its own: it opens the
-   * history of the entry it is attached to (`/repositories/<id>/entries/<entryId>/history`) when
-   * the reader resolves it for that entry, and otherwise has no link (change request 020).
+   * `/company/entries/<entryId>?at=<commitId>`). A person's statement has no page of its own: it
+   * opens the history of the entry it is attached to
+   * (`/repositories/<id>/entries/<entryId>/history`) when the reader resolves it for that entry,
+   * and otherwise has no link.
    */
   href?: string;
 }

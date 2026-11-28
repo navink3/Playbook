@@ -1,7 +1,7 @@
 /**
- * Request checks against the C9 schemas, before any service is called, and the response shapes
- * the contract tests check against. Problems are C10 validation issues with a field path into
- * the request: /name for a body field, /limit for a query parameter.
+ * Request checks against the API schemas, before any service is called, and the response shapes the
+ * contract tests check against. Problems are standard validation issues with a field path into the
+ * request: /name for a body field, /limit for a query parameter.
  */
 import { Ajv2020, type ValidateFunction } from 'ajv/dist/2020.js';
 import addFormatsModule from 'ajv-formats';

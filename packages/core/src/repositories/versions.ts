@@ -1,8 +1,8 @@
 /**
- * Which version a read is at (C9 `at`): "main" (the default), a version id, a release number such
- * as 1.2, or draft:<draftId>. Outside the owning organisation only releases can be read
- * (C3 VISIBILITY_RULES releases-only), so "main" means the latest release there, and a repository
- * with no release has no version to read.
+ * Which version a read is at (`at`): "main" (the default), a version id, a release number such as
+ * 1.2, or draft:<draftId>. Outside the owning organisation only releases can be read
+ * (VISIBILITY_RULES releases-only), so "main" means the latest release there, and a repository with
+ * no release has no version to read.
  */
 import {
   HASH_PATTERN,

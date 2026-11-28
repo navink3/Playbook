@@ -1,5 +1,5 @@
 /**
- * The AI gateway core services call (change request 022 C), built on generateStructured.
+ * The AI gateway core services call, built on generateStructured.
  *
  * @hub/core defines the interface and never imports @hub/ai. The web app registers this
  * implementation once at server start (`setAiGateway(createAiGateway())` in instrumentation.ts),

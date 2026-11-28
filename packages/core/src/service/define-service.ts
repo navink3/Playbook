@@ -1,13 +1,13 @@
 /**
- * defineService: the single door (rule 1). Every core service is declared with it, so each call
- * validates its input, runs inside withActor as the actor, loads the resource through row-level
- * security, authorises with can(), acts, checks provenance for content writes, and appends an
- * audit row in the same transaction. A denial or failure rolls everything back and is then
- * audited in a separate transaction, so the record survives.
+ * defineService: the single door. Every core service is declared with it, so each call validates
+ * its input, runs inside withActor as the actor, loads the resource through row-level security,
+ * authorises with can(), acts, checks provenance for content writes, and appends an audit row in
+ * the same transaction. A denial or failure rolls everything back and is then audited in a separate
+ * transaction, so the record survives.
  *
- * Events (C9) emitted during act are held until the transaction commits, then handed to the
- * delivery handler that core/notifications registers. A rolled-back call delivers nothing, and a
- * failed delivery never undoes the action or reaches the caller.
+ * Events emitted during act are held until the transaction commits, then handed to the delivery
+ * handler that core/notifications registers. A rolled-back call delivers nothing, and a failed
+ * delivery never undoes the action or reaches the caller.
  */
 import { randomUUID } from 'node:crypto';
 import {
@@ -46,7 +46,7 @@ export interface ServiceContext<I, R extends AccessResource> {
   resource: R;
   decision: AccessDecision;
   /**
-   * Emits a C9 event. It is delivered only after the transaction commits; nothing is delivered if
+   * Emits an API event. It is delivered only after the transaction commits; nothing is delivered if
    * the call fails. Returns the event as it will be delivered.
    */
   emit<N extends EventName>(event: EmittedEvent<N>): HubEvent<N>;
@@ -116,7 +116,7 @@ export interface CrossOrgPlan {
 }
 
 export interface ServiceDefinition<I, R extends AccessResource, O> {
-  /** The C7 action the service takes. */
+  /** The permission action the service takes. */
   action: Action;
   /** A JSON Schema for the input, or a parse function that throws VALIDATION_FAILED. */
   input: InputParser<I> | InputSchema;

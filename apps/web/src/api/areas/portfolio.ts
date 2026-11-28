@@ -1,8 +1,7 @@
 /**
- * Portfolios (C9 Portfolios) to core/portfolio (WP-34): the portfolio library (C9 1.9.0, change
- * request 034 A), the adoption view, recommending a release to members, and the metrics members
- * choose to share. The services decide who sees
- * what; a portfolio owner never reads fork content, the Company Brain, data or runs.
+ * Portfolios (Portfolios) to core/portfolio: the portfolio library, the adoption view, recommending
+ * a release to members, and the metrics members choose to share. The services decide who sees what;
+ * a portfolio owner never reads fork content, the Company Brain, data or runs.
  */
 import {
   getPortfolioAdoption,

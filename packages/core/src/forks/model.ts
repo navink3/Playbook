@@ -1,6 +1,6 @@
 /**
- * What the fork service returns: C3 shapes for forks and updates from source, built from C8 rows.
- * Nothing here touches the database.
+ * What the fork service returns: versioning shapes for forks and updates from source, built from
+ * database rows. Nothing here touches the database.
  */
 import type {
   EntryProvenance,
@@ -19,7 +19,7 @@ export type ForkUpdateRow = typeof schema.forkUpdates.$inferSelect;
 export type ForkAdoptionRow = typeof schema.forkAdoptions.$inferSelect;
 export type LicenceAcceptanceRow = typeof schema.licenceAcceptances.$inferSelect;
 
-/** The licence the forking organisation accepted, and who accepted it (C3 FORK_RULES licence). */
+/** The licence the forking organisation accepted, and who accepted it (FORK_RULES licence). */
 export interface LicenceAcceptance {
   licence: Licence;
   releaseId: string;
@@ -30,13 +30,13 @@ export interface LicenceAcceptance {
 /** Where a fork came from, which release it is on, and whether an update is available. */
 export interface ForkSourceDetails {
   forkRepositoryId: string;
-  /** The release the fork was taken from (C3 ForkSource). */
+  /** The release the fork was taken from (ForkSource). */
   forkOf: ForkSource;
   /** The source repository. Null once the organisation can no longer see it. */
   repository: RepositoryDetails | null;
   /** The release the fork was taken from. Null once access is revoked. */
   forkedRelease: ReleaseSummary | null;
-  /** The release the fork last took (C3 base-is-last-adopted-release). */
+  /** The release the fork last took (base-is-last-adopted-release). */
   currentReleaseId: string;
   /** That release in full. Null once access is revoked. */
   currentRelease: ReleaseSummary | null;
@@ -48,23 +48,23 @@ export interface ForkSourceDetails {
   updateAvailable: boolean;
   /** The update offered for the newest release: pass it to previewUpdate and applyUpdate. */
   pendingUpdateId: string | null;
-  /** True once the organisation lost read access to the source (C3 FORK_RULES revocation). */
+  /** True once the organisation lost read access to the source (FORK_RULES revocation). */
   accessRevoked: boolean;
   /** When the loss of access was first noticed. */
   accessRevokedAt: string | null;
   licence: LicenceAcceptance | null;
 }
 
-/** An incoming change (C3). */
+/** An incoming change. */
 export type IncomingChange = UpdatePreview['incoming'][number];
 
 /**
- * An incoming change as previewed, with the automations that accepting it would send back to
- * draft (C9 UpdatePreview affectsAutomations, change request 031 C).
+ * An incoming change as previewed, with the automations that accepting it would send back to draft
+ * (UpdatePreview affectsAutomations).
  */
 export type PreviewedChange = IncomingChange & { affectsAutomations: string[] };
 
-/** C3 UpdatePreview, with the id to apply it by and plain-language sentences for the screen. */
+/** UpdatePreview, with the id to apply it by and plain-language sentences for the screen. */
 export interface ForkUpdatePreview extends UpdatePreview {
   incoming: PreviewedChange[];
   /** The fork_updates row this preview is recorded as. */

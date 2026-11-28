@@ -1,6 +1,5 @@
 /**
- * WP-16 acceptance tests: the Company Brain service. Real PostgreSQL, everything as hub_app
- * through the services.
+ * The Company Brain service. Real PostgreSQL, everything as hub_app through the services.
  */
 import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
@@ -55,8 +54,8 @@ afterAll(async () => {
 
 const issuesOf = (error: { details?: { issues?: unknown[] } }) => error.details?.issues ?? [];
 
-describe('WP-16 Company Brain', () => {
-  it('1. A brain repository cannot be made public, shared or forked', async () => {
+describe('Company Brain', () => {
+  it('A brain repository cannot be made public, shared or forked', async () => {
     const org = await freshOrganisation(h);
     const brain = await ensureBrain(h.db, org.editor);
     expect(brain).toMatchObject({ kind: 'brain', visibility: 'private', orgId: org.id });
@@ -131,7 +130,7 @@ describe('WP-16 Company Brain', () => {
     });
   });
 
-  it('2. A fact with no basis or source is rejected', async () => {
+  it('A fact with no basis or source is rejected', async () => {
     const org = await freshOrganisation(h);
     const brain = await ensureBrain(h.db, org.editor);
     const fact = { typeId: 'hub.company.fact', data: { name: 'Margin', statement: 'It is 12%.' } };
@@ -207,7 +206,7 @@ describe('WP-16 Company Brain', () => {
     expect(read.provenance).toMatchObject({ basis: 'verified-fact', sources: [source] });
   });
 
-  it("3. One organisation cannot read another's brain", async () => {
+  it("One organisation cannot read another's brain", async () => {
     const org = await freshOrganisation(h);
     const secret = 'Confidential margin target 31%';
     const written = await writeBrain(h, org.editor, [
@@ -258,7 +257,7 @@ describe('WP-16 Company Brain', () => {
     expect(theirs.entryCounts).toEqual({});
   });
 
-  it('4. A relationship to a missing entry is rejected', async () => {
+  it('A relationship to a missing entry is rejected', async () => {
     const org = await freshOrganisation(h);
     const written = await writeBrain(h, org.editor, [role('Finance director'), system('Ledger')]);
     const [roleId, systemId] = written.entryIds as [string, string];
@@ -317,7 +316,7 @@ describe('WP-16 Company Brain', () => {
     );
   });
 
-  it('5. The missing-information list updates when a fact is supplied', async () => {
+  it('The missing-information list updates when a fact is supplied', async () => {
     const org = await freshOrganisation(h);
     const keys = async () =>
       (await listMissingInformation(h.db, org.viewer, { limit: 200 })).items.map((i) => i.key);
@@ -326,7 +325,8 @@ describe('WP-16 Company Brain', () => {
     await ensureBrain(h.db, org.editor);
     expect(await keys()).toEqual(BRAIN_EXPECTED_TYPES.map((t) => `type:${t}`));
 
-    // An objective typed in as an assumption: objectives are no longer missing, but it is to confirm.
+    // An objective typed in as an assumption: objectives are no longer missing, but it is to
+    // confirm.
     const written = await writeBrain(h, org.editor, [objective('Release £2m of cash')]);
     const objectiveId = written.entryIds[0]!;
     const page = await listMissingInformation(h.db, org.viewer, { limit: 200 });
@@ -341,7 +341,7 @@ describe('WP-16 Company Brain', () => {
     });
 
     // Confirmed, with its deadline: it leaves the list. (A version records provenance only for
-    // entries it changes, so confirming goes with an edit; see change request 012.)
+    // entries it changes, so confirming goes with an edit; see brain-confirm.test.ts.)
     await writeBrain(h, org.editor, [
       {
         entryId: objectiveId,

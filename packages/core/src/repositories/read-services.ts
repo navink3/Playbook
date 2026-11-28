@@ -1,8 +1,8 @@
 /**
- * Reading a repository: entries at any version, one entry with its author and provenance,
- * history, the history of one entry, compare, and contributors. Outside the owning organisation
- * every read is of releases only (C3 VISIBILITY_RULES): history is the list of releases and
- * authorship comes from the release snapshot.
+ * Reading a repository: entries at any version, one entry with its author and provenance, history,
+ * the history of one entry, compare, and contributors. Outside the owning organisation every read
+ * is of releases only (VISIBILITY_RULES): history is the list of releases and authorship comes from
+ * the release snapshot.
  */
 import {
   HubError,
@@ -66,13 +66,13 @@ export interface ListEntriesInput {
   at?: string;
   typeId?: string;
   /**
-   * Give each entry its C4 authorship, worked out from one history read (outside the
+   * Give each entry its provenance authorship, worked out from one history read (outside the
    * organisation: from the release snapshot).
    */
   withAuthorship?: boolean;
   /**
-   * Give each entry its C4 provenance and its sources resolved for the reader, as getEntry does,
-   * from the same one history read (change request 020).
+   * Give each entry its provenance provenance and its sources resolved for the reader, as getEntry
+   * does, from the same one history read.
    */
   withProvenance?: boolean;
 }
@@ -89,7 +89,7 @@ export interface EntriesAtVersion {
 
 /**
  * Every entry of a repository at a version, by type and title, optionally with authorship and
- * provenance.
+ * Provenance.
  */
 export const listEntries = defineService<ListEntriesInput, RepositoryResource, EntriesAtVersion>({
   action: 'repo.view',
@@ -403,7 +403,7 @@ export const compareRepositoryVersions = defineService<
 });
 
 /**
- * Everyone who contributed (C4 Authorship, from history). Inside the organisation: the authors of
+ * Everyone who contributed (Authorship, from history). Inside the organisation: the authors of
  * every version that added or changed entries. Outside it: the people named in release snapshots.
  */
 export const listContributors = defineService<

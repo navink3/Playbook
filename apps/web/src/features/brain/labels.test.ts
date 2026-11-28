@@ -64,7 +64,7 @@ describe('Company Brain screen rules', () => {
     expect(splitIssues(null)).toEqual({ data: [], basis: [], sources: [], other: [] });
   });
 
-  it('turns the sources chosen on screen into C4 sources', () => {
+  it('turns the sources chosen on screen into provenance sources', () => {
     const id = '0b6f3f4e-6f0e-4d39-9f56-1f2a3b4c5d6e';
     expect(datasetSourceFrom(datasetSourceValue(id, 3, 'revenue'))).toEqual({
       kind: 'dataset',
@@ -91,7 +91,7 @@ describe('Company Brain screen rules', () => {
       url: 'https://example.com',
     });
     expect(externalSourceFrom(' ', 'https://example.com')).toBeUndefined();
-    // A document already uploaded (change request 020 D).
+    // A document already uploaded.
     const fileId = '0b6d2f8e-5c1a-4d3e-9f7a-2b8c4d6e8f10';
     expect(documentSourceFrom(fileId)).toEqual({ kind: 'file', fileId });
     expect(documentSourceFrom('')).toBeUndefined();

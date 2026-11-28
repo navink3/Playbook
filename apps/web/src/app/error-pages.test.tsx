@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
- * Review after Wave 9, finding 8: the Hub's own pages for an unexpected fault and for an address
- * it does not have. Before, the framework's bare pages were shown.
+ * The Hub's own pages for an unexpected fault and for an address it does not have. Before, the
+ * framework's bare pages were shown.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -15,7 +15,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('review finding 8: error and not-found pages', () => {
+describe('error and not-found pages', () => {
   it('a failed screen says so plainly, offers to try again, and never shows the fault’s own text', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const retry = vi.fn();

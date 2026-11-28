@@ -1,7 +1,7 @@
 /**
- * Run services people and programs call (C9 getRun, listRuns, cancelRun, listPendingApprovals,
- * decideApproval), the schedule registration the life cycle (WP-31) calls on activation, and the
- * organisation's pause switch (change request 027).
+ * Run services people and programs call (getRun, listRuns, cancelRun, listPendingApprovals,
+ * decideApproval), the schedule registration the life cycle calls on activation, and the
+ * organisation's pause switch.
  */
 import { and, desc, eq, inArray, lt, or, sql } from 'drizzle-orm';
 import { HubError, type Actor, type RunMode, type Recipients } from '@hub/contracts';
@@ -59,7 +59,7 @@ function decodeCursor(cursor: string): { at: string; id: string } {
 
 // ------------------------------------------------------------------ read
 
-/** One run with every step, input, output and decision (C9 getRun). */
+/** One run with every step, input, output and decision (getRun). */
 export const getRun = defineService<{ runId: string }, RunResource, RunView>({
   action: 'run.view',
   resourceKind: 'automation-run',
@@ -82,7 +82,7 @@ export interface ListRunsInput {
   limit?: number;
 }
 
-/** An automation's runs, newest first, paged (C9 listRuns). */
+/** An automation's runs, newest first, paged (listRuns). */
 export const listRuns = defineService<ListRunsInput, AutomationResource, Page<RunView>>({
   action: 'run.view',
   resourceKind: 'automation',
@@ -173,8 +173,8 @@ const cancellers: Record<RunMode, Service<{ runId: string }, RunView>> = {
 };
 
 /**
- * Cancels a run that has not ended (C9 cancelRun): a live run as `automation.pause`, a test run
- * as `automation.test-run`. The runner stops before its next step; waiting approvals lapse.
+ * Cancels a run that has not ended (cancelRun): a live run as `automation.pause`, a test run as
+ * `automation.test-run`. The runner stops before its next step; waiting approvals lapse.
  */
 export async function cancelRun(
   db: Database,
@@ -220,7 +220,7 @@ export interface ListApprovalsInput {
   limit?: number;
 }
 
-/** Approvals waiting for the person, oldest first (C9 listPendingApprovals). */
+/** Approvals waiting for the person, oldest first (listPendingApprovals). */
 export const listPendingApprovals = defineService<
   ListApprovalsInput,
   OrganisationResource,
@@ -318,8 +318,8 @@ function defineDecide(db: Database): Service<DecideApprovalInput, ApprovalView> 
         .limit(1);
       if (!found) return null;
       // The run first, then the approval, both held to the end: two decisions sent at the same
-      // moment are taken one after the other, and the second sees the first (review after
-      // Wave 9, finding 1). The same order as cancelling and expiry, so they cannot block each other.
+      // moment are taken one after the other, and the second sees the first. The same order as
+      // cancelling and expiry, so they cannot block each other.
       const run = await loadRunResource(tx, found.runId, { forUpdate: true });
       const [approval] = await tx
         .select()
@@ -438,9 +438,9 @@ function defineDecide(db: Database): Service<DecideApprovalInput, ApprovalView> 
 const deciders = new WeakMap<Database, Service<DecideApprovalInput, ApprovalView>>();
 
 /**
- * Approves or rejects a waiting approval step (C9 decideApproval), as `run.decide-approval`, by
- * one of the step's approvers (FORBIDDEN otherwise). The run carries on: past the step when
- * approved, down its error path (or to its end) when rejected.
+ * Approves or rejects a waiting approval step (decideApproval), as `run.decide-approval`, by one of
+ * the step's approvers (FORBIDDEN otherwise). The run carries on: past the step when approved, down
+ * its error path (or to its end) when rejected.
  */
 export function decideApproval(
   db: Database,
@@ -505,9 +505,9 @@ const syncers = new WeakMap<Database, ReturnType<typeof defineSync>>();
 
 /**
  * Makes the job queue's schedule for an automation match it: registered while it is active with a
- * schedule trigger, removed otherwise. The life cycle (WP-31) calls it after activating, pausing,
- * retiring or sending an automation back to draft. A schedule left behind does no harm: when it
- * fires for an automation that is not active, the runner removes it and starts nothing.
+ * schedule trigger, removed otherwise. The life cycle calls it after activating, pausing, retiring
+ * or sending an automation back to draft. A schedule left behind does no harm: when it fires for an
+ * automation that is not active, the runner removes it and starts nothing.
  */
 export function syncAutomationSchedule(
   db: Database,
@@ -523,7 +523,8 @@ export function syncAutomationSchedule(
   return service(db, actor, input, options);
 }
 
-// ------------------------------------------------------------------ the organisation's pause switch
+// ------------------------------------------------------------------ the organisation's pause
+// switch
 
 const ORGANISATION_INPUT = {
   type: 'object',
@@ -531,7 +532,7 @@ const ORGANISATION_INPUT = {
   properties: { orgId: { type: 'string', minLength: 1 } },
 } as const;
 
-/** Sets or clears the organisation's pause switch (organization_settings, change request 027). */
+/** Sets or clears the organisation's pause switch (organization_settings). */
 async function setOrganisationPause(
   tx: Transaction,
   orgId: string,
@@ -557,7 +558,7 @@ function personOf(actor: Actor): string | null {
 }
 
 /**
- * Turns on the organisation's pause switch (C9 pauseOrganisationAutomations), as
+ * Turns on the organisation's pause switch (pauseOrganisationAutomations), as
  * `automation.pause-all`: owners and admins only. While it is on no live run starts and runs under
  * way stop before their next step. Each automation keeps its own state, so resuming leaves every
  * automation as it was. Turning it on again changes nothing.
@@ -580,7 +581,7 @@ export const pauseOrganisationAutomations = defineService<
 });
 
 /**
- * Turns off the organisation's pause switch (C9 resumeOrganisationAutomations), as
+ * Turns off the organisation's pause switch (resumeOrganisationAutomations), as
  * `automation.pause-all`. Automations that were switched on run again; paused ones stay paused.
  */
 export const resumeOrganisationAutomations = defineService<
@@ -602,7 +603,7 @@ export const resumeOrganisationAutomations = defineService<
 
 /**
  * Whether the organisation's pause switch is on, and since when and by whom, for its own members
- * (automation.view). For the screens and C9 Organisation.automationsPaused.
+ * (automation.view). For the screens and Organisation.automationsPaused.
  */
 export const getOrganisationAutomationsPause = defineService<
   { orgId?: string },

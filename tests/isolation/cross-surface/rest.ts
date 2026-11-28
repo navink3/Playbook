@@ -1,6 +1,6 @@
 /**
- * REST helpers for the WP-36 criterion tests: writing a repository's main version, releasing and
- * reading, exactly as a program with an access token does.
+ * REST helpers for the criterion tests: writing a repository's main version, releasing and reading,
+ * exactly as a program with an access token does.
  */
 import { randomUUID } from 'node:crypto';
 import { expect } from 'vitest';

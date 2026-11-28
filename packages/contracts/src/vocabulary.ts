@@ -1,6 +1,6 @@
 /**
- * C10 Vocabulary. The words people see. Code uses contract names; screens use these labels.
- * The product must read as an executive operating tool: no developer terms on screen.
+ * Vocabulary. The words people see. Code uses contract names; screens use these labels. The product
+ * must read as an executive operating tool: no developer terms on screen.
  */
 
 export const CONTRACT_VERSION_VOCABULARY = '1.0.0';
@@ -156,10 +156,10 @@ export const TERMS = {
 } as const satisfies Record<string, Term>;
 
 /**
- * Words that must not appear in product text (labels, messages, help). Checked by a test over
- * every screen string (WP-04) and by the end-to-end suite. Whole words, ignoring case. This
- * applies to text the product writes, never to content people write in their playbooks.
- * Business words that git borrowed (upstream, downstream, checkout, head) are allowed.
+ * Words that must not appear in product text (labels, messages, help). Checked by a test over every
+ * screen string and by the end-to-end suite. Whole words, ignoring case. This applies to text the
+ * product writes, never to content people write in their playbooks. Business words that git
+ * borrowed (upstream, downstream, checkout, head) are allowed.
  */
 export const BANNED_TERMS = [
   'commit',
@@ -195,7 +195,7 @@ export function findBannedTerms(text: string): string[] {
   return found;
 }
 
-/** Screen names for automation step kinds (C5). The internal kind names are never shown. */
+/** Screen names for automation step kinds. The internal kind names are never shown. */
 export const STEP_KIND_LABELS = {
   'read-data': 'Read data',
   calculate: 'Calculate',

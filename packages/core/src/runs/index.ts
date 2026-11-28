@@ -1,6 +1,6 @@
 /**
- * Runs (C5 run record, C9 runs and approvals, WP-29): starting runs, the records the runner keeps
- * as it goes, approvals, schedules and event triggers, and the job queue behind them.
+ * Runs (run record, runs and approvals): starting runs, the records the runner keeps as it goes,
+ * approvals, schedules and event triggers, and the job queue behind them.
  *
  * Importing this module also has committed trigger events queued for the worker: it wraps the
  * notification delivery (core/notifications, imported first) with withAutomationTriggers.

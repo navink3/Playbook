@@ -1,8 +1,8 @@
 /**
  * Helpers for the step tests: a StepContext for a step, simple StepServices that record what they
  * are asked to do (for the executor tests that need no database), and a small sequential runner
- * that follows each step's next and onError the way C5 describes, so tests can show where a run
- * goes after a step. The real runner is WP-29's.
+ * that follows each step's next and onError the way the automation spec describes, so tests can
+ * show where a run goes after a step. The real runner is in packages/automation/src/runner.
  */
 import {
   HubError,
@@ -26,8 +26,8 @@ export interface Recorded {
 }
 
 /**
- * StepServices (C5 1.1.0) that do nothing but record each call; reads return a constant's value,
- * with no sources.
+ * StepServices that do nothing but record each call; reads return a constant's value, with no
+ * sources.
  */
 export function recordingServices(overrides: Partial<StepServices> = {}): StepServices & {
   recorded: Recorded;
@@ -131,9 +131,9 @@ export interface SequenceStep {
 }
 
 /**
- * Runs top-level steps in order, as C5 describes: a succeeded step's `next` (or the step's own
- * `next`) jumps forward; a failed step follows onError.then (`fail` by default, `continue`, or
- * `{ goto }`). Approvals and for-each are not run here.
+ * Runs top-level steps in order, as the automation spec describes: a succeeded step's `next` (or
+ * the step's own `next`) jumps forward; a failed step follows onError.then (`fail` by default,
+ * `continue`, or `{ goto }`). Approvals and for-each are not run here.
  */
 export async function runSequence(
   steps: Step[],

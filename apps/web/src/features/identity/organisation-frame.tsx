@@ -1,8 +1,8 @@
 /**
- * The app shell around every screen, with the signed-in person's organisations. A server
- * component: it works out which screens the person may not use in their current organisation
- * (the audit log unless they are an owner or admin, C7 audit.view) and hands them to the client
- * frame, which leaves them out of the navigation.
+ * The app shell around every screen, with the signed-in person's organisations. A server component:
+ * it works out which screens the person may not use in their current organisation (the audit log
+ * unless they are an owner or admin, audit.view) and hands them to the client frame, which leaves
+ * them out of the navigation.
  */
 import type { ReactNode } from 'react';
 import type { OrganisationOption } from '../../ui';

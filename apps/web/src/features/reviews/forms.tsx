@@ -1,8 +1,8 @@
 'use client';
 
 /**
- * Forms on the Reviews screen (change request 046): the company's own review, the publisher's
- * reply, and an operator hiding or showing a review. Each posts to one server action.
+ * Forms on the Reviews screen: the company's own review, the publisher's reply, and an operator
+ * hiding or showing a review. Each posts to one server action.
  */
 import { useActionState, useState } from 'react';
 import { Button, Checkbox, Field, Fieldset, RadioGroup, Textarea, describedBy } from '../../ui';

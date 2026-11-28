@@ -1,6 +1,6 @@
 /**
- * Datasets (WP-09): spreadsheet upload, typed columns, row validation and versions, as hub_app
- * against real PostgreSQL. Acceptance tests 1, 2 and 4. Storage is a temporary folder.
+ * Datasets: spreadsheet upload, typed columns, row validation and versions, as hub_app against real
+ * PostgreSQL. Storage is a temporary folder.
  */
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -68,7 +68,7 @@ const SALES_COLUMNS: DatasetColumn[] = [
 const SALES_HEADER = 'Customer,Revenue,Orders,Customer since,Active\n';
 
 describe('row validation', () => {
-  it('1. A wrong column type or unknown unit is rejected with row and column', async () => {
+  it('A wrong column type or unknown unit is rejected with row and column', async () => {
     const { dataset, version } = await createDataset(h.db, editorA, {
       name: 'Customer sales',
       fileName: 'sales.csv',
@@ -108,7 +108,8 @@ describe('row validation', () => {
     ).toEqual([]);
     await expectHubError(getDatasetVersion(h.db, editorA, { datasetId: dataset.id }), 'NOT_FOUND');
 
-    // The same from an Excel file with typed cells: text in a number column, a date in a yes/no column.
+    // The same from an Excel file with typed cells: text in a number column, a date in a yes/no
+    // column.
     const fromExcel = await createDataset(h.db, editorA, {
       fileName: 'sales.xlsx',
       columns: SALES_COLUMNS,
@@ -274,7 +275,7 @@ describe('column suggestions', () => {
 });
 
 describe('versions', () => {
-  it('4. Re-uploading creates a new dataset version; the old one stays readable', async () => {
+  it('Re-uploading creates a new dataset version; the old one stays readable', async () => {
     const first = await createDataset(h.db, editorA, {
       name: 'Monthly sales',
       description: 'Sales by customer, from the finance system.',
@@ -404,7 +405,7 @@ describe('versions', () => {
 });
 
 describe('isolation', () => {
-  it("2. One organisation cannot read another's files or datasets (NOT_FOUND)", async () => {
+  it("One organisation cannot read another's files or datasets (NOT_FOUND)", async () => {
     const file = await uploadFile(h.db, editorA, {
       fileName: 'Board minutes.txt',
       bytes: csv('Confidential: we plan to acquire Bravo.'),

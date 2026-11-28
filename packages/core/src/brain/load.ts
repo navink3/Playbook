@@ -1,7 +1,7 @@
 /**
  * Finding the organisation's Company Brain and reading its entries, through row-level security in
- * the caller's transaction. Another organisation's brain is never loaded: the lookup is confined
- * to the actor's own organisation, and row-level security hides it underneath (C7 brain-private).
+ * the caller's transaction. Another organisation's brain is never loaded: the lookup is confined to
+ * the actor's own organisation, and row-level security hides it underneath (brain-private).
  */
 import { and, eq } from 'drizzle-orm';
 import type { Actor, Entry } from '@hub/contracts';

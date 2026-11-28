@@ -1,6 +1,6 @@
 /**
- * Organising an interview's material into proposed entries (WP-24), through @hub/ai
- * generateStructured only (rules 2 and 6).
+ * Organising an interview's material into proposed entries, through @hub/ai generateStructured
+ * only.
  *
  * 1. Prepare, as a service (authoring.use, the interviewer only): every answer is one source and
  *    every document is offered in pieces of at most an excerpt's length, each its own source with
@@ -14,7 +14,7 @@
  * 4. Record the proposal (authoring.use). Nothing is written to the repository: accepting items
  *    and putting them into a draft are separate steps a person takes.
  *
- * @hub/ai depends on @hub/core, so core never imports it: it calls the gateway (change request 022).
+ * @hub/ai depends on @hub/core, so core never imports it: it calls the gateway.
  */
 import { randomUUID } from 'node:crypto';
 import { and, eq, inArray, isNotNull } from 'drizzle-orm';
@@ -455,10 +455,10 @@ const recordProposal = defineService<RecordInput, SessionResource, Proposal>({
 export type ExtractProposalsOptions = ServiceOptions;
 
 /**
- * Organises an interview's answers and documents into proposed entries (C9 extractProposals).
- * Every item cites the material it came from; items that cite nothing are flagged as
- * suggestions. Nothing reaches the repository: a person reviews every item. Without an AI key
- * this is AI_NOT_CONNECTED, and the entries can be written by hand beside the answers instead.
+ * Organises an interview's answers and documents into proposed entries (extractProposals). Every
+ * item cites the material it came from; items that cite nothing are flagged as suggestions. Nothing
+ * reaches the repository: a person reviews every item. Without an AI key this is AI_NOT_CONNECTED,
+ * and the entries can be written by hand beside the answers instead.
  */
 export async function extractProposals(
   db: Database,

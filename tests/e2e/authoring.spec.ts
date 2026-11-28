@@ -1,7 +1,7 @@
 /**
- * Browser tests for AI-assisted authoring (WP-24). People sign up through the screens. There is
- * no AI key, so the screens show the manual path; the AI path is proposed in the test process
- * through @hub/core with the scripted provider, then reviewed in the browser.
+ * Browser tests for AI-assisted authoring. People sign up through the screens. There is no AI key,
+ * so the screens show the manual path; the AI path is proposed in the test process through
+ * @hub/core with the scripted provider, then reviewed in the browser.
  */
 import { createRequire } from 'node:module';
 import { test, type Page } from '@playwright/test';
@@ -185,7 +185,7 @@ test('an AI proposal is reviewed item by item: cited entries show their excerpt,
       ],
     },
   });
-  // Core reaches AI through its gateway (change request 022 C): register one for this process.
+  // Core reaches AI through its gateway: register one for this process.
   setAiGateway(createAiGateway({ provider }));
   const proposal = await extractProposals(db, expert, { sessionId: session.id }).finally(() =>
     setAiGateway(undefined),
@@ -285,9 +285,8 @@ test('the server registers the AI gateway at start-up: organising through the AP
     answer: DECISION_ANSWER,
   });
 
-  // Through the REST API (change request 022 A), with the browser's session.
-  // With the Hub's own Origin, as a browser sends it: session writes without one are refused
-  // (security review S-16).
+  // Through the REST API, with the browser's session. With the Hub's own Origin, as a browser sends
+  // it: session writes without one are refused.
   const response = await page.request.post(`/api/v1/capture-sessions/${session.id}/extract`, {
     headers: { origin: new URL(page.url()).origin },
   });

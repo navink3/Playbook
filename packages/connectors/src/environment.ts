@@ -1,9 +1,9 @@
 /**
  * What the connector services and runtime need from outside: the encryption keys, the builtin
- * handlers, the platform settings that hold OAuth client ids and secrets, the OAuth return
- * address, and the network. The default reads process.env; tests pass their own. Settings are
- * read only from the connector settings (CONNECTOR_<APP_ID>_CLIENT_ID and _CLIENT_SECRET), never
- * from the whole environment (S-02).
+ * handlers, the platform settings that hold OAuth client ids and secrets, the OAuth return address,
+ * and the network. The default reads process.env; tests pass their own. Settings are read only from
+ * the connector settings (CONNECTOR_<APP_ID>_CLIENT_ID and _CLIENT_SECRET), never from the whole
+ * environment.
  */
 import type { BuiltinToolHandler } from '@hub/contracts';
 import { connectorSettingsFrom, isConnectorSettingName } from '@hub/core';
@@ -68,7 +68,7 @@ export function defaultWait(ms: number, signal: AbortSignal): Promise<void> {
 /** Ten minutes. */
 export const DEFAULT_OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
 export const DEFAULT_CALL_TIMEOUT_MS = 30 * 1000;
-/** The completeOAuth route (C9), relative to APP_URL. */
+/** The completeOAuth route, relative to APP_URL. */
 export const OAUTH_CALLBACK_PATH = '/api/v1/connections/oauth/callback';
 
 /** A registry of builtin handlers by name. Throws if two share a name. */

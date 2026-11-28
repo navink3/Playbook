@@ -1,5 +1,5 @@
 /**
- * Further WP-14 rules: declining, decisions and resolutions, who may update, stale updates,
+ * Further fork rules: declining, decisions and resolutions, who may update, stale updates,
  * repository rules on the result, choosing a release, and access coming back.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

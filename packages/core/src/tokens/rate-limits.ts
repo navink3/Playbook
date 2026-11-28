@@ -1,8 +1,8 @@
 /**
  * Request limits for the REST API: per access token, per signed-in person, and for failed token
  * sign-ins per network address (identity/client-address.ts; an unknown address is one shared
- * address, security review S-10). Like identity/attempts.ts, counts are kept in PostgreSQL
- * (identity/limit-store.ts, security review S-09), in fixed windows every web process shares.
+ * address). Like identity/attempts.ts, counts are kept in PostgreSQL (identity/limit-store.ts), in
+ * fixed windows every web process shares.
  */
 import { addressKey } from '../identity/client-address.js';
 import { peekWindow, resetLimitStore, takeFromWindow } from '../identity/limit-store.js';
@@ -67,8 +67,8 @@ export async function recordFailedTokenSignIn(address: string | null, now?: numb
 }
 
 /**
- * Forgets every count, these and the sign-in limits (identity/attempts.ts). Refused by the
- * database outside a test database. For tests only.
+ * Forgets every count, these and the sign-in limits (identity/attempts.ts). Refused by the Database
+ * outside a test database. For tests only.
  */
 export async function resetApiRateLimits(): Promise<void> {
   await resetLimitStore();

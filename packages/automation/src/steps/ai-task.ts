@@ -1,8 +1,8 @@
 /**
- * AI task: asks the AI for a typed result (C5 risk "read"). The request goes through the run's
- * StepServices, which reach AI only through the AI gateway (CLAUDE.md rule 6). The answer has
- * passed its schema before it comes back, and it is marked as written by AI: it carries
- * AI_GENERATED_KEY, and the step result names the AI call and the sources the AI relied on.
+ * AI task: asks the AI for a typed result (risk "read"). The request goes through the run's
+ * StepServices, which reach AI only through the AI gateway. The answer has passed its schema before
+ * it comes back, and it is marked as written by AI: it carries AI_GENERATED_KEY, and the step
+ * result names the AI call and the sources the AI relied on.
  *
  * With no AI connected the step fails with AI_NOT_CONNECTED, which cannot be helped by trying
  * again, so the run takes the step's error path (onError) at once.

@@ -38,7 +38,7 @@ function shuffleKeys(value: unknown, random: () => number): unknown {
 const json = fc.jsonValue({ maxDepth: 4 });
 
 describe('hashing', () => {
-  it('acceptance 1: identical content has the same identity whatever the key order; different domains never collide', () => {
+  it('identical content has the same identity whatever the key order; different domains never collide', () => {
     fc.assert(
       fc.property(json, fc.integer(), (value, seed) => {
         let s = seed;

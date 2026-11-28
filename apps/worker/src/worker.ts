@@ -1,8 +1,8 @@
 /**
- * The background worker (WP-29): registers the AI gateway, as the web app does at start
+ * The background worker: registers the AI gateway, as the web app does at start
  * (apps/web/src/instrumentation-node.ts), works the automation job queues with a runner, and does
- * the hourly housekeeping (maintenance.ts: the audit log copy and the limit sweep).
- * It reaches the database only through core services and the job queue core gives it.
+ * the hourly housekeeping (maintenance.ts: the audit log copy and the limit sweep). It reaches the
+ * database only through core services and the job queue core gives it.
  */
 import { createAiGateway } from '@hub/ai';
 import {

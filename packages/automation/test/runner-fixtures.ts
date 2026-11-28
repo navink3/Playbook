@@ -1,12 +1,12 @@
 /**
- * Fixtures for the runner tests (WP-29). A fresh database per file; organisations and people are
- * made with the owner connection, as sign-up would. An automation is a real hub.automation entry,
- * written through the repository services, and an automations row set up with the owner
- * connection (the life cycle that approves and activates it is WP-31's). Everything under test
- * runs as hub_app through core services.
+ * Fixtures for the runner tests. A fresh database per file; organisations and people are made with
+ * the owner connection, as sign-up would. An automation is a real hub.automation entry, written
+ * through the repository services, and an automations row set up with the owner connection
+ * (approving and activating it is the automation lifecycle's job). Everything under test runs as
+ * hub_app through core services.
  *
- * Test executors stand in for WP-30's real steps: they count what they do, so tests can prove a
- * step ran once, and can be told to fail, wait or hang.
+ * Test executors stand in for the real steps: they count what they do, so tests can prove a step
+ * ran once, and can be told to fail, wait or hang.
  */
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
@@ -64,7 +64,7 @@ export interface RunnerHarness {
     spec: AutomationSpec,
     opts?: { state?: string; activatedBy?: Person; builtBy?: Person },
   ): Promise<Automation>;
-  /** Changes an automations row with the owner connection, as the life cycle (WP-31) would. */
+  /** Changes an automations row with the owner connection, as the life cycle would. */
   setAutomation(id: string, values: Record<string, unknown>): Promise<void>;
   /** A run's row, read with the owner connection. */
   runRow(runId: string): Promise<Record<string, unknown>>;

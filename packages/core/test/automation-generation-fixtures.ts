@@ -1,8 +1,8 @@
 /**
- * Fixtures for the automation generation tests (WP-33), on the repository harness: an expert's
- * playbook (h.org) with data requirements, a parameter, a decision rule and three automation
- * recipes (two with a workflow template, one without), released as 1.0; and companies that fork
- * it, with their own dataset and Company Brain, and their data linked through core/adaptation.
+ * Fixtures for the automation generation tests, on the repository harness: an expert's playbook
+ * (h.org) with data requirements, a parameter, a decision rule and three automation recipes (two
+ * with a workflow template, one without), released as 1.0; and companies that fork it, with their
+ * own dataset and Company Brain, and their data linked through core/adaptation.
  */
 import { randomUUID } from 'node:crypto';
 import type { AutomationSpec } from '@hub/contracts';

@@ -1,6 +1,6 @@
 /**
- * Security review S-11: `npm run reencrypt-credentials` finishes a change of the credentials
- * encryption key, on a test database of its own.
+ * `npm run reencrypt-credentials` finishes a change of the credentials encryption key, on a test
+ * database of its own.
  */
 import { execFile } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -45,7 +45,7 @@ function run(args: string[]): Promise<{ code: number; stdout: string; stderr: st
 }
 
 describe('reencrypt-credentials command', () => {
-  it('S-11: re-encrypts stored credentials with the new key and says the old key can go', async () => {
+  it('re-encrypts stored credentials with the new key and says the old key can go', async () => {
     const orgId = await h.createOrganisation();
     const owner = await h.createMember(orgId, 'owner');
     const { connection } = await h.services.createConnection(h.db, owner, {

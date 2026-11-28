@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Automation validator, formulas, explain (WP-26); runner (WP-29); steps (WP-30).",
+  "description": "Automation validator, formulas, explain; runner; steps.",
   "exports": {
     ".": "./src/index.ts",
     "./validate": "./src/validate/validate.ts",

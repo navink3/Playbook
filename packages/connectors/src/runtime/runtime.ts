@@ -1,5 +1,5 @@
 /**
- * The ConnectorRuntime (C6): the only way a tool is called. Each call, as one actor:
+ * The ConnectorRuntime: the only way a tool is called. Each call, as one actor:
  * 1. the connection belongs to the actor's organisation (row-level security; NOT_FOUND
  *    otherwise) and is connected;
  * 2. the tool is granted (TOOL_NOT_PERMITTED);
@@ -10,10 +10,9 @@
  * 6. the call is audited, and no error carries a credential.
  * Credentials are decrypted inside the call and dropped when it ends.
  *
- * An OAuth sign-in that has run out, or is about to, is renewed with its refresh token before
- * the call, and once more if the app refuses it (change request 041). One renewal happens at a
- * time for a connection: apps replace the refresh token each time it is used, so two at once
- * would end the sign-in.
+ * An OAuth sign-in that has run out, or is about to, is renewed with its refresh token before the
+ * call, and once more if the app refuses it. One renewal happens at a time for a connection: apps
+ * replace the refresh token each time it is used, so two at once would end the sign-in.
  */
 import {
   HubError,

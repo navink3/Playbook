@@ -1,5 +1,5 @@
 /*
- * The Hub design tokens and global styles (WP-04).
+ * The Hub design tokens and global styles.
  *
  * Calm, dense and professional: warm neutral greys, one deep blue accent, quiet status colours.
  * Raw values live on :root as --hub-* variables so a dark theme can later override them under

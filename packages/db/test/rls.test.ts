@@ -12,7 +12,7 @@ import { RLS_HELPER_FUNCTIONS, findIsolationGaps, readTableSecurity } from '../s
 import { TABLE_ISOLATION } from '../src/schema/index.js';
 import { createTestDatabase, type TestDatabase } from '../src/testing.js';
 
-describe('WP-01 row-level security helpers', () => {
+describe('row-level security helpers', () => {
   let tdb: TestDatabase;
   let owner: pg.Client;
   beforeAll(async () => {
@@ -174,7 +174,7 @@ describe('WP-01 row-level security helpers', () => {
     return 'written';
   }
 
-  it('rls_fork_count counts the forks of a repository the actor can see, and gives 0 otherwise (change request 019)', async () => {
+  it('rls_fork_count counts the forks of a repository the actor can see, and gives 0 otherwise', async () => {
     const actor = await threeOrganisations('fc');
     await owner.query(
       `insert into repositories (id, org_id, kind, slug, name, visibility, created_by) values
@@ -221,7 +221,7 @@ describe('WP-01 row-level security helpers', () => {
     }
   });
 
-  it('rls_watching_orgs names the organisations that watch a repository, to its owner only (change request 017)', async () => {
+  it('rls_watching_orgs names the organisations that watch a repository, to its owner only', async () => {
     const actor = await threeOrganisations('wo');
     await owner.query(
       `insert into repositories (id, org_id, kind, slug, name, visibility, created_by) values
@@ -259,7 +259,7 @@ describe('WP-01 row-level security helpers', () => {
     }
   });
 
-  it('rls_audit_unknown_token writes one fixed platform audit row while resolving a token, and hub_app can write no other (change request 018)', async () => {
+  it('rls_audit_unknown_token writes one fixed platform audit row while resolving a token, and hub_app can write no other', async () => {
     const actor = await threeOrganisations('ut');
     const known = 'b'.repeat(64);
     await owner.query(

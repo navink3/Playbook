@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "AI provider layer, context builder, call log. WP-11.",
+  "description": "AI provider layer, context builder, call log.",
   "exports": {
     ".": "./src/index.ts"
   },

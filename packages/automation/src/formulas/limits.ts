@@ -1,6 +1,6 @@
 /**
- * Limits on formulas (C5 expressions) and the functions they may use. Formulas are JSONata
- * expressions evaluated in the sandbox in ./evaluate.ts; they are data, never code.
+ * Limits on formulas (expressions) and the functions they may use. Formulas are JSONata expressions
+ * evaluated in the sandbox in ./evaluate.ts; they are data, never code.
  */
 
 export interface FormulaLimits {

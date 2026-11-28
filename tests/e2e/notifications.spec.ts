@@ -1,8 +1,8 @@
 /**
- * WP-20 browser test: a release published on screen reaches the inbox of the company that forked
- * it and, by email with a working link, a colleague who watches the repository. The repository and
- * the fork are made through @hub/core as the people signed in in each browser, as the history
- * tests do; the watching, the settings and the release are done on screen.
+ * Browser test: a release published on screen reaches the inbox of the company that forked it and,
+ * by email with a working link, a colleague who watches the repository. The repository and the fork
+ * are made through @hub/core as the people signed in in each browser, as the history tests do; the
+ * watching, the settings and the release are done on screen.
  */
 import { createRequire } from 'node:module';
 import { test, type Browser, type Page } from '@playwright/test';

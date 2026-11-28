@@ -1,6 +1,6 @@
 /**
- * Test report defect D-01, fixed: an organisation's owners and admins read its audit log under
- * Settings; other roles see no link and the page is not found for them.
+ * An organisation's owners and admins read its audit log under Settings; other roles see no link
+ * and the page is not found for them.
  */
 import { randomBytes } from 'node:crypto';
 import { expect as baseExpect, test, type APIRequestContext, type Page } from '@playwright/test';
@@ -67,7 +67,7 @@ async function signUpWithOrganisation(page: Page, name: string, email: string, o
   await expect(page).toHaveURL(/\/settings$/);
 }
 
-test('browser test: D-01 owners read the audit log under Settings; an editor cannot', async ({
+test('browser test: owners read the audit log under Settings; an editor cannot', async ({
   browser,
   page,
   request,
@@ -133,7 +133,7 @@ test('browser test: D-01 owners read the audit log under Settings; an editor can
       .getByRole('link', { name: 'Audit log' }),
   ).toHaveCount(0);
   await visit(editorPage, '/settings/audit');
-  // "Not found", in the Hub's own words (review after Wave 9, finding 8), and no audit rows.
+  // "Not found", in the Hub's own words, and no audit rows.
   await expect(editorPage.getByRole('main').getByText('We could not find that.')).toBeVisible();
   await expect(editorPage.getByRole('table')).toHaveCount(0);
   await editor.close();

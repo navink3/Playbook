@@ -1,10 +1,10 @@
 /**
- * Contributions back to the source (C3 CONTRIBUTION_RULES; C7 contribution.create, which also
+ * Contributions back to the source (versioning CONTRIBUTION_RULES; contribution.create, which also
  * needs cr.create in the contributing organisation). The company previews exactly what would be
  * sent, then sends it: the contribution's version is written into the source repository with a
- * change request and its contribution/<id> ref, under contribution.deliver, in the same
- * transaction as the audit rows (defineService's crossOrg plan). The source's reviewers then
- * review and accept it like any other change request.
+ * change request and its contribution/<id> ref, under contribution.deliver, in the same transaction
+ * as the audit rows (defineService's crossOrg plan). The source's reviewers then review and accept
+ * it like any other change request.
  */
 import { randomUUID } from 'node:crypto';
 import { and, desc, eq } from 'drizzle-orm';
@@ -61,8 +61,8 @@ const CONTRIBUTION_PROPERTIES = {
 } as const;
 
 /**
- * The fork, as the resource contribution.create is decided on (C7: a contribution is made by the
- * fork's organisation, from its fork), with the source it goes to.
+ * The fork, as the resource contribution.create is decided on (a contribution is made by the fork's
+ * organisation, from its fork), with the source it goes to.
  */
 interface ContributionResource extends AccessResource {
   kind: 'repository';
@@ -104,7 +104,7 @@ async function loadContribution(
   };
 }
 
-/** C3 accepts-contributions: only knowledge repositories that accept them, and not archived. */
+/** Accepts-contributions: only knowledge repositories that accept them, and not archived. */
 function assertAccepts(source: RepositoryRow): void {
   if (source.kind !== 'knowledge' || !source.acceptsContributions)
     throw new HubError('CONTRIBUTIONS_NOT_ACCEPTED');
@@ -113,9 +113,9 @@ function assertAccepts(source: RepositoryRow): void {
 }
 
 /**
- * Shows exactly what a contribution would send (C9 previewContribution): the entries and fields,
- * their provenance as it would be sent, everything removed and why, and everything that blocks
- * sending. Nothing is written.
+ * Shows exactly what a contribution would send (previewContribution): the entries and fields, their
+ * provenance as it would be sent, everything removed and why, and everything that blocks sending.
+ * Nothing is written.
  */
 export const previewContribution = defineService<
   ContributionInput,
@@ -168,12 +168,12 @@ async function sourcePlan(
 }
 
 /**
- * Sends a knowledge-only contribution to the source (C9 createContribution). The contribution is
- * built again exactly as previewed; it is refused with CONTRIBUTION_CONTAINS_PRIVATE while any
- * text mentions company information, and with VALIDATION_FAILED while it would not be valid in
- * the source. Under contribution.deliver it then writes, into the source repository, the new
- * entry objects and the contribution version (on the release the fork last took), the change
- * request, and its contribution/<id> ref, in that order (the ref's policy checks the request).
+ * Sends a knowledge-only contribution to the source (createContribution). The contribution is built
+ * again exactly as previewed; it is refused with CONTRIBUTION_CONTAINS_PRIVATE while any text
+ * mentions company information, and with VALIDATION_FAILED while it would not be valid in the
+ * source. Under contribution.deliver it then writes, into the source repository, the new entry
+ * objects and the contribution version (on the release the fork last took), the change request, and
+ * its contribution/<id> ref, in that order (the ref's policy checks the request).
  */
 export const createContribution = defineService<
   CreateContributionInput,

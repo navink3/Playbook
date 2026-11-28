@@ -1,8 +1,7 @@
 /**
- * The audit log (C7 denials-audited, C4 every action has an author). Rows are appended in the
- * actor's organisation and can never be changed: grants.sql revokes UPDATE and DELETE from the
- * application, and migrations/rls/0003-audit-append-only.sql refuses UPDATE, DELETE and TRUNCATE
- * for every role.
+ * The audit log (denials-audited, every action has an author). Rows are appended in the actor's
+ * organisation and can never be changed: grants.sql revokes UPDATE and DELETE from the application,
+ * and migrations/rls/0003-audit-append-only.sql refuses UPDATE, DELETE and TRUNCATE for every role.
  */
 import type { Actor } from '@hub/contracts';
 import { schema, type Transaction } from '@hub/db';
@@ -12,7 +11,7 @@ export type AuditResult = (typeof AUDIT_RESULTS)[number];
 
 export interface AuditEntry {
   actor: Actor;
-  /** A C7 action, or another named operation such as cross-org.contribution.deliver. */
+  /** A permission action, or another named operation such as cross-org.contribution.deliver. */
   action: string;
   resourceKind: string;
   resourceId?: string | null;

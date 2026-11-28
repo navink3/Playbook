@@ -50,7 +50,7 @@ function keyFieldsOf(definition: ConnectorDefinition | undefined): KeyField[] {
   return auth?.kind === 'api-key' ? auth.fields : [];
 }
 
-/** What an app people sign in to asks about the account first (C6 account, "from person"). */
+/** What an app people sign in to asks about the account first (account, "from person"). */
 function accountFieldsOf(definition: ConnectorDefinition | undefined) {
   if (definition?.auth?.kind !== 'oauth2') return [];
   return (definition.account?.fields ?? [])
@@ -243,8 +243,7 @@ export async function ConnectionScreen({
   ]);
   const app = apps.find((a) => a.id === connection.connectorId);
   const canManage = roleAllows(organisation.role, 'connectionManage');
-  // The tools of the version the connection was made with, not the app's latest (change
-  // request 020 F).
+  // The tools of the version the connection was made with, not the app's latest.
   const definition = await connectionDefinition(actor, connection);
   const tools = (definition?.tools ?? []).map((tool) => ({
     id: tool.id,

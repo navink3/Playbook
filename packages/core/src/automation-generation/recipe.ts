@@ -1,8 +1,8 @@
 /**
  * Building a company automation from a recipe's workflow template (pure: no database). A template
- * names what the playbook needs with requirement bindings (C5 Binding `requirement`); each is
- * replaced by the company's data link for that requirement (C2 Data link), so the automation reads
- * the company's own data and holds no placeholder (C5 rule no-requirement-in-concrete).
+ * names what the playbook needs with requirement bindings (Binding `requirement`); each is replaced
+ * by the company's data link for that requirement (Data link), so the automation reads the
+ * company's own data and holds no placeholder (rule no-requirement-in-concrete).
  */
 import type { AutomationSpec, Binding, DataSourceValue, Entry, Step } from '@hub/contracts';
 import type { SpecExplanation, StepExplanation } from '@hub/automation/explain';
@@ -127,11 +127,10 @@ export function resolveTemplate(
 }
 
 /**
- * What a company automation is based on (C5 "Based on"): the playbook entries of the fork it was
- * built from, at the version read: the recipe, what the recipe needs, uses and sets, and every
- * entry the workflow names. Company entries (data links, settings) are not playbook entries and
- * are left out; adopting an update that changes any entry listed sends the automation back to
- * draft.
+ * What a company automation is based on ("Based on"): the playbook entries of the fork it was built
+ * from, at the version read: the recipe, what the recipe needs, uses and sets, and every entry the
+ * workflow names. Company entries (data links, settings) are not playbook entries and are left out;
+ * adopting an update that changes any entry listed sends the automation back to draft.
  */
 export function basedOnFor(options: {
   spec: AutomationSpec;

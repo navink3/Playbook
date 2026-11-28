@@ -11,7 +11,7 @@ import type {
 
 const ID = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
-/** A type with one field of every C1 field kind, plus lists and nested groups. */
+/** A type with one field of every metamodel field kind, plus lists and nested groups. */
 export const EVERY_KIND_TYPE: EntryTypeDefinition = {
   id: 'dev.every-field-kind',
   version: 1,

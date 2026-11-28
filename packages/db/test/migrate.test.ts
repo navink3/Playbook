@@ -10,7 +10,7 @@ const schemaTables = (Object.values(schema) as unknown[])
   .filter((v): v is PgTable => is(v, PgTable))
   .map((t) => getTableConfig(t));
 
-describe('C8 database schema', () => {
+describe('database schema', () => {
   let db: TestDatabase;
   beforeAll(async () => {
     db = await createTestDatabase();

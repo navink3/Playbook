@@ -1,7 +1,7 @@
 /**
- * The Company Brain (C9) to core/brain (WP-16). Facts are written through the brain repository's
- * drafts (putDraftEntry with the brain's repository id), where every fact needs a basis and a
- * source, and only a person applies them.
+ * The Company Brain to core/brain. Facts are written through the brain repository's drafts
+ * (putDraftEntry with the brain's repository id), where every fact needs a basis and a source, and
+ * only a person applies them.
  */
 import { getBrain, listMissingInformation, listRelationships } from '@hub/core';
 import { operations } from '../types';

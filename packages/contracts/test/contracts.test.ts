@@ -15,13 +15,13 @@ import {
 import { AUTOMATION_STATES, AUTOMATION_TRANSITIONS } from '../src/automation.js';
 import { ERROR_CODES, HubError, ISSUE_CODES, validationError } from '../src/errors.js';
 import { EVENTS } from '../src/events.js';
-import { SCREENS } from '../src/screens.js';
+import { SCREEN_AREAS, SCREENS } from '../src/screens.js';
 import { STATUS_LABELS, STEP_KIND_LABELS, TERMS, findBannedTerms } from '../src/vocabulary.js';
 import { COMPOSITE_ACTIONS } from '../src/permissions.js';
 import { STEP_KINDS } from '../src/automation.js';
 import { compareReleaseVersions, parseReleaseVersion } from '../src/versioning.js';
 
-describe('C7 permission matrix', () => {
+describe('permission matrix', () => {
   it('has a valid decision for every principal and every action', () => {
     expect(ACTIONS.length).toBeGreaterThan(50);
     for (const action of ACTIONS) {
@@ -57,7 +57,7 @@ describe('C7 permission matrix', () => {
         'repo.fork',
         'repo.view',
         'repo.watch',
-        // A company reviews a playbook it has forked (change request 046); repo.create at home too.
+        // A company reviews a playbook it has forked; repo.create at home too.
         'review.write',
       ].sort(),
     );
@@ -85,7 +85,7 @@ describe('C7 permission matrix', () => {
   });
 });
 
-describe('C9 API and MCP tools', () => {
+describe('API and MCP tools', () => {
   const doc = parse(readFileSync(API_FILES.openapi, 'utf8')) as {
     paths: Record<string, Record<string, { operationId: string }>>;
   };
@@ -128,7 +128,7 @@ describe('C9 API and MCP tools', () => {
   });
 });
 
-describe('C10 vocabulary, errors and screens', () => {
+describe('vocabulary, errors and screens', () => {
   it('no screen text uses a banned term', () => {
     const texts = [
       ...Object.values(TERMS).flatMap((t) => [t.label, t.plural, t.explanation]),
@@ -164,10 +164,10 @@ describe('C10 vocabulary, errors and screens', () => {
     expect(Object.keys(STEP_KIND_LABELS).sort()).toEqual([...STEP_KINDS].sort());
   });
 
-  it('screen ids and paths are unique and every screen has an owner', () => {
+  it('screen ids and paths are unique and every screen has an area', () => {
     expect(new Set(SCREENS.map((s) => s.id)).size).toBe(SCREENS.length);
     expect(new Set(SCREENS.map((s) => s.path)).size).toBe(SCREENS.length);
-    for (const s of SCREENS) expect(s.owner).toMatch(/^WP-\d{2}$/);
+    for (const s of SCREENS) expect(SCREEN_AREAS).toContain(s.area);
   });
 
   it('HubError carries code, status, field and issues', () => {
@@ -187,7 +187,7 @@ describe('C10 vocabulary, errors and screens', () => {
   });
 });
 
-describe('C3 release numbers and C5 lifecycle', () => {
+describe('release numbers and automation spec lifecycle', () => {
   it('release numbers parse and compare', () => {
     expect(parseReleaseVersion('1.2')).toEqual([1, 2, 0]);
     expect(parseReleaseVersion('v1.2')).toBeNull();

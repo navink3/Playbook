@@ -1,6 +1,6 @@
 /**
- * Run records as stored (C8 automation_runs, automation_run_steps, automation_approvals) and as
- * services return them (C5 RunRecord, C9 Run and Approval).
+ * Run records as stored (automation_runs, automation_run_steps, automation_approvals) and as
+ * services return them (RunRecord, Run and Approval).
  */
 import { and, asc, eq, sql } from 'drizzle-orm';
 import {
@@ -20,7 +20,7 @@ export type RunRow = typeof schema.automationRuns.$inferSelect;
 export type StepRow = typeof schema.automationRunSteps.$inferSelect;
 export type ApprovalRow = typeof schema.automationApprovals.$inferSelect;
 
-/** A run as services return it: the C5 run record, its automation's name and when it was queued. */
+/** A run as services return it: the automation spec run record, its automation's name and when it was queued. */
 export interface RunView extends RunRecord {
   automationName: string;
   queuedAt: string;
@@ -31,7 +31,7 @@ export interface RunForExecution extends RunView {
   spec: AutomationSpec;
 }
 
-/** An approval step waiting for (or given) a decision (C9 Approval). */
+/** An approval step waiting for (or given) a decision (Approval). */
 export interface ApprovalView {
   id: string;
   runId: string;
@@ -88,7 +88,7 @@ export function actorOfRun(row: RunRow): Actor {
   };
 }
 
-/** A stored step row as its C5 record (the row's columns win over the record's copy). */
+/** A stored step row as its automation spec record (the row's columns win over the record's copy). */
 export function stepRecordOf(row: StepRow): StepRunRecord {
   const startedAt = iso(row.startedAt);
   const endedAt = iso(row.endedAt);

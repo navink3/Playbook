@@ -1,6 +1,6 @@
 /**
- * Industry intelligence (C9) to core/industry (WP-17): the industry list, the industry knowledge
- * relevant to a company (always labelled industry knowledge), and operators' changes to the list.
+ * Industry intelligence to core/industry: the industry list, the industry knowledge relevant to a
+ * company (always labelled industry knowledge), and operators' changes to the list.
  */
 import { listIndustries, listIndustryKnowledge, upsertIndustry } from '@hub/core';
 import { operations } from '../types';

@@ -1,6 +1,6 @@
 /**
- * WP-15 acceptance tests: change requests, reviews and contributions, through the core services,
- * on real PostgreSQL as hub_app.
+ * Change requests, reviews and contributions, through the core services, on real PostgreSQL as
+ * hub_app.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Actor } from '@hub/contracts';
@@ -78,8 +78,8 @@ async function mainOf(repositoryId: string): Promise<string> {
   return result.rows[0]!.commit_id;
 }
 
-describe('WP-15 change requests and review', () => {
-  it('acceptance 1: a contribution carries knowledge only: no company-private entries, data links or dataset references reach the payload or the source', async () => {
+describe('change requests and review', () => {
+  it('a contribution carries knowledge only: no company-private entries, data links or dataset references reach the payload or the source', async () => {
     const source = await h.source([principle('Price on value'), requirement('Monthly revenue')]);
     const [valueId, requirementId] = source.entryIds as [string, string];
     const forkId = await h.fork(source);
@@ -268,7 +268,7 @@ describe('WP-15 change requests and review', () => {
     ]);
   });
 
-  it('acceptance 2: accepting is refused without the required approvals, and an approval counts only for the version it was given on', async () => {
+  it('accepting is refused without the required approvals, and an approval counts only for the version it was given on', async () => {
     const source = await h.source([principle('Cash first')], { requiredApprovals: 2 });
     const repositoryId = source.repository.id;
     const [cashId] = source.entryIds as [string];
@@ -317,7 +317,7 @@ describe('WP-15 change requests and review', () => {
     ).toHaveLength(3);
   });
 
-  it('acceptance 3: an author, the person an agent acted for, and any AI agent cannot approve', async () => {
+  it('an author, the person an agent acted for, and any AI agent cannot approve', async () => {
     const source = await h.source([principle('Know your costs')]);
     const repositoryId = source.repository.id;
     const [costsId] = source.entryIds as [string];
@@ -417,7 +417,7 @@ describe('WP-15 change requests and review', () => {
     ).toBe(1);
   });
 
-  it('acceptance 4: a stale request reports its overlaps and does not merge', async () => {
+  it('a stale request reports its overlaps and does not merge', async () => {
     const source = await h.source([principle('Collect early')]);
     const repositoryId = source.repository.id;
     const [collectId] = source.entryIds as [string];
@@ -489,7 +489,7 @@ describe('WP-15 change requests and review', () => {
     expect(accepted.version.parents).toEqual([mainBefore, lateRequest.headCommitId]);
   });
 
-  it('acceptance 5: AI-proposed requests are marked as such', async () => {
+  it('AI-proposed requests are marked as such', async () => {
     const source = await h.source([principle('Watch the margin')]);
     const repositoryId = source.repository.id;
 

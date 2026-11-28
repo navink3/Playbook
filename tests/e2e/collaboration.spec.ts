@@ -1,7 +1,7 @@
 /**
- * WP-18 browser tests: forking, updates from source, change requests and contributions, on
- * screen. Repositories, releases and customisations are made through the core services as the
- * signed-in people (collaboration-fixtures.ts); every choice the tests are about is made on screen.
+ * Browser tests: forking, updates from source, change requests and contributions, on screen.
+ * Repositories, releases and customisations are made through the core services as the signed-in
+ * people (collaboration-fixtures.ts); every choice the tests are about is made on screen.
  */
 import { test, type Browser, type Page } from '@playwright/test';
 import {
@@ -60,7 +60,7 @@ function incoming(page: Page, title: string) {
     .filter({ has: page.getByRole('heading', { level: 3, name: title, exact: true }) });
 }
 
-test('1. Fork release 1.0, customise, pull a conflicting 1.1, resolve, accept one change and decline another', async ({
+test('Fork release 1.0, customise, pull a conflicting 1.1, resolve, accept one change and decline another', async ({
   page,
   browser,
 }) => {
@@ -151,7 +151,7 @@ test('1. Fork release 1.0, customise, pull a conflicting 1.1, resolve, accept on
   await company.context.close();
 });
 
-test('2. Nothing in the fork changes without an explicit choice', async ({ page, browser }) => {
+test('Nothing in the fork changes without an explicit choice', async ({ page, browser }) => {
   test.setTimeout(600_000);
   await signUpWithOrganisation(page, 'Edgar Expert', address('expert-2'), `Northwind ${run} two`);
   const expert = await actorOf(page.context());
@@ -208,7 +208,7 @@ test('2. Nothing in the fork changes without an explicit choice', async ({ page,
   await company.context.close();
 });
 
-test('3. Contribution preview lists only knowledge entries', async ({ page, browser }) => {
+test('Contribution preview lists only knowledge entries', async ({ page, browser }) => {
   test.setTimeout(600_000);
   await signUpWithOrganisation(page, 'Erin Expert', address('expert-3'), `Northwind ${run} three`);
   const expert = await actorOf(page.context());
@@ -291,7 +291,7 @@ test('3. Contribution preview lists only knowledge entries', async ({ page, brow
   await company.context.close();
 });
 
-test('4. A reviewer approves and merges; the author cannot', async ({ page, browser }) => {
+test('A reviewer approves and merges; the author cannot', async ({ page, browser }) => {
   test.setTimeout(600_000);
   const organisation = `Ledgerline ${run} four`;
   await signUpWithOrganisation(page, 'Ada Author', address('author-4'), organisation);
@@ -316,7 +316,7 @@ test('4. A reviewer approves and merges; the author cannot', async ({ page, brow
   });
 
   // An approver joins the organisation by accepting an invitation (the invitation screens are
-  // WP-07's, tested there); their session then works in the author's organisation.
+  // tested in identity.spec.ts); their session then works in the author's organisation.
   const reviewerEmail = address('reviewer-4');
   const invitation = await inviteMember(db, author, {
     organizationId: author.orgId,

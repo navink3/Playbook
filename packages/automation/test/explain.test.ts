@@ -1,4 +1,4 @@
-/** explain(spec): every step kind in plain language, with the C10 words and none it avoids. */
+/** explain(spec): every step kind in plain language, with the standard words and none it avoids. */
 import { describe, expect, it } from 'vitest';
 import { STEP_KINDS, STEP_KIND_LABELS, findBannedTerms, type Step } from '@hub/contracts';
 import {
@@ -25,7 +25,7 @@ function allText(explanation: SpecExplanation): string[] {
 }
 
 describe('explain', () => {
-  it('5. Every step kind has an explanation', () => {
+  it('Every step kind has an explanation', () => {
     const explanation = explain(everyKindSpec(), { tools: TOOLS });
     const byKind = new Map(allSteps(explanation.steps).map((s) => [s.kind, s]));
     for (const kind of STEP_KINDS) {
@@ -183,7 +183,7 @@ describe('explain', () => {
       expect(explain(specWith([stepOf('notify')], { trigger })).trigger).toBe(text);
   });
 
-  it('has the C9 Explanation shape for the API, steps inside a for-each in order', () => {
+  it('has the Explanation shape the API declares, steps inside a for-each in order', () => {
     const wire = explanationForApi(explain(everyKindSpec(), { tools: TOOLS }));
     expect(wire.trigger).toBe('Runs when someone starts it.');
     expect(wire.steps.map((s) => s.stepId).slice(8, 11)).toEqual([

@@ -74,7 +74,7 @@ describe('commitMerge', () => {
     });
   }
 
-  it('acceptance 4: applyResolutions refuses while any conflict is unresolved, and commitMerge writes no object, commit or ref move', async () => {
+  it('applyResolutions refuses while any conflict is unresolved, and commitMerge writes no object, commit or ref move', async () => {
     const [p, q] = [id(), id()];
     const { repositoryId, ours, theirs } = await diverged(
       [[principle(p, 'Cash first'), principle(q, 'Know your margin')]],
@@ -145,7 +145,7 @@ describe('commitMerge', () => {
     expect(owner.rows[0]!.commit_id).toBe(ours);
   });
 
-  it('acceptance 6: a merge commit records both parents and one provenance record per changed entry, attributed by side', async () => {
+  it('a merge commit records both parents and one provenance record per changed entry, attributed by side', async () => {
     const [p, q, w, v, r, y, z] = [id(), id(), id(), id(), id(), id(), id()];
     const repositoryId = await h.createRepository(author);
     const draftRef = draftName();

@@ -1,7 +1,7 @@
 /**
- * Connected apps (C9 Connections) to @hub/connectors (WP-10). Credentials go in and are never
- * returned. The OAuth return (completeOAuth) needs the person's session: the state it carries is
- * found through their organisation.
+ * Connected apps (Connections) to @hub/connectors. Credentials go in and are never returned. The
+ * OAuth return (completeOAuth) needs the person's session: the state it carries is found through
+ * their organisation.
  */
 import { HubError } from '@hub/contracts';
 import {
@@ -53,8 +53,8 @@ function failurePage(error: HubError): Response {
 
 /**
  * Everything else the app added to the return address, by name: some apps say there which account
- * was connected (change request 041). Core reads only the names the app's definition asks for.
- * Kept small: at most 30 values, each no longer than core accepts.
+ * was connected. Core reads only the names the app's definition asks for. Kept small: at most 30
+ * values, each no longer than core accepts.
  */
 function returnParameters(request: Request): Record<string, string> {
   const out: Record<string, string> = {};

@@ -1,7 +1,7 @@
 /**
- * Change request 027 D: RunRecord.specHash is "sha256:" and the SHA-256, in lowercase hex, of the
- * spec's canonical JSON (C5 SPEC_HASH_RULE). The expected hashes are worked out here by hand from
- * the canonical text, so the test fails if specHash drifts from the rule WP-29 and WP-31 share.
+ * RunRecord.specHash is "sha256:" and the SHA-256, in lowercase hex, of the spec's canonical JSON
+ * (SPEC_HASH_RULE). The expected hashes are worked out here by hand from the canonical text, so the
+ * test fails if specHash drifts from the rule the runner and the lifecycle share.
  */
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
@@ -10,7 +10,7 @@ import { canonicalJson, specHash } from '../src/index.js';
 
 const sha256 = (text: string) => `sha256:${createHash('sha256').update(text).digest('hex')}`;
 
-describe('C5 spec hash (change request 027 D)', () => {
+describe('spec hash', () => {
   it('hashes the canonical JSON: keys sorted at every level, undefined members left out, no spaces', () => {
     const spec = {
       trigger: { kind: 'manual' },

@@ -1,8 +1,8 @@
 /**
- * Fixtures for the collaboration browser tests (WP-18): people sign up through the screens (with
- * history-fixtures' signUpWithOrganisation), then playbooks, releases, forks and customisations
- * are made through the @hub/core services as those people, using the session cookie the browser
- * holds. Nothing here touches the database except through core.
+ * Fixtures for the collaboration browser tests: people sign up through the screens (with
+ * history-fixtures' signUpWithOrganisation), then playbooks, releases, forks and customisations are
+ * made through the @hub/core services as those people, using the session cookie the browser holds.
+ * Nothing here touches the database except through core.
  */
 import { randomBytes } from 'node:crypto';
 import type { Actor } from '@hub/contracts';

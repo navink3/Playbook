@@ -1,7 +1,6 @@
 /**
- * Change request 043: the scan's rules, with no database and no AI. How company data answers a
- * playbook's data requirements, what that makes of the playbook, and that adding company data
- * never lowers a fit.
+ * The scan's rules, with no database and no AI. How company data answers a playbook's data
+ * requirements, what that makes of the playbook, and that adding company data never lowers a fit.
  */
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
