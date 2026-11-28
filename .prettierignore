@@ -7,3 +7,4 @@ packages/db/migrations/schema/meta
 test-results
 playwright-report
 storage
+.*/
