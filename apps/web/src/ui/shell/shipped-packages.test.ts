@@ -1,32 +1,17 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { SCREENS } from '@hub/contracts';
 import { SHIPPED_PACKAGES } from './shipped-packages';
 
-const workPackages = join(
-  import.meta.dirname,
-  '..',
-  '..',
-  '..',
-  '..',
-  '..',
-  'docs',
-  'work-packages',
-);
+const owners: readonly `WP-${string}`[] = [...new Set(SCREENS.map((s) => s.owner))];
 
 describe('SHIPPED_PACKAGES', () => {
-  it('includes every finished package that owns a screen, so its screens are in the navigation', () => {
-    const owners = [...new Set(SCREENS.map((s) => s.owner))];
-    const finished = owners.filter((owner) => existsSync(join(workPackages, `${owner}.done.md`)));
-    expect(finished.length).toBeGreaterThan(0);
-    expect(finished.filter((owner) => !SHIPPED_PACKAGES.includes(owner))).toEqual([]);
+  it('includes every package that owns a screen, so every screen is in the navigation', () => {
+    expect(owners.length).toBeGreaterThan(0);
+    expect(owners.filter((owner) => !SHIPPED_PACKAGES.includes(owner))).toEqual([]);
   });
 
-  it('lists only packages that have finished', () => {
-    const unfinished = SHIPPED_PACKAGES.filter(
-      (owner) => !existsSync(join(workPackages, `${owner}.done.md`)),
-    );
-    expect(unfinished).toEqual([]);
+  it('lists only packages that own a screen, besides WP-00 (the scaffold)', () => {
+    const others = SHIPPED_PACKAGES.filter((owner) => owner !== 'WP-00');
+    expect(others.filter((owner) => !owners.includes(owner))).toEqual([]);
   });
 });
