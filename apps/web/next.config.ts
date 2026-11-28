@@ -6,8 +6,9 @@ import type { NextConfig } from 'next';
  * Headers sent with every page and response (security review S-08): no other site may show the
  * Hub in a frame (so nobody can be tricked into clicking Approve inside someone else's page),
  * browsers must not guess content types, other sites see only the Hub's address in Referer, and,
- * when the Hub is served over HTTPS, browsers keep to HTTPS for a year. A fuller content security
- * policy can follow; frame-ancestors is the part that stops framing.
+ * when the Hub is served over HTTPS, browsers keep to HTTPS for a year. Screens also get the full
+ * content security policy, with a new nonce each request, from proxy.ts
+ * (content-security-policy.ts); the frame-ancestors policy here covers the API and MCP too.
  */
 export function securityHeaders(appUrl: string | undefined): { key: string; value: string }[] {
   const headers = [
