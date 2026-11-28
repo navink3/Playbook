@@ -1,7 +1,7 @@
 /**
- * WP-27: what the adaptation screen writes and reads beyond single core calls. Real PostgreSQL as
- * hub_app, through the same core services the screen calls (appDatabase() is pointed at the test
- * database). AI proposals use a provider for the tests behind a registered gateway.
+ * What the adaptation screen writes and reads beyond single core calls. Real PostgreSQL as hub_app,
+ * through the same core services the screen calls (appDatabase() is pointed at the test Database).
+ * AI proposals use a provider for the tests behind a registered gateway.
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
@@ -132,7 +132,7 @@ class AnsweringProvider implements AiProvider {
   }
 }
 
-describe('WP-27 adaptation screen writes', () => {
+describe('adaptation screen writes', () => {
   it('a setting chosen by hand is applied to the main version, rests on the person, and can be cleared', async () => {
     const { forkId, parameterId } = await forkOfPlaybook();
     const out = await saveSetting(company.editor, {
@@ -186,8 +186,8 @@ describe('WP-27 adaptation screen writes', () => {
       code: 'VALIDATION_FAILED',
       details: { issues: [expect.objectContaining({ field: '/value' })] },
     });
-    // The setting's rules are core's (change request 029), the API's too: a value of another
-    // kind than the parameter's is refused, though the setting type itself would hold it.
+    // The setting's rules are core's, the API's too: a value of another kind than the parameter's
+    // is refused, though the setting type itself would hold it.
     await expect(
       saveSetting(company.editor, { repositoryId: forkId, parameterId, value: { text: '42' } }),
     ).rejects.toMatchObject({

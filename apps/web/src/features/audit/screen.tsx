@@ -1,8 +1,8 @@
 /**
- * Settings, Audit log (test report defect D-01): who did what in the organisation, and when,
- * newest first. Owners and admins only (C7 audit.view); for anyone else the page is not found,
- * and the navigation and Settings tabs leave it out. Data comes from core queryAuditLog with the
- * request's actor, so row-level security gives only this organisation's rows.
+ * Settings, Audit log: who did what in the organisation, and when, newest first. Owners and admins
+ * only (audit.view); for anyone else the page is not found, and the navigation and Settings tabs
+ * leave it out. Data comes from core queryAuditLog with the request's actor, so row-level security
+ * gives only this organisation's rows.
  */
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';

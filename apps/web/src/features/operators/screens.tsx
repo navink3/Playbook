@@ -1,9 +1,9 @@
 /**
- * The operator console (C10 /operators), as server components: publisher curation, entry types,
- * units, industries, app definitions, usage and limits, and the platform audit log. Only people in
- * a Hub operator organisation see it; everyone else gets "not found". Nothing here reads company
- * content: the services give operators platform data, organisation names and statuses, and usage
- * totals only. The route file under app/operators only renders OperatorsScreen.
+ * The operator console (/operators), as server components: publisher curation, entry types, units,
+ * industries, app definitions, usage and limits, and the platform audit log. Only people in a Hub
+ * operator organisation see it; everyone else gets "not found". Nothing here reads company content:
+ * the services give operators platform data, organisation names and statuses, and usage totals
+ * only. The route file under app/operators only renders OperatorsScreen.
  */
 import Link from 'next/link';
 import { notFound } from 'next/navigation';

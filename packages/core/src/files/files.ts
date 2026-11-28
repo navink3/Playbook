@@ -1,7 +1,7 @@
 /**
- * Document services (WP-09): upload with text extraction, read a file, its bytes, its text and an
- * excerpt at a source location. Files are company material: only the owning organisation can read
- * them (C7 brain-private), and anyone else gets NOT_FOUND.
+ * Document services: upload with text extraction, read a file, its bytes, its text and an excerpt
+ * at a source location. Files are company material: only the owning organisation can read them
+ * (brain-private), and anyone else gets NOT_FOUND.
  */
 import { and, desc, eq, inArray, isNull, lt, or } from 'drizzle-orm';
 import { validationError, type Actor, type SourceLocation } from '@hub/contracts';
@@ -226,9 +226,9 @@ function decodeFileCursor(cursor: string | undefined): FileCursor | undefined {
 const DOCUMENT_MEDIA_TYPES = [...new Set(Object.values(DOCUMENT_FORMATS))];
 
 /**
- * The organisation's documents, newest first (change request 020). Only documents uploaded with
- * uploadFile are listed: a dataset's spreadsheets are reached through the dataset. Removed files
- * are left out. NOT_FOUND for any other organisation.
+ * The organisation's documents, newest first. Only documents uploaded with uploadFile are listed: a
+ * dataset's spreadsheets are reached through the dataset. Removed files are left out. NOT_FOUND for
+ * any other organisation.
  */
 export const listFiles = defineService<ListFilesInput, OrganisationResource, FilePage>({
   action: 'file.view',
@@ -335,7 +335,7 @@ interface ExcerptInput {
   location?: SourceLocation;
 }
 
-/** The text at a source location in a document (C4 SourceLocation), up to 2,000 characters. */
+/** The text at a source location in a document (SourceLocation), up to 2,000 characters. */
 export const readFileExcerpt = defineService<
   ExcerptInput,
   FileResource,

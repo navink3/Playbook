@@ -1,4 +1,4 @@
-/** Ratings and reviews of playbooks by the companies that use them (change request 046). */
+/** Ratings and reviews of playbooks by the companies that use them. */
 export {
   MAX_LISTED_REVIEWS,
   MAX_RATING,

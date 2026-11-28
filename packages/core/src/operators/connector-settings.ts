@@ -1,11 +1,11 @@
 /**
- * Which server settings a connector definition may name (security review S-02). An OAuth
- * definition names the settings that hold its client id and secret. It may name only the two
- * settings called after its own app id, CONNECTOR_<APP_ID>_CLIENT_ID and
- * CONNECTOR_<APP_ID>_CLIENT_SECRET, so a definition can never reach another server setting (the
- * session key, the encryption key, the database address) or another app's client secret. The rule
- * is checked when a definition is published or seeded, and again by the connector code when the
- * settings are read, from a list holding only connector settings.
+ * Which server settings a connector definition may name. An OAuth definition names the settings
+ * that hold its client id and secret. It may name only the two settings called after its own app
+ * id, CONNECTOR_<APP_ID>_CLIENT_ID and CONNECTOR_<APP_ID>_CLIENT_SECRET, so a definition can never
+ * reach another server setting (the session key, the encryption key, the database address) or
+ * another app's client secret. The rule is checked when a definition is published or seeded, and
+ * again by the connector code when the settings are read, from a list holding only connector
+ * settings.
  */
 import { TEST_CONNECTOR_ID, type ConnectorDefinition, type ValidationIssue } from '@hub/contracts';
 

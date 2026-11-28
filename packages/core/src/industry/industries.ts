@@ -1,9 +1,9 @@
 /**
- * The industry list (C2), read from the industries table rather than the contract file, so an
- * industry an operator adds is used at once with no code change. Operators add and change
- * industries with upsertIndustry (C7 operator.manage-industries); every actor reads the list.
- * A company's own industry is organization_settings.industry_code, chosen on the Organisation
- * settings screen (WP-07); industryOf is the read side, under the C7 organisation-directory rule.
+ * The industry list, read from the industries table rather than the contract file, so an industry
+ * an operator adds is used at once with no code change. Operators add and change industries with
+ * upsertIndustry (operator.manage-industries); every actor reads the list. A company's own industry
+ * is organization_settings.industry_code, chosen on the Organisation settings screen; industryOf is
+ * the read side, under the permission organisation-directory rule.
  */
 import { asc, eq, gt } from 'drizzle-orm';
 import { PATTERNS, validationError, type Actor, type ValidationIssue } from '@hub/contracts';
@@ -17,7 +17,7 @@ import { defineService, inputSchema } from '../service/index.js';
 export const INDUSTRY_STATUSES = ['active', 'deprecated'] as const;
 export type IndustryStatus = (typeof INDUSTRY_STATUSES)[number];
 
-/** One industry: a sector (no parent) or a sub-industry of one (C9 Industry, plus its status). */
+/** One industry: a sector (no parent) or a sub-industry of one (Industry, plus its status). */
 export interface Industry {
   code: string;
   label: string;
@@ -128,9 +128,9 @@ const isCodeCursor = (value: unknown): value is { code: string } =>
   typeof (value as { code?: unknown }).code === 'string';
 
 /**
- * The industry list, by code, a page at a time (C9 listIndustries). Platform data is readable by
- * every signed-in actor and is not tenant content, so this takes no C7 matrix action and is not
- * audited, like the type registry (WP-02). It still reads as the actor, through withActor.
+ * The industry list, by code, a page at a time (listIndustries). Platform data is readable by every
+ * signed-in actor and is not tenant content, so this takes no permission matrix action and is not
+ * audited, like the type registry. It still reads as the actor, through withActor.
  */
 export async function listIndustries(
   db: Database,
@@ -208,10 +208,10 @@ async function parentIssues(
 }
 
 /**
- * Adds an industry to the list, or changes one, as data (C9 upsertIndustry). Operators only
+ * Adds an industry to the list, or changes one, as data (upsertIndustry). Operators only
  * (operator.manage-industries); agents never. The body replaces the stored industry: a parent or
- * description left out is cleared, and a status left out is active. Takes effect at once: the
- * next call to any service that reads the list sees it.
+ * description left out is cleared, and a status left out is active. Takes effect at once: the next
+ * call to any service that reads the list sees it.
  */
 export const upsertIndustry = defineService<UpsertIndustryInput, IndustryResource, Industry>({
   action: 'operator.manage-industries',
@@ -243,7 +243,7 @@ export const upsertIndustry = defineService<UpsertIndustryInput, IndustryResourc
       .values({ code: input.code, ...values })
       .onConflictDoUpdate({ target: schema.industries.code, set: values })
       .returning();
-    // The platform-level row the operator console's audit viewer shows (change request 035).
+    // The platform-level row the operator console's audit viewer shows.
     await recordPlatformAudit(tx, actor, {
       action: 'operator.manage-industries',
       resourceKind: 'industry',
@@ -260,14 +260,14 @@ export const upsertIndustry = defineService<UpsertIndustryInput, IndustryResourc
 /**
  * The industry an organisation chose (organization_settings.industry_code), read in the caller's
  * transaction. Null when it has chosen none, or when the actor cannot see the organisation under
- * the C7 organisation-directory rule (members, organisations in a group with it, readers of one
- * of its releases), so an organisation outside that learns nothing, not even that it exists.
- * Operators read organisations through row-level security to curate publishers; they are held
- * to the directory rule here like everyone else.
+ * the permission organisation-directory rule (members, organisations in a group with it, readers of
+ * one of its releases), so an organisation outside that learns nothing, not even that it exists.
+ * Operators read organisations through row-level security to curate publishers; they are held to
+ * the directory rule here like everyone else.
  */
 export async function industryOf(tx: Transaction, orgId: string): Promise<Industry | null> {
   if (!(await canSeeOrganization(tx, orgId))) return null;
-  // Through the directory fields only: the settings row is the organisation's own (S-13).
+  // Through the directory fields only: the settings row is the organisation's own.
   const code = (await organisationDirectoryOf(tx, orgId)).industryCode;
   if (!code) return null;
   // An industry later removed from the table still shows by its code.

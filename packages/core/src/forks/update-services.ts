@@ -1,5 +1,5 @@
 /**
- * Update from source (C3 UPDATE_RULES). The company sees every change the source made since the
+ * Update from source (UPDATE_RULES). The company sees every change the source made since the
  * release it last took, and which ones overlap its own changes; then it accepts or declines each
  * one, resolves every overlap on what it accepts, and applies the update as one version with two
  * parents: the fork's version and the source release. Nothing changes before that, and the
@@ -135,11 +135,11 @@ export interface PreviewUpdateInput {
 }
 
 /**
- * What taking a source release would change (C3 UpdatePreview): every change since the release
- * the fork last took, and every overlap with the company's own changes. Records the preview as
- * an offered update and changes nothing in the fork. SOURCE_ACCESS_REVOKED once the organisation
- * can no longer see the source; VALIDATION_FAILED for a release that is not newer. A read: any
- * member of the forking organisation may preview, and only applying needs fork.update.
+ * What taking a source release would change (UpdatePreview): every change since the release the
+ * fork last took, and every overlap with the company's own changes. Records the preview as an
+ * offered update and changes nothing in the fork. SOURCE_ACCESS_REVOKED once the organisation can
+ * no longer see the source; VALIDATION_FAILED for a release that is not newer. A read: any member
+ * of the forking organisation may preview, and only applying needs fork.update.
  */
 export const previewUpdate = defineService<PreviewUpdateInput, ForkResource, ForkUpdatePreview>({
   action: 'repo.view',
@@ -158,8 +158,7 @@ export const previewUpdate = defineService<PreviewUpdateInput, ForkResource, For
     const registry = await registryFor(tx);
     refuseCompanyPrivate(registry, sides.theirs);
     const { incoming, conflicts } = analyseIncoming(sides, registry);
-    // Which automations accepting each change would send back to draft, as applyUpdate does
-    // (change request 031 C).
+    // Which automations accepting each change would send back to draft, as applyUpdate does.
     const affected = await automationsAffectedBy(tx, actor, {
       repositoryId: resource.id,
       sourceRepositoryId: view.source!.id,
@@ -210,13 +209,13 @@ export interface ApplyUpdateInput {
 }
 
 /**
- * Applies an update with a decision for every incoming change (C3 UPDATE_RULES). Accepted changes
- * are taken, declined ones keep the fork's version, and every overlap on an accepted change needs
- * a resolution: MERGE_CONFLICTS (listing them) until all have one, and nothing is applied. The
- * result is checked against every entry's type and the repository's rules, then committed as one
+ * Applies an update with a decision for every incoming change (UPDATE_RULES). Accepted changes are
+ * taken, declined ones keep the fork's version, and every overlap on an accepted change needs a
+ * resolution: MERGE_CONFLICTS (listing them) until all have one, and nothing is applied. The result
+ * is checked against every entry's type and the repository's rules, then committed as one
  * update-from-source version whose parents are the fork's version and the source release, after
  * copying that release into the fork. Records the decisions and moves the adoption to the new
- * release. Needs fork.update; never an agent (C7).
+ * release. Needs fork.update; never an agent.
  */
 export const applyUpdate = defineService<ApplyUpdateInput, ForkResource, AppliedUpdate>({
   action: 'fork.update',
@@ -323,7 +322,7 @@ export const applyUpdate = defineService<ApplyUpdateInput, ForkResource, Applied
 
     // Every check has passed: copy the release, then write the update-from-source version with
     // commitMerge. Declined changes are left out of the merge, and a change taken from the source
-    // carries the release snapshot's provenance record (C3 provenance travels with forks).
+    // carries the release snapshot's provenance record (provenance travels with forks).
     const sourceScope = await openRepository(tx, view.source.id);
     const forkScope = await openRepository(tx, resource.id);
     const release = await copyRelease(tx, sourceScope, forkScope, target.commitId);
@@ -389,7 +388,7 @@ export const applyUpdate = defineService<ApplyUpdateInput, ForkResource, Applied
         target: a.forkRepositoryId,
         set: { currentReleaseId: target.id, updatedAt: sql`now()` },
       });
-    // WP-31: automations based on an entry this update changed or removed need approval again.
+    // Automations based on an entry this update changed or removed need approval again.
     await returnAutomationsToDraft(tx, actor, {
       repositoryId: resource.id,
       sourceRepositoryId: view.source.id,

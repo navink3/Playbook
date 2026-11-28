@@ -1,7 +1,7 @@
 /**
- * The guided capture interview (WP-24): one question per part of a playbook, each tied to the
- * base types (C2) its answer becomes. The questions are asked in this order; an answer is stored
- * as source material, never as content.
+ * The guided capture interview: one question per part of a playbook, each tied to the base types
+ * its answer becomes. The questions are asked in this order; an answer is stored as source
+ * material, never as content.
  */
 import type { EntryTypeDefinition, RepositoryKind } from '@hub/contracts';
 

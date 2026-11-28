@@ -1,9 +1,9 @@
 /**
- * The type registry for a repository call. Types, units and industries are data (rule 3), so the
- * registry is read in every transaction; but building it compiles every entry check again. Here a
- * fingerprint of exactly the rows loadRegistryInTransaction reads is taken first (one small
- * query), and the registry built for that fingerprint is reused. A new type version, unit or
- * industry, or any change to one, changes the fingerprint, so it is used at once with no restart.
+ * The type registry for a repository call. Types, units and industries are data, so the registry is
+ * read in every transaction; but building it compiles every entry check again. Here a fingerprint
+ * of exactly the rows loadRegistryInTransaction reads is taken first (one small query), and the
+ * registry built for that fingerprint is reused. A new type version, unit or industry, or any
+ * change to one, changes the fingerprint, so it is used at once with no restart.
  */
 import { sql } from 'drizzle-orm';
 import type { Transaction } from '@hub/db';

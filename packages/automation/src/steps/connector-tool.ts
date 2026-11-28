@@ -1,8 +1,8 @@
 /**
- * App action: calls a tool on a connected app, through the connector runtime (C6 rule 6). The
- * runtime checks that the connection is the organisation's and connected, that the actor may see
- * it, that the tool is allowed for automations (TOOL_NOT_PERMITTED otherwise), and validates the
- * input before anything reaches the app, so invalid input is refused with every problem listed.
+ * App action: calls a tool on a connected app, through the connector runtime. The runtime checks
+ * that the connection is the organisation's and connected, that the actor may see it, that the tool
+ * is allowed for automations (TOOL_NOT_PERMITTED otherwise), and validates the input before
+ * anything reaches the app, so invalid input is refused with every problem listed.
  *
  * In a test run the runtime calls read tools as usual, and does not call write or consequential
  * ones: it returns what the call would have sent, which this step reports as simulated.
@@ -11,7 +11,7 @@ import type { StepExecutor } from '@hub/contracts';
 import { guarded } from './results.js';
 import { resolveValues } from './values.js';
 
-/** A test-mode call the runtime did not make (C6 SimulatedToolCall). */
+/** A test-mode call the runtime did not make (SimulatedToolCall). */
 interface SimulatedCall {
   simulated: true;
   toolId: string;

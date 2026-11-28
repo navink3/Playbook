@@ -1,4 +1,4 @@
-/** Access (C9): access tokens and AI agent accounts, to core/tokens (WP-21). */
+/** Access: access tokens and AI agent accounts, to core/tokens. */
 import {
   createAgent,
   createToken,

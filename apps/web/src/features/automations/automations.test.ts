@@ -69,7 +69,7 @@ describe('automation screen words', () => {
     expect(PAUSED_REASON_LABELS['organisation-paused']).toMatch(/organisation/);
   });
 
-  it('offers each action by the C7 matrix: approval to owners, admins and approvers, the pause switch to owners and admins', () => {
+  it('offers each action by the permission matrix: approval to owners, admins and approvers, the pause switch to owners and admins', () => {
     const allowed = (action: Parameters<typeof automationAllows>[1]) =>
       ORG_ROLES.filter((role) => automationAllows(role, action));
     expect(allowed('approve')).toEqual(['owner', 'admin', 'approver']);

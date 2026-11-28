@@ -1,9 +1,9 @@
 /**
- * How automations are doing, and their goals (change request 042, C9 1.13.0). Reading needs
- * automation.view; setting or clearing a goal needs automation.edit. Everything is worked out from
- * the live runs' records; only the goal is stored, in automation_goals, apart from the workflow, so
- * it never touches an automation's state, test run or approval. Outside the organisation every
- * operation is NOT_FOUND, as for automations.
+ * How automations are doing, and their goals. Reading needs automation.view; setting or clearing a
+ * goal needs automation.edit. Everything is worked out from the live runs' records; only the goal
+ * is stored, in automation_goals, apart from the workflow, so it never touches an automation's
+ * state, test run or approval. Outside the organisation every operation is NOT_FOUND, as for
+ * automations.
  */
 import { and, desc, eq, gte, inArray, isNull, sql } from 'drizzle-orm';
 import {
@@ -290,7 +290,7 @@ export interface GetAutomationProgressInput {
   days?: ProgressPeriod;
 }
 
-/** How one automation is doing over a period (C9 getAutomationProgress). */
+/** How one automation is doing over a period (getAutomationProgress). */
 export const getAutomationProgress = defineService<
   GetAutomationProgressInput,
   LifecycleResource,
@@ -345,7 +345,7 @@ export interface ListAutomationProgressInput {
 }
 
 /**
- * How each of the organisation's automations is doing, newest first (C9 listAutomationProgress).
+ * How each of the organisation's automations is doing, newest first (listAutomationProgress).
  * Retired automations are left out unless they ran in the period.
  */
 export const listAutomationProgress = defineService<
@@ -429,9 +429,8 @@ export interface SetAutomationGoalInput {
 }
 
 /**
- * The earliest date a goal may be due: today wherever the person is. Today's date twelve hours
- * ago in UTC is no later than today's date anywhere on Earth, so nobody's today is refused
- * (review after the plumbing, progress and scan, finding 9).
+ * The earliest date a goal may be due: today wherever the person is. Today's date twelve hours ago
+ * in UTC is no later than today's date anywhere on Earth, so nobody's today is refused.
  */
 function earliestDueDate(now: Date): string {
   return new Date(now.getTime() - 12 * 60 * 60 * 1000).toISOString().slice(0, 10);
@@ -444,8 +443,8 @@ function retired(): HubError {
 }
 
 /**
- * Sets the goal for one number the automation works out, replacing any goal it had (C9
- * setAutomationGoal). The step must be a top-level step of the workflow as it stands. The
+ * Sets the goal for one number the automation works out, replacing any goal it had (the API
+ * contract setAutomationGoal). The step must be a top-level step of the workflow as it stands. The
  * starting value is the latest value the step worked out; the unit is that value's, or the
  * calculation's when it has not run yet.
  */
@@ -519,7 +518,7 @@ export const setAutomationGoal = defineService<
   }),
 });
 
-/** Removes an automation's goal (C9 clearAutomationGoal). Nothing else changes. */
+/** Removes an automation's goal (clearAutomationGoal). Nothing else changes. */
 export const clearAutomationGoal = defineService<
   { automationId: string },
   LifecycleResource,

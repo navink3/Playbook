@@ -1,6 +1,5 @@
 /**
- * Ratings and reviews of playbooks (change request 046, C9 Reviews): what a review looks like to
- * the person reading it.
+ * Ratings and reviews of playbooks (Reviews): what a review looks like to the person reading it.
  */
 
 /** The fewest and most stars a review gives. */
@@ -23,7 +22,7 @@ export interface ReviewWriter {
   industry?: string;
 }
 
-/** C9 PlaybookReview. */
+/** PlaybookReview. */
 export interface PlaybookReview {
   id: string;
   repositoryId: string;
@@ -45,7 +44,7 @@ export interface PlaybookReview {
 /** Why a reader may not write a review, when they may not. */
 export type WhyNoReview = 'not-a-playbook' | 'own-playbook' | 'no-fork' | 'role';
 
-/** C9 ReviewSummary. */
+/** ReviewSummary. */
 export interface ReviewSummary {
   repositoryId: string;
   /** Visible reviews: hidden ones are never counted. */
@@ -60,7 +59,7 @@ export interface ReviewSummary {
   whyNot?: WhyNoReview;
 }
 
-/** C9 ReviewRating: a playbook's average and how many reviews it has. */
+/** ReviewRating: a playbook's average and how many reviews it has. */
 export interface ReviewRating {
   average: number;
   count: number;

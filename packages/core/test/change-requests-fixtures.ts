@@ -1,9 +1,9 @@
 /**
- * Fixtures for the change request tests: the repository harness (an expert organisation, an
- * outside company and an operator), plus a public source repository with a release and a fork of
- * it in the outside company. WP-14's fork service is built at the same time, so the fork is set
- * up as FORK_RULES describe it: a private repository row naming its source and release (written
- * with the owner connection), and the release copied in with @hub/vcs copyRelease as a member.
+ * Fixtures for the change request tests: the repository harness (an expert organisation, an outside
+ * company and an operator), plus a public source repository with a release and a fork of it in the
+ * outside company. The fork is set up directly, as FORK_RULES describe it: a private repository row
+ * naming its source and release (written with the owner connection), and the release copied in with
+ * @hub/vcs copyRelease as a member.
  */
 import { randomUUID } from 'node:crypto';
 import type { Actor } from '@hub/contracts';
@@ -156,8 +156,8 @@ export async function createChangeHarness(): Promise<ChangeHarness> {
          values ($1, $2, 'Monthly sales', 1, $3)`,
         [id, orgId, createdBy],
       );
-      // A version with the revenue column a data link names: since change request 012, a data
-      // link must point at a column that exists in the organisation's own data.
+      // A version with the revenue column a data link names: a data link must point at a column
+      // that exists in the organisation's own data.
       await h.owner.query(
         `insert into dataset_versions (id, dataset_id, org_id, version, columns, row_count, status, created_by)
          values ($1, $2, $3, 1, $4, 0, 'valid', $5)`,

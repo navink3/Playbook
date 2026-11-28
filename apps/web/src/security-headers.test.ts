@@ -1,7 +1,7 @@
 /**
- * Security review S-08: every response carries headers that stop framing and content sniffing,
- * and HSTS when the Hub is served over HTTPS. The browser test (tests/e2e/identity.spec.ts)
- * checks the same headers on a real page.
+ * Every response carries headers that stop framing and content sniffing, and HSTS when the Hub is
+ * served over HTTPS. The browser test (tests/e2e/identity.spec.ts) checks the same headers on a
+ * real page.
  */
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -12,7 +12,7 @@ import config, { loadWorkspaceSettings, securityHeaders } from '../next.config';
 const asMap = (headers: { key: string; value: string }[]) =>
   Object.fromEntries(headers.map((h) => [h.key.toLowerCase(), h.value]));
 
-describe('security review S-08: security headers', () => {
+describe('security headers', () => {
   it('refuses framing and sniffing, limits Referer, and sends HSTS only over HTTPS', () => {
     const local = asMap(securityHeaders('http://localhost:3000'));
     expect(local).toEqual({
@@ -37,7 +37,7 @@ describe('security review S-08: security headers', () => {
   });
 });
 
-describe('review finding 10: the build reads the workspace settings', () => {
+describe('the build reads the workspace settings', () => {
   const NAMES = ['APP_URL', 'REVIEW_FINDING_10_ONLY_IN_FILE'] as const;
   const saved = Object.fromEntries(NAMES.map((name) => [name, process.env[name]]));
   let folder: string | undefined;

@@ -1,7 +1,7 @@
 /**
- * WP-07 portfolios (groups) against real PostgreSQL: acceptance test 3, and the rules around it.
- * "Inactive" is checked where it matters: a repository shared with the portfolio is visible to a
- * member organisation only while its membership is active.
+ * Portfolios (groups) against real PostgreSQL: membership, and the rules around it. "Inactive" is
+ * checked where it matters: a repository shared with the portfolio is visible to a member
+ * organisation only while its membership is active.
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -48,7 +48,7 @@ async function shareWithGroup(ownerOrgId: string, createdBy: string, groupId: st
 }
 
 describe('portfolios', () => {
-  it('3. Group membership is inactive until the invited organisation accepts; a decline leaves it inactive; the owner can remove and re-invite.', async () => {
+  it('Group membership is inactive until the invited organisation accepts; a decline leaves it inactive; the owner can remove and re-invite.', async () => {
     const fund = await h.createOwnedOrganisation('Fund Partners');
     const company = await h.createOwnedOrganisation('Portfolio Company');
     const group = await createGroup(h.db, fund.owner, {

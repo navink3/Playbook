@@ -1,7 +1,7 @@
 /**
- * Repositories, history, drafts and releases (C9) to core/repositories (WP-08). Content changes
- * go through drafts: putDraftEntry, removeDraftEntry and saveVersion name the draft in the path,
- * and an AI agent may only write to a draft it owns (C7 agents-write-drafts, decided in core).
+ * Repositories, history, drafts and releases to core/repositories. Content changes go through
+ * drafts: putDraftEntry, removeDraftEntry and saveVersion name the draft in the path, and an AI
+ * agent may only write to a draft it owns (agents-write-drafts, decided in core).
  */
 import {
   addShare,
@@ -47,7 +47,7 @@ function given(values: Record<string, unknown>): Record<string, unknown> {
   return Object.fromEntries(Object.entries(values).filter(([, v]) => v !== undefined));
 }
 
-/** The most repositories listRepositories returns in one call (C9 pages them from there). */
+/** The most repositories listRepositories returns in one call (pages them from there). */
 const REPOSITORY_LIST_LIMIT = 200;
 
 export const repositoryOperations = operations({
@@ -312,7 +312,7 @@ export const repositoryOperations = operations({
 
   publishDraft: {
     // The body is optional: the main version the caller saw, and a resolution for each conflict
-    // once main has moved and changes overlap (change request 018).
+    // once main has moved and changes overlap.
     handle: async ({ db, actor, path, body, options }) => {
       const published = await publishDraft(
         db,

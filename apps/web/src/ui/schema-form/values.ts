@@ -116,8 +116,8 @@ export function tidyFieldValue(field: FieldDefinition, value: unknown): unknown 
 }
 
 /**
- * The value to save: empty values removed (C1: an empty value is the same as no value), everything
- * else kept exactly, including fields the type does not know, so validation can report them.
+ * The value to save: empty values removed (an empty value is the same as no value), everything else
+ * kept exactly, including fields the type does not know, so validation can report them.
  */
 export function tidyData(fields: readonly FieldDefinition[], data: Data): Data {
   const out: Data = {};

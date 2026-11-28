@@ -182,8 +182,8 @@ describe('entries in drafts', () => {
       }),
       'TYPE_NOT_ALLOWED_HERE',
     );
-    // A Company Brain fact needs an explicit basis and source, through this service as through
-    // the Company Brain screens (test report D-02).
+    // A Company Brain fact needs an explicit basis and source, through this service as through the
+    // Company Brain screens.
     const unstated = await expectHubError(
       putDraftEntry(h.db, h.org.editor, {
         repositoryId: brain.id,
@@ -196,7 +196,7 @@ describe('entries in drafts', () => {
       '/provenance/basis',
       '/provenance/sources',
     ]);
-    // A person stating it is its source (C4 decision 1), when they say so.
+    // A person stating it is its source (decision 1), when they say so.
     const stated = await putDraftEntry(h.db, h.org.editor, {
       repositoryId: brain.id,
       draftId: brainDraft.id,

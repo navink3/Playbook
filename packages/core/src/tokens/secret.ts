@@ -1,7 +1,7 @@
 /**
- * Access token secrets. A secret is 32 random bytes, shown once to the person who creates it.
- * Only its SHA-256 is stored (C8 access_tokens.token_hash), with its first characters as a prefix
- * so people can recognise it in a list.
+ * Access token secrets. A secret is 32 random bytes, shown once to the person who creates it. Only
+ * its SHA-256 is stored (access_tokens.token_hash), with its first characters as a prefix so people
+ * can recognise it in a list.
  */
 import { createHash, randomBytes } from 'node:crypto';
 

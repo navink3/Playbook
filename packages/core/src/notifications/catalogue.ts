@@ -1,14 +1,15 @@
 /**
- * What each C9 event looks like to the person who receives it: its inbox line (from the EVENTS
- * title template), where it links to (a C10 screen), the words for it in notification settings,
- * the sentence in its email, and which payload fields may reach people outside the organisation
- * the event belongs to. Every word here is product text: British English, no banned terms.
+ * What each API event looks like to the person who receives it: its inbox line (from the EVENTS
+ * title template), where it links to (a standard screen), the words for it in notification
+ * settings, the sentence in its email, and which payload fields may reach people outside the
+ * organisation the event belongs to. Every word here is product text: British English, no banned
+ * terms.
  */
 import { EVENTS, type EventName, type HubEvent } from '@hub/contracts';
 
 type Payload = HubEvent['payload'];
 
-/** Events a person can receive: every event with a C9 audience. */
+/** Events a person can receive: every event with an API audience. */
 export const NOTIFIABLE_EVENTS: readonly EventName[] = (Object.keys(EVENTS) as EventName[]).filter(
   (name) => EVENTS[name].audience !== 'none',
 );
@@ -142,9 +143,9 @@ export function emailTextFor(name: EventName): string {
 
 /**
  * The payload fields a person outside the event's organisation may receive. Anything else is
- * dropped before it is stored or shown (C9: payloads never carry another organisation's data).
- * Every listed field is something the recipient can already see: the repository or release they
- * read, or the change request their own organisation contributed.
+ * dropped before it is stored or shown (payloads never carry another organisation's data). Every
+ * listed field is something the recipient can already see: the repository or release they read, or
+ * the change request their own organisation contributed.
  */
 export const OUTSIDE_FIELDS: Record<EventName, readonly string[]> = {
   'release.published': ['repositoryId', 'repositoryName', 'version', 'releaseId'],
@@ -226,8 +227,8 @@ function text(payload: Payload, field: string): string | null {
 }
 
 /**
- * The screen a notification opens (C10 routes), as a path. Built from the subject and payload
- * the recipient holds, so it only ever names things they can open.
+ * The screen a notification opens (routes), as a path. Built from the subject and payload the
+ * recipient holds, so it only ever names things they can open.
  */
 export function linkFor(name: EventName, subject: HubEvent['subject'], payload: Payload): string {
   const repositoryId = text(payload, 'repositoryId');

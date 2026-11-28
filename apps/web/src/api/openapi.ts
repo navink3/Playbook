@@ -1,6 +1,6 @@
 /**
- * The C9 OpenAPI document as the API reads it: its operations, how a request path matches one,
- * and the schemas of their parameters, bodies and responses. Read once from
+ * The OpenAPI document as the API reads it: its operations, how a request path matches one, and the
+ * schemas of their parameters, bodies and responses. Read once from
  * packages/contracts/api/openapi.yaml (server side only).
  */
 import { readFileSync } from 'node:fs';

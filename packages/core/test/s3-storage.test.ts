@@ -1,7 +1,7 @@
 /**
- * Security review S-12 (change request 047): the S3-compatible file store, against the local
- * RustFS in docker-compose.yml (STORAGE_S3_TEST_URL). Each run makes a bucket of its own and
- * removes only the objects and the bucket it made, by exact name.
+ * The S3-compatible file store, against the local RustFS in docker-compose.yml
+ * (STORAGE_S3_TEST_URL). Each run makes a bucket of its own and removes only the objects and the
+ * bucket it made, by exact name.
  */
 import { randomBytes } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -59,7 +59,7 @@ async function put(key: string, text: string): Promise<void> {
   await storage.put(key, new TextEncoder().encode(text));
 }
 
-describe('S-12: files in an S3-compatible store', () => {
+describe('files in an S3-compatible store', () => {
   it('stores and reads back a file exactly, and removes it', async () => {
     const key = newStorageKey();
     const bytes = randomBytes(100_000);

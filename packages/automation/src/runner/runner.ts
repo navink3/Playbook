@@ -1,19 +1,19 @@
 /**
- * The automation runner (WP-29). advance() takes a run as far as it can go: to its end, to an
- * approval it must wait for, or to a retry it must wait for. Everything is recorded through core
- * services (core/runs) as the run's actor, step by step, so a run that stops halfway (a worker
- * crash) is picked up again from its records and repeats no settled step.
+ * The automation runner. advance() takes a run as far as it can go: to its end, to an approval it
+ * must wait for, or to a retry it must wait for. Everything is recorded through core services
+ * (core/runs) as the run's actor, step by step, so a run that stops halfway (a worker crash) is
+ * picked up again from its records and repeats no settled step.
  *
- * Control flow (C5): steps run in order; `next`, a choose-a-path step's case and an error path's
- * `goto` jump forward, and the steps jumped over are recorded as skipped; a for-each repeats its
- * steps for each item, up to its maximum; an approval pauses the run until it is decided, and a
- * rejection (or expiry) fails the step, which ends the run unless the step's error path says
- * otherwise. Failures are retried as the step's `onError.retry` says, with backoff. Limits per run
- * (time, AI calls, cost, app calls) end the run.
+ * Control flow: steps run in order; `next`, a choose-a-path step's case and an error path's `goto`
+ * jump forward, and the steps jumped over are recorded as skipped; a for-each repeats its steps for
+ * each item, up to its maximum; an approval pauses the run until it is decided, and a rejection (or
+ * expiry) fails the step, which ends the run unless the step's error path says otherwise. Failures
+ * are retried as the step's `onError.retry` says, with backoff. Limits per run (time, AI calls,
+ * cost, app calls) end the run.
  *
- * Steps run through a registry of C5 StepExecutors by kind (WP-30 builds the real ones). Before
- * every step the run is checked again: the version must still be approved and active, nothing
- * paused, the run not cancelled, and its actor still allowed to run it.
+ * Steps run through a registry of StepExecutors by kind (the steps module builds the real ones).
+ * Before every step the run is checked again: the version must still be approved and active,
+ * nothing paused, the run not cancelled, and its actor still allowed to run it.
  */
 import {
   HubError,
@@ -77,7 +77,7 @@ export interface RunContext {
   trigger?: RunRecord['trigger'];
 }
 
-/** Makes the C5 StepServices for a run, as its actor (WP-30 createStepServices). */
+/** Makes the StepServices for a run, as its actor (createStepServices). */
 export type CreateStepServices = (
   db: Database,
   actor: Actor,
@@ -141,10 +141,10 @@ export const STEP_INTERRUPTED_MESSAGE =
   'This step was under way when the Hub’s worker stopped, so the Hub cannot tell whether it was carried out. It was not repeated, and the run stopped here. Check what happened, then run the automation again if it is still needed.';
 
 /**
- * A live step that acts outside the Hub was found still "running" from an earlier worker (review
- * after Wave 9, finding 5). Nobody can tell whether it happened, so it is not repeated and the
- * run ends here whatever the step's error path says: that path is for a step known to have
- * failed. The people told of failed runs are told, with this reason.
+ * A live step that acts outside the Hub was found still "running" from an earlier worker. Nobody
+ * can tell whether it happened, so it is not repeated and the run ends here whatever the step's
+ * error path says: that path is for a step known to have failed. The people told of failed runs are
+ * told, with this reason.
  */
 class StepInterrupted extends Error {
   constructor(readonly stepId: string) {
@@ -499,8 +499,8 @@ class Execution {
       return this.runItems(steps, i, level, attempt, record.inputs.items as unknown[]);
 
     // Still "running" from an earlier worker: it stopped part-way through this step. A step that
-    // only reads or works something out is simply done again; one that acts outside the Hub is
-    // not (review after Wave 9, finding 5). Test runs only simulate those, so they repeat too.
+    // only reads or works something out is simply done again; one that acts outside the Hub is not.
+    // Test runs only simulate those, so they repeat too.
     if (record?.status === 'running' && this.mode === 'live' && OUTSIDE_STEP_KINDS.has(step.kind)) {
       const key = this.stepKey(step, level, attempt);
       const error = { code: 'INTERNAL', message: STEP_INTERRUPTED_MESSAGE };

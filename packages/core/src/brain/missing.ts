@@ -18,7 +18,7 @@ import {
   type Relationship,
 } from './model.js';
 
-/** Required means present and not empty (C1); an empty value is the same as no value. */
+/** Required means present and not empty; an empty value is the same as no value. */
 export function isEmptyValue(value: unknown): boolean {
   return (
     value === undefined ||

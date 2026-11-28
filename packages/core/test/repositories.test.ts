@@ -1,5 +1,5 @@
 /**
- * WP-08 acceptance tests: the repository service end to end, against real PostgreSQL as hub_app.
+ * The repository service end to end, against real PostgreSQL as hub_app.
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -56,7 +56,7 @@ const dataOf = (entries: { id: string; data: Record<string, unknown> }[]) =>
   Object.fromEntries(entries.map((e) => [e.id, e.data]));
 
 describe('repository service', () => {
-  it('acceptance 1: an invalid entry is rejected through the service with the ontology error and field', async () => {
+  it('an invalid entry is rejected through the service with the ontology error and field', async () => {
     const knowledge = await h.newRepository(h.org.owner, { name: 'Examples' });
     const brain = await h.newRepository(h.org.owner, { name: 'Company Brain', kind: 'brain' });
     const registry = await loadRegistry(h.db, h.org.owner);
@@ -79,8 +79,8 @@ describe('repository service', () => {
             draftId: draft.id,
             entryId,
             entry: { typeId: example.typeId, typeVersion: example.typeVersion, data: invalid.data },
-            // A Company Brain entry needs an explicit basis and source (D-02); given here so only
-            // the entry's own problems are reported.
+            // A Company Brain entry needs an explicit basis and source; given here so only the
+            // entry's own problems are reported.
             ...(repository === brain ? { provenance: STATED } : {}),
           }),
           'VALIDATION_FAILED',
@@ -97,7 +97,7 @@ describe('repository service', () => {
           },
         );
         // Then, for a company-private entry only, what it links to that does not exist in the
-        // organisation (change request 012: link checks in every repository).
+        // organisation (link checks in every repository).
         expect(issues.slice(0, expected.length), invalid.description).toEqual(expected);
         for (const extra of issues.slice(expected.length)) {
           expect(def.sharingClass, invalid.description).toBe('company-private');
@@ -117,7 +117,7 @@ describe('repository service', () => {
       );
   }, 120_000);
 
-  it('acceptance 2: a release cannot change, and a new release needs a higher number', async () => {
+  it('a release cannot change, and a new release needs a higher number', async () => {
     const repo = await h.newRepository(h.org.owner, { name: 'Release rules' });
     const first = await h.write(h.org.editor, repo.id, [principle('Cash before profit')]);
     const release = await createRelease(h.db, h.org.approver, {
@@ -170,7 +170,7 @@ describe('repository service', () => {
     expect(releases.map((r) => r.version)).toEqual(['1.0.1', '1.0']);
   });
 
-  it('acceptance 3: any past version reads back exactly, and compare returns plain-language changes', async () => {
+  it('any past version reads back exactly, and compare returns plain-language changes', async () => {
     const repo = await h.newRepository(h.org.owner, { name: 'Many versions' });
     const expected: { versionId: string; data: Record<string, Record<string, unknown>> }[] = [];
     const ids = [randomUUID(), randomUUID(), randomUUID()];
@@ -253,7 +253,7 @@ describe('repository service', () => {
     expect(history.at(-1)!.kind).toBe('initial');
   });
 
-  it('acceptance 4: with the review rule on, a direct change to the main version is refused for every actor', async () => {
+  it('with the review rule on, a direct change to the main version is refused for every actor', async () => {
     const repo = await h.newRepository(h.org.owner, { name: 'Reviewed' });
     await h.write(h.org.editor, repo.id, [principle('Before review')]);
     await updateRepository(h.db, h.org.admin, { repositoryId: repo.id, reviewRequired: true });
@@ -294,7 +294,7 @@ describe('repository service', () => {
     ).toHaveLength(actors.length);
   });
 
-  it('acceptance 5: the contributor list matches the authors in history', async () => {
+  it('the contributor list matches the authors in history', async () => {
     const repo = await h.newRepository(h.org.owner, { name: 'Many hands' });
     const agent = await h.agentFor(h.org.editor);
     const owner = await h.write(h.org.owner, repo.id, [principle('One')]);
@@ -342,7 +342,7 @@ describe('repository service', () => {
     });
   });
 
-  it('acceptance 6: a new entry type published as data can be used in a repository at once', async () => {
+  it('a new entry type published as data can be used in a repository at once', async () => {
     const definition = {
       id: 'acme.pricing-tier',
       version: 1,
@@ -405,7 +405,7 @@ describe('repository service', () => {
     expect(entries.entries.map((e) => e.typeId)).toEqual(['acme.pricing-tier']);
   });
 
-  it('acceptance 7: outsiders read the released version and nothing unreleased; company-private entries block publishing and sharing', async () => {
+  it('outsiders read the released version and nothing unreleased; company-private entries block publishing and sharing', async () => {
     const repo = await h.newRepository(h.org.owner, { name: 'Public playbook' });
     await setVisibility(h.db, h.org.owner, { repositoryId: repo.id, visibility: 'public' });
     const releasedFile = await h.createFile(h.org.id, h.org.editor.id);
@@ -530,7 +530,7 @@ describe('repository service', () => {
     await expectHubError(getRepository(h.db, outsider, { repositoryId: fork.id }), 'NOT_FOUND');
   });
 
-  it('acceptance 8: an agent writes only to its own draft and cannot save to the main version or release', async () => {
+  it('an agent writes only to its own draft and cannot save to the main version or release', async () => {
     const repo = await h.newRepository(h.org.owner, { name: 'Agent work' });
     await h.write(h.org.owner, repo.id, [principle('Start')]);
     const agent = await h.agentFor(h.org.editor);

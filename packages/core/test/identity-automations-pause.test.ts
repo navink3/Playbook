@@ -1,6 +1,6 @@
 /**
- * Change request 032: getOrganisation gives the organisation's automation pause switch to its own
- * members, and an organisation seen from outside (as a directory entry) never carries it.
+ * GetOrganisation gives the organisation's automation pause switch to its own members, and an
+ * organisation seen from outside (as a directory entry) never carries it.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -25,7 +25,7 @@ afterAll(async () => {
   await h.close();
 });
 
-describe('change request 032: the organisation shows its pause switch', () => {
+describe('the organisation shows its pause switch', () => {
   it('a member sees automationsPaused change with the switch; an outsider who can see the organisation does not see it', async () => {
     const a = await h.createOwnedOrganisation('Pause Alpha');
     const b = await h.createOwnedOrganisation('Pause Bravo');

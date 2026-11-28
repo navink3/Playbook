@@ -1,10 +1,10 @@
 /**
- * Company Brain services (WP-16). The brain is the organisation's one repository of kind brain,
- * created on first use through createRepository, which keeps it private, single, unshared and
- * unforkable (C3 REPOSITORY_KIND_RULES brain). Facts are hub.company.* entries written through the
- * repository services into drafts; a person applies a draft with publishDraft (brain.edit), and
- * agents only ever write drafts (C7 agents-write-drafts). Reads of the brain are brain.view and
- * never leave the organisation.
+ * Company Brain services. The brain is the organisation's one repository of kind brain, created on
+ * first use through createRepository, which keeps it private, single, unshared and unforkable
+ * (REPOSITORY_KIND_RULES brain). Facts are hub.company.* entries written through the repository
+ * services into drafts; a person applies a draft with publishDraft (brain.edit), and agents only
+ * ever write drafts (agents-write-drafts). Reads of the brain are brain.view and never leave the
+ * organisation.
  */
 import { randomUUID } from 'node:crypto';
 import {
@@ -161,7 +161,7 @@ const readBrain = defineService<GetBrainInput, RepositoryResource, Brain>({
 });
 
 /**
- * The Company Brain (C9 getBrain): its repository, whether the profile is complete, and how many
+ * The Company Brain (getBrain): its repository, whether the profile is complete, and how many
  * entries of each type it holds. Started on first use; NOT_FOUND for another organisation.
  */
 export async function getBrain(
@@ -207,9 +207,9 @@ const readMissingInformation = defineService<
 });
 
 /**
- * What the Company Brain is still missing (C9 listMissingInformation), worked out from its main
- * version when read: expected types with no entry, required fields left empty, and assumptions
- * to confirm. A page at a time.
+ * What the Company Brain is still missing (listMissingInformation), worked out from its main
+ * version when read: expected types with no entry, required fields left empty, and assumptions to
+ * confirm. A page at a time.
  */
 export async function listMissingInformation(
   db: Database,
@@ -262,7 +262,7 @@ const readRelationships = defineService<
 });
 
 /**
- * The typed relationships between Company Brain entries in its main version (C9
+ * The typed relationships between Company Brain entries in its main version (the API contract
  * listRelationships), optionally only those from or to one entry. A page at a time.
  */
 export async function listRelationships(
@@ -282,7 +282,7 @@ export interface BrainEntryInput {
   /** Left out for a new entry: an id is made. */
   entryId?: string;
   entry: { typeId: string; typeVersion?: number; data: Record<string, unknown> };
-  /** Required: what the fact rests on and at least one source (C4 brain-needs-source). */
+  /** Required: what the fact rests on and at least one source (brain-needs-source). */
   provenance?: ProvenanceInput;
 }
 
@@ -327,7 +327,7 @@ const ENTRY_INPUT = {
 
 /** The provenance problems of a brain fact, at /provenance in the input. */
 function brainProvenanceIssues(entryId: string, input: ProvenanceInput | undefined) {
-  // The same rule putDraftEntry applies to every Company Brain write (D-02).
+  // The same rule putDraftEntry applies to every Company Brain write.
   const issues: ValidationIssue[] = brainSourceIssues(input);
   const record: EntryProvenance = {
     entryId,
@@ -389,7 +389,7 @@ export const checkBrainEntry = defineService<
     const issues: ValidationIssue[] = [];
     const provenance = brainProvenanceIssues(entryId, input.provenance);
     try {
-      // checkEntries also checks what the fact links to (core/links, change request 012).
+      // checkEntries also checks what the fact links to (core/links).
       await checkEntries(tx, actor, registry, resource.row, state, [entryId], {
         pathOf: (_id, path, part) => (part === 'data' ? `/entry/data${path}` : `/entry${path}`),
         provenanceOf: () => provenance.record,
@@ -519,11 +519,11 @@ const readBrainFact = defineService<
 });
 
 /**
- * Confirms a Company Brain fact without editing it (change request 012): the fact as it stands is
- * written into a draft with new provenance only, such as an assumption that is now a verified
- * fact with its source. VALIDATION_FAILED when the provenance is the same as the record behind
- * the fact. Saving the draft (saveVersion) records it, and applying it (publishDraft) takes the
- * fact off the missing-information list. The checks are putBrainEntry's.
+ * Confirms a Company Brain fact without editing it: the fact as it stands is written into a draft
+ * with new provenance only, such as an assumption that is now a verified fact with its source.
+ * VALIDATION_FAILED when the provenance is the same as the record behind the fact. Saving the draft
+ * (saveVersion) records it, and applying it (publishDraft) takes the fact off the
+ * missing-information list. The checks are putBrainEntry's.
  */
 export async function confirmBrainEntry(
   db: Database,

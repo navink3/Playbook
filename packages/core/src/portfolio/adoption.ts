@@ -1,9 +1,9 @@
 /**
- * The portfolio library and the adoption view (C9 getPortfolioAdoption). The library is the
- * owner's repositories shared with the portfolio that its members can reach. Adoption is read
- * from fork_adoptions, which row-level security shows to the source's owner: which organisation
- * forked which release, and the release it is on now. No fork id, fork content, Company Brain,
- * data or runs is read or returned (C7 portfolio-limits).
+ * The portfolio library and the adoption view (getPortfolioAdoption). The library is the owner's
+ * repositories shared with the portfolio that its members can reach. Adoption is read from
+ * fork_adoptions, which row-level security shows to the source's owner: which organisation forked
+ * which release, and the release it is on now. No fork id, fork content, Company Brain, data or
+ * runs is read or returned (portfolio-limits).
  */
 import { and, eq, inArray, ne, sql } from 'drizzle-orm';
 import { schema, type Transaction } from '@hub/db';
@@ -43,8 +43,8 @@ export async function libraryOf(
   portfolio: PortfolioResource,
 ): Promise<{ row: typeof schema.repositories.$inferSelect; releases: ReleaseRow[] }[]> {
   const r = schema.repositories;
-  // rls_group_library gives the shared repositories to the owner and active members only
-  // (change request 034 A); repository_shares itself is readable only by the owner.
+  // rls_group_library gives the shared repositories to the owner and active members only;
+  // repository_shares itself is readable only by the owner.
   const rows = await tx
     .select()
     .from(r)
@@ -67,8 +67,7 @@ export async function libraryOf(
 /**
  * The portfolio library: the owner's repositories shared with the portfolio, with their latest
  * release. Anyone in the owner organisation, or in an active member organisation, may read it
- * (group.view; change request 034 A). Invited, declined, departed and removed members, and
- * everyone else, get NOT_FOUND.
+ * (group.view). Invited, declined, departed and removed members, and everyone else, get NOT_FOUND.
  */
 export const listPortfolioLibrary = defineService<
   { groupId: string },
@@ -113,9 +112,9 @@ function adoptionOf(
 }
 
 /**
- * The adoption view (C9 getPortfolioAdoption, portfolio.view-adoption): for each released
- * repository in the library, every active member organisation, whether it forked, which release
- * it forked, which release it is on and how many releases behind the newest that is.
+ * The adoption view (getPortfolioAdoption, portfolio.view-adoption): for each released repository
+ * in the library, every active member organisation, whether it forked, which release it forked,
+ * which release it is on and how many releases behind the newest that is.
  */
 export const getPortfolioAdoption = defineService<
   { groupId: string },

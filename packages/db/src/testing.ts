@@ -13,7 +13,7 @@ export interface TestDatabase {
   appUrl: string;
   /** hub_auth connection string: the sign-in library only. */
   authUrl: string;
-  /** hub_auditor connection string: the audit log copy and its check only (S-07). */
+  /** hub_auditor connection string: the audit log copy and its check only. */
   auditUrl: string;
   name: string;
   drop(): Promise<void>;

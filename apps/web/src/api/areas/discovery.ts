@@ -1,6 +1,6 @@
 /**
- * The library (C9 Library) to core/discovery (WP-19): released playbooks the caller may see, and
- * an author's page. Row-level security decides what appears; nothing is filtered here.
+ * The library (Library) to core/discovery: released playbooks the caller may see, and an author's
+ * page. Row-level security decides what appears; nothing is filtered here.
  */
 import { getCreator, listLibraryFilters, searchLibrary, type LibraryResult } from '@hub/core';
 import { operations } from '../types';

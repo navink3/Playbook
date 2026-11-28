@@ -1,7 +1,7 @@
 /**
- * WP-23 browser test: a person finds "Connect Claude Code" on Settings, AI tools and access, with
- * the exact command for this app's own address, creates a token there, and the MCP server at
- * /mcp answers a Claude Code style session with it (initialize, tools/list, a tool call).
+ * Browser test: a person finds "Connect Claude Code" on Settings, AI tools and access, with the
+ * exact command for this app's own address, creates a token there, and the MCP server at /mcp
+ * answers a Claude Code style session with it (initialize, tools/list, a tool call).
  */
 import { randomBytes } from 'node:crypto';
 import { createRequire } from 'node:module';
@@ -132,7 +132,7 @@ test('Connect Claude Code: the command for this address, a token, and a working 
 });
 
 // A program such as Claude Code sends no session cookie. The screens' sign-in redirect
-// (apps/web/src/proxy.ts) leaves /mcp out, as it leaves out /api (change request 025 A).
+// (apps/web/src/proxy.ts) leaves /mcp out, as it leaves out /api.
 test('a program with no session reaches /mcp with its token alone', async ({
   playwright,
   baseURL,

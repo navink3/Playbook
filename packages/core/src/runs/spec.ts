@@ -23,9 +23,8 @@ export function canonicalJson(value: unknown): string {
 }
 
 /**
- * The hash of a spec (C5 RunRecord.specHash): SHA-256 of its canonical JSON, as
- * `sha256:<64 hex characters>`. The approval (WP-31) must store the same hash in
- * automations.approved_spec_hash.
+ * The hash of a spec (RunRecord.specHash): SHA-256 of its canonical JSON, as `sha256:<64 hex
+ * characters>`. The approval must store the same hash in automations.approved_spec_hash.
  */
 export function specHash(spec: AutomationSpec): string {
   return `sha256:${createHash('sha256').update(canonicalJson(spec)).digest('hex')}`;
@@ -78,7 +77,7 @@ export async function readApprovedSpec(
   return { spec, commitId, hash };
 }
 
-/** Whether a value has the outline of a C5 spec (the validator, WP-26, checks the rest). */
+/** Whether a value has the outline of an automation spec spec (the validator, checks the rest). */
 export function isSpecShaped(value: unknown): value is AutomationSpec {
   const spec = value as Partial<AutomationSpec> | null;
   return (

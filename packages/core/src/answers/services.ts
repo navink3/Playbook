@@ -1,16 +1,16 @@
 /**
- * Cited answers (WP-28, C9 askQuestion): a person asks a question of one repository, or of their
- * organisation's Company Brain, and gets a short list of statements, each linking to the entries
- * it rests on at the version they were read at. A question box, not a conversation.
+ * Cited answers (askQuestion): a person asks a question of one repository, or of their
+ * organisation's Company Brain, and gets a short list of statements, each linking to the entries it
+ * rests on at the version they were read at. A question box, not a conversation.
  *
  * 1. Retrieval (a core service, action answer.ask, as the asker): the repository is loaded and
- *    its version resolved through row-level security and the C3 visibility rules, so outsiders
- *    read the latest release only, and a Company Brain only inside its organisation. The entries
- *    of that version that match the question are the only material used.
- * 2. With a model (through the AI gateway, rule 6): the model reads those entries, as the asker,
+ *    its version resolved through row-level security and the versioning visibility rules, so
+ * outsiders read the latest release only, and a Company Brain only inside its organisation. The
+ * entries of that version that match the question are the only material used.
+ * 2. With a model (through the AI gateway): the model reads those entries, as the asker,
  *    and writes statements citing them. A statement citing nothing it was given is dropped; if
  *    none remain the answer is "not enough information". AI output is shown, never written into
- *    content (rule 2).
+ *    content.
  * 3. Without one (no AI key, or a token that may not use AI): the matching entries themselves,
  *    each as a statement in its own words (its title) with its link. No generated text.
  * 4. The answer is checked (assertCitedAnswer), kept in answer_queries in the asker's organisation
@@ -79,8 +79,8 @@ interface Prepared {
   question: string;
   /**
    * What the sources come from, for the model's task: "a playbook" or "the Company Brain". Never
-   * the repository's name, which its publisher writes and which would otherwise reach the model
-   * as an instruction (security review S-06); the sources themselves carry their own text as data.
+   * the repository's name, which its publisher writes and which would otherwise reach the model as
+   * an instruction; the sources themselves carry their own text as data.
    */
   place: string;
   versionId: string;
@@ -90,8 +90,8 @@ interface Prepared {
 
 /**
  * Where a repository entry opens as cited: the entry screen at that version (it reads ?at=).
- * Answers take their links from resolveSources, which gives a Company Brain entry its own screen
- * at the version cited (change request 030 C).
+ * Answers take their links from resolveSources, which gives a Company Brain entry its own screen at
+ * the version cited.
  */
 export function entryAtVersionHref(source: EntrySource): string {
   return `/repositories/${encodeURIComponent(source.repositoryId)}/entries/${encodeURIComponent(
@@ -253,7 +253,7 @@ async function answerView(tx: Transaction, actor: Actor, row: AnswerRow): Promis
     row.answer.statements.map(async (statement) => {
       const sources = statement.sources as EntrySource[];
       // Each entry opens at the version cited: a repository's on its entry screen, the Company
-      // Brain's on the fact's own screen (resolveSources, C4 point 3).
+      // Brain's on the fact's own screen (resolveSources).
       const resolvedSources: AnswerSourceLink[] = await resolveSources(
         tx,
         actor,
@@ -320,11 +320,11 @@ const recordAnswer = defineService<RecordInput, OrganisationResource, AnswerView
 });
 
 /**
- * Asks a question of one repository or of the organisation's Company Brain (C9 askQuestion).
- * Only entries the asker may read are used: the main version inside the owning organisation, the
- * latest release outside it. With a model, every statement cites the entries it rests on and
- * statements citing nothing are dropped; without one, the matching entries are returned with
- * their links. Either way an answer with nothing left is "not enough information".
+ * Asks a question of one repository or of the organisation's Company Brain (askQuestion). Only
+ * entries the asker may read are used: the main version inside the owning organisation, the latest
+ * release outside it. With a model, every statement cites the entries it rests on and statements
+ * citing nothing are dropped; without one, the matching entries are returned with their links.
+ * Either way an answer with nothing left is "not enough information".
  */
 export async function askQuestion(
   db: Database,

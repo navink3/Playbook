@@ -1,5 +1,5 @@
 /**
- * Sending automations back to draft ("Needs approval again", C5 lifecycle rule 3): any edit, or an
+ * Sending automations back to draft ("Needs approval again", lifecycle rule 3): any edit, or an
  * adopted update that changes or removes an entry the automation is based on. Going back to draft
  * withdraws the approval and the test, so live runs are refused (the runner checks the state and
  * the approved hash before every step) until it is tested and approved again.
@@ -83,8 +83,8 @@ export interface AffectedAutomation {
 
 /**
  * For each entry, the automations of the actor's organisation that a change to it affects: the
- * automation whose own entry it is, and those based on it (C5 basedOn, in the approved, tested or
- * current workflow). For C9 UpdatePreview affectsAutomations, and for sending them back to draft.
+ * automation whose own entry it is, and those based on it (basedOn, in the approved, tested or
+ * current workflow). For UpdatePreview affectsAutomations, and for sending them back to draft.
  */
 export async function automationsAffectedBy(
   tx: Transaction,
@@ -123,9 +123,9 @@ export async function automationsAffectedBy(
  * among them (edited), or one based on any of them (the reason given). Each is audited.
  * Automations already in draft or retired are left as they are.
  *
- * Called by core/forks applyUpdate with the entries an adopted update changed or removed. The
- * job queue's schedule is not touched inside the transaction: a schedule left behind fires once,
- * finds the automation not active, removes itself and starts nothing (WP-29).
+ * Called by core/forks applyUpdate with the entries an adopted update changed or removed. The job
+ * queue's schedule is not touched inside the transaction: a schedule left behind fires once, finds
+ * the automation not active, removes itself and starts nothing.
  */
 export async function returnAutomationsToDraft(
   tx: Transaction,
@@ -162,7 +162,7 @@ export async function returnAutomationsToDraft(
   return returned;
 }
 
-// ------------------------------------------------------------ connections (change request 031 B)
+// ------------------------------------------------------------ connections
 
 export interface ConnectionChangeInput {
   /** The connection that was disconnected, removed, or lost a tool's permission. */
@@ -194,12 +194,12 @@ export function connectorToolsOf(spec: AutomationSpec): { connectionId: string; 
 }
 
 /**
- * Inside the caller's transaction, sends back to draft (reason connection-changed, C5 lifecycle
- * rule 3) every automation of the actor's organisation whose approved, tested or current workflow
- * uses the connection (or, with toolIds, one of those tools of it). Called by @hub/connectors when
- * a connection is disconnected or a tool's permission is withdrawn. Each is audited; automations
- * already in draft or retired are left as they are. As for returnAutomationsToDraft, a schedule
- * left behind removes itself the next time it fires.
+ * Inside the caller's transaction, sends back to draft (reason connection-changed, automation spec
+ * lifecycle rule 3) every automation of the actor's organisation whose approved, tested or current
+ * workflow uses the connection (or, with toolIds, one of those tools of it). Called by
+ * @hub/connectors when a connection is disconnected or a tool's permission is withdrawn. Each is
+ * audited; automations already in draft or retired are left as they are. As for
+ * returnAutomationsToDraft, a schedule left behind removes itself the next time it fires.
  */
 export async function returnAutomationsUsingConnection(
   tx: Transaction,

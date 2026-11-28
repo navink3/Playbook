@@ -1,7 +1,7 @@
 /**
- * WP-17 industry intelligence: the industry list as data, industry packs, a company's industry
- * and the industry knowledge relevant to it. Real PostgreSQL, every call as hub_app through the
- * core services, with people, organisations and portfolios set up by the owner connection.
+ * Industry intelligence: the industry list as data, industry packs, a company's industry and the
+ * industry knowledge relevant to it. Real PostgreSQL, every call as hub_app through the core
+ * services, with people, organisations and portfolios set up by the owner connection.
  */
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
@@ -129,7 +129,7 @@ async function newOrganisation(): Promise<Organisation> {
 }
 
 describe('acceptance', () => {
-  it('1. Pack content is always returned with the industry-knowledge basis', async () => {
+  it('Pack content is always returned with the industry-knowledge basis', async () => {
     const report = {
       kind: 'external' as const,
       title: 'Payment practices report 2026',
@@ -140,7 +140,7 @@ describe('acceptance', () => {
       'Manufacturing essentials',
       ['manufacturing'],
       [
-        // A pack entry is stored as industry knowledge, stated or by default (change request 013).
+        // A pack entry is stored as industry knowledge, stated or by default.
         {
           ...benchmark('DSO, UK manufacturers'),
           provenance: { basis: 'industry-knowledge', sources: [report] },
@@ -191,8 +191,8 @@ describe('acceptance', () => {
     const dso = items.find((i) => i.entry.title === 'DSO, UK manufacturers')!;
     expect(dso.provenance.sources).toEqual([dso.source, report]);
 
-    // The stored provenance carries the same badge as what is surfaced (change request 013),
-    // and a pack entry cannot be stored with any other basis.
+    // The stored provenance carries the same badge as what is surfaced, and a pack entry cannot be
+    // stored with any other basis.
     const stored = await getEntry(h.db, company.viewer, {
       repositoryId: pack.repo.id,
       entryId: dso.entry.id,
@@ -247,7 +247,7 @@ describe('acceptance', () => {
     ).toBe(true);
   });
 
-  it("2. A company's industry is not visible to other organisations", async () => {
+  it("A company's industry is not visible to other organisations", async () => {
     const company = await newOrganisation();
     await chooseIndustry(company, 'construction.residential');
     await releasedPack('Housebuilding', ['construction'], [term('Snagging')]);
@@ -287,9 +287,9 @@ describe('acceptance', () => {
     );
     expect(await withActor(h.db, stranger.owner, (tx) => industryOf(tx, randomUUID()))).toBeNull();
 
-    // Operators read the directory fields to curate publishers, never the settings row itself
-    // (it holds who paused the company's automations, security review S-13). They are held to the
-    // organisation-directory rule here, and cannot list the company's knowledge.
+    // Operators read the directory fields to curate publishers, never the settings row itself (it
+    // holds who paused the company's automations). They are held to the organisation-directory rule
+    // here, and cannot list the company's knowledge.
     expect(await readSettings(h.operator.owner)).toEqual([]);
     expect(await withActor(h.db, h.operator.owner, (tx) => industryOf(tx, company.id))).toBeNull();
     await expectHubError(
@@ -325,7 +325,7 @@ describe('acceptance', () => {
     expect(await withActor(h.db, portfolio.owner, (tx) => industryOf(tx, company.id))).toBeNull();
   });
 
-  it('3. Adding an industry is a data change only', async () => {
+  it('Adding an industry is a data change only', async () => {
     const company = await newOrganisation();
     const code = `retail.vintage-${randomUUID().slice(0, 8)}`;
 
@@ -404,7 +404,7 @@ describe('acceptance', () => {
     );
   });
 
-  it('4. A pack cannot be edited by a non-operator', async () => {
+  it('A pack cannot be edited by a non-operator', async () => {
     const pack = await releasedPack('Logistics', ['logistics'], [term('Backhaul')]);
     const haulier = await newOrganisation();
     await chooseIndustry(haulier, 'logistics');

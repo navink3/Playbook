@@ -75,7 +75,7 @@ describe('history', () => {
     await h?.close();
   });
 
-  it('acceptance 2: after 100 random commits, every past state reads back exactly', async () => {
+  it('after 100 random commits, every past state reads back exactly', async () => {
     await fc.assert(
       fc.asyncProperty(fc.array(operation, { minLength: 100, maxLength: 100 }), async (ops) => {
         const repositoryId = await h.createRepository(member);

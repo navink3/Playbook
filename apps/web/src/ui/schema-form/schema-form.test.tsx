@@ -59,7 +59,7 @@ function descriptionOf(element: Element): string {
 }
 
 describe('SchemaForm', () => {
-  it("1. SchemaForm renders every C1 field kind and round-trips values for every base type's valid example", async () => {
+  it("SchemaForm renders every metamodel field kind and round-trips values for every base type's valid example", async () => {
     // Every field kind is covered by the demonstration type, and each field is drawn.
     expect([...kindsIn(EVERY_KIND_TYPE.fields)].sort()).toEqual([...FIELD_KINDS].sort());
     const { view, submitted } = await renderAndSubmit(EVERY_KIND_TYPE, EVERY_KIND_VALUE);
@@ -192,7 +192,7 @@ describe('SchemaForm', () => {
     expect(within(group).getByText('That could not be chosen. Try again.')).toBeTruthy();
   });
 
-  it('2. A VALIDATION_FAILED error shows each issue beside the field it names', () => {
+  it('A VALIDATION_FAILED error shows each issue beside the field it names', () => {
     const issues = EVERY_KIND_ERROR.details?.issues ?? [];
     expect(issues.length).toBeGreaterThan(5);
     const { container } = render(

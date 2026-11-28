@@ -1,11 +1,10 @@
 /**
- * Email verification at sign-up (EMAIL_VERIFICATION required, security review S-14 in full):
- * signing up answers "check your email" whether or not the address has an account, nobody can
- * sign in before confirming, and the emailed link, with the password the account was created
- * with, confirms the address and signs the person in once. A sign-up by someone else with your
- * address never leaves their password on it, and confirmation emails are limited (review after
- * the plumbing, progress and scan, findings 1 and 2; each of those tests failed before its fix).
- * Runs against real PostgreSQL and the shared Mailpit, each address unique to this run.
+ * Email verification at sign-up (EMAIL_VERIFICATION required): signing up answers "check your
+ * email" whether or not the address has an account, nobody can sign in before confirming, and the
+ * emailed link, with the password the account was created with, confirms the address and signs the
+ * person in once. A sign-up by someone else with your address never leaves their password on it,
+ * and confirmation emails are limited (each of those tests failed before its fix). Runs against
+ * real PostgreSQL and the shared Mailpit, each address unique to this run.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';

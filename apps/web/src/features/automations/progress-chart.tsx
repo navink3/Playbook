@@ -1,7 +1,7 @@
 /**
- * A line chart of one number an automation works out, drawn as SVG with no chart library
- * (change request 042), with the goal's target as a dashed line. The same values are listed in a
- * table under "Show the values", so nothing is only in the picture.
+ * A line chart of one number an automation works out, drawn as SVG with no chart library, with the
+ * goal's target as a dashed line. The same values are listed in a table under "Show the values", so
+ * nothing is only in the picture.
  */
 import type { ResultPoint } from '@hub/core';
 import { formatDate, formatDateTime } from '../../ui';
@@ -46,9 +46,8 @@ export function chartLayout(points: readonly ResultPoint[], target?: number) {
 
 /**
  * The chart for one series. Its name (the step's label, written by people) is read out from a
- * marked element rather than an attribute, so the check that the Hub's own words use no banned
- * term never reads people's words as the Hub's (review after the plumbing, progress and scan,
- * finding 10). `id` must be unique on the page.
+ * marked element rather than an attribute, so the check that the Hub's own words use no banned term
+ * never reads people's words as the Hub's. `id` must be unique on the page.
  */
 export function ResultChart({
   id,

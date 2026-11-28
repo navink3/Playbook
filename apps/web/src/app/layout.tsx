@@ -15,8 +15,8 @@ export const metadata: Metadata = {
 };
 
 /**
- * The navigation sections to leave out for the person: Operators unless they work in a Hub
- * operator organisation (C10: the console is visible only to them; change request 035).
+ * The navigation sections to leave out for the person: Operators unless they work in a Hub operator
+ * organisation (the console is visible only to them).
  */
 async function hiddenSectionsFor(
   userId: string | undefined,

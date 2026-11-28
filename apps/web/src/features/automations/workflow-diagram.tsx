@@ -1,10 +1,10 @@
 'use client';
 
 /**
- * The visual workflow (WP-32): the diagram layoutWorkflow lays out, drawn with React Flow
- * (decision record 0012). It is a picture of what the plain-language list beside it says in
- * words, so it is hidden from assistive technology, cannot be edited by dragging, and takes no
- * keyboard focus. The workflow is changed only in the step editor.
+ * The visual workflow: the diagram layoutWorkflow lays out, drawn with React Flow (decision record
+ * 0012). It is a picture of what the plain-language list beside it says in words, so it is hidden
+ * from assistive technology, cannot be edited by dragging, and takes no keyboard focus. The
+ * workflow is changed only in the step editor.
  */
 import { useEffect, useMemo, useState } from 'react';
 import {

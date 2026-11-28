@@ -1,6 +1,6 @@
 /**
- * WP-07 identity and organisations against real PostgreSQL and Mailpit: acceptance tests 1, 2,
- * 4 and 5, and the services around them.
+ * Identity and organisations against real PostgreSQL and Mailpit: invitations, members, roles and
+ * the services around them.
  */
 import { randomBytes, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -54,7 +54,7 @@ function memberIdOf(members: { id: string; userId: string }[], userId: string): 
 }
 
 describe('invitations', () => {
-  it('1. An invitation accepted from its Mailpit email link joins with the invited role.', async () => {
+  it('An invitation accepted from its Mailpit email link joins with the invited role.', async () => {
     const { orgId, owner } = await h.createOwnedOrganisation('Northwind Trading');
     const invitee = await h.signUpPerson('Imogen Approver');
 
@@ -188,7 +188,7 @@ describe('invitations', () => {
 });
 
 describe('organisations and members', () => {
-  it("2. A member of one organisation cannot list another's members (NOT_FOUND).", async () => {
+  it("A member of one organisation cannot list another's members (NOT_FOUND).", async () => {
     const a = await h.createOwnedOrganisation('Alpha');
     const b = await h.createOwnedOrganisation('Bravo');
     await expectHubError(listMembers(h.db, a.owner, { organizationId: b.orgId }), 'NOT_FOUND');
@@ -214,7 +214,7 @@ describe('organisations and members', () => {
     expect(await listMembers(h.db, b.owner, { organizationId: b.orgId })).toHaveLength(1);
   });
 
-  it('4. Role changes and removals appear in the audit log with actor and old and new role.', async () => {
+  it('Role changes and removals appear in the audit log with actor and old and new role.', async () => {
     const { orgId, owner } = await h.createOwnedOrganisation('Audit Ltd');
     const { actor: admin } = await h.joinAs(orgId, owner, 'admin');
     const { actor: editor } = await h.joinAs(orgId, owner, 'editor');
@@ -254,7 +254,7 @@ describe('organisations and members', () => {
     });
   });
 
-  it("5. An admin cannot remove an owner or change an owner's role; the last owner cannot leave.", async () => {
+  it("An admin cannot remove an owner or change an owner's role; the last owner cannot leave.", async () => {
     const { orgId, owner } = await h.createOwnedOrganisation('Protected Ltd');
     const { actor: admin } = await h.joinAs(orgId, owner, 'admin');
     const { actor: viewer } = await h.joinAs(orgId, owner, 'viewer');

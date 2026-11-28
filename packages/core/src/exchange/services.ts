@@ -1,15 +1,15 @@
 /**
- * Export and import (C9 Exchange, WP-23), and the publisher's switch "allow export and outside AI
- * tools" (C3 Repository.allowExportAndAgents) that both export and the MCP server obey.
+ * Export and import (Exchange), and the publisher's switch "allow export and outside AI tools"
+ * (Repository.allowExportAndAgents) that both export and the MCP server obey.
  *
- * - exportRepository (C7 repo.export): a version the actor may read, as the exchange folder
+ * - exportRepository (repo.export): a version the actor may read, as the exchange folder
  *   (format.ts). Outsiders get what they may read anyway: a release, with only the sources that
  *   are outside material.
- * - importRepository (C7 draft.create): the folder into a new draft owned by the person, every
+ * - importRepository (draft.create): the folder into a new draft owned by the person, every
  *   entry checked against its type and the repository before anything is stored, every problem
  *   named by file and field. The draft then holds exactly the imported entries, as unsaved
  *   changes a person saves or discards.
- * - checkOutsideToolAccess (C7 repo.export): whether an outside AI tool may work with a
+ * - checkOutsideToolAccess (repo.export): whether an outside AI tool may work with a
  *   repository or the Company Brain. The MCP server asks before every tool that names one.
  */
 import { randomUUID } from 'node:crypto';
@@ -133,7 +133,7 @@ export const checkOutsideToolAccess = defineService<
 
 export interface ExportRepositoryInput {
   repositoryId: string;
-  /** main (default), a version id, a release number or draft:<id>, as reads take (C9). */
+  /** main (default), a version id, a release number or draft:<id>, as reads take. */
   at?: string;
 }
 
@@ -161,9 +161,9 @@ function entryPath(typeId: string, title: string, entryId: string, taken: Set<st
 }
 
 /**
- * Exports a version of a repository as the exchange folder (C9 exportRepository): one Markdown
- * file per entry, hub.yaml and a README. EXPORT_DISABLED when the publisher has turned off export
- * and outside AI tools; versions the actor may not read are NOT_FOUND, as for every read.
+ * Exports a version of a repository as the exchange folder (exportRepository): one Markdown file
+ * per entry, hub.yaml and a README. EXPORT_DISABLED when the publisher has turned off export and
+ * outside AI tools; versions the actor may not read are NOT_FOUND, as for every read.
  */
 export const exportRepository = defineService<
   ExportRepositoryInput,
@@ -405,10 +405,10 @@ function provenanceProblems(
 }
 
 /**
- * Imports the exchange folder into a new draft (C9 importRepository). The draft starts from the
- * main version and is changed to hold exactly the imported entries: each one added or changed,
- * anything the files leave out removed. Every entry is checked first (its header, its type and
- * data, the repository's rules, its provenance), and any problem rejects the whole import with
+ * Imports the exchange folder into a new draft (importRepository). The draft starts from the main
+ * version and is changed to hold exactly the imported entries: each one added or changed, anything
+ * the files leave out removed. Every entry is checked first (its header, its type and data, the
+ * repository's rules, its provenance), and any problem rejects the whole import with
  * VALIDATION_FAILED naming each file and field; nothing is stored. A person then saves the draft.
  */
 export const importRepository = defineService<

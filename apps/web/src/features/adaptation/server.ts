@@ -37,7 +37,7 @@ import { dataChoiceValue } from './labels';
 export interface AdaptContext extends ForkContext {
   /** The draft being adapted, for a fork that changes only through review. */
   draftId?: string;
-  /** Whether this person may link data and choose settings (C7 adaptation.run). */
+  /** Whether this person may link data and choose settings (adaptation.run). */
   canChange: boolean;
 }
 

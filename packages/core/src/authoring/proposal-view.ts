@@ -1,6 +1,6 @@
 /**
  * A proposal as its reviewer sees it: every item with its title and its sources resolved at read
- * time (C4: excerpts are read when shown, through the reader's permissions, never stored).
+ * time (excerpts are read when shown, through the reader's permissions, never stored).
  */
 import type { Actor, EntryTypeDefinition } from '@hub/contracts';
 import type { Transaction } from '@hub/db';

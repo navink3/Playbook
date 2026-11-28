@@ -1,4 +1,4 @@
-/** Security review S-04: the mail sender signs in to a hosted service and requires encryption. */
+/** The mail sender signs in to a hosted service and requires encryption. */
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   EMAIL_TIME_LIMITS,
@@ -7,7 +7,7 @@ import {
   smtpTransportOptions,
 } from './email.js';
 
-/** The time limits every connection to the mail server carries (review finding 7). */
+/** The time limits every connection to the mail server carries. */
 const LIMITS = {
   connectionTimeout: EMAIL_TIME_LIMITS.connectionMs,
   greetingTimeout: EMAIL_TIME_LIMITS.greetingMs,
@@ -23,8 +23,8 @@ afterEach(() => {
     else process.env[name] = saved[name];
 });
 
-describe('S-04 email settings', () => {
-  it('S-04: signs in with SMTP_USER and SMTP_PASSWORD and requires STARTTLS off this machine', () => {
+describe('email settings', () => {
+  it('signs in with SMTP_USER and SMTP_PASSWORD and requires STARTTLS off this machine', () => {
     Object.assign(process.env, {
       SMTP_HOST: 'smtp.mail-service.example',
       SMTP_PORT: '587',
@@ -42,7 +42,7 @@ describe('S-04 email settings', () => {
     });
   });
 
-  it('S-04: port 465 or SMTP_SECURE=true is encrypted from the start', () => {
+  it('port 465 or SMTP_SECURE=true is encrypted from the start', () => {
     Object.assign(process.env, {
       SMTP_HOST: 'smtp.mail-service.example',
       SMTP_PORT: '465',
@@ -59,7 +59,7 @@ describe('S-04 email settings', () => {
     });
   });
 
-  it('S-04: Mailpit on this machine keeps working, with no sign-in and no encryption', () => {
+  it('Mailpit on this machine keeps working, with no sign-in and no encryption', () => {
     Object.assign(process.env, { SMTP_HOST: 'localhost', SMTP_PORT: '1025', SMTP_SECURE: '' });
     delete process.env.SMTP_USER;
     delete process.env.SMTP_PASSWORD;
@@ -75,7 +75,7 @@ describe('S-04 email settings', () => {
     for (const host of ['localhost.example', 'mail', '10.0.0.5'])
       expect(isLocalMailHost(host), host).toBe(false);
   });
-  it('review finding 7: a mail server that does not answer fails within seconds, not minutes', () => {
+  it('a mail server that does not answer fails within seconds, not minutes', () => {
     const options = smtpTransportOptions(emailSettings());
     expect(options.connectionTimeout).toBe(10_000);
     expect(options.greetingTimeout).toBe(10_000);

@@ -1,8 +1,8 @@
 /**
- * Acceptance test 1: every cell of the C7 permission matrix (every action × 8 principals), decided
- * by can() for real members, agents, readers and operators, with each cell tried on the actor's
- * own item and on someone else's, so O and N cells are exercised both ways. Composites are covered
- * here and in their own test below.
+ * Every cell of the permission permission matrix (every action × 8 principals), decided by can()
+ * for real members, agents, readers and operators, with each cell tried on the actor's own item and
+ * on someone else's, so O and N cells are exercised both ways. Composites are covered here and in
+ * their own test below.
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -117,8 +117,8 @@ function expectedFor(action: Action, principal: Principal, own: boolean): Expect
   }
 }
 
-describe('C7 permission matrix', () => {
-  it('1. a generated test covers every action and principal in the C7 matrix (74 × 8), against real organisations, members and agents, including O and N cells and composites', async () => {
+describe('permission matrix', () => {
+  it('a generated test covers every action and principal in the permission matrix (74 × 8), against real organisations, members and agents, including O and N cells and composites', async () => {
     expect(ACTIONS).toHaveLength(74);
     expect(PRINCIPALS).toHaveLength(8);
     const failures: string[] = [];

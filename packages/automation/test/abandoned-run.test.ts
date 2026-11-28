@@ -1,8 +1,8 @@
 /**
- * Review after Wave 9, finding 6: a run the worker cannot carry on. Each failed try is logged and
- * left to the job queue to try again; on the queue's last try the run is ended as failed with a
- * plain reason and the people told of failed runs are told. Before the fix the job was dropped
- * and the run stayed "Running" for ever, with nothing logged.
+ * A run the worker cannot carry on. Each failed try is logged and left to the job queue to try
+ * again; on the queue's last try the run is ended as failed with a plain reason and the people told
+ * of failed runs are told. Before the fix the job was dropped and the run stayed "Running" for
+ * ever, with nothing logged.
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { RUN_ABANDONED_MESSAGE, getRun, listPendingApprovals, startRun } from '@hub/core';
@@ -41,7 +41,7 @@ function brokenRunner(): Runner {
   };
 }
 
-describe('review finding 6: a run the worker cannot carry on does not stay running for ever', () => {
+describe('a run the worker cannot carry on does not stay running for ever', () => {
   it('a failed try is logged and left to the queue; the last try ends the run and tells people', async () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     try {

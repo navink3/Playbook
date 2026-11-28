@@ -62,7 +62,7 @@ export async function readOwnFile(
     .from(schema.files)
     .where(and(eq(schema.files.id, fileId), isNull(schema.files.deletedAt)))
     .limit(1);
-  // Brain-private (C7): files are never readable outside their organisation, even when row-level
+  // Brain-private: files are never readable outside their organisation, even when row-level
   // security lets a published attachment's row through.
   return row && row.orgId === actor.orgId ? row : undefined;
 }

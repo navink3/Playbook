@@ -1,6 +1,6 @@
-// C9 source. Builds packages/contracts/api/openapi.yaml and mcp-tools.json from the compact
-// definitions below. Edit this file, then run `npm run contracts:api`. `npm run check` runs it
-// with --check and fails if the committed files differ. Change only through docs/contracts/changes.
+// Source. Builds packages/contracts/api/openapi.yaml and mcp-tools.json from the compact
+// definitions below. Edit this file, then run `npm run contracts:api`. `npm run check` runs it with
+// --check and fails if the committed files differ. Change only through
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -65,7 +65,9 @@ const DRAFT_PROPERTIES = {
 
 const schemas = {
   Error: obj(['code', 'message'], {
-    code: str({ description: 'Stable error code from C10 (packages/contracts/src/errors.ts).' }),
+    code: str({
+      description: 'Stable error code from the contracts (packages/contracts/src/errors.ts).',
+    }),
     message: str({ description: 'Plain-language message for people.' }),
     field: str({ description: 'JSON Pointer to the field at fault.' }),
     details: obj(
@@ -101,7 +103,7 @@ const schemas = {
     automationsPaused: {
       ...$('AutomationsPause'),
       description:
-        "The organisation's pause switch for its automations (change request 027). Given to the organisation's own members only.",
+        "The organisation's pause switch for its automations. Given to the organisation's own members only.",
     },
     createdAt: dt,
   }),
@@ -199,7 +201,7 @@ const schemas = {
   }),
 
   EntryType: anyObj(
-    'An entry type definition (C1 metamodel, packages/contracts/ontology/metamodel.schema.json).',
+    'An entry type definition (metamodel, packages/contracts/ontology/metamodel.schema.json).',
   ),
   Unit: obj(['code', 'dimension', 'label'], {
     code: str(),
@@ -292,24 +294,24 @@ const schemas = {
     typeId: str(),
     typeVersion: int({ minimum: 1 }),
     title: str(),
-    data: anyObj('Validated against the entry type (C1).'),
+    data: anyObj('Validated against the entry type.'),
     companyPrivate: bool,
     basis: BASIS,
     authorship: $('Authorship'),
     sources: arr($('ResolvedSource'), {
       description:
-        'getEntry, and listEntries with withProvenance: the entry\'s sources (C4), resolved for the reader. Company sources the reader may not open show only "The author\'s own material".',
+        'getEntry, and listEntries with withProvenance: the entry\'s sources, resolved for the reader. Company sources the reader may not open show only "The author\'s own material".',
     }),
   }),
   EntryInput: obj(['typeId', 'typeVersion', 'data'], {
     typeId: str(),
     typeVersion: int({ minimum: 1 }),
-    data: anyObj('Validated against the entry type (C1).'),
+    data: anyObj('Validated against the entry type.'),
     basis: BASIS,
     sources: arr($('SourceRef')),
   }),
   SourceRef: anyObj(
-    'A source reference (C4, packages/contracts/src/provenance.ts). Discriminated by kind.',
+    'A source reference (packages/contracts/src/provenance.ts). Discriminated by kind.',
   ),
   ResolvedSource: obj(['source', 'label', 'accessible'], {
     source: $('SourceRef'),
@@ -537,7 +539,7 @@ const schemas = {
     matched: arr(str()),
     rating: {
       ...$('ReviewRating'),
-      description: 'Change request 046: when companies that use it have reviewed it.',
+      description: 'When companies that use it have reviewed it.',
     },
   }),
   LibraryFilterOption: obj(['value', 'label', 'count'], {
@@ -656,7 +658,7 @@ const schemas = {
   DatasetRow: obj(['rowNumber', 'data'], { rowNumber: int(), data: anyObj() }),
 
   Connector: anyObj(
-    'A connector definition (C6, packages/contracts/connectors/definition.schema.json).',
+    'A connector definition (packages/contracts/connectors/definition.schema.json).',
   ),
   Connection: obj(['id', 'connectorId', 'name', 'status', 'grantedToolIds'], {
     id: uuid,
@@ -674,7 +676,7 @@ const schemas = {
     name: str(),
     credentials: anyObj('For api-key connectors: the field values. Never returned.'),
     account: anyObj(
-      'For OAuth connectors whose definition asks the person which account to connect (account fields "from person"): those values, by key (change request 041). Never returned.',
+      'For OAuth connectors whose definition asks the person which account to connect (account fields "from person"): those values, by key. Never returned.',
     ),
   }),
   ConnectionCreated: obj(['connection'], {
@@ -759,7 +761,7 @@ const schemas = {
       }),
       {
         description:
-          "Conditions of where the playbook applies that the company is not shown to meet. A condition the company has checked (C2 hub.applicability-check) is left out when its answer, resting on a verified fact, is that the condition is met; the opposite answer gives a stronger warning (does-not-apply, fails-here, caution-here) with the check's basis.",
+          "Conditions of where the playbook applies that the company is not shown to meet. A condition the company has checked (hub.applicability-check) is left out when its answer, resting on a verified fact, is that the condition is met; the opposite answer gives a stronger warning (does-not-apply, fails-here, caution-here) with the check's basis.",
       },
     ),
     opportunities: arr(
@@ -776,7 +778,7 @@ const schemas = {
     ),
   }),
   RequirementLink: obj(['source'], {
-    source: anyObj('A data source value (C1 dataSource kind).'),
+    source: anyObj('A data source value (dataSource kind).'),
     transformation: str(),
     note: str(),
   }),
@@ -913,7 +915,7 @@ const schemas = {
         sources: arr($('SourceRef')),
         resolvedSources: arr($('ResolvedSource'), {
           description:
-            'Each source resolved for the reader at read time, with its excerpt (C4 sources are pointers).',
+            'Each source resolved for the reader at read time, with its excerpt (sources are pointers).',
         }),
         cited: bool,
         decision: en('pending', 'accepted', 'edited', 'rejected'),
@@ -932,7 +934,7 @@ const schemas = {
   }),
   WrittenEntry: obj(['typeId', 'data'], {
     typeId: str({ description: 'An entry type one of the interview questions leads to.' }),
-    data: anyObj('Validated against the entry type (C1).'),
+    data: anyObj('Validated against the entry type.'),
     answerIds: arr(uuid, {
       maxItems: 50,
       description: 'The answers the entry was written from; they become its sources.',
@@ -943,7 +945,7 @@ const schemas = {
     data: anyObj(),
   }),
 
-  // Change request 043: which playbooks fit the company. Worked out on request; nothing stored.
+  // Which playbooks fit the company. Worked out on request; nothing stored.
   OpportunityCaution: obj(['kind', 'text'], {
     kind: en('industry', 'condition'),
     text: str(),
@@ -992,7 +994,7 @@ const schemas = {
   OpportunityMatch: obj(['status', 'reasons', 'strength'], {
     status: en('met', 'likely', 'missing'),
     candidate: obj(['source', 'label', 'basis'], {
-      source: anyObj('A data source value (C1 dataSource kind), ready for linkRequirement.'),
+      source: anyObj('A data source value (dataSource kind), ready for linkRequirement.'),
       label: str(),
       basis: BASIS,
     }),
@@ -1020,7 +1022,7 @@ const schemas = {
     requirementId: uuid,
     title: str(),
     status: en('met', 'likely'),
-    source: anyObj('A data source value (C1 dataSource kind), ready for linkRequirement.'),
+    source: anyObj('A data source value (dataSource kind), ready for linkRequirement.'),
     label: str(),
     reasons: arr(str()),
   }),
@@ -1041,7 +1043,7 @@ const schemas = {
     ),
     aiCallId: uuid,
   }),
-  // Change request 046: ratings and reviews of playbooks by the companies that use them.
+  // Ratings and reviews of playbooks by the companies that use them.
   ReviewRating: obj(['average', 'count'], {
     average: { type: 'number', minimum: 1, maximum: 5 },
     count: int({ minimum: 1 }),
@@ -1132,7 +1134,7 @@ const schemas = {
         }),
         resolvedSources: arr($('ResolvedSource'), {
           description:
-            'One per source, in the same order: its label and a link that opens the entry at the version cited (C4).',
+            'One per source, in the same order: its label and a link that opens the entry at the version cited.',
         }),
       }),
     ),
@@ -1145,7 +1147,7 @@ const schemas = {
   }),
 
   AutomationSpec: anyObj(
-    'An automation spec (C5, packages/contracts/automation/spec.schema.json). Validated against that schema and the C5 rules.',
+    'An automation spec (packages/contracts/automation/spec.schema.json). Validated against that schema and the automation spec rules.',
   ),
   Automation: obj(['id', 'name', 'state', 'repositoryId', 'entryId'], {
     id: uuid,
@@ -1156,7 +1158,7 @@ const schemas = {
     pausedReason: {
       ...en('by-person', 'actor-not-allowed', 'no-activator', 'organisation-paused'),
       description:
-        'Why it is paused (change request 027): someone paused it; the person its runs act as may no longer run it; nobody switched it on; or the organisation paused all its automations.',
+        'Why it is paused: someone paused it; the person its runs act as may no longer run it; nobody switched it on; or the organisation paused all its automations.',
     },
     repositoryId: uuid,
     entryId: uuid,
@@ -1218,7 +1220,7 @@ const schemas = {
     },
     message: str(),
   }),
-  // Change request 042: how an automation is doing, and a goal for one of its numbers.
+  // How an automation is doing, and a goal for one of its numbers.
   RunCounts: obj(['total', 'succeeded', 'failed', 'cancelled', 'inProgress'], {
     total: int(),
     succeeded: int(),
@@ -1367,7 +1369,7 @@ const schemas = {
     trigger: anyObj(),
     startedBy: $('Actor'),
     approvedBy: $('Actor'),
-    steps: arr(anyObj('A step run record (C5 StepRunRecord).')),
+    steps: arr(anyObj('A step run record (StepRunRecord).')),
     costUsd: num,
     error: $('Error'),
     queuedAt: dt,
@@ -1566,9 +1568,10 @@ for (const n of [
 schemas.ReportPage = page('ReportSummary');
 
 // ---------------------------------------------------------------- operations
-// [method, path, operationId, tag, summary, { body, res, status, query, security, media, description, ai }]
-// ai: the operation asks a model, so it can also answer 502 AI_OUTPUT_INVALID and 503 AI_NOT_CONNECTED;
-// ai: 'output' only 502, for an operation that answers without a model when none is connected.
+// [method, path, operationId, tag, summary, { body, res, status, query, security, media,
+// description, ai }] ai: the operation asks a model, so it can also answer 502 AI_OUTPUT_INVALID
+// and 503 AI_NOT_CONNECTED; ai: 'output' only 502, for an operation that answers without a model
+// when none is connected.
 const Q = {
   cursor: {
     name: 'cursor',
@@ -1598,7 +1601,7 @@ const DRAFT_READ_Q = {
   description: 'Read a draft, with its unsaved changes, instead of the main version.',
 };
 const DRAFT_NOTE =
-  'People may write to the main version or a draft. AI agents must name a draft they own; a person then saves it (C7 agents-write-drafts).';
+  'People may write to the main version or a draft. AI agents must name a draft they own; a person then saves it (agents-write-drafts).';
 const q = (name, schema, description) => ({
   name,
   in: 'query',
@@ -1648,7 +1651,7 @@ const ops = [
     'Get an organisation',
     {
       description:
-        'Returns 404 unless the organisation is visible to the caller (C7 organisation-directory).',
+        'Returns 404 unless the organisation is visible to the caller (organisation-directory).',
       res: 'Organisation',
     },
   ],
@@ -1911,15 +1914,11 @@ const ops = [
       query: [
         Q.at,
         q('typeId', str()),
-        q(
-          'withAuthorship',
-          bool,
-          "Give each entry its authorship (C4), from the version's history.",
-        ),
+        q('withAuthorship', bool, "Give each entry its authorship, from the version's history."),
         q(
           'withProvenance',
           bool,
-          'Give each entry its basis and its sources resolved for the reader (C4), as getEntry does.',
+          'Give each entry its basis and its sources resolved for the reader, as getEntry does.',
         ),
         Q.cursor,
         Q.limit,
@@ -2051,7 +2050,7 @@ const ops = [
     'Version history',
     {
       description:
-        'Outside the owning organisation, only release versions are listed (C3 VISIBILITY_RULES).',
+        'Outside the owning organisation, only release versions are listed (VISIBILITY_RULES).',
       res: 'VersionPage',
       query: [q('ref', str(), 'main (default) or draft:<draftId>.'), Q.cursor, Q.limit],
     },
@@ -2269,7 +2268,7 @@ const ops = [
         q(
           'sort',
           en('best-match', 'rating'),
-          'best-match (the default): best match first with q, otherwise by name. rating (change request 046): highest average first, then most reviews; playbooks with no review last.',
+          'best-match (the default): best match first with q, otherwise by name. rating: highest average first, then most reviews; playbooks with no review last.',
         ),
         Q.cursor,
         Q.limit,
@@ -2494,7 +2493,7 @@ const ops = [
       media: 'text/html',
       resDescription: 'Connected, or why not, as a page',
       description:
-        'The browser arrives here from the app. Every ordinary outcome is a page in plain words with a link back to connected apps: connected; the sign-in was cancelled or refused; the sign-in link was used already or has expired; or the person is not signed in to the Hub. Only an address without a state is refused as data (VALIDATION_FAILED). Anything else the app adds to the address is read only where its definition names it as an account value "from callback" (change request 041).',
+        'The browser arrives here from the app. Every ordinary outcome is a page in plain words with a link back to connected apps: connected; the sign-in was cancelled or refused; the sign-in link was used already or has expired; or the person is not signed in to the Hub. Only an address without a state is refused as data (VALIDATION_FAILED). Anything else the app adds to the address is read only where its definition names it as an account value "from callback".',
       errors: ['422', '500'],
       query: [{ ...q('state', str()), required: true }, q('code', str()), q('error', str())],
       security: [],
@@ -2510,7 +2509,7 @@ const ops = [
     {
       res: 'ReviewSummary',
       description:
-        'Change request 046. The number of visible reviews, the average, how many gave each number of stars, the caller’s company’s own review (hidden or not) and whether it may write one: only a company with its own fork of the playbook, by a member who may fork.',
+        'The number of visible reviews, the average, how many gave each number of stars, the caller’s company’s own review (hidden or not) and whether it may write one: only a company with its own fork of the playbook, by a member who may fork.',
     },
   ],
   [
@@ -2523,7 +2522,7 @@ const ops = [
       res: 'PlaybookReviewPage',
       query: [q('rating', int({ minimum: 1, maximum: 5 })), Q.cursor, Q.limit],
       description:
-        'Change request 046. Every review anyone who can see the playbook may read, each with the publisher’s reply. Hidden reviews appear only to the company that wrote them and to operators.',
+        'Every review anyone who can see the playbook may read, each with the publisher’s reply. Hidden reviews appear only to the company that wrote them and to operators.',
     },
   ],
   [
@@ -2536,7 +2535,7 @@ const ops = [
       body: 'ReviewInput',
       res: 'PlaybookReview',
       description:
-        'Change request 046. One review per company: this writes it or replaces it, about the release the company’s fork is on. Only a company with its own fork; FORBIDDEN for a viewer or an AI agent. A review of a playbook that is a fork, has no release or is the caller’s own is VALIDATION_FAILED.',
+        'One review per company: this writes it or replaces it, about the release the company’s fork is on. Only a company with its own fork; FORBIDDEN for a viewer or an AI agent. A review of a playbook that is a fork, has no release or is the caller’s own is VALIDATION_FAILED.',
     },
   ],
   [
@@ -2545,7 +2544,7 @@ const ops = [
     'deleteMyReview',
     'Reviews',
     'Remove your company’s review',
-    { status: 204, description: 'Change request 046. Its reply goes with it.' },
+    { status: 204, description: 'Its reply goes with it.' },
   ],
   [
     'put',
@@ -2557,7 +2556,7 @@ const ops = [
       body: 'ReviewReplyInput',
       res: 'PlaybookReview',
       description:
-        'Change request 046. The publisher’s one public reply under a review: this writes it or replaces it.',
+        'The publisher’s one public reply under a review: this writes it or replaces it.',
     },
   ],
   [
@@ -2566,7 +2565,7 @@ const ops = [
     'deleteReviewReply',
     'Reviews',
     'Remove your reply to a review',
-    { status: 204, description: 'Change request 046.' },
+    { status: 204, description: 'The reply is removed.' },
   ],
   [
     'put',
@@ -2578,7 +2577,7 @@ const ops = [
       body: 'ReviewHideInput',
       res: 'PlaybookReview',
       description:
-        'Change request 046. Operators only. The review is left out of every list and count, except for the company that wrote it, which sees the reason.',
+        'Operators only. The review is left out of every list and count, except for the company that wrote it, which sees the reason.',
     },
   ],
   [
@@ -2587,7 +2586,7 @@ const ops = [
     'showReview',
     'Reviews',
     'Show a hidden review again',
-    { res: 'PlaybookReview', description: 'Change request 046. Operators only.' },
+    { res: 'PlaybookReview', description: 'Operators only.' },
   ],
   [
     'get',
@@ -2599,7 +2598,7 @@ const ops = [
       res: 'OpportunitySummaryPage',
       query: [q('fit', en('strong', 'partial', 'low')), Q.cursor, Q.limit],
       description:
-        'Change request 043. The latest release of every playbook the company can see in the Library, apart from its own organisation’s, at most 200, best fit first. Read from what the Hub knows about the company (the Company Brain, dataset columns and units, connected apps’ read tools), never dataset rows or calls to apps. Rule-based, with no AI. Nothing is stored, and no publisher or other organisation learns of it.',
+        'The latest release of every playbook the company can see in the Library, apart from its own organisation’s, at most 200, best fit first. Read from what the Hub knows about the company (the Company Brain, dataset columns and units, connected apps’ read tools), never dataset rows or calls to apps. Rule-based, with no AI. Nothing is stored, and no publisher or other organisation learns of it.',
     },
   ],
   [
@@ -2611,7 +2610,7 @@ const ops = [
     {
       res: 'Opportunity',
       description:
-        'Change request 043. Each data requirement with the company data that best matches it and why, or what is missing and where companies usually find it.',
+        'Each data requirement with the company data that best matches it and why, or what is missing and where companies usually find it.',
     },
   ],
   [
@@ -2624,7 +2623,7 @@ const ops = [
       res: 'OpportunityExplanation',
       ai: true,
       description:
-        'Change request 043. At most three statements, each citing the playbook’s or the company’s own entries; statements citing nothing usable are dropped. AI_NOT_CONNECTED (503) without a model: the rule-based fit stands on its own.',
+        'At most three statements, each citing the playbook’s or the company’s own entries; statements citing nothing usable are dropped. AI_NOT_CONNECTED (503) without a model: the rule-based fit stands on its own.',
     },
   ],
   [
@@ -2637,7 +2636,7 @@ const ops = [
       res: 'SuggestedLinkPage',
       query: [Q.cursor, Q.limit],
       description:
-        'Change request 043. For a fork: each data requirement with no usable link and the company data the opportunity scan matches to it, ready to link with linkRequirement. Inside the forking organisation only.',
+        'For a fork: each data requirement with no usable link and the company data the opportunity scan matches to it, ready to link with linkRequirement. Inside the forking organisation only.',
     },
   ],
   [
@@ -2903,7 +2902,7 @@ const ops = [
       status: 201,
       ai: true,
       description:
-        'A recipe with a workflow template whose data requirements are all linked is built directly from the data links, without AI (VALIDATION_FAILED naming each requirement not linked). A description, or a recipe with no template, is proposed by AI: AI_NOT_CONNECTED (503) without a model, AI_OUTPUT_INVALID (502) when the proposal fails the C5 safety rules (details.issues, each with its rule) or the output format. Nothing is saved unless the proposal passes; it arrives as a draft.',
+        'A recipe with a workflow template whose data requirements are all linked is built directly from the data links, without AI (VALIDATION_FAILED naming each requirement not linked). A description, or a recipe with no template, is proposed by AI: AI_NOT_CONNECTED (503) without a model, AI_OUTPUT_INVALID (502) when the proposal fails the automation spec safety rules (details.issues, each with its rule) or the output format. Nothing is saved unless the proposal passes; it arrives as a draft.',
     },
   ],
   [
@@ -2935,7 +2934,7 @@ const ops = [
         Q.limit,
       ],
       description:
-        'Change request 042. Every automation of the organisation: its live runs over the period by outcome, its last run, when its schedule next starts one, and its goal with how far along it is.',
+        'Every automation of the organisation: its live runs over the period by outcome, its last run, when its schedule next starts one, and its goal with how far along it is.',
     },
   ],
   [
@@ -2956,7 +2955,7 @@ const ops = [
       body: 'AutomationUpdate',
       res: 'Automation',
       description:
-        'Change request 039. Saved as a new version of the automation entry. The workflow is not changed, so the automation keeps its state, test run and approval; the person who made the change cannot approve it later. A retired automation answers AUTOMATION_NOT_APPROVED (409).',
+        'Saved as a new version of the automation entry. The workflow is not changed, so the automation keeps its state, test run and approval; the person who made the change cannot approve it later. A retired automation answers AUTOMATION_NOT_APPROVED (409).',
     },
   ],
   [
@@ -2975,7 +2974,7 @@ const ops = [
         ),
       ],
       description:
-        'Change request 042. What its live runs did over the period (emails, notices, reports, app actions, AI tasks, approvals decided), the commonest failures, each number a top-level step works out (one point per run, a day each beyond 200 runs), and the goal.',
+        'What its live runs did over the period (emails, notices, reports, app actions, AI tasks, approvals decided), the commonest failures, each number a top-level step works out (one point per run, a day each beyond 200 runs), and the goal.',
     },
   ],
   [
@@ -2988,7 +2987,7 @@ const ops = [
       body: 'AutomationGoalSet',
       res: 'AutomationGoal',
       description:
-        'Change request 042. One goal per automation; setting it again replaces it. It is never part of the workflow: the automation keeps its state, test run and approval. VALIDATION_FAILED when the step is not a top-level step of the workflow as it stands.',
+        'One goal per automation; setting it again replaces it. It is never part of the workflow: the automation keeps its state, test run and approval. VALIDATION_FAILED when the step is not a top-level step of the workflow as it stands.',
     },
   ],
   [
@@ -3371,7 +3370,7 @@ const paramSchema = (name) => {
   )
     return str();
   if (name === 'granteeKind') return en('organisation', 'group');
-  // Version ids are 64-character hashes, and versions can be named (point 4): change request 018.
+  // Version ids are 64-character hashes, and versions can be named:
   if (name === 'versionId')
     return str({ description: 'A version id, main, a release number or draft:<id>.' });
   return uuid;
@@ -3450,7 +3449,7 @@ const doc = {
     title: 'The Hub API',
     version: '1.15.0',
     description:
-      'C9. Every operation calls the same core service as the screens, with the same permission and review rules. People sign in with a session cookie; programs and AI agents use an access token. Reading something you cannot see returns 404, not 403. Errors always use the Error shape with a code from C10.',
+      'Every operation calls the same core service as the screens, with the same permission and review rules. People sign in with a session cookie; programs and AI agents use an access token. Reading something you cannot see returns 404, not 403. Errors always use the Error shape with a code from the contracts.',
     license: { name: 'Proprietary', url: 'https://hub.local/terms' },
   },
   servers: [{ url: '/api/v1', description: 'Same origin as the web app' }],
@@ -3690,12 +3689,12 @@ const tools = [
 
 const outputs = {
   'packages/contracts/api/openapi.yaml':
-    '# C9 API specification. Built by scripts/contracts/build-api.mjs: edit that, not this.\n' +
+    '# API specification. Built by scripts/contracts/build-api.mjs: edit that, not this.\n' +
     YAML.stringify(doc, { lineWidth: 0, aliasDuplicateObjects: false }),
   'packages/contracts/api/mcp-tools.json': JSON.stringify(
     {
       $comment:
-        'C9 MCP tools. Built by scripts/contracts/build-api.mjs. Each tool calls exactly one API operation, with the same permissions. Write tools never publish, accept, approve or activate anything: those need a person.',
+        'MCP tools. Built by scripts/contracts/build-api.mjs. Each tool calls exactly one API operation, with the same permissions. Write tools never publish, accept, approve or activate anything: those need a person.',
       version: '1.0.0',
       tools,
     },

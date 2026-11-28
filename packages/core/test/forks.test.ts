@@ -1,6 +1,6 @@
 /**
- * WP-14 acceptance tests: fork and update from source (C3 FORK_RULES, UPDATE_RULES; C7). A source
- * playbook is published by one organisation (h.org) and forked by another (h.outside).
+ * Fork and update from source (FORK_RULES, UPDATE_RULES). A source playbook is published by one
+ * organisation (h.org) and forked by another (h.outside).
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
@@ -45,8 +45,8 @@ afterAll(async () => {
 const accept = (entryIds: string[]) =>
   entryIds.map((entryId) => ({ entryId, decision: 'accept' as const }));
 
-describe('WP-14 forks and updates from source', () => {
-  it('1. A fork shows its source and version', async () => {
+describe('forks and updates from source', () => {
+  it('A fork shows its source and version', async () => {
     const source = await publishSource(h);
     const forked = await fork(h, source);
 
@@ -101,7 +101,7 @@ describe('WP-14 forks and updates from source', () => {
     await expectHubError(fork(h, source, h.outside.viewer), 'FORBIDDEN');
   });
 
-  it('2. Non-overlapping source changes apply cleanly and keep every customisation', async () => {
+  it('Non-overlapping source changes apply cleanly and keep every customisation', async () => {
     const source = await publishSource(h);
     const forked = await fork(h, source);
     const { p, s, q } = source.ids;
@@ -187,7 +187,7 @@ describe('WP-14 forks and updates from source', () => {
     expect(record).toMatchObject({ status: 'applied', resultVersionId: applied.version.id });
   });
 
-  it('3. Overlapping changes produce conflicts; nothing is applied until all are resolved', async () => {
+  it('Overlapping changes produce conflicts; nothing is applied until all are resolved', async () => {
     const source = await publishSource(h);
     const forked = await fork(h, source);
     const { p, s, q } = source.ids;
@@ -276,7 +276,7 @@ describe('WP-14 forks and updates from source', () => {
     });
   });
 
-  it("4. The source's owner cannot read the fork", async () => {
+  it("The source's owner cannot read the fork", async () => {
     const source = await publishSource(h);
     const forked = await fork(h, source);
     await customise(h, forked.id, source.ids);
@@ -340,7 +340,7 @@ describe('WP-14 forks and updates from source', () => {
     );
   });
 
-  it('5. After revocation, no update is offered and the fork still opens', async () => {
+  it('After revocation, no update is offered and the fork still opens', async () => {
     const source = await publishSource(h);
     const forked = await fork(h, source);
     await customise(h, forked.id, source.ids);
@@ -393,7 +393,7 @@ describe('WP-14 forks and updates from source', () => {
     expect(entry.data.statement).toBe('Fix the cash cycle first, our way.');
   });
 
-  it('6. A fork of a private source cannot be set to public', async () => {
+  it('A fork of a private source cannot be set to public', async () => {
     // Shared with the company only: the fork can be neither public nor shared.
     const shared = await publishSource(h, { visibility: 'shared', name: 'Shared playbook' });
     await addShare(h.db, h.org.owner, {

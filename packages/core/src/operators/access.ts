@@ -3,8 +3,8 @@
  *
  * Being an operator is organization_platform.is_operator for the organisation the actor verifiably
  * acts in (rls_is_operator, so hub.org_id is never trusted on its own). Operators manage platform
- * data and read platform-level audit (C7 operator-limits); for everything else they are an
- * ordinary organisation, and row-level security still hides private tenant content from them.
+ * data and read platform-level audit (operator-limits); for everything else they are an ordinary
+ * organisation, and row-level security still hides private tenant content from them.
  */
 import { sql } from 'drizzle-orm';
 import { validationError, type Action, type Actor } from '@hub/contracts';

@@ -1,7 +1,7 @@
 /**
- * How a prompt is laid out. Sources are data, never instructions (PLAN section 9, risk 4): each
- * is placed in its own <source> block, its text escaped so it cannot close the block or open
- * another, and the system prompt tells the model to treat everything inside as material only.
+ * How a prompt is laid out. Sources are data, never instructions: each is placed in its own
+ * <source> block, its text escaped so it cannot close the block or open another, and the system
+ * prompt tells the model to treat everything inside as material only.
  */
 import type { ValidationIssue } from '@hub/contracts';
 

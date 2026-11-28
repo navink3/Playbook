@@ -195,7 +195,7 @@ describe('catalogue', () => {
     expect(accounting.map((d) => d.id).sort()).toEqual(['quickbooks', 'sage', 'xero']);
   });
 
-  it('5. A connector definition added as data appears in the catalogue with no code change', async () => {
+  it('A connector definition added as data appears in the catalogue with no code change', async () => {
     const before = await h.services.listConnectors(h.db, ownerA, {});
     expect(before.map((d) => d.id)).not.toContain('weather-desk');
 
@@ -240,7 +240,8 @@ describe('catalogue', () => {
     });
     expect(connection.status).toBe('connected');
 
-    // A newer version replaces it in the catalogue; connections keep the version they were made with.
+    // A newer version replaces it in the catalogue; connections keep the version they were made
+    // with.
     await h.addDefinitions([{ ...definition, version: 2, name: 'Weather desk 2' }]);
     const latest = await h.services.listConnectors(h.db, ownerA, {});
     expect(latest.find((d) => d.id === 'weather-desk')?.version).toBe(2);
@@ -250,7 +251,7 @@ describe('catalogue', () => {
     ).toBe(1);
   });
 
-  it("change request 020: an app's definition at a connection's version gives that version's tools", async () => {
+  it("an app's definition at a connection's version gives that version's tools", async () => {
     const tool = (id: string, name: string) => ({
       id,
       name,
@@ -337,7 +338,7 @@ describe('catalogue', () => {
 });
 
 describe('isolation', () => {
-  it("4. One organisation cannot use or see another's connection (NOT_FOUND)", async () => {
+  it("One organisation cannot use or see another's connection (NOT_FOUND)", async () => {
     const connection = await connectTestApp(ownerA, 'Private to A');
     await h.services.grantTools(h.db, ownerA, {
       connectionId: connection.id,
@@ -394,7 +395,7 @@ describe('isolation', () => {
 });
 
 describe('connecting and OAuth', () => {
-  it('6. A not-yet-available connector cannot be connected; an OAuth state cannot be reused or used after it expires', async () => {
+  it('A not-yet-available connector cannot be connected; an OAuth state cannot be reused or used after it expires', async () => {
     // Not yet available: refused on creation, and on connecting a connection whose version is.
     for (const connectorId of ['xero', 'salesforce', 'hibob'])
       await expectHubError(

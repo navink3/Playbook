@@ -1,14 +1,15 @@
 /**
- * C6 Connector interface. Definitions are data (connectors/definition.schema.json); connections are
- * per organisation; credentials are encrypted at rest and never returned by any API.
+ * Connector Connector interface. Definitions are data (connectors/definition.schema.json);
+ * connections are per organisation; credentials are encrypted at rest and never returned by any
+ * API.
  */
 import type { FieldDefinition } from './ontology.js';
 
 /**
- * 1.1.0 (change request 041): what real apps need beyond a first sign-in. OAuth sign-ins are
- * renewed with the refresh token; `clientAuth` and `authorizeParams`; per-account values
- * (`account`), usable as `{account.key}` in addresses, headers, queries and bodies;
- * `baseUrlTemplate` with `baseUrlHosts`; request `headers`; form-encoded bodies; paging.
+ * 1.1.0: what real apps need beyond a first sign-in. OAuth sign-ins are renewed with the refresh
+ * token; `clientAuth` and `authorizeParams`; per-account values (`account`), usable as
+ * `{account.key}` in addresses, headers, queries and bodies; `baseUrlTemplate` with `baseUrlHosts`;
+ * request `headers`; form-encoded bodies; paging.
  */
 export const CONTRACT_VERSION_CONNECTORS = '1.1.1';
 
@@ -202,9 +203,9 @@ export interface BuiltinToolHandler {
 }
 
 /**
- * The connector runtime contract (WP-10). Every call: checks the connection belongs to the
- * caller's organisation and the tool is granted; validates input against the tool's input fields;
- * calls the tool; validates output against its output fields; never logs credentials.
+ * The connector runtime contract. Every call: checks the connection belongs to the caller's
+ * organisation and the tool is granted; validates input against the tool's input fields; calls the
+ * tool; validates output against its output fields; never logs credentials.
  */
 export interface ConnectorRuntime {
   listDefinitions(): Promise<ConnectorDefinition[]>;

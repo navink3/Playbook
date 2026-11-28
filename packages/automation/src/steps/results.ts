@@ -1,5 +1,5 @@
 /**
- * How a step reports a failure (C5 StepResult `failed`): the C10 error code, a plain-language
+ * How a step reports a failure (StepResult `failed`): the standard error code, a plain-language
  * message that includes every validation problem, and whether trying again could help. The runner
  * decides what happens next from the step's onError: retry, carry on, go to another step, or fail.
  */

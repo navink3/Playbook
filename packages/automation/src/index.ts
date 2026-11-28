@@ -1,4 +1,4 @@
-/** @hub/automation: Automation validator, formulas, explain (WP-26); runner (WP-29); steps (WP-30). */
+/** @hub/automation: Automation validator, formulas, explain; runner; steps. */
 
 // ------------------------------------------------------------ formulas (the sandbox)
 export {
@@ -38,9 +38,9 @@ export {
   type FormulaStopReason,
 } from './formulas/evaluate.js';
 
-// ------------------------------------------------------------ validate (C5 rules)
+// ------------------------------------------------------------ validate (rules)
 export {
-  /** Every problem with a spec against C5 and its safety rules, or the validated spec; never throws for a bad spec. */
+  /** Every problem with a spec against automation spec and its safety rules, or the validated spec; never throws for a bad spec. */
   validateSpec,
   /** validateSpec as an actor: app actions checked against their organisation's connections and grants. */
   validateSpecAsActor,
@@ -48,7 +48,7 @@ export {
   requireValidSpec,
   /** AUTOMATION_INVALID listing every issue. */
   specInvalidError,
-  /** The C9 ValidationResult shape of a validation, for validateAutomation. */
+  /** The ValidationResult shape of a validation, for validateAutomation. */
   validationResultForApi,
   type SpecValidation,
   type ValidateAsActorOptions,
@@ -66,7 +66,7 @@ export {
   type ValidatedStep,
 } from './validate/rules.js';
 export {
-  /** Every C5 rule id, in contract order. */
+  /** Every automation spec rule id, in contract order. */
   AUTOMATION_RULE_IDS,
   type AutomationRuleId,
   type SpecIssue,
@@ -110,14 +110,14 @@ export {
   describeTrigger,
   /** Who a set of recipients is, in plain language. */
   describeRecipients,
-  /** The C9 Explanation shape of an explanation, for explainAutomation. */
+  /** The API Explanation shape of an explanation, for explainAutomation. */
   explanationForApi,
   type ExplainOptions,
   type SpecExplanation,
   type StepExplanation,
 } from './explain/explain.js';
 
-// ------------------------------------------------------------ steps (WP-30)
+// ------------------------------------------------------------ steps
 export {
   /** Every built-in step executor, by the step kind it runs (all kinds but approval). */
   BUILT_IN_STEP_EXECUTORS,
@@ -185,7 +185,7 @@ export {
   carriesAiMark,
   /** Whether a condition holds; VALIDATION_FAILED unless it gives yes, no or nothing. */
   holds,
-  /** Whether a value is of a C5 value kind. */
+  /** Whether a value is of an automation spec value kind. */
   isOfKind,
   /** Throws VALIDATION_FAILED unless a value is of the kind a step says it gives. */
   requireKind,
@@ -195,7 +195,7 @@ export {
   type StepRun,
   type StepServicesOptions,
 } from './steps/index.js';
-// ------------------------------------------------------------ runner (WP-29)
+// ------------------------------------------------------------ runner
 export {
   /** A runner: advances runs step by step through registered step executors, recording everything. */
   createRunner,

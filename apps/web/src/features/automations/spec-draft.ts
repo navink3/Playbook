@@ -1,8 +1,8 @@
 /**
- * The step editor's working copy of a workflow (a C5 AutomationSpec) and the pure helpers behind
- * its forms: new steps of each kind, unique names, values typed as text or as a formula, the
- * steps a jump or an approval may point at, and tidying before the workflow is saved. Safe for
- * client components; nothing here checks the workflow, which core does when it is saved.
+ * The step editor's working copy of a workflow (an AutomationSpec) and the pure helpers behind its
+ * forms: new steps of each kind, unique names, values typed as text or as a formula, the steps a
+ * jump or an approval may point at, and tidying before the workflow is saved. Safe for client
+ * components; nothing here checks the workflow, which core does when it is saved.
  */
 import type {
   AutomationSpec,
@@ -15,7 +15,7 @@ import type {
   Value,
 } from '@hub/contracts';
 
-/** A step as the editor holds it: any C5 step. */
+/** A step as the editor holds it: any automation spec step. */
 export type DraftStep = Step;
 
 /** A blank workflow with the name given. */
@@ -150,7 +150,7 @@ export function coverableSteps(spec: AutomationSpec, path: readonly number[]): S
 /** How a value is typed in a form: as plain text, or as a formula worked out when it runs. */
 export type ValueMode = 'text' | 'formula';
 
-/** A C5 Value as the form shows it. Other fixed values (numbers, lists) show as a formula. */
+/** An automation spec Value as the form shows it. Other fixed values (numbers, lists) show as a formula. */
 export function fromValue(value: Value | undefined): { mode: ValueMode; text: string } {
   if (value === undefined || value === null) return { mode: 'text', text: '' };
   if (typeof value === 'string') return { mode: 'text', text: value };
@@ -159,7 +159,7 @@ export function fromValue(value: Value | undefined): { mode: ValueMode; text: st
   return { mode: 'formula', text: JSON.stringify(value) };
 }
 
-/** The C5 Value a form gives. */
+/** The automation spec Value a form gives. */
 export function toValue(mode: ValueMode, text: string): Value {
   return mode === 'formula' ? { expr: text } : text;
 }

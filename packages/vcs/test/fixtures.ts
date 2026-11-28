@@ -1,8 +1,8 @@
 /**
  * Test fixtures. Organisations, people, memberships and repositories are created with the owner
  * connection (the application role cannot write them); all versioning work then runs as a member
- * through withActor on the application connection, so the tests hold once row-level security
- * (WP-01) is in place. markReleased stands in for the release service (WP-08).
+ * through withActor on the application connection, so the tests hold once row-level security is in
+ * place. markReleased stands in for the release service.
  */
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';

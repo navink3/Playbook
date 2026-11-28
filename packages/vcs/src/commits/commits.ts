@@ -1,7 +1,7 @@
 /**
  * Commits (versions, on screen): a tree, its parents, an author, a message, a kind and the
- * provenance of every entry added or changed (C3 CommitBody, C4 every-change-has-provenance).
- * The identity of a commit is the hash of its body.
+ * Provenance of every entry added or changed (CommitBody, every-change-has-provenance). The
+ * identity of a commit is the hash of its body.
  */
 import { and, eq, inArray } from 'drizzle-orm';
 import {
@@ -34,7 +34,7 @@ export interface CreateCommitInput {
   /**
    * One record per entry added or changed relative to the first parent. Removals need none. An
    * entry kept unchanged may also have one when its basis, sources or AI involvement differ from
-   * the record behind its content: a re-attested record (change request 012).
+   * the record behind its content: a re-attested record.
    */
   provenance: EntryProvenance[];
   related?: CommitBody['related'];
@@ -153,10 +153,10 @@ export async function insertCommitRow(
 }
 
 /**
- * Creates a commit from a stored tree. Refuses, listing every issue, a missing tree or parent,
- * an author without an id or organisation (or an agent without the person it acts for), and
- * provenance that is not exactly one record per entry added or changed, plus any re-attested
- * records for entries kept unchanged (a record the same as the one behind the content is refused).
+ * Creates a commit from a stored tree. Refuses, listing every issue, a missing tree or parent, an
+ * author without an id or organisation (or an agent without the person it acts for), and Provenance
+ * that is not exactly one record per entry added or changed, plus any re-attested records for
+ * entries kept unchanged (a record the same as the one behind the content is refused).
  */
 export async function createCommit(
   tx: Transaction,
@@ -208,8 +208,8 @@ export async function createCommit(
     parentTree = parentTreeRow ? (parentTreeRow.body as TreeObject) : null;
   }
   const changed = new Set(changedEntryIds(tree, parentTree));
-  // A record for an entry this version keeps unchanged is re-attested (change request 012) when
-  // it differs from the record behind that content: the version then changes only provenance.
+  // A record for an entry this version keeps unchanged is re-attested when it differs from the
+  // record behind that content: the version then changes only provenance.
   const kept = new Map<string, string>();
   for (const p of body.provenance)
     if (!changed.has(p.entryId) && Object.hasOwn(tree.entries, p.entryId))

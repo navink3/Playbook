@@ -128,7 +128,7 @@ function stringsIn(file: string): { text: string; line: number }[] {
 }
 
 describe('design system gallery', () => {
-  it('3. axe-core finds no violations on the shell and on every component in the gallery', async () => {
+  it('axe-core finds no violations on the shell and on every component in the gallery', async () => {
     renderGalleryInShell();
     expect(await violations()).toEqual([]);
 
@@ -166,7 +166,7 @@ describe('design system gallery', () => {
     }
   });
 
-  it('4. No banned term appears in any product text in apps/web/src (a test that scans the rendered gallery and the source strings)', async () => {
+  it('No banned term appears in any product text in apps/web/src (a test that scans the rendered gallery and the source strings)', async () => {
     // The rendered shell and gallery, with everything open.
     renderGalleryInShell();
     const user = await openEverything();

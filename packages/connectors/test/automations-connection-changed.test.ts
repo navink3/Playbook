@@ -1,9 +1,9 @@
 /**
- * Change request 031 B: when a connection is disconnected, or a tool's permission is withdrawn,
- * every automation of the organisation that uses it goes back to draft ("needs approval again",
- * reason connection-changed) in the same transaction, and is audited. Automations are real
- * hub.automation entries written through the repository services, with an automations row set
- * up as the life cycle would leave it (approved and active).
+ * When a connection is disconnected, or a tool's permission is withdrawn, every automation of the
+ * organisation that uses it goes back to draft ("needs approval again", reason connection-changed)
+ * in the same transaction, and is audited. Automations are real hub.automation entries written
+ * through the repository services, with an automations row set up as the life cycle would leave it
+ * (approved and active).
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -117,7 +117,7 @@ async function state(id: string): Promise<{ state: string; invalidated_reason: s
   return rows[0];
 }
 
-describe('change request 031 B: a lost connection sends automations back to draft', () => {
+describe('a lost connection sends automations back to draft', () => {
   it('withdrawing a tool returns the automations using that tool; disconnecting returns every one using the connection', async () => {
     const records = await connect(owner, ['create-record', 'list-records']);
     const elsewhere = await connect(owner, ['create-record', 'list-records']);

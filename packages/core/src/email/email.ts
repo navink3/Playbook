@@ -1,11 +1,11 @@
 /**
- * Email: a small SMTP sender. Locally every message goes to Mailpit (http://localhost:8025).
- * Each message has a plain-text and an HTML body. Notifications (WP-20) reuse it.
+ * Email: a small SMTP sender. Locally every message goes to Mailpit (http://localhost:8025). Each
+ * message has a plain-text and an HTML body. Notifications reuse it.
  *
- * A hosted mail service needs a sign-in (SMTP_USER, SMTP_PASSWORD) and encryption: SMTP_SECURE
- * for a connection encrypted from the start (port 465), and otherwise STARTTLS is required, so a
+ * A hosted mail service needs a sign-in (SMTP_USER, SMTP_PASSWORD) and encryption: SMTP_SECURE for
+ * a connection encrypted from the start (port 465), and otherwise STARTTLS is required, so a
  * connection where encryption is stripped carries nothing. Only a mail server on this machine
- * (Mailpit) is used without encryption (security review S-04).
+ * (Mailpit) is used without encryption.
  */
 import nodemailer, { type Transporter } from 'nodemailer';
 import { setting } from '../identity/environment.js';
@@ -65,10 +65,9 @@ export function isLocalMailHost(host: string): boolean {
 }
 
 /**
- * How long sending one email may take at each stage, in milliseconds (review after Wave 9,
- * finding 7). Email is sent while a person waits (an invitation, a password reset), and the mail
- * library's own limits are two to ten minutes; a mail server that does not answer must fail
- * within seconds instead.
+ * How long sending one email may take at each stage, in milliseconds. Email is sent while a person
+ * waits (an invitation, a password reset), and the mail library's own limits are two to ten
+ * minutes; a mail server that does not answer must fail within seconds instead.
  */
 export const EMAIL_TIME_LIMITS = {
   /** To reach the mail server. */

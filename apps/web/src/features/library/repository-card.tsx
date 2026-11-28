@@ -13,7 +13,7 @@ export interface RepositoryCardProps {
   /** The publishing organisation; left out on its own author page. */
   creator?: Pick<Organisation, 'name' | 'slug'>;
   forkCount: number;
-  /** Its reviews' average and number (change request 046), when it has any. */
+  /** Its reviews' average and number, when it has any. */
   rating?: { average: number; count: number };
   matched?: readonly MatchedPart[];
   /** Industry labels by code. */

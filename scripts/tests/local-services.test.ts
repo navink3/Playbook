@@ -1,7 +1,7 @@
 /**
- * Security review S-03 and S-18: the local database, mailbox and file store are published on this Mac's
- * loopback address only, never the network; their images are pinned to exact versions; and Node
- * is held to the major version the Hub is tested on. Reads docker-compose.yml and package.json.
+ * The local database, mailbox and file store are published on this Mac's loopback address only,
+ * never the network; their images are pinned to exact versions; and Node is held to the major
+ * version the Hub is tested on. Reads docker-compose.yml and package.json.
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -14,7 +14,7 @@ const compose = parse(readFileSync(resolve(root, 'docker-compose.yml'), 'utf8'))
 };
 
 describe('local services', () => {
-  it('S-03: PostgreSQL, Mailpit and RustFS listen on the loopback address only', () => {
+  it('PostgreSQL, Mailpit and RustFS listen on the loopback address only', () => {
     const ports = Object.values(compose.services).flatMap((service) => service.ports ?? []);
     expect(ports.sort()).toEqual([
       '127.0.0.1:1025:1025',
@@ -24,7 +24,7 @@ describe('local services', () => {
     ]);
   });
 
-  it('S-18: each image is pinned to an exact version, and Node to 24.x', () => {
+  it('each image is pinned to an exact version, and Node to 24.x', () => {
     expect(compose.services.postgres?.image).toMatch(/^postgres:17\.\d+$/);
     expect(compose.services.mailpit?.image).toMatch(/^axllent\/mailpit:v\d+\.\d+\.\d+$/);
     expect(compose.services.rustfs?.image).toMatch(/^rustfs\/rustfs:\d+\.\d+\.\d+$/);

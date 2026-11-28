@@ -1,5 +1,5 @@
 /**
- * Core shapes to C9 shapes, where the names differ: a release's version is `versionId` on the
+ * Core shapes to API shapes, where the names differ: a release's version is `versionId` on the
  * wire, a repository's review rule is `requiredApprovals`, an entry carries its basis. Anything
  * else passes through and is tidied by `conform`.
  */
@@ -13,7 +13,7 @@ import type {
   VersionSummary,
 } from '@hub/core';
 
-/** C9 Release. */
+/** Release. */
 export function wireRelease(release: ReleaseSummary | Release) {
   return {
     id: release.id,
@@ -25,7 +25,7 @@ export function wireRelease(release: ReleaseSummary | Release) {
   };
 }
 
-/** C9 Repository. */
+/** Repository. */
 export function wireRepository(repository: RepositoryDetails) {
   const {
     reviewPolicy,
@@ -41,18 +41,18 @@ export function wireRepository(repository: RepositoryDetails) {
   };
 }
 
-/** C9 Version. */
+/** Version. */
 export function wireVersion(version: VersionSummary, summary?: string[]) {
   return { ...version, ...(summary ? { summary } : {}) };
 }
 
-/** C9 Entry from a listed entry: with withProvenance, its basis and its resolved sources. */
+/** API Entry from a listed entry: with withProvenance, its basis and its resolved sources. */
 export function wireListedEntry(entry: ListedEntry) {
   const { provenance, ...rest } = entry;
   return { ...rest, ...(provenance ? { basis: provenance.basis } : {}) };
 }
 
-/** C9 Entry from getEntry: its basis and its sources resolved for the reader. */
+/** API Entry from getEntry: its basis and its sources resolved for the reader. */
 export function wireEntry(entry: EntryDetails) {
   const { provenance, versionId, ...rest } = entry;
   return {
@@ -62,7 +62,7 @@ export function wireEntry(entry: EntryDetails) {
   };
 }
 
-/** C9 Draft. */
+/** Draft. */
 export function wireDraft(draft: DraftDetails & { entries?: unknown }) {
   const { refName: _refName, ...rest } = draft;
   return rest;

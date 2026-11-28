@@ -1,4 +1,4 @@
-/** Screen words for the five C7 roles and what each may do. Safe for client components. */
+/** Screen words for the five permission roles and what each may do. Safe for client components. */
 import { ORG_ROLES, type OrgRole } from '@hub/contracts';
 
 export const ROLE_LABELS: Record<OrgRole, string> = {
@@ -19,7 +19,7 @@ export const ROLE_DESCRIPTIONS: Record<OrgRole, string> = {
 
 export const ROLES: readonly OrgRole[] = ORG_ROLES;
 
-/** Whether the role manages people and portfolios (member.* and group.* in C7). */
+/** Whether the role manages people and portfolios (member.* and group.* in the permission matrix). */
 export function managesPeople(role: OrgRole): boolean {
   return role === 'owner' || role === 'admin';
 }

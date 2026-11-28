@@ -4,8 +4,8 @@ import { ButtonLink, EmptyState } from '../ui';
 export const metadata = { title: 'Not found' };
 
 /**
- * Any address the Hub does not have, and every screen without a "not found" page of its own
- * (review after Wave 9, finding 8). Shown inside the shell, in the Hub's own words.
+ * Any address the Hub does not have, and every screen without a "not found" page of its own. Shown
+ * inside the shell, in the Hub's own words.
  */
 export default function NotFound() {
   return (

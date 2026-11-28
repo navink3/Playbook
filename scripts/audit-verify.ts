@@ -1,5 +1,4 @@
-// Checks the audit log against its hourly copies in the file store (security review S-07,
-// change request 047). See docs/operations/hosting.md, "Checking the audit log".
+// Checks the audit log against its hourly copies in the file store:
 //
 //   npm run audit:verify
 //

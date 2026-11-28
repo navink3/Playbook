@@ -1,13 +1,13 @@
 /**
- * Adaptation services (WP-25, C9 Adaptation): what a fork needs and has, and linking its data
- * requirements to company data by hand.
+ * Adaptation services (Adaptation): what a fork needs and has, and linking its data requirements to
+ * company data by hand.
  *
  * Data links are hub.data-link entries (company-private) in the fork, written through
  * core/repositories (putDraftEntry), which checks them like any entry: their type, that the
- * repository is private, and that what they point at exists in the organisation (checkEntries,
- * change request 012). People may write to the main version directly (a draft is started, saved
- * and applied for them) or to a draft; AI agents must name a draft they own, and a person then
- * saves it (C7 agents-write-drafts). A fork that requires review is changed only through drafts.
+ * repository is private, and that what they point at exists in the organisation (checkEntries).
+ * People may write to the main version directly (a draft is started, saved and applied for them) or
+ * to a draft; AI agents must name a draft they own, and a person then saves it
+ * (agents-write-drafts). A fork that requires review is changed only through drafts.
  */
 import { randomUUID } from 'node:crypto';
 import { eq, max, sql } from 'drizzle-orm';
@@ -100,9 +100,9 @@ export async function buildAdaptation(
 }
 
 /**
- * For a fork: what the playbook needs (its data requirements, parameters, where it applies and
- * its automation recipes), what is linked to company data, what is missing, which conditions the
- * company is not shown to meet, and which recipes its linked data makes possible (C9
+ * For a fork: what the playbook needs (its data requirements, parameters, where it applies and its
+ * automation recipes), what is linked to company data, what is missing, which conditions the
+ * company is not shown to meet, and which recipes its linked data makes possible (the API contract
  * getAdaptation). Inside the forking organisation only; anyone else gets NOT_FOUND.
  */
 export const getAdaptation = defineService<GetAdaptationInput, ForkResource, Adaptation>({
@@ -131,7 +131,7 @@ interface RecordInput {
 }
 
 /**
- * Records that the fork is being adapted (C8 adaptations): its status and the counts of its main
+ * Records that the fork is being adapted (adaptations): its status and the counts of its main
  * version, refreshed by every adaptation write, and the latest proposal's change request.
  */
 export const recordAdaptation = defineService<
@@ -188,8 +188,8 @@ export const recordAdaptation = defineService<
 // ------------------------------------------------------------ where a write goes
 
 /**
- * People may write to the main version or to a draft; agents only to a draft they own. A fork
- * that requires review moves its main version only through a change request (C3).
+ * People may write to the main version or to a draft; agents only to a draft they own. A fork that
+ * requires review moves its main version only through a change request.
  */
 export function assertWritable(
   actor: Actor,
@@ -353,9 +353,9 @@ async function datasetVersionOf(tx: Transaction, datasetId: string): Promise<num
 }
 
 /**
- * Where a link's data comes from, as provenance sources (C4 pointers): the dataset version and
- * column, the connected app's tool, or the Company Brain fact at its version; and, for a person,
- * their own statement that this is the company's data.
+ * Where a link's data comes from, as provenance sources (pointers): the dataset version and column,
+ * the connected app's tool, or the Company Brain fact at its version; and, for a person, their own
+ * statement that this is the company's data.
  */
 async function linkSources(
   tx: Transaction,
@@ -401,8 +401,8 @@ async function linkSources(
 }
 
 /**
- * A person linking a requirement states that this is the company's data for it (verified, C4).
- * An agent's link is an assumption until a person saves it.
+ * A person linking a requirement states that this is the company's data for it (verified). An
+ * agent's link is an assumption until a person saves it.
  */
 function linkBasis(actor: Actor): Basis {
   return actor.kind === 'user' ? 'verified-fact' : 'assumption';
@@ -504,7 +504,7 @@ const planLink = defineService<LinkRequirementInput, ForkResource, LinkPlan>({
 });
 
 /**
- * Links a data requirement of the playbook to company data in the fork (C9 linkRequirement): a
+ * Links a data requirement of the playbook to company data in the fork (linkRequirement): a
  * hub.data-link entry, company-private, replacing the requirement's link if it has one. Checked
  * before anything is written; what it points at must exist in the organisation. Returns the link.
  */
@@ -608,8 +608,8 @@ const planUnlink = defineService<UnlinkRequirementInput, ForkResource, UnlinkPla
 });
 
 /**
- * Removes every data link of a requirement (C9 unlinkRequirement), from the main version for a
- * person or from a named draft. NOT_FOUND when the requirement has no link.
+ * Removes every data link of a requirement (unlinkRequirement), from the main version for a person
+ * or from a named draft. NOT_FOUND when the requirement has no link.
  */
 export async function unlinkRequirement(
   db: Database,

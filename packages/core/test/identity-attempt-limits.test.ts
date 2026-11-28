@@ -1,8 +1,7 @@
 /**
- * Review after Wave 3, finding 6: sign-in and password-reset attempts through core are limited.
- * Security review S-15: wrong passwords slow sign-in down for that email and address together,
- * so a stranger cannot lock a person out; S-14: sign-ups for an address that has an account.
- * Each test failed before its fix.
+ * Sign-in and password-reset attempts through core are limited. Wrong passwords slow sign-in down
+ * for that email and address together, so a stranger cannot lock a person out; and sign-ups for an
+ * address that has an account. Each test failed before its fix.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -59,7 +58,7 @@ async function emailsTo(address: string): Promise<number> {
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 1500));
 
-describe('review finding 6 and security review S-15: sign-in and reset attempts are limited', () => {
+describe('sign-in and reset attempts are limited', () => {
   it('after 5 wrong passwords from one address, even the right one must wait there', async () => {
     const person = await h.signUpPerson('Guessed');
     const here = from('203.0.113.20');
@@ -84,7 +83,7 @@ describe('review finding 6 and security review S-15: sign-in and reset attempts 
     );
   });
 
-  it('S-15: the wait grows from 30 seconds, doubling, and never passes 15 minutes', async () => {
+  it('the wait grows from 30 seconds, doubling, and never passes 15 minutes', async () => {
     const email = `slowed-${Date.now()}@example.test`;
     const address = '203.0.113.21';
     const t0 = Date.now();
@@ -99,7 +98,7 @@ describe('review finding 6 and security review S-15: sign-in and reset attempts 
     expect(Math.max(...waits)).toBe(SIGN_IN_SLOW_DOWN.maxWaitMs / 1000);
   });
 
-  it('S-15: a stranger typing wrong passwords for someone does not keep them out', async () => {
+  it('a stranger typing wrong passwords for someone does not keep them out', async () => {
     const person = await h.signUpPerson('Targeted');
     // The person signs in from home once, so that address is known for the account.
     const home = from('192.0.2.10');
@@ -132,7 +131,7 @@ describe('review finding 6 and security review S-15: sign-in and reset attempts 
     );
   });
 
-  it('review finding 3: wrong passwords sent at the same moment are limited like ones sent in turn', async () => {
+  it('wrong passwords sent at the same moment are limited like ones sent in turn', async () => {
     const person = await h.signUpPerson('Burst');
     const here = from('203.0.113.77');
     const outcomes = await Promise.all(
@@ -152,7 +151,7 @@ describe('review finding 6 and security review S-15: sign-in and reset attempts 
     await expectHubError(signIn({ email: person.email, password: PASSWORD }, here), 'RATE_LIMITED');
   });
 
-  it('review finding 3: right passwords are never left counted as wrong ones', async () => {
+  it('right passwords are never left counted as wrong ones', async () => {
     const person = await h.signUpPerson('Steady');
     const here = from('203.0.113.78');
     // Several sign-ins at once (two tabs, a script): all get in.
@@ -184,7 +183,7 @@ describe('review finding 6 and security review S-15: sign-in and reset attempts 
     }
   });
 
-  it('S-15: a password reset ends the wait', async () => {
+  it('a password reset ends the wait', async () => {
     const person = await h.signUpPerson('Reset after guessing');
     const here = from('203.0.113.23');
     for (let i = 0; i < SIGN_IN_FAILURES_PER_EMAIL_AND_ADDRESS.max + 1; i += 1)
@@ -233,7 +232,7 @@ describe('review finding 6 and security review S-15: sign-in and reset attempts 
   });
 });
 
-describe('security review S-14: sign-up for an address that has an account', () => {
+describe('sign-up for an address that has an account', () => {
   it('does not say outright that the address has an account, emails its owner, and is limited per address', async () => {
     const person = await h.signUpPerson('Already here');
     const here = from('203.0.113.30');

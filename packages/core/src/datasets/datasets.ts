@@ -1,8 +1,8 @@
 /**
- * Dataset services (WP-09). A spreadsheet upload becomes a dataset version with typed columns.
- * Rows are checked against the columns; a version with any problem is stored as `invalid` with
- * every issue and never becomes the dataset's current version. Re-uploading adds a version, and
- * earlier versions stay readable. Datasets are company data (C7 brain-private): anyone outside the
+ * Dataset services. A spreadsheet upload becomes a dataset version with typed columns. Rows are
+ * checked against the columns; a version with any problem is stored as `invalid` with every issue
+ * and never becomes the dataset's current version. Re-uploading adds a version, and earlier
+ * versions stay readable. Datasets are company data (brain-private): anyone outside the
  * organisation gets NOT_FOUND.
  */
 import { and, asc, desc, eq, gt, or, sql } from 'drizzle-orm';
@@ -36,7 +36,7 @@ import { validateRows, type DatasetValue } from './validate.js';
 type DatasetRow = typeof schema.datasets.$inferSelect;
 type VersionRow = typeof schema.datasetVersions.$inferSelect;
 
-/** Whether a dataset version passed validation (C9 DatasetVersion status). */
+/** Whether a dataset version passed validation (DatasetVersion status). */
 export const DATASET_VERSION_STATUSES = ['valid', 'invalid'] as const;
 export type DatasetVersionStatus = (typeof DATASET_VERSION_STATUSES)[number];
 
@@ -63,7 +63,7 @@ export interface DatasetVersionRecord {
   issues: ValidationIssue[];
   /** The uploaded spreadsheet. */
   fileId: string | null;
-  /** Where the rows came from (C4): the uploaded file. */
+  /** Where the rows came from: the uploaded file. */
   source: SourceRef | null;
   /** The person who uploaded it (for an agent, the person it acted for). */
   createdBy: string;

@@ -22,7 +22,7 @@ describe('safeNext: only a path inside the app may follow sign-in', () => {
     ['https://evil.example'],
     ['evil.example'],
     ['javascript:alert(1)'],
-    // Security review S-05: dot segments that leave "//" behind once parsed.
+    // Dot segments that leave "//" behind once parsed.
     ['/.//evil.example'],
     ['/..//evil.example'],
     ['/%2e//evil.example'],

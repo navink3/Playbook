@@ -1,8 +1,8 @@
 /**
- * Isolation harness fixtures (WP-01). Seeds, as hub_owner with no actor set, one row in every
- * tenant table for each organisation, plus a visibility scenario for organisation A: a group, a
- * public, a shared, a private and a Company Brain repository, released and unreleased content,
- * and company-private objects.
+ * Isolation harness fixtures. Seeds, as hub_owner with no actor set, one row in every tenant table
+ * for each organisation, plus a visibility scenario for organisation A: a group, a public, a
+ * shared, a private and a Company Brain repository, released and unreleased content, and
+ * company-private objects.
  */
 import { randomUUID } from 'node:crypto';
 import { sql, type SQL } from 'drizzle-orm';
@@ -58,7 +58,7 @@ export interface OrgFixture {
   automation: string;
   run: string;
   sharedMetric: string;
-  /** A fork of the organisation's own repository, entitling it to review that (change request 046). */
+  /** A fork of the organisation's own repository, entitling it to review that. */
   fork: string;
   /** The organisation's review of its own repository, which the reply and moderation rows hang off. */
   review: string;
@@ -79,7 +79,7 @@ export const SINGLETON_TABLES = new Set([
   'adaptations',
   'automation_goals',
   'search_documents',
-  // One review per company and playbook, one reply per review (change request 046).
+  // One review per company and playbook, one reply per review.
   'playbook_reviews',
   'playbook_review_replies',
 ]);

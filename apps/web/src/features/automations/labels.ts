@@ -1,7 +1,7 @@
 /**
- * Plain words for the automation screens (WP-32), kept apart from the components so they can be
- * tested and checked for banned terms. Safe for client components. Step kinds are always shown
- * with STEP_KIND_LABELS, never their internal names.
+ * Plain words for the automation screens, kept apart from the components so they can be tested and
+ * checked for banned terms. Safe for client components. Step kinds are always shown with
+ * STEP_KIND_LABELS, never their internal names.
  */
 import {
   AUTOMATION_TRIGGER_EVENTS,
@@ -21,7 +21,7 @@ import {
   type ValueKind,
 } from '@hub/contracts';
 
-/** The C7 actions the automation screens offer, by role. */
+/** The permission actions the automation screens offer, by role. */
 export const AUTOMATION_ACTIONS = {
   view: 'automation.view',
   edit: 'automation.edit',
@@ -38,8 +38,8 @@ export const AUTOMATION_ACTIONS = {
 export type AutomationActionName = keyof typeof AUTOMATION_ACTIONS;
 
 /**
- * Whether the role may take an automation action in its own organisation (C7 matrix). Approval's
- * "N" cell (never the author) counts as allowed here; the service refuses the author.
+ * Whether the role may take an automation action in its own organisation (matrix). Approval's "N"
+ * cell (never the author) counts as allowed here; the service refuses the author.
  */
 export function automationAllows(role: OrgRole, action: AutomationActionName): boolean {
   const decision = decisionFor(AUTOMATION_ACTIONS[action], role);
@@ -66,7 +66,7 @@ export const STEP_KIND_HINTS: Record<StepKind, string> = {
   'for-each': 'Repeats steps for each item in a list, up to a maximum.',
 };
 
-/** The kinds offered when adding a step, in the order of the C10 list. */
+/** The kinds offered when adding a step, in the order of the standard list. */
 export const STEP_KIND_ORDER: readonly StepKind[] = [
   'read-data',
   'calculate',
@@ -154,7 +154,7 @@ export const INVALIDATION_LABELS: Record<InvalidationReason, string> = {
     'A connected app it uses was disconnected, or a tool it uses is no longer allowed.',
 };
 
-/** Why an automation is paused (change request 027). */
+/** Why an automation is paused. */
 export const PAUSED_REASON_LABELS: Record<PausedReason, string> = {
   'by-person': 'Someone paused it.',
   'actor-not-allowed':

@@ -1,8 +1,8 @@
 /**
  * Generic OAuth 2 authorisation code sign-in with PKCE (RFC 6749, RFC 7636). No provider is
  * configured: the client id and secret come from the connector settings named after the app,
- * CONNECTOR_<APP_ID>_CLIENT_ID and _CLIENT_SECRET (S-02). The token address is always checked:
- * no app, the built-in test app included, may exchange a code with a local or private address.
+ * CONNECTOR_<APP_ID>_CLIENT_ID and _CLIENT_SECRET. The token address is always checked: no app, the
+ * built-in test app included, may exchange a code with a local or private address.
  */
 import { createHash, randomBytes } from 'node:crypto';
 import { HubError, type ConnectorAuth, type Credentials } from '@hub/contracts';
@@ -240,9 +240,8 @@ export async function renewTokens(
     });
   if (!reply) throw unreachable();
   // Only the app saying the refresh token itself is no longer good ends the sign-in. Any other
-  // refusal, such as invalid_client when the Hub's own client secret is wrong for a while, is
-  // the Hub's to put right, and the company's sign-in still stands (review after the plumbing,
-  // progress and scan, finding 5).
+  // refusal, such as invalid_client when the Hub's own client secret is wrong for a while, is the
+  // Hub's to put right, and the company's sign-in still stands.
   if (reply.body?.error === 'invalid_grant') throw ended();
   if (!reply.body || reply.status < 200 || reply.status >= 300) throw unreachable();
   const renewed = tokensFrom(reply.body, env.now());

@@ -1,14 +1,14 @@
 /**
  * Sign-in (Better Auth). The only code that connects through DATABASE_AUTH_URL (hub_auth), which
  * reaches the seven sign-in tables and nothing else. Email and password, UUID ids, and the
- * organization plugin with the five C7 roles; sessions carry activeOrganizationId.
+ * organization plugin with the five permission roles; sessions carry activeOrganizationId.
  *
  * Better Auth's web endpoints at /api/auth are switched off except reading and ending a session
- * (WEB_AUTH_PATHS). Signing up and in, passwords, account changes and the organization plugin
- * all go through the core identity services, which limit attempts (attempts.ts), authorise with
- * the C7 matrix and write the audit log, and then call Better Auth on the server (security
- * review S-01). Better Auth reads the visitor's address only from CLIENT_ADDRESS_HEADER, which
- * core sets from client-address.ts and never takes from the visitor.
+ * (WEB_AUTH_PATHS). Signing up and in, passwords, account changes and the organization plugin all
+ * go through the core identity services, which limit attempts (attempts.ts), authorise with The
+ * permission matrix and write the audit log, and then call Better Auth on the server. Better Auth
+ * reads the visitor's address only from CLIENT_ADDRESS_HEADER, which core sets from
+ * client-address.ts and never takes from the visitor.
  */
 import { randomUUID } from 'node:crypto';
 import { betterAuth } from 'better-auth';
@@ -75,8 +75,9 @@ const statements = {
 const accessControl = createAccessControl(statements);
 
 /**
- * The five C7 roles, mirrored from PERMISSION_MATRIX (org.update, org.delete, member.*). Better
- * Auth needs them to accept the role names; decisions are made by core with the C7 matrix.
+ * The five permission roles, mirrored from PERMISSION_MATRIX (org.update, org.delete, member.*).
+ * Better Auth needs them to accept the role names; decisions are made by core with the permission
+ * matrix.
  */
 const roles = {
   owner: accessControl.newRole({
@@ -145,8 +146,8 @@ function buildAuth(options: IdentityOptions, pool: pg.Pool, disabledPaths: strin
     telemetry: { enabled: false },
     // Limits direct requests to /api/auth (its defaults: 3 sign-in or sign-up attempts per 10
     // seconds, 3 reset emails a minute). On by default only in production; the Hub wants it
-    // everywhere. Attempts through core's own functions are limited in attempts.ts. Counted in
-    // the database, so every web process shares it (security review S-09).
+    // everywhere. Attempts through core's own functions are limited in attempts.ts. Counted in the
+    // database, so every web process shares it.
     rateLimit: { enabled: true, customStorage: authRateLimitStorage },
     trustedOrigins: [options.appUrl],
     disabledPaths,

@@ -1,6 +1,6 @@
 /**
- * WP-34 portfolio rules beyond the acceptance tests: who may recommend and share, what can be
- * recommended and shared, copying a value again, and members who leave.
+ * Portfolio rules: who may recommend and share, what can be recommended and shared, copying a value
+ * again, and members who leave.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {

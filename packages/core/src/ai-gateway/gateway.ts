@@ -1,5 +1,5 @@
 /**
- * The AI gateway (change request 022 C): how core services ask a model for something.
+ * The AI gateway: how core services ask a model for something.
  *
  * `@hub/ai` depends on `@hub/core`, so core never imports it (a lint rule refuses it anywhere in
  * packages/core/src). Instead core defines the calls its services make here, and `@hub/ai`

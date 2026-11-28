@@ -116,7 +116,7 @@ describe('validate: valid specs', () => {
     expect(only(unapproved.issues, 'consequential-covered')).toHaveLength(1);
   });
 
-  it('has the C9 ValidationResult shape for the API', async () => {
+  it('has the ValidationResult shape for the API', async () => {
     const good = validationResultForApi(
       await validateSpec(everyKindSpec(), { mode: 'concrete', tools: TOOLS }),
     );
@@ -536,7 +536,7 @@ const INVALID: {
 ];
 
 describe('validate: invalid specs', () => {
-  it('1. Each kind of invalid spec is rejected with the step and the reason', async () => {
+  it('Each kind of invalid spec is rejected with the step and the reason', async () => {
     for (const kind of INVALID) {
       const issues = await issuesOf(kind.spec(), kind.tools, kind.automationId);
       const matching = issues.filter(
@@ -553,7 +553,7 @@ describe('validate: invalid specs', () => {
     }
   });
 
-  it('has an invalid spec for every rule in C5 AUTOMATION_RULES', () => {
+  it('has an invalid spec for every rule in AUTOMATION_RULES', () => {
     expect(AUTOMATION_RULE_IDS).toHaveLength(AUTOMATION_RULES.length);
     const covered = new Set(INVALID.map((k) => k.rule));
     for (const rule of AUTOMATION_RULE_IDS) expect(covered.has(rule), rule).toBe(true);
@@ -630,7 +630,7 @@ describe('validate: approvals before consequential steps', () => {
     return only(issues, 'consequential-covered').map((i) => i.stepId);
   }
 
-  it('2. A consequential action with no approval before it is rejected', async () => {
+  it('A consequential action with no approval before it is rejected', async () => {
     // A payment and an email to an outside address, with no approval at all.
     expect(await covered([pay(), emailOutside()])).toEqual(['pay', 'email-customer']);
     // An approval that does not list them.

@@ -1,10 +1,9 @@
 /**
- * Change request numbers: sequential per target repository, shown as #12 (C3). Every insert takes
- * a transaction-scoped advisory lock on the repository first, so two requests never race for a
- * number. The next number comes from the row-level security helper
- * rls_next_change_request_number (change request 011), which counts every request of the
- * repository both for the target organisation and for a contributor under contribution.deliver,
- * who cannot read the other requests.
+ * Change request numbers: sequential per target repository, shown as #12. Every insert takes a
+ * transaction-scoped advisory lock on the repository first, so two requests never race for a
+ * number. The next number comes from the row-level security helper rls_next_change_request_number,
+ * which counts every request of the repository both for the target organisation and for a
+ * contributor under contribution.deliver, who cannot read the other requests.
  */
 import { sql } from 'drizzle-orm';
 import { schema, type Transaction } from '@hub/db';

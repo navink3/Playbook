@@ -1,7 +1,7 @@
 /**
- * C3 Versioning model: repositories, versions (commits), drafts (branches), releases, forks,
- * change requests, reviews, compare and merge. Modelled on git; works on entries and fields.
- * On screen these use the C10 vocabulary: never commit, branch, merge, pull request or diff.
+ * Versioning Versioning model: repositories, versions (commits), drafts (branches), releases,
+ * forks, change requests, reviews, compare and merge. Modelled on git; works on entries and fields.
+ * On screen these use the standard vocabulary: never commit, branch, merge, pull request or diff.
  */
 import type { Entry, RepositoryKind } from './ontology.js';
 import type { Actor, Authorship, EntryProvenance } from './provenance.js';
@@ -110,7 +110,7 @@ export const HASH_DOMAINS = {
 } as const;
 export const HASH_PATTERN = '^[0-9a-f]{64}$';
 
-/** An entry object is exactly an Entry (C1). */
+/** An entry object is exactly an Entry. */
 export type EntryObject = Entry;
 
 /** A tree maps every entry id in a version to its entry object hash. Keys sorted by canonical JSON. */
@@ -141,7 +141,7 @@ export interface CommitBody {
   /**
    * One record per entry added or changed. Removals need none. An entry kept unchanged may have a
    * re-attested record whose basis, sources or AI involvement differ from the record behind its
-   * content (change request 012).
+   * content.
    */
   provenance: EntryProvenance[];
   /** For update-from-source and contribution: the release or change request involved. */
@@ -272,7 +272,7 @@ export interface Comparison {
   from: string;
   to: string;
   changes: EntryChange[];
-  /** Plain-language sentences produced by describeChanges (WP-05). */
+  /** Plain-language sentences produced by describeChanges. */
   summary: string[];
 }
 
@@ -282,10 +282,10 @@ export const CONFLICT_KINDS = ['field', 'delete-modify', 'type-version', 'add-ad
 export type ConflictKind = (typeof CONFLICT_KINDS)[number];
 
 /**
- * field: both sides changed the same top-level field to different values.
- * delete-modify: one side removed an entry the other changed.
- * type-version: the sides hold the entry at different type versions and at least one also changed it.
- * add-add: both sides added an entry with the same id and different content.
+ * field: both sides changed the same top-level field to different values. delete-modify: one side
+ * removed an entry the other changed. type-version: the sides hold the entry at different type
+ * versions and at least one also changed it. add-add: both sides added an entry with the same id
+ * and different content.
  */
 export interface Conflict {
   /** Stable within one merge: `${entryId}` or `${entryId}${fieldPath}`. */
@@ -315,7 +315,7 @@ export interface MergeResult {
   applied: EntryChange[];
 }
 
-/** The rules WP-05 implements. Each has a randomised or named test. */
+/** The merge rules packages/vcs implements. Each has a randomised or named test. */
 export const MERGE_RULES = [
   'base: for merges inside one repository (drafts and change requests), the merge base is the lowest common ancestor. With several, they are merged first into a virtual base; any conflict inside the virtual base leaves that field absent from the base.',
   'one-side-only: a change made on one side only is taken.',
@@ -333,7 +333,7 @@ export const FORK_RULES = [
   'licence: the forking organisation accepts the repository licence; the acceptance is recorded.',
   'release-only-copy: forking copies the release commit, its tree and its entries, and nothing earlier. The fork history starts at that release; the release commit parents are recorded but not copied.',
   'knowledge-only: only published, knowledge-class objects are copied. A repository with containsPrivateClass can never be visible to another organisation, so its content can never be forked into one.',
-  'receiving-rights: forking needs repo.fork on the source and repo.create in the receiving organisation (C7 COMPOSITE_ACTIONS).',
+  'receiving-rights: forking needs repo.fork on the source and repo.create in the receiving organisation (COMPOSITE_ACTIONS).',
   'private: a fork starts private to the forking organisation.',
   'never-public-if-private-source: a fork of a repository that is not public can never be made shared or public.',
   'source-unaware: the source organisation cannot see the fork or anything in it, only that a fork exists and at which release (adoption).',

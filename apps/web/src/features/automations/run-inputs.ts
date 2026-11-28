@@ -1,7 +1,7 @@
 /**
- * The values a person gives for an automation's run-time inputs (C9 RunRequest.inputs), read
- * from the run form. Each input is sent as `input:<key>`, with its kind as `kind:<key>` and, for
- * an amount, its unit as `unit:<key>`. Safe for client and server.
+ * The values a person gives for an automation's run-time inputs (RunRequest.inputs), read from the
+ * run form. Each input is sent as `input:<key>`, with its kind as `kind:<key>` and, for an amount,
+ * its unit as `unit:<key>`. Safe for client and server.
  */
 import type { AutomationInput, AutomationSpec, ValueKind } from '@hub/contracts';
 

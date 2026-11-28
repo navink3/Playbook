@@ -1,7 +1,7 @@
 /**
- * The S3-compatible file store (security review S-12, change request 047, decision 0013): AWS S3
- * or any store that speaks its protocol (MinIO, R2, B2 and others). Same rules as the local disk:
- * keys are checked with assertStorageKey, and a key is never overwritten (If-None-Match: *).
+ * The S3-compatible file store: AWS S3 or any store that speaks its protocol (MinIO, R2, B2 and
+ * others). Same rules as the local disk: keys are checked with assertStorageKey, and a key is never
+ * overwritten (If-None-Match: *).
  */
 import {
   DeleteObjectCommand,

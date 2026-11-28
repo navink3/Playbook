@@ -1,7 +1,7 @@
 /**
- * The inbox (C10 /inbox, WP-20) and the Watch button of the repository frame, as server
- * components. Every read goes through @hub/core with the request's actor: a person sees only
- * their own notifications and settings, in the organisation they are working in.
+ * The inbox (/inbox) and the Watch button of the repository frame, as server components. Every read
+ * goes through @hub/core with the request's actor: a person sees only their own notifications and
+ * settings, in the organisation they are working in.
  */
 import Link from 'next/link';
 import { Bell } from 'lucide-react';

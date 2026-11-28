@@ -1,14 +1,13 @@
 /**
  * What a company-private entry points at outside its own fields must exist in the same
- * organisation: data-source fields (C1 dataSource: a Company Brain entry, a dataset column or a
- * connected app's tool), a system's connection, and the company sources in its provenance (C4:
- * files, datasets, connected apps and people). Anything missing, deleted or in another
- * organisation is the same invalid-reference issue, so nothing about another organisation is
- * revealed.
+ * organisation: data-source fields (dataSource: a Company Brain entry, a dataset column or a
+ * connected app's tool), a system's connection, and the company sources in its provenance (files,
+ * datasets, connected apps and people). Anything missing, deleted or in another organisation is the
+ * same invalid-reference issue, so nothing about another organisation is revealed.
  *
- * Used by the Company Brain (WP-16) and, for every company-private entry in any repository kind,
- * by core/repositories checkEntries (change request 012). It imports no other core module, so
- * both can use it without an import cycle.
+ * Used by the Company Brain and, for every company-private entry in any repository kind, by
+ * core/repositories checkEntries. It imports no other core module, so both can use it without an
+ * import cycle.
  */
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import {
@@ -24,12 +23,12 @@ import type { TypeRegistry } from '@hub/ontology';
 import { readRef, readVersion } from '@hub/vcs';
 import { collectValues, isRecord, typeOf, type EntryState } from './fields.js';
 
-/** The C2 type of a relationship between two Company Brain entries. */
+/** The base type type of a relationship between two Company Brain entries. */
 export const BRAIN_RELATIONSHIP_TYPE = 'hub.company.relationship';
 
 /**
- * Text fields that hold the id of one of the organisation's connections. C2 gives a system its
- * connection as text (`connectionId`), not as a data-source field.
+ * Text fields that hold the id of one of the organisation's connections. the base types gives a
+ * system its connection as text (`connectionId`), not as a data-source field.
  */
 export const CONNECTION_ID_FIELDS: Readonly<Record<string, readonly string[]>> = {
   'hub.company.system': ['connectionId'],

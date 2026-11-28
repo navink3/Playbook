@@ -1,9 +1,9 @@
--- WP-06 audit log: append-only for every role. Idempotent: applied on every migration run.
+-- Audit log: append-only for every role. Idempotent: applied on every migration run.
 --
 -- grants.sql already revokes UPDATE and DELETE on audit_log from hub_app. These triggers are the
--- second guard C8 names: they refuse UPDATE, DELETE and TRUNCATE for every role, the table owner
--- (hub_owner) included. Statement-level, so even a statement that matches no rows is refused.
--- The function is not named rls_* so 0001-helpers.sql does not take it over.
+-- second guard the database schema names: they refuse UPDATE, DELETE and TRUNCATE for every role,
+-- the table owner (hub_owner) included. Statement-level, so even a statement that matches no rows
+-- is refused. The function is not named rls_* so 0001-helpers.sql does not take it over.
 
 CREATE OR REPLACE FUNCTION public.audit_log_refuse_change() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp

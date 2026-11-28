@@ -1,6 +1,6 @@
 /**
- * The contract parts of change requests 027, 028 and 031 (approved 23 November 2026): C5 1.1.0,
- * C7 1.1.0, C9 1.8.0 and its events 1.2.0. Each test fails without the change it names.
+ * Contract rules for pausing automations, roles in messages and emails, and the sources step
+ * services return. Each test fails without the change it names.
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -45,8 +45,8 @@ function operation(id: string) {
   return undefined;
 }
 
-describe('change requests 027, 028 and 031: contracts', () => {
-  it('C7 1.1.0: the pause switch is for owners and admins; reports are read with report.view', () => {
+describe('contracts', () => {
+  it('the pause switch is for owners and admins; reports are read with report.view', () => {
     expect(['1.1.0', '1.2.0']).toContain(CONTRACT_VERSION_PERMISSIONS);
     expect(PRINCIPALS.map((p) => decisionFor('automation.pause-all', p))).toEqual([
       'A',
@@ -62,12 +62,13 @@ describe('change requests 027, 028 and 031: contracts', () => {
     for (const p of PRINCIPALS)
       expect(decisionFor('report.view', p), p).toBe(decisionFor('run.view', p));
     expect(scopeFor('report.view')).toBe('read');
-    // 031 D: automation versions go to main under automation.edit; 028 C: who reads and writes reports.
+    // 031 D: automation versions go to main under automation.edit; 028 C: who reads and writes
+    // reports.
     expect(PERMISSION_RULES.some((r) => r.startsWith('automation-versions:'))).toBe(true);
     expect(PERMISSION_RULES.some((r) => r.startsWith('reports:'))).toBe(true);
   });
 
-  it('C5 1.1.0: paused reasons, the simulated record, the spec hash rule and AnyStepExecutor', () => {
+  it('paused reasons, the simulated record, the spec hash rule and AnyStepExecutor', () => {
     expect(CONTRACT_VERSION_AUTOMATION).toBe('1.1.0');
     expect([...PAUSED_REASONS]).toEqual([
       'by-person',
@@ -96,9 +97,9 @@ describe('change requests 027, 028 and 031: contracts', () => {
     expect(executors.map((e) => e.kind)).toEqual(['calculate', 'notify']);
   });
 
-  it('C5 1.1.0: step services give sources with what they read, and email takes roles', async () => {
-    // A type error without change request 028 B: reads return { value, sources }, tool calls
-    // { output, sources }, sendEmail takes roles, and entrySource exists.
+  it('step services give sources with what they read, and email takes roles', async () => {
+    // A type error otherwise: reads return { value, sources }, tool calls { output, sources },
+    // sendEmail takes roles, and entrySource exists.
     const services: Pick<StepServices, 'readBinding' | 'callTool' | 'sendEmail' | 'entrySource'> = {
       readBinding: async () => ({ value: 3, sources: [{ kind: 'external', title: 'Three' }] }),
       callTool: async () => ({ output: { id: 'r1' }, sources: [] }),
@@ -116,7 +117,7 @@ describe('change requests 027, 028 and 031: contracts', () => {
     expect(services.entrySource('e')).toBeNull();
   });
 
-  it('C9 events 1.2.0: failures reach run recipients; a step message has its own event', () => {
+  it('events 1.2.0: failures reach run recipients; a step message has its own event', () => {
     expect(['1.2.0', '1.3.0']).toContain(CONTRACT_VERSION_EVENTS);
     expect(EVENTS['automation.run-failed'].audience).toBe('run-recipients');
     expect(EVENTS['automation.message']).toEqual({
@@ -127,9 +128,8 @@ describe('change requests 027, 028 and 031: contracts', () => {
     });
   });
 
-  it('C9 1.8.0: the pause switch, why an automation is paused, and reading reports', () => {
-    // 1.8.0 or later: 1.9.0 (change requests 034 A and 037) and 1.10.0 (change request 038)
-    // keep everything checked here.
+  it('the pause switch, why an automation is paused, and reading reports', () => {
+    // 1.8.0 or later: 1.9.0 and 1.10.0 keep everything checked here.
     expect([
       '1.8.0',
       '1.9.0',

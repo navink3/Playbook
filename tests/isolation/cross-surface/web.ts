@@ -3,7 +3,6 @@
  * through handleApiRequest and handleMcpRequest exactly as the /api/v1 and /mcp routes send them,
  * on the REST API's own test harness (apps/web/src/api/testing/harness.ts): a fresh database with
  * platform data and the app catalogue, organisations with one member per role, and access tokens.
- *
  * apps/web is built with bundler module resolution and is not a package with an entry point, so
  * the files are loaded by path at run time (vitest resolves them as the web app's own tests do)
  * and their shapes are declared here. Nothing here changes the web app.
@@ -133,7 +132,7 @@ export async function callTool(
   return { result: body.result as ToolResult, text };
 }
 
-/** The C10 error code of a refused tool call, or undefined when it succeeded. */
+/** The standard error code of a refused tool call, or undefined when it succeeded. */
 export function toolErrorCode(result: ToolResult): string | undefined {
   if (!result.isError) return undefined;
   try {

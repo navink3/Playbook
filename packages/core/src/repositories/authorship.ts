@@ -1,7 +1,7 @@
 /**
- * Authorship and provenance derived from history (C4 Authorship): who created each entry, who
- * changed it since, and the provenance record behind its current content. Used for reads inside
- * the organisation and for the snapshot a release stores for readers outside it.
+ * Authorship and provenance derived from history (Authorship): who created each entry, who changed
+ * it since, and the provenance record behind its current content. Used for reads inside the
+ * organisation and for the snapshot a release stores for readers outside it.
  */
 import { and, eq, inArray } from 'drizzle-orm';
 import {
@@ -105,10 +105,9 @@ export function authorshipOf(index: HistoryIndex): Record<string, Authorship> {
 
 /**
  * The provenance behind the current content of every entry in the newest version: the newest
- * record, among the commits whose tree holds the entry with this content, so a re-attested
- * record (an entry confirmed without being edited, change request 012) replaces the earlier one.
- * When no held commit has one (a fork's first version), the repository kind's default basis with
- * no sources.
+ * record, among the commits whose tree holds the entry with this content, so a re-attested record
+ * (an entry confirmed without being edited) replaces the earlier one. When no held commit has one
+ * (a fork's first version), the repository kind's default basis with no sources.
  */
 export function entryProvenanceOf(
   index: HistoryIndex,

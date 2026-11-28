@@ -1,7 +1,8 @@
 /**
- * Steps that leave something for people (C5 risk "write", or "consequential" for email to outside
- * addresses): report, notify and email. In a test run none of them saves or sends anything: each
- * works out exactly what it would do, and returns that, labelled, as a simulated result.
+ * Steps that leave something for people (automation spec risk "write", or "consequential" for email
+ * to outside addresses): report, notify and email. In a test run none of them saves or sends
+ * anything: each works out exactly what it would do, and returns that, labelled, as a simulated
+ * result.
  */
 import {
   validationError,
@@ -23,7 +24,7 @@ import {
   type AiGeneratedMark,
 } from './values.js';
 
-/** Words for a C7 role in a sentence. */
+/** Words for a permission role in a sentence. */
 const ROLE_WORDS: Record<string, string> = {
   owner: 'owners',
   admin: 'admins',
@@ -271,7 +272,7 @@ export const emailStep: StepExecutor<'email'> = {
           description: `Test run: would email ${who} with the subject ${quote(subject)}. Nothing was sent.`,
         };
 
-      // C5 1.1.0 (change request 028): the services find the people who hold the roles.
+      // The services find the people who hold the roles.
       await ctx.services.sendEmail({ ...recipients, addresses }, subject, body);
       return {
         status: 'succeeded',

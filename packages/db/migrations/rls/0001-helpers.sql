@@ -1,4 +1,4 @@
--- WP-01 row-level security helpers. Idempotent: applied on every migration run, after grants.sql.
+-- Row-level security helpers. Idempotent: applied on every migration run, after grants.sql.
 --
 -- Every function is owned by hub_rls (which bypasses row-level security, so policies can read
 -- membership without recursion), is SECURITY DEFINER with a fixed search_path, and qualifies every
@@ -123,12 +123,12 @@ CREATE OR REPLACE FUNCTION public.rls_repository_org(target_repository text) RET
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
 AS $$ SELECT r.org_id FROM public.repositories r WHERE r.id = target_repository $$;
 
--- C7 visibility: the owning organisation always; outside it, a public repository for every
+-- Visibility: the owning organisation always; outside it, a public repository for every
 -- verified actor, a shared one for the organisations it is shared with and, for portfolios, the
--- portfolio's owner and its active members (C7 shared-with-groups).
+-- portfolio's owner and its active members (shared-with-groups).
 -- The Company Brain and repositories that have held company-private entries never leave the
 -- organisation, whatever their visibility column says. Nor do the repositories of a publisher an
--- operator has suspended (WP-35): they are hidden everywhere outside their organisation until the
+-- operator has suspended: they are hidden everywhere outside their organisation until the
 -- suspension is lifted, while forks already made keep their last version.
 CREATE OR REPLACE FUNCTION public.rls_can_see_repository(target_repository text) RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
@@ -171,7 +171,7 @@ AS $$
   )
 $$;
 
--- The number of forks of a repository the actor can see (change request 019). Reveals a count
+-- The number of forks of a repository the actor can see. Reveals a count
 -- only, never who forked; 0 for a repository the actor cannot see. Called by the library.
 CREATE OR REPLACE FUNCTION public.rls_fork_count(target_repository text) RETURNS integer
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
@@ -182,7 +182,7 @@ AS $$
     ELSE 0 END
 $$;
 
--- ------------------------------------------------------------------ ratings and reviews (CR 046)
+-- ------------------------------------------------------------------ ratings and reviews
 
 -- Whether a repository is the actor's organisation's own fork of another: the right to review it.
 CREATE OR REPLACE FUNCTION public.rls_is_own_fork_of(target_fork text, target_source text)
@@ -215,9 +215,9 @@ CREATE OR REPLACE FUNCTION public.rls_review_org(target_review text) RETURNS tex
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
 AS $$ SELECT r.org_id FROM public.playbook_reviews r WHERE r.id = target_review $$;
 
--- The organisations whose people watch a repository the actor's organisation owns (change
--- request 017). Reveals only which organisations watch, and only to the repository's owner, as
--- fork_adoptions already does for forks. Nothing for anyone else. Called by notifications.
+-- The organisations whose people watch a repository the actor's organisation owns. Reveals only
+-- which organisations watch, and only to the repository's owner, as fork_adoptions already does for
+-- forks. Nothing for anyone else. Called by notifications.
 CREATE OR REPLACE FUNCTION public.rls_watching_orgs(target_repository text)
 RETURNS SETOF text
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
@@ -227,8 +227,8 @@ AS $$
     AND public.rls_repository_org(target_repository) = public.rls_org_id()
 $$;
 
--- The repositories shared with a group, for the group's owner and its active members only
--- (change request 034 A). repository_shares stays readable only by the sharing organisation; this
+-- The repositories shared with a group, for the group's owner and its active members only.
+--repository_shares stays readable only by the sharing organisation; this
 -- reveals which repositories a portfolio shares, and only those the actor can see. Nothing for a
 -- member that left or was removed, an invited one, or anyone else. Called by the portfolio library.
 CREATE OR REPLACE FUNCTION public.rls_group_library(target_group text) RETURNS SETOF text
@@ -243,7 +243,7 @@ $$;
 
 -- ------------------------------------------------------------------ directory
 
--- C7 rule 10: an organisation is visible to its own members, to organisations in a group with it
+-- Rule 10: an organisation is visible to its own members, to organisations in a group with it
 -- (owner or member, any status but removed), and to anyone who can read one of its releases.
 CREATE OR REPLACE FUNCTION public.rls_can_see_organization(target_org text) RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
@@ -265,9 +265,9 @@ AS $$
 $$;
 
 -- The directory fields of an organisation's settings, its industry and publisher text, wherever
--- the organisation is visible (C7 rule 10) and to operators. The rest of the row, who paused the
--- organisation's automations and when (change request 027), is readable only inside the
--- organisation (security review S-13), so the row itself has the organisation-only rule.
+-- the organisation is visible and to operators. The rest of the row, who paused the
+-- organisation's automations and when, is readable only inside the
+-- organisation, so the row itself has the organisation-only rule.
 CREATE OR REPLACE FUNCTION public.rls_organization_directory(target_org text)
 RETURNS TABLE (industry_code text, publisher_bio text)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
@@ -339,16 +339,16 @@ AS $$
   SELECT EXISTS (
     SELECT 1 FROM public.shared_metrics m
      WHERE m.id = target_metric AND m.revoked_at IS NULL
-       -- Change request 034 B: only while the sharing organisation is still an active member.
+       -- Only while the sharing organisation is still an active member.
        AND public.rls_is_active_group_member(m.group_id, m.org_id)
   )
 $$;
 
 -- ------------------------------------------------------------------ cross-organisation writes
 
--- Whether the named CROSS_ORG_OPERATIONS operation is in progress for a verified actor and the row's
--- organisation is its one target. Which tables and kinds of write each operation may make is decided
--- by which policies call this (0002-policies.sql), mirroring CROSS_ORG_OPERATIONS.
+-- Whether the named CROSS_ORG_OPERATIONS operation is in progress for a verified actor and the
+-- row's organisation is its one target. Which tables and kinds of write each operation may make is
+-- decided by which policies call this (0002-policies.sql), mirroring CROSS_ORG_OPERATIONS.
 CREATE OR REPLACE FUNCTION public.rls_cross_org_allows(operation text, target_org text) RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
 AS $$
@@ -360,7 +360,7 @@ AS $$
     AND target_org <> public.rls_org_id()
 $$;
 
--- The next change request number of a repository, for inserting a request (change request 011):
+-- The next change request number of a repository, for inserting a request:
 -- for the target organisation's own requests, or a contribution under contribution.deliver.
 -- Anyone else gets 1 and learns nothing. The caller holds its advisory lock while inserting.
 -- Defined here because it calls rls_cross_org_allows.
@@ -389,7 +389,7 @@ AS $$
     false)
 $$;
 
--- Records a refused access token secret that matches no token (change request 018): one
+-- Records a refused access token secret that matches no token: one
 -- platform-level audit row (org_id null, readable by operators only), and nothing else. It works
 -- only inside withTokenResolution, only for a hash that is truly unknown, and writes a fixed row:
 -- the system actor token-resolver, token.use, denied, with the reason and the secret's
@@ -419,7 +419,7 @@ BEGIN
 END
 $$;
 
--- ------------------------------------------------------------------ operator usage (WP-35)
+-- ------------------------------------------------------------------ operator usage
 
 -- Usage totals for the operator console: for each organisation with any use in the calendar month
 -- (UTC) that contains target_month, the number of AI calls, their input and output tokens and

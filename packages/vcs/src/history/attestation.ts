@@ -1,8 +1,8 @@
 /**
- * Re-attested provenance (change request 012): a version may hold a provenance record for an
- * entry whose content it does not change, when the record says something new about that content
- * (its basis, sources or AI involvement differ from the record behind it). That is how an
- * assumption is confirmed as a verified fact without editing it.
+ * Re-attested provenance: a version may hold a provenance record for an entry whose content it does
+ * not change, when the record says something new about that content (its basis, sources or AI
+ * involvement differ from the record behind it). That is how an assumption is confirmed as a
+ * verified fact without editing it.
  */
 import type { EntryProvenance, TreeObject } from '@hub/contracts';
 import type { Transaction } from '@hub/db';

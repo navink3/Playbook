@@ -7,9 +7,9 @@
  * that industry's parent sector. Only released pack content is surfaced: the latest release of
  * each relevant pack, never its unreleased main version or drafts.
  *
- * Everything surfaced from a pack carries the basis industry-knowledge (C4: true of many
- * companies, not checked for this one) and a source pointing at the pack entry at its release,
- * whatever the provenance stored with the entry says.
+ * Everything surfaced from a pack carries the basis industry-knowledge (true of many companies, not
+ * checked for this one) and a source pointing at the pack entry at its release, whatever the
+ * provenance stored with the entry says.
  */
 import { and, arrayOverlaps, asc, desc, eq } from 'drizzle-orm';
 import type { Authorship, Entry, EntryProvenance, SourceRef } from '@hub/contracts';
@@ -18,7 +18,7 @@ import { entryTitle, readVersion } from '@hub/vcs';
 import type { AccessResource } from '../access/index.js';
 import { platformStatusOf } from '../identity/platform.js';
 import { isCompanyPrivateEntry } from '../repositories/index.js';
-// Not in the repositories index: the cached registry the repository reads use (WP-08).
+// Not in the repositories index: the cached registry the repository reads use.
 import { registryFor } from '../repositories/registry.js';
 import { defineService } from '../service/index.js';
 import {
@@ -49,7 +49,7 @@ export interface IndustryPackEntry {
   authorship?: Authorship;
 }
 
-/** One piece of industry knowledge (C9 IndustryKnowledge), with where it came from. */
+/** One piece of industry knowledge (IndustryKnowledge), with where it came from. */
 export interface IndustryKnowledge {
   entry: IndustryPackEntry;
   packRepositoryId: string;
@@ -65,7 +65,7 @@ export interface IndustryKnowledge {
   /** The pack entry at its release: the source of everything surfaced. */
   source: PackEntrySource;
   /**
-   * C4 provenance as surfaced: basis industry-knowledge; sources the pack entry first, then any
+   * Provenance as surfaced: basis industry-knowledge; sources the pack entry first, then any
    * outside publications the entry cites. The pack's own company material is never passed on.
    */
   provenance: EntryProvenance;
@@ -249,10 +249,10 @@ const isKnowledgeCursor = (value: unknown): value is KnowledgeCursor =>
   typeof (value as KnowledgeCursor).entry === 'string';
 
 /**
- * Industry knowledge relevant to the company (C9 listIndustryKnowledge), a page at a time. It
- * belongs with the Company Brain, so it needs brain.view: only the organisation's own members
- * (and agents acting for them) can list it; anyone else gets NOT_FOUND. A company with no
- * industry gets an empty list.
+ * Industry knowledge relevant to the company (listIndustryKnowledge), a page at a time. It belongs
+ * with the Company Brain, so it needs brain.view: only the organisation's own members (and agents
+ * acting for them) can list it; anyone else gets NOT_FOUND. A company with no industry gets an
+ * empty list.
  */
 export const listIndustryKnowledge = defineService<
   ListIndustryKnowledgeInput,

@@ -1,6 +1,6 @@
 /**
- * C10 Errors. One shape everywhere: services throw HubError; the API, MCP and screens show it.
- * Messages are plain language, written for an executive, and never contain another organisation's data.
+ * Errors. One shape everywhere: services throw HubError; the API, MCP and screens show it. Messages
+ * are plain language, written for an executive, and never contain another organisation's data.
  */
 
 export const CONTRACT_VERSION_ERRORS = '1.0.0';

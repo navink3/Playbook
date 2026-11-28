@@ -1,7 +1,7 @@
 /**
- * Security review S-07 (change request 047): the migration role owns the audit log and can switch
- * off its guards. The hourly copies to the file store, and the check against them, make any
- * change, deletion or later addition show. Runs on a test database and a temporary folder.
+ * The migration role owns the audit log and can switch off its guards. The hourly copies to the
+ * file store, and the check against them, make any change, deletion or later addition show. Runs on
+ * a test database and a temporary folder.
  */
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -55,7 +55,7 @@ async function addRows(n: number, action = 'test.action'): Promise<number[]> {
 
 const options = () => ({ auditUrl: tdb.auditUrl, storage });
 
-describe('S-07: the audit log is copied each hour and checked against the copies', () => {
+describe('the audit log is copied each hour and checked against the copies', () => {
   it('copies new rows once, in a chain, and the check finds nothing wrong', async () => {
     const ids = await addRows(3);
     const first = await copyAllAuditRows({ ...options(), now: later() });

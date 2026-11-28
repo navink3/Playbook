@@ -1,8 +1,8 @@
 /**
- * The automation spec validator (C5, WP-26): no unsafe or malformed automation can be stored as
- * valid. A spec is checked against the C5 JSON Schema, then against every rule in
- * AUTOMATION_RULES. A company automation (concrete) is checked as an actor, against the app
- * actions their organisation has connected and allowed; a recipe template is checked without one.
+ * The automation spec validator: no unsafe or malformed automation can be stored as valid. A spec
+ * is checked against the JSON Schema, then against every rule in AUTOMATION_RULES. A company
+ * automation (concrete) is checked as an actor, against the app actions their organisation has
+ * connected and allowed; a recipe template is checked without one.
  */
 import { HubError, type Actor, type AutomationSpec } from '@hub/contracts';
 import type { Database } from '@hub/db';
@@ -12,7 +12,7 @@ import { checkRules, freezeSpec, type ResolveBinding, type ValidatedStep } from 
 import { checkStructure } from './structure.js';
 import { loadToolAccess, type ToolAccess } from './tools.js';
 
-/** When a schedule next starts a run (change request 042). */
+/** When a schedule next starts a run. */
 export { nextScheduledTime } from './next-run.js';
 
 /** A spec that passed every check, with what the checks found. Frozen. */
@@ -121,7 +121,7 @@ export function requireValidSpec(validation: SpecValidation): ValidatedSpec {
   throw specInvalidError(validation.issues);
 }
 
-/** The C9 ValidationResult shape (validateAutomation): whether it is valid, and every issue. */
+/** The ValidationResult shape (validateAutomation): whether it is valid, and every issue. */
 export function validationResultForApi(validation: SpecValidation): {
   valid: boolean;
   issues: { rule: string; stepId?: string; message: string; field: string; code: string }[];

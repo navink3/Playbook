@@ -1,7 +1,6 @@
 /**
- * WP-20 acceptance tests: notifications. Everything runs through the core services as hub_app;
- * the notification rows are then read as the owner, so the tests see exactly what was stored in
- * each organisation.
+ * Notifications. Everything runs through the core services as hub_app; the notification rows are
+ * then read as the owner, so the tests see exactly what was stored in each organisation.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { SCREENS } from '@hub/contracts';
@@ -49,7 +48,7 @@ function summary(rows: NotificationRow[]) {
 }
 
 describe('notifications', () => {
-  it("1. A release notifies the right members of every fork's organisation and no one else", async () => {
+  it("A release notifies the right members of every fork's organisation and no one else", async () => {
     const { repository, releaseId } = await source();
     const forkA = await h.forkInto(h.outside.editor, repository, releaseId);
     const forkB = await h.forkInto(h.third.owner, repository, releaseId);
@@ -108,7 +107,7 @@ describe('notifications', () => {
     });
   });
 
-  it("2. A notification never contains another organisation's data", async () => {
+  it("A notification never contains another organisation's data", async () => {
     const { repository, releaseId } = await source();
     const forkId = await h.forkInto(h.outside.editor, repository, releaseId);
     const change = await h.draft(h.outside.editor, forkId, [principle('Review prices quarterly')]);
@@ -183,7 +182,7 @@ describe('notifications', () => {
     expect((await h.notifications({ orgId: h.outside.id })).length).toBe(count);
   });
 
-  it('3. Preferences are respected', async () => {
+  it('Preferences are respected', async () => {
     const { repository, releaseId } = await source();
     const forkId = await h.forkInto(h.outside.editor, repository, releaseId);
     const o = h.outside;
@@ -241,7 +240,7 @@ describe('notifications', () => {
     expect(own.map((r) => [r.event, r.emailed_at])).toEqual([['release.published', null]]);
   });
 
-  it('4. Email arrives in Mailpit with a working link', async () => {
+  it('Email arrives in Mailpit with a working link', async () => {
     const { repository, releaseId } = await source();
     const forkId = await h.forkInto(h.outside.editor, repository, releaseId);
     await createRelease(h.db, h.org.approver, { repositoryId: repository.id, version: '2.0' });
@@ -253,7 +252,7 @@ describe('notifications', () => {
     expect(email.html).toContain(`href="${link}"`);
     expect(email.text).toContain(`${TEST_APP_URL}/inbox`);
 
-    // The link opens a C10 screen, about something the recipient can open.
+    // The link opens a standard screen, about something the recipient can open.
     const path = new URL(link).pathname;
     const screen = SCREENS.find((s) =>
       new RegExp(`^${s.path.replace(/\[[^\]]+\]/g, '[^/]+')}$`).test(path),

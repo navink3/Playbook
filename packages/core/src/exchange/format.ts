@@ -1,6 +1,6 @@
 /**
- * The exchange format (WP-23): a repository version as a folder of Markdown files with
- * structured headers, so it can be read, kept in any file store and brought back exactly.
+ * The exchange format: a repository version as a folder of Markdown files with structured headers,
+ * so it can be read, kept in any file store and brought back exactly.
  *
  *   <slug>/hub.yaml                                  what was exported: repository, version, tree
  *   <slug>/README.md                                 a note for people opening the folder
@@ -15,9 +15,9 @@
  *   The field's Markdown, exactly.
  *   <!-- hub:end instructions -->
  *
- * Everything else below the header (the title, headings, the note) is for reading and is ignored
- * on import. The header and the marked fields are the entry, so exporting and importing a version
- * gives the same entries, byte for byte, and therefore the same tree identity (C3).
+ * Everything else below the header (the title, headings, the note) is for reading and is ignored on
+ * import. The header and the marked fields are the entry, so exporting and importing a version
+ * gives the same entries, byte for byte, and therefore the same tree identity.
  */
 import {
   AI_INVOLVEMENT,

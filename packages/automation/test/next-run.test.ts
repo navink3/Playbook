@@ -1,6 +1,6 @@
 /**
- * When a schedule next starts a run (change request 042): in the schedule's own time zone, across
- * daylight saving changes, with cron's day rules.
+ * When a schedule next starts a run: in the schedule's own time zone, across daylight saving
+ * changes, with cron's day rules.
  */
 import { describe, expect, it } from 'vitest';
 import { nextScheduledTime } from '../src/validate/validate.js';

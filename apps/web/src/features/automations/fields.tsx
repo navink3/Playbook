@@ -128,7 +128,7 @@ const VALUE_MODES: { value: ValueMode; label: string }[] = [
   { value: 'formula', label: 'Worked out with a formula' },
 ];
 
-/** A C5 Value: plain text written here, or a formula worked out when it runs. */
+/** A Value: plain text written here, or a formula worked out when it runs. */
 export function ValueField({
   label,
   value,

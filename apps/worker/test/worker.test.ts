@@ -1,7 +1,7 @@
 /**
- * The worker end to end (WP-29): runs go through the real job queue (pg-boss in hub_jobs), from
- * being started to their end, through approvals, retries that wait for their timer, and the
- * automations that follow another one.
+ * The worker end to end: runs go through the real job queue (pg-boss in hub_jobs), from being
+ * started to their end, through approvals, retries that wait for their timer, and the automations
+ * that follow another one.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { decideApproval, getRun, listPendingApprovals, listRuns, startRun } from '@hub/core';
@@ -32,7 +32,7 @@ const finished = (runId: string) =>
 
 beforeAll(async () => {
   h = await createRunnerHarness();
-  org = await h.organisation('WP-29 Worker Brewery');
+  org = await h.organisation('Worker Brewery');
   worker = await startWorker({
     db: h.db,
     executors: testExecutors(calls),
@@ -48,7 +48,7 @@ afterAll(async () => {
   await h?.close();
 });
 
-describe('WP-29 worker', () => {
+describe('worker', () => {
   it('picks up a run, waits at its approval, and finishes it once approved', async () => {
     const automation = await h.automation(
       org,

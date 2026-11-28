@@ -10,10 +10,11 @@ REVOKE INSERT, UPDATE, DELETE ON organization, member, invitation FROM hub_app;
 GRANT USAGE ON SCHEMA public TO hub_auth;
 GRANT SELECT, INSERT, UPDATE, DELETE ON "user", session, account, verification, organization, member, invitation TO hub_auth;
 
--- Append-only audit log for the application. WP-06 adds a trigger as a second guard.
+-- Append-only audit log for the application. A trigger adds a second guard
+-- (rls/0003-audit-append-only.sql).
 REVOKE UPDATE, DELETE ON audit_log FROM hub_app;
 
--- Policy helper functions (WP-01) are owned by hub_rls and may read anything they need.
+-- Policy helper functions are owned by hub_rls and may read anything they need.
 GRANT USAGE, CREATE ON SCHEMA public TO hub_rls;
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO hub_rls;
 REVOKE ALL ON "user", session, account, verification FROM hub_rls;

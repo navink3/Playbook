@@ -1,8 +1,8 @@
 /**
- * The scan's rules (change request 043), with no database access and no AI: how well each thing
- * the company has answers a playbook's data requirement, and what that makes of the playbook as a
- * whole. A requirement takes the best of the company's candidates, so adding company data can
- * only raise a requirement, and a playbook's fit, never lower them.
+ * The scan's rules, with no database access and no AI: how well each thing the company has answers
+ * a playbook's data requirement, and what that makes of the playbook as a whole. A requirement
+ * takes the best of the company's candidates, so adding company data can only raise a requirement,
+ * and a playbook's fit, never lower them.
  */
 import type {
   Candidate,

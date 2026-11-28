@@ -1,9 +1,9 @@
 /**
- * Automations (C9 Automations) to core/automations (WP-31): the life cycle of a company's
- * automations, from a draft through a test run and approval to being switched on. Automations are
- * company-private: outside the organisation every operation is NOT_FOUND. The organisation's pause
- * switch is here too (change request 027). Generating automations
- * and recommendations (generateAutomation, listAutomationRecommendations) are WP-33's.
+ * Automations (Automations) to core/automations: the life cycle of a company's automations, from a
+ * draft through a test run and approval to being switched on. Automations are company-private:
+ * outside the organisation every operation is NOT_FOUND. The organisation's pause switch is here
+ * too. Generating automations and recommendations (generateAutomation,
+ * listAutomationRecommendations) are mapped in automation-generation.ts.
  */
 import {
   activateAutomation,
@@ -33,7 +33,7 @@ import { operations } from '../types';
 import { paged, sameOrganisation } from '../wire';
 import { wireRun } from './runs';
 
-/** C9 Automation: its latest run in the Run shape. */
+/** Automation: its latest run in the Run shape. */
 export function wireAutomation(automation: AutomationView) {
   const { lastRun, ...rest } = automation;
   return { ...rest, ...(lastRun ? { lastRun: wireRun(lastRun) } : {}) };
@@ -77,7 +77,7 @@ export const automationOperations = operations({
     },
   },
 
-  // Change request 042: how automations are doing, and their goals.
+  // How automations are doing, and their goals.
   listAutomationProgress: {
     handle: async ({ db, actor, path, query, options }) => {
       sameOrganisation(path.orgId, actor.orgId);
@@ -209,7 +209,7 @@ export const automationOperations = operations({
       wireAutomation(await retireAutomation(db, actor, id(path), options)),
   },
 
-  // The organisation's pause switch (change request 027 A): owners and admins only.
+  // The organisation's pause switch: owners and admins only.
   pauseOrganisationAutomations: {
     handle: ({ db, actor, path, options }) => {
       sameOrganisation(path.orgId, actor.orgId);
@@ -226,10 +226,10 @@ export const automationOperations = operations({
 });
 
 /**
- * The C9 MCP tools for automations (packages/contracts/api/mcp-tools.json), each calling exactly
- * one operation above. They appear in the MCP server once their operation is mapped. Approving,
- * switching on, pausing and retiring have no MCP tool (C9 point 6); generate_automation is
- * WP-33's.
+ * The MCP tools for automations (packages/contracts/api/mcp-tools.json), each calling exactly one
+ * operation above. They appear in the MCP server once their operation is mapped. Approving,
+ * switching on, pausing and retiring have no MCP tool; generate_automation is mapped in
+ * automation-generation.ts.
  */
 export const AUTOMATION_MCP_TOOLS = {
   list_automations: 'listAutomations',

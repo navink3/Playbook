@@ -1,8 +1,8 @@
 /**
- * Validation of data crossing the connector boundary (C6 rules 6 and 7): tool inputs before a
- * call, tool outputs after it, and output that a tool imports as entries. All of it goes through
- * the ontology: the C1 compiled schema, the type registry's units and industries, and
- * validateEntry for imported entries. Issues are C10 issues with field paths.
+ * Validation of data crossing the connector boundary: tool inputs before a call, tool outputs after
+ * it, and output that a tool imports as entries. All of it goes through the ontology: the metamodel
+ * compiled schema, the type registry's units and industries, and validateEntry for imported
+ * entries. Issues are standard issues with field paths.
  */
 import {
   compileEntrySchema,
@@ -54,8 +54,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /**
- * Every issue with `data` against a tool's fields (C1 field kinds, units and industries from the
- * registry). Empty when valid. References are checked for shape only: data from outside a
+ * Every issue with `data` against a tool's fields (metamodel field kinds, units and industries from
+ * the registry). Empty when valid. References are checked for shape only: data from outside a
  * repository cannot point at an entry in it.
  */
 export function validateFields(

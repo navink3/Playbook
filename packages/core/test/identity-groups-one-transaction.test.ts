@@ -1,8 +1,8 @@
 /**
- * Review after Wave 3, finding 7: a portfolio invitation, or a removal, is written into the other
- * organisation in the same transaction as its audit rows, on one database connection. Before the
- * fix the write ran in a second transaction opened inside the first, so it committed on its own
- * and needed two connections at once: with only one, the call waited for ever.
+ * A portfolio invitation, or a removal, is written into the other organisation in the same
+ * transaction as its audit rows, on one database connection. Before the fix the write ran in a
+ * second transaction opened inside the first, so it committed on its own and needed two connections
+ * at once: with only one, the call waited for ever.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createDatabase } from '@hub/db';
@@ -43,7 +43,7 @@ function within<T>(ms: number, promise: Promise<T>): Promise<T> {
   ]);
 }
 
-describe('review finding 7: writes into another organisation share one transaction', () => {
+describe('writes into another organisation share one transaction', () => {
   it('invites and removes with a single database connection', async () => {
     const fund = await h.createOwnedOrganisation('One Connection Fund');
     const company = await h.createOwnedOrganisation('One Connection Company');

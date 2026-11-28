@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Ontology engine: type registry, validation, units. WP-02.",
+  "description": "Ontology engine: type registry, validation, units.",
   "exports": {
     ".": "./src/index.ts"
   },

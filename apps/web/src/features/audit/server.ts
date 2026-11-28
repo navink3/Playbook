@@ -7,7 +7,7 @@ import { listMyOrganizations } from '@hub/core';
 import { currentOrganisation, currentPerson } from '../identity/server';
 import { mayReadAuditLog } from './access';
 
-/** True for owners and admins of the organisation the person is working in (C7 audit.view). */
+/** True for owners and admins of the organisation the person is working in (audit.view). */
 export const mayReadAuditLogHere = cache(async (): Promise<boolean> => {
   const person = await currentPerson();
   if (!person) return false;

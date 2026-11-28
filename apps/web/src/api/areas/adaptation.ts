@@ -1,12 +1,11 @@
 /**
- * Adapting a fork to the company (C9 Adaptation) to core/adaptation (WP-25). Adaptation is
- * company work: outside the forking organisation every operation is NOT_FOUND. Data links are
- * company-private entries in the fork; people may write them to the main version or a draft, and
- * AI agents must name a draft they own. Proposing customisations asks a model through the AI
- * gateway and answers with the change request a person reviews; without a model it is
- * AI_NOT_CONNECTED, and the fork is adapted by hand. Settings and declining one proposed
- * customisation follow the same rules through core/adaptation (change request 029), as the screen
- * does.
+ * Adapting a fork to the company (Adaptation) to core/adaptation. Adaptation is company work:
+ * outside the forking organisation every operation is NOT_FOUND. Data links are company-private
+ * entries in the fork; people may write them to the main version or a draft, and AI agents must
+ * name a draft they own. Proposing customisations asks a model through the AI gateway and answers
+ * with the change request a person reviews; without a model it is AI_NOT_CONNECTED, and the fork is
+ * adapted by hand. Settings and declining one proposed customisation follow the same rules through
+ * core/adaptation, as the screen does.
  */
 import {
   clearParameterValue,
@@ -20,7 +19,7 @@ import {
 } from '@hub/core';
 import { operations } from '../types';
 
-/** C9 ChangeRequest, with the customisations it holds, each with its basis and sources. */
+/** ChangeRequest, with the customisations it holds, each with its basis and sources. */
 function wireProposal(out: ProposeCustomisationsOutput) {
   const { contributor: _contributor, reviewPolicy: _reviewPolicy, ...request } = out.changeRequest;
   return { ...request, customisations: out.customisations, dropped: out.dropped };
@@ -131,11 +130,10 @@ export const adaptationOperations = operations({
 });
 
 /**
- * The C9 MCP tools for adaptation (packages/contracts/api/mcp-tools.json), each calling exactly
- * one operation above. The MCP server (WP-23) is built at the same time in apps/web/src/mcp; at
- * integration it registers these tools through these operations, with the same token sign-in,
- * scopes and rate limits as the REST API. unlinkRequirement, clearParameterValue and
- * declineCustomisation have no MCP tool in C9.
+ * The MCP tools for adaptation (packages/contracts/api/mcp-tools.json), each calling exactly one
+ * operation above. The MCP server (apps/web/src/mcp) registers these tools through these
+ * operations, with the same token sign-in, scopes and rate limits as the REST API.
+ * unlinkRequirement, clearParameterValue and declineCustomisation have no MCP tool in
  */
 export const ADAPTATION_MCP_TOOLS = {
   get_adaptation: 'getAdaptation',

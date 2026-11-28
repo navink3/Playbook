@@ -1,4 +1,4 @@
-/** Internal helpers for building C10 validation errors. */
+/** Internal helpers for building standard validation errors. */
 import {
   HubError,
   ISSUE_CODES,

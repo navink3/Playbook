@@ -1,8 +1,8 @@
 /**
- * The Opportunities screens (change request 043), as server components: every playbook the
- * company can see, ranked by how well what the Hub knows about the company fits it; and one
- * playbook with each thing it needs, what of the company's matches it, the cautions and the
- * automations it could switch on. Nothing is stored; each visit works it out again.
+ * The Opportunities screens, as server components: every playbook the company can see, ranked by
+ * how well what the Hub knows about the company fits it; and one playbook with each thing it needs,
+ * what of the company's matches it, the cautions and the automations it could switch on. Nothing is
+ * stored; each visit works it out again.
  */
 import Link from 'next/link';
 import { notFound } from 'next/navigation';

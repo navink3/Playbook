@@ -1,9 +1,9 @@
 /**
- * The history screens (WP-13), as server components: the version timeline, one version exactly as
- * it was, compare, the releases list and the history of one entry. Route files under app/ only
- * render these. Every read goes through @hub/core with the request's actor; anything the actor
- * cannot see is the not-found screen, never "forbidden". Outside the owning organisation history
- * is the list of releases and compare works between releases only (C3 VISIBILITY_RULES).
+ * The history screens, as server components: the version timeline, one version exactly as it was,
+ * compare, the releases list and the history of one entry. Route files under app/ only render
+ * these. Every read goes through @hub/core with the request's actor; anything the actor cannot see
+ * is the not-found screen, never "forbidden". Outside the owning organisation history is the list
+ * of releases and compare works between releases only (VISIBILITY_RULES).
  */
 import type { ReactNode } from 'react';
 import Link from 'next/link';
@@ -72,8 +72,8 @@ function param(params: Record<string, string | string[] | undefined>, name: stri
 }
 
 /**
- * The heading of a screen inside the repository frame (WP-12), which already holds the page's
- * main heading and the way back to the repository: a second-level heading, no breadcrumbs.
+ * The heading of a screen inside the repository frame, which already holds the page's main heading
+ * and the way back to the repository: a second-level heading, no breadcrumbs.
  */
 function PageHeader({
   title,
@@ -480,8 +480,8 @@ export async function CompareScreen({
   const db = appDatabase();
   const repositoryId = ctx.repository.id;
 
-  // What can be compared: every version on the main line, or outside the organisation the
-  // releases (C3: compare between releases only).
+  // What can be compared: every version on the main line, or outside the organisation the releases
+  // (compare between releases only).
   let options: VersionOption[];
   if (ctx.insider) {
     const versions = await orNotFound(listVersions(db, ctx.actor, { repositoryId, limit: 200 }));

@@ -1,8 +1,8 @@
 /**
- * Steps that read and work things out (C5 risk "read"): read data, calculate, rule, choose a
- * path and for each. None of them changes anything, so a test run runs them as a live run does.
- * For choose-a-path and for-each the executor gives the decision or the items, and the runner
- * follows them (WP-29).
+ * Steps that read and work things out (risk "read"): read data, calculate, rule, choose a path and
+ * for each. None of them changes anything, so a test run runs them as a live run does. For
+ * choose-a-path and for-each the executor gives the decision or the items, and the runner follows
+ * them.
  */
 import { HubError, validationError, type StepExecutor, type StepResult } from '@hub/contracts';
 import { guarded } from './results.js';
@@ -13,7 +13,7 @@ export const readDataStep: StepExecutor<'read-data'> = {
   kind: 'read-data',
   execute: (step, ctx) =>
     guarded(ctx, async () => {
-      // C5 1.1.0 (change request 028): a read gives the sources the value came from.
+      // A read gives the sources the value came from.
       const read = await ctx.services.readBinding(step.config.source);
       let value = read.value;
       const sources = read.sources;
@@ -29,7 +29,7 @@ export const readDataStep: StepExecutor<'read-data'> = {
             },
           ]);
         const kept: unknown[] = [];
-        // The filter is worked out once per row, with `row` the row being checked (WP-26).
+        // The filter is worked out once per row, with `row` the row being checked.
         for (const row of value) {
           if (ctx.signal.aborted) throw new HubError('LIMIT_REACHED');
           if (holds(await ctx.services.evaluate(filter, scopeOf(ctx, { row })), '/config/filter'))

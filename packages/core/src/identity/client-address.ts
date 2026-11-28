@@ -1,21 +1,21 @@
 /**
- * The visitor's network address, worked out in one place (security review S-01) for core's
- * sign-in limits, the REST API and the MCP endpoint, and handed to Better Auth.
+ * The visitor's network address, worked out in one place for core's sign-in limits, the REST API
+ * and the MCP endpoint, and handed to Better Auth.
  *
  * TRUSTED_PROXY_HOPS says how many web servers in front of the Hub add the address they saw to
  * the end of X-Forwarded-For (Caddy, nginx with $proxy_add_x_forwarded_for, a load balancer).
  * With N hops, the visitor is the N-th address from the right: everything to its left was
  * written by the visitor and is never trusted.
  *
- * With 0 (the default) no forwarding header is trusted at all, and the visitor is the
- * connection's own address. Next.js gives the application no way to read that (it only puts it
- * into X-Forwarded-For when the visitor did not send one, so the two cannot be told apart), so the
+ * With 0 (the default) no forwarding header is trusted at all, and the visitor is the connection's
+ * own address. Next.js gives the application no way to read that (it only puts it into
+ * X-Forwarded-For when the visitor did not send one, so the two cannot be told apart), so the
  * server reads it itself: readConnectionAddresses(), called once at start-up (instrumentation.ts),
  * writes each request's connection address into CONNECTION_ADDRESS_HEADER before Next.js sees the
  * request, replacing whatever a visitor sent under that name. Without the hook (a test, another
- * runtime) the header is never trusted and every visitor counts as the one shared, unknown
- * address. A hosted copy behind an HTTPS server sets TRUSTED_PROXY_HOPS=1, as there the
- * connection is always the proxy's (docs/operations/hosting.md).
+ * runtime) the header is never trusted and every visitor counts as the one shared, unknown address.
+ * A hosted copy behind an HTTPS server sets TRUSTED_PROXY_HOPS=1, as there the connection is always
+ * the proxy's.
  *
  * An address that cannot be worked out is null, and every limit counts null as one shared
  * address (UNKNOWN_ADDRESS), never as "no limit".

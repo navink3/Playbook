@@ -1,9 +1,8 @@
 /**
- * Browser tests for change request 008: entry types read as stored (a type published as data is
- * offered at once, checkpoint 2 check 3), the rich-text editor in the entry editor, and sources
- * resolved for the reader on the entry screen. People sign up through the screens; set-up beyond
- * that goes through @hub/core (and @hub/ontology's registerType for the operator), as the other
- * browser tests do.
+ * Browser tests for entry types read as stored (a type published as data is offered at once), the
+ * rich-text editor in the entry editor, and sources resolved for the reader on the entry screen.
+ * People sign up through the screens; set-up beyond that goes through @hub/core (and
+ * @hub/ontology's registerType for the operator), as the other browser tests do.
  */
 import { createRequire } from 'node:module';
 import { test, type Page } from '@playwright/test';
@@ -48,7 +47,7 @@ async function axeViolations(page: Page) {
 
 /**
  * Makes a person's organisation a Hub operator. Being an operator is platform data that no screen
- * sets yet (WP-35), so this one row is written with the owner connection, as the service tests do.
+ * sets yet, so this one row is written with the owner connection, as the service tests do.
  */
 async function makeOperator(orgId: string) {
   const owner = createDatabase(process.env.DATABASE_MIGRATION_URL!, { max: 1 });

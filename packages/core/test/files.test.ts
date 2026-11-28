@@ -1,6 +1,6 @@
 /**
- * Documents (WP-09): storage, upload checks and text extraction, as hub_app against real
- * PostgreSQL. Acceptance tests 3, 5 and 6. Storage is a temporary folder, never ./storage.
+ * Documents: storage, upload checks and text extraction, as hub_app against real PostgreSQL.
+ * Storage is a temporary folder, never ./storage.
  */
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
@@ -78,7 +78,7 @@ async function filesOnDisk(): Promise<string[]> {
 }
 
 describe('storage', () => {
-  it('3. A crafted file name or key cannot write or read outside the storage root', async () => {
+  it('A crafted file name or key cannot write or read outside the storage root', async () => {
     const root = join(storageRoot.root, 'store');
     const outside = join(storageRoot.root, 'outside');
     await mkdir(outside, { recursive: true });
@@ -159,7 +159,7 @@ describe('storage', () => {
 });
 
 describe('upload checks', () => {
-  it('5. Oversized and disallowed files (including a renamed executable) are refused with a clear error', async () => {
+  it('Oversized and disallowed files (including a renamed executable) are refused with a clear error', async () => {
     const before = (await storedFiles(orgA)).length;
     const onDiskBefore = (await filesOnDisk()).length;
 
@@ -289,7 +289,7 @@ describe('upload checks', () => {
 });
 
 describe('text extraction', () => {
-  it('6. Text extracted from a PDF, a Word file and a text file matches the fixtures, and a source location (start, end, page) reads back the right excerpt', async () => {
+  it('Text extracted from a PDF, a Word file and a text file matches the fixtures, and a source location (start, end, page) reads back the right excerpt', async () => {
     const pdf = await uploadFile(h.db, editorA, {
       fileName: 'Margin review.pdf',
       bytes: makePdf(PDF_PAGES),
@@ -384,7 +384,7 @@ describe('text extraction', () => {
   });
 });
 
-describe('listing documents (change request 020)', () => {
+describe('listing documents', () => {
   it("lists the organisation's documents newest first, a page at a time, without spreadsheets or removed files, and nothing to anyone else", async () => {
     const org = await h.createOrganisation({ name: 'Charlie' });
     const editor = await h.createMember(org, 'editor');

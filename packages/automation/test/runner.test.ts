@@ -1,6 +1,6 @@
 /**
- * WP-29 acceptance tests: the automation runner, against real PostgreSQL, with test step
- * executors standing in for WP-30's.
+ * The automation runner, against real PostgreSQL, with test step executors standing in for the
+ * built-in ones.
  */
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
@@ -47,15 +47,15 @@ async function refusal(promise: Promise<unknown>): Promise<HubError> {
 
 beforeAll(async () => {
   h = await createRunnerHarness();
-  org = await h.organisation('WP-29 Runner Joinery');
+  org = await h.organisation('Runner Joinery');
 });
 
 afterAll(async () => {
   await h?.close();
 });
 
-describe('WP-29 automation runner: acceptance', () => {
-  it('1. An unapproved spec is refused', async () => {
+describe('automation runner: acceptance', () => {
+  it('An unapproved spec is refused', async () => {
     const s = script();
     const runner = createRunner({ executors: testExecutors(s) });
     const workflow = spec('Weekly totals', [calc('total', '2 + 3'), note('tell', 'Totals ready')]);
@@ -113,7 +113,7 @@ describe('WP-29 automation runner: acceptance', () => {
     expect(s.calls.get('tell')).toBeUndefined();
   });
 
-  it('2. After a crash mid-run, the run resumes and repeats no completed step', async () => {
+  it('After a crash mid-run, the run resumes and repeats no completed step', async () => {
     const workflow = spec('Month end', [
       note('first', 'Starting month end'),
       calc('slow', '40 + 2'),
@@ -181,7 +181,7 @@ describe('WP-29 automation runner: acceptance', () => {
     }
   });
 
-  it('3. A run waits at an approval until decided', async () => {
+  it('A run waits at an approval until decided', async () => {
     const s = script();
     const runner = createRunner({ executors: testExecutors(s) });
     const workflow = spec('Supplier payment run', [
@@ -259,7 +259,7 @@ describe('WP-29 automation runner: acceptance', () => {
     expect(s.calls.get('pay')).toBe(1);
   });
 
-  it('4. Retries and failures are in the run record', async () => {
+  it('Retries and failures are in the run record', async () => {
     const s = script();
     const runner = createRunner({ executors: testExecutors(s) });
     s.failTimes.set('fetch', 2);
@@ -341,7 +341,7 @@ describe('WP-29 automation runner: acceptance', () => {
     expect(Math.abs(Date.parse(timers[0].start_after) - at)).toBeLessThan(2_000);
   });
 
-  it('5. A schedule fires once per period', async () => {
+  it('A schedule fires once per period', async () => {
     const s = script();
     const runner = createRunner({ executors: testExecutors(s) });
     const workflow = spec('Hourly stock check', [calc('stock', '7')], {
@@ -408,7 +408,7 @@ describe('WP-29 automation runner: acceptance', () => {
     );
   });
 
-  it('6. The pause switch stops new steps immediately', async () => {
+  it('The pause switch stops new steps immediately', async () => {
     const s = script();
     const runner = createRunner({ executors: testExecutors(s) });
     const workflow = spec('Invoice chasing', [
@@ -428,10 +428,10 @@ describe('WP-29 automation runner: acceptance', () => {
     expect(statuses(await h.stepRows(run.id))).toEqual(['one:1:succeeded']);
     expect(s.calls.get('two')).toBeUndefined();
 
-    // Per organisation (change request 027 A): the organisation's own switch, held in its
-    // settings, stops every run under way before its next step and refuses new live runs. Only
-    // owners and admins may use it, and each automation keeps its own state underneath.
-    const other = await h.organisation('WP-29 Runner Paused Bakery');
+    // Per organisation: the organisation's own switch, held in its settings, stops every run under
+    // way before its next step and refuses new live runs. Only owners and admins may use it, and
+    // each automation keeps its own state underneath.
+    const other = await h.organisation('Runner Paused Bakery');
     const first = await h.automation(other, workflow);
     const second = await h.automation(other, workflow);
     const pausedAlready = await h.automation(other, workflow, { state: 'paused' });

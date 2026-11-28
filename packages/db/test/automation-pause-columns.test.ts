@@ -1,7 +1,7 @@
 /**
- * Change request 027 A and B (C8 1.4.0, migration 0001): the organisation's pause switch in
- * organization_settings and why an automation is paused, under the row-level security the tables
- * already have: an organisation sets only its own switch.
+ * And B (migration 0001): the organisation's pause switch in organization_settings and why an
+ * automation is paused, under the row-level security the tables already have: an organisation sets
+ * only its own switch.
  */
 import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
@@ -12,7 +12,7 @@ import { createDatabase, withActor } from '../src/client/index.js';
 import { organizationSettings } from '../src/schema/index.js';
 import { createTestDatabase, type TestDatabase } from '../src/testing.js';
 
-describe('C8 1.4.0: the organisation pause switch and paused reasons (change request 027)', () => {
+describe('the organisation pause switch and paused reasons', () => {
   let tdb: TestDatabase;
   let owner: pg.Client;
   let app: ReturnType<typeof createDatabase>;

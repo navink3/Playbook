@@ -29,7 +29,7 @@ function iso(value: string): string {
   return new Date(value).toISOString();
 }
 
-/** The C6 Connection, as services and the API return it. */
+/** The Connection, as services and the API return it. */
 export function toConnection(row: ConnectionRecord): Connection {
   return {
     id: row.id,

@@ -1,7 +1,7 @@
 /**
- * Automation generation (WP-33, C9 generateAutomation and listAutomationRecommendations): draft
- * automations proposed from a recipe of an adapted playbook or a description, each checked by the
- * C5 validator before anyone sees it, and the recipes a company's linked data makes possible.
+ * Automation generation (generateAutomation and listAutomationRecommendations): draft automations
+ * proposed from a recipe of an adapted playbook or a description, each checked by the Validator
+ * before anyone sees it, and the recipes a company's linked data makes possible.
  */
 export {
   GENERATION_PURPOSE,

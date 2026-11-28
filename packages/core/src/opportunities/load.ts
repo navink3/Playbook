@@ -1,8 +1,8 @@
 /**
- * What the scan reads (change request 043), as the actor, so row-level security decides what it
- * may see: the company's own inventory (Company Brain entries, dataset columns, connected apps'
- * read tools, described by names, kinds and units only, never rows and never a call to an app),
- * and the latest release of each playbook it can see in the Library.
+ * What the scan reads, as the actor, so row-level security decides what it may see: the company's
+ * own inventory (Company Brain entries, dataset columns, connected apps' read tools, described by
+ * names, kinds and units only, never rows and never a call to an app), and the latest release of
+ * each playbook it can see in the Library.
  */
 import { and, desc, eq, inArray, ne, sql } from 'drizzle-orm';
 import type {
@@ -333,7 +333,7 @@ export interface PlaybookReadOptions {
   only?: string;
   /**
    * For an outside AI tool (the MCP server): leave out every playbook whose publisher has turned
-   * off "allow export and outside AI tools" (change request 044).
+   * off "allow export and outside AI tools".
    */
   outsideTools?: boolean;
 }
@@ -395,10 +395,10 @@ type ReleaseNeeds = Pick<PlaybookNeeds, 'needs' | 'conditions' | 'recipes'>;
 const keptNeeds = new Map<string, ReleaseNeeds>();
 
 /**
- * What one release needs. A release never changes, so what it needs is worked out once and kept
- * by release and commit (review after the plumbing, progress and scan, finding 7). It is only
- * ever read for a release the actor's own query has just returned under row-level security, so
- * keeping it shared between organisations shows nobody anything they could not read themselves.
+ * What one release needs. A release never changes, so what it needs is worked out once and kept by
+ * release and commit. It is only ever read for a release the actor's own query has just returned
+ * under row-level security, so keeping it shared between organisations shows nobody anything they
+ * could not read themselves.
  */
 async function releaseNeeds(
   tx: Transaction,

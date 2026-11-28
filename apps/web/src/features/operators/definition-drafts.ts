@@ -1,8 +1,8 @@
 /**
- * What the definition builders edit: an entry type (C1) or an app's listing (C6) as plain form
- * values, and the definition each makes. The builders send the definition as JSON, which the
- * console's publish actions read like the structured text operators can still write by hand.
- * Core checks it as it checks every definition; nothing here decides what is allowed.
+ * What the definition builders edit: an entry type or an app's listing as plain form values, and
+ * the definition each makes. The builders send the definition as JSON, which the console's publish
+ * actions read like the structured text operators can still write by hand. Core checks it as it
+ * checks every definition; nothing here decides what is allowed.
  *
  * Safe for client components: no services, no contract data files.
  */
@@ -175,7 +175,7 @@ function put(target: Record<string, unknown>, key: string, value: unknown) {
   target[key] = value;
 }
 
-/** The C1 field a draft makes: only what its kind takes, nothing left empty. */
+/** The metamodel field a draft makes: only what its kind takes, nothing left empty. */
 export function fieldDefinition(field: FieldDraft): Record<string, unknown> {
   const out: Record<string, unknown> = {
     key: field.key.trim(),
@@ -240,7 +240,7 @@ export function fieldDefinition(field: FieldDraft): Record<string, unknown> {
   return out;
 }
 
-/** The C1 entry type definition a draft makes. */
+/** The metamodel entry type definition a draft makes. */
 export function typeDefinition(draft: TypeDraft): Record<string, unknown> {
   const out: Record<string, unknown> = {
     id: draft.id.trim(),
@@ -443,8 +443,8 @@ export function emptyApp(): AppDraft {
 }
 
 /**
- * The C6 definition a draft makes, with its tools as written (`tools` is the text, to be read on
- * the server like the rest of a definition written by hand).
+ * The connector definition a draft makes, with its tools as written (`tools` is the text, to be
+ * read on the server like the rest of a definition written by hand).
  */
 export function appDefinition(draft: AppDraft): Record<string, unknown> {
   const out: Record<string, unknown> = {

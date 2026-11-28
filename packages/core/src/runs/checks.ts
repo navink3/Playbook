@@ -1,6 +1,6 @@
 /**
- * The checks a run passes when it starts and again before every step (C5 lifecycle rule 4), and
- * the limits per organisation.
+ * The checks a run passes when it starts and again before every step (lifecycle rule 4), and the
+ * limits per organisation.
  */
 import { and, count, eq, gte, sql } from 'drizzle-orm';
 import {
@@ -22,12 +22,12 @@ export interface RunStop {
   error: { code: ErrorCode; message: string; stepId?: string };
 }
 
-/** The C7 action a run of this mode is taken under: running live, or testing. */
+/** The permission action a run of this mode is taken under: running live, or testing. */
 export function runAction(mode: RunMode): Action {
   return mode === 'live' ? 'automation.run-manual' : 'automation.test-run';
 }
 
-/** The C7 action that cancels a run of this mode. */
+/** The permission action that cancels a run of this mode. */
 export function cancelAction(mode: RunMode): Action {
   return mode === 'live' ? 'automation.pause' : 'automation.test-run';
 }
@@ -61,7 +61,7 @@ export async function loadAutomationResource(
   return row ? automationResource(row) : null;
 }
 
-/** The organisation's pause switch for its automations (C8 organization_settings, change request 027). */
+/** The organisation's pause switch for its automations (organization_settings). */
 export interface OrganisationPause {
   paused: boolean;
   pausedAt?: string;
@@ -89,9 +89,9 @@ export async function organisationPauseOf(
 }
 
 /**
- * Whether the organisation's automations are paused: its own pause switch is on (change request
- * 027), or an operator set its runs a day to 0 (organization_limits, C9 setLimits). Live runs then
- * do not start, and runs under way stop before their next step, as for a paused automation.
+ * Whether the organisation's automations are paused: its own pause switch is on, or an operator set
+ * its runs a day to 0 (organization_limits, setLimits). Live runs then do not start, and runs under
+ * way stop before their next step, as for a paused automation.
  */
 export async function organisationPaused(tx: Transaction, orgId: string): Promise<boolean> {
   if ((await organisationPauseOf(tx, orgId)).paused) return true;

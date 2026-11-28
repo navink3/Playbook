@@ -43,7 +43,7 @@ import { aiCalls, files } from './operations.js';
 
 const tsvector = customType<{ data: string }>({ dataType: () => 'tsvector' });
 
-// ------------------------------------------------------------ authoring (WP-24)
+// ------------------------------------------------------------ authoring
 
 export const captureSessions = pgTable(
   'capture_sessions',
@@ -129,7 +129,7 @@ export const extractionProposals = pgTable(
   (t) => [index('extraction_proposals_session_idx').on(t.sessionId)],
 );
 
-// ------------------------------------------------------------ adaptation (WP-25)
+// ------------------------------------------------------------ adaptation
 
 export const adaptations = pgTable('adaptations', {
   id: id(),
@@ -151,7 +151,7 @@ export const adaptations = pgTable('adaptations', {
   updatedAt: updatedAt(),
 });
 
-// ------------------------------------------------------------ answers (WP-28)
+// ------------------------------------------------------------ answers
 
 export const answerQueries = pgTable(
   'answer_queries',
@@ -175,7 +175,7 @@ export const answerQueries = pgTable(
   (t) => [index('answer_queries_org_idx').on(t.orgId, t.createdAt)],
 );
 
-// ------------------------------------------------------------ automations (WP-29 to WP-33)
+// ------------------------------------------------------------ automations
 
 export const automations = pgTable(
   'automations',
@@ -192,7 +192,7 @@ export const automations = pgTable(
     name: text('name').notNull(),
     state: automationState('state').notNull().default('draft'),
     invalidatedReason: text('invalidated_reason'),
-    /** Why it is paused (C5 PausedReason, change request 027); cleared when switched on again. */
+    /** Why it is paused (PausedReason); cleared when switched on again. */
     pausedReason: text('paused_reason').$type<PausedReason>(),
     /** The version that was tested, approved and is active. */
     testedCommitId: text('tested_commit_id'),
@@ -295,9 +295,8 @@ export const automationApprovals = pgTable(
 );
 
 /**
- * The goal a company set for one number an automation works out (change request 042): one per
- * automation, never part of its workflow, so setting one leaves the state, test run and approval
- * as they are.
+ * The goal a company set for one number an automation works out: one per automation, never part of
+ * its workflow, so setting one leaves the state, test run and approval as they are.
  */
 export const automationGoals = pgTable(
   'automation_goals',
@@ -345,7 +344,7 @@ export const reports = pgTable(
   (t) => [index('reports_org_idx').on(t.orgId, t.createdAt)],
 );
 
-// ------------------------------------------------------------ notifications (WP-20)
+// ------------------------------------------------------------ notifications
 
 export const notifications = pgTable(
   'notifications',
@@ -385,7 +384,7 @@ export const notificationPreferences = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.orgId, t.event, t.channel] })],
 );
 
-// ------------------------------------------------------------ portfolio (WP-34)
+// ------------------------------------------------------------ portfolio
 
 /** A metric a member organisation chose to share with its group owner. Values are copied, not read live. */
 export const sharedMetrics = pgTable(
@@ -451,7 +450,7 @@ export const updateRecommendations = pgTable(
   (t) => [index('update_recommendations_group_idx').on(t.groupId)],
 );
 
-// ------------------------------------------------------------ search (WP-19)
+// ------------------------------------------------------------ search
 
 /** One row per repository: its latest release, indexed. Readable where the repository is readable. */
 export const searchDocuments = pgTable(

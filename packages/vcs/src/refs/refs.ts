@@ -1,7 +1,7 @@
 /**
- * Refs: main, drafts and contribution refs only (C3 REF_NAME_PATTERN). Releases are not refs.
- * Every move is compare-and-swap (C3 MoveRef): if another writer moved the ref first, the move
- * fails with CONFLICT_STALE and nothing is changed.
+ * Refs: main, drafts and contribution refs only (REF_NAME_PATTERN). Releases are not refs. Every
+ * move is compare-and-swap (MoveRef): if another writer moved the ref first, the move fails with
+ * CONFLICT_STALE and nothing is changed.
  */
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { HubError, REF_NAME_PATTERN, type MoveRef, type Ref, type RefKind } from '@hub/contracts';

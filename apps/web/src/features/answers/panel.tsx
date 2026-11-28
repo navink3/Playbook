@@ -1,8 +1,8 @@
 /**
- * The answer panel (WP-28): a question box on a repository's home and on the Company Brain, and
- * the answer to the question last asked there. Every statement lists the entries it rests on,
- * each opening as it was when the question was asked. Without AI the answer is the matching
- * entries themselves. Everything comes from core/answers as the signed-in person.
+ * The answer panel: a question box on a repository's home and on the Company Brain, and the answer
+ * to the question last asked there. Every statement lists the entries it rests on, each opening as
+ * it was when the question was asked. Without AI the answer is the matching entries themselves.
+ * Everything comes from core/answers as the signed-in person.
  */
 import { ERROR_CODES, HubError, type Actor } from '@hub/contracts';
 import { aiGateway, appDatabase, getAnswer, type AnswerScope, type AnswerView } from '@hub/core';

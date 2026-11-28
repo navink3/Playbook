@@ -1,6 +1,6 @@
 /**
- * core/tokens (WP-21): access tokens and AI agent accounts, against real PostgreSQL as hub_app.
- * The REST API's acceptance tests are in apps/web/src/api.
+ * core/tokens: access tokens and AI agent accounts, against real PostgreSQL as hub_app. Tokens
+ * through the REST API are tested in apps/web/src/api.
  */
 import { randomBytes } from 'node:crypto';
 import { sql } from 'drizzle-orm';
@@ -122,13 +122,13 @@ describe('core/tokens', () => {
     ]);
   });
 
-  it('change request 018: a secret that matches no token is recorded in the platform audit log, which only operators read', async () => {
+  it('a secret that matches no token is recorded in the platform audit log, which only operators read', async () => {
     const secret = `hub_${randomBytes(32).toString('base64url')}`;
     expect(await resolveAccessToken(h.db, secret, { address: '192.0.2.18' })).toEqual({
       ok: false,
       reason: 'unknown',
     });
-    // Unknown tokens are counted per address for a minute, then written (security review S-10).
+    // Unknown tokens are counted per address for a minute, then written.
     await flushUnknownTokenRecords();
     const prefix = secret.slice(0, 12);
     const rows = (await h.auditRows({ action: 'token.use' })).filter(

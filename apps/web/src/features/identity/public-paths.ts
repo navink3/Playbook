@@ -1,4 +1,4 @@
-/** The signed-out screens of C10 (SCREENS[].public), as path patterns. */
+/** The signed-out screens of the screen map (SCREENS[].public), as path patterns. */
 import { SCREENS } from '@hub/contracts';
 
 const PUBLIC_PATHS = SCREENS.filter((s) => 'public' in s && s.public).map(

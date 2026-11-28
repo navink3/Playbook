@@ -1,9 +1,9 @@
 /**
- * Checking entries for a repository before anything is stored (C1, C3 PRIVATE_CLASS_RULES):
- * the type is known and allowed in the repository kind, company-private entries only in private
- * repositories, singleton types at most once, data valid against its exact type version with
- * references resolved in the same version, attached files that exist, and what company-private
- * entries link to existing in the organisation (core/links, change request 012).
+ * Checking entries for a repository before anything is stored (PRIVATE_CLASS_RULES): the type is
+ * known and allowed in the repository kind, company-private entries only in private repositories,
+ * singleton types at most once, data valid against its exact type version with references resolved
+ * in the same version, attached files that exist, and what company-private entries link to existing
+ * in the organisation (core/links).
  */
 import { and, inArray, isNull } from 'drizzle-orm';
 import {
@@ -45,7 +45,7 @@ export function entryView(registry: TypeRegistry, entry: Entry): EntryView {
   };
 }
 
-/** The file ids an entry attaches (C1 file fields). */
+/** The file ids an entry attaches (file fields). */
 export function fileIdsOf(
   registry: TypeRegistry,
   entry: Entry,
@@ -75,11 +75,11 @@ export interface CheckOptions {
 /**
  * Checks the given entries of a version against the repository and the registry, with every
  * reference resolved inside that version. Throws TYPE_NOT_ALLOWED_HERE, VISIBILITY_NOT_ALLOWED or
- * SINGLETON_EXISTS for the first entry that breaks a repository rule, and VALIDATION_FAILED
- * listing every issue of every entry: its data, its attached files, and for a company-private
- * entry what it links to (data sources, a system's connection, company sources in its
- * provenance), which must exist in the actor's organisation (brainLinkIssues). Brain-entry
- * links resolve in `state` in a Company Brain, and in the organisation's brain elsewhere.
+ * SINGLETON_EXISTS for the first entry that breaks a repository rule, and VALIDATION_FAILED listing
+ * every issue of every entry: its data, its attached files, and for a company-private entry what it
+ * links to (data sources, a system's connection, company sources in its Provenance), which must
+ * exist in the actor's organisation (brainLinkIssues). Brain-entry links resolve in `state` in a
+ * Company Brain, and in the organisation's brain elsewhere.
  */
 export async function checkEntries(
   tx: Transaction,

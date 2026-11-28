@@ -19,7 +19,7 @@ const settingsQuery = sql.raw(
     .join(', ')}`,
 );
 
-describe('C8 database access layer', () => {
+describe('database access layer', () => {
   let tdb: TestDatabase;
   let conn: { db: Database; close(): Promise<void> };
   beforeAll(async () => {

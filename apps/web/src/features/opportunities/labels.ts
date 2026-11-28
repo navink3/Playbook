@@ -1,4 +1,4 @@
-/** Words and paths for the Opportunities screens (change request 043). Safe for client components. */
+/** Words and paths for the Opportunities screens. Safe for client components. */
 import type { OrgRole } from '@hub/contracts';
 import type { BadgeTone } from '../../ui';
 import { roleAllows } from '../repository/labels';
@@ -50,8 +50,7 @@ export interface NextStepLink {
 
 /**
  * The next step offered for a playbook, or none: forking only for a role that may fork (a viewer
- * may not; review after the plumbing, progress and scan, finding 8). A copy the company already
- * has can be opened by anyone in it.
+ * may not). A copy the company already has can be opened by anyone in it.
  */
 export function nextStepOf(
   opportunity: { repository: { id: string }; fork?: { repositoryId: string } },

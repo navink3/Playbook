@@ -1,6 +1,6 @@
-// The real-model evaluation (PLAN section 9, risks 2 and 3): runs AI-assisted authoring,
-// adaptation and automation generation through the core services and the real AI provider, on
-// material the owner supplies, and writes a report for the owner to judge.
+// The real-model evaluation: runs AI-assisted authoring, adaptation and automation generation
+// through the core services and the real AI provider, on material you supply, and writes a report
+// for you to judge.
 //
 //   node scripts/evaluate.mjs --material <folder> --out <folder> [--keep-database]
 //
@@ -26,7 +26,7 @@ const HELP = `Runs the real-model evaluation on the owner's material and writes 
   node scripts/evaluate.mjs --material <folder> --out <folder> [--keep-database]
 
   --material       Folder with authoring/, adaptation/ and generation/ material (see the top of
-                   scripts/evaluate.mjs, or docs/operations/hosting.md, "Evaluating the AI").
+                   scripts/evaluate.mjs).
   --out            Folder the report is written into.
   --keep-database  Keep the evaluation's own database afterwards, to look at it in the app.
   --check-setup    Run every step without the AI (no key is used and nothing is charged), to
@@ -51,7 +51,7 @@ const checkSetup = options['check-setup'] === true;
 if (!checkSetup && !process.env.ANTHROPIC_API_KEY?.trim())
   fail(`The evaluation needs the real AI model, and no AI key is set.
 
-Add ANTHROPIC_API_KEY to .env (see docs/operations/hosting.md, "Adding the AI key"), then run
+Add ANTHROPIC_API_KEY to .env, then run
 this again. Nothing was done.`);
 
 if (!options.material) fail(`Say where the material is with --material <folder>.\n\n${HELP}`);

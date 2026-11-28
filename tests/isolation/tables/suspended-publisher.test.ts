@@ -1,6 +1,6 @@
 /**
- * WP-35: a suspended publisher's repositories are visible only inside its own organisation
- * (rls_can_see_repository). Seeds the WP-01 scenario as hub_owner, has an operator suspend
+ * A suspended publisher's repositories are visible only inside its own organisation
+ * (rls_can_see_repository). Seeds the isolation scenario as hub_owner, has an operator suspend
  * organisation A as hub_app, then reads every repository-scoped table as each outsider.
  */
 import { sql, type SQL } from 'drizzle-orm';
@@ -64,7 +64,7 @@ async function setStatus(status: 'suspended' | 'verified' | 'none') {
   );
 }
 
-describe('WP-35 suspended publishers', () => {
+describe('suspended publishers', () => {
   it("a suspended publisher's repositories are visible only inside its own organisation, and again once reinstated", async () => {
     const own = await visible(userOf(s.a));
     const member = await visible(userOf(s.b)); // B: active member of A's portfolio
@@ -79,9 +79,9 @@ describe('WP-35 suspended publishers', () => {
     try {
       // Inside A nothing changes.
       expect(await visible(userOf(s.a))).toEqual(own);
-      // Outside A, nothing of either repository is left: not to a portfolio member, a stranger,
-      // an invited organisation or an operator. Organisations in a portfolio with A still see
-      // A itself (C7 directory rule); for the others it was visible only through its releases.
+      // Outside A, nothing of either repository is left: not to a portfolio member, a stranger, an
+      // invited organisation or an operator. Organisations in a portfolio with A still see A itself
+      // (directory rule); for the others it was visible only through its releases.
       for (const outsider of [s.b, s.c, s.d, s.operator]) {
         const { organisation, ...seen } = await visible(userOf(outsider));
         for (const [table, n] of Object.entries(seen))
@@ -98,7 +98,7 @@ describe('WP-35 suspended publishers', () => {
       expect(
         await count(userOf(s.c), sql`select public.rls_fork_count(${s.publicRepo}) as n`),
       ).toBe(0);
-      // B's fork is its own copy: it keeps every row of it (C3: the last version is kept).
+      // B's fork is its own copy: it keeps every row of it (the last version is kept).
       expect(
         await count(
           userOf(s.b),

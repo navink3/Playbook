@@ -235,7 +235,7 @@ function suggestedSource(raw: string): DataSourceValue | null {
   return null;
 }
 
-/** Links a requirement to the company data the opportunity scan suggested (change request 043). */
+/** Links a requirement to the company data the opportunity scan suggested. */
 export async function acceptSuggestedLinkAction(
   previous: FormState,
   form: FormData,

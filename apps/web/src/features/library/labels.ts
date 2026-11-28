@@ -1,6 +1,6 @@
 /**
- * Words and addresses for the library screens (WP-19): what a search matched, fork counts, and
- * turning the address's query into the search the library service takes, and back.
+ * Words and addresses for the library screens: what a search matched, fork counts, and turning the
+ * address's query into the search the library service takes, and back.
  */
 import type { MatchedPart, SearchLibraryInput } from '@hub/core';
 
@@ -18,7 +18,7 @@ export interface LibraryQuery {
   shared: boolean;
   /** A list position from a previous page. */
   after: string;
-  /** "rating": highest rated first (change request 046); empty: best match. */
+  /** "rating": highest rated first; empty: best match. */
   sort: '' | 'rating';
 }
 
@@ -123,7 +123,7 @@ export function listText(values: readonly string[]): string {
   return joinWords(values);
 }
 
-/** "4.3 out of 5 from 12 reviews", for a card (change request 046). */
+/** "4.3 out of 5 from 12 reviews", for a card. */
 export function ratingText(rating: { average: number; count: number } | undefined): string | null {
   if (!rating || rating.count === 0) return null;
   const average = Number.isInteger(rating.average)

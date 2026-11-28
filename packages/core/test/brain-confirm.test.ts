@@ -1,7 +1,7 @@
 /**
- * Change request 012, part 1: confirming a Company Brain fact without editing it. A version may
- * hold a re-attested provenance record for an entry it leaves unchanged, so an assumption becomes
- * a verified fact with the same content. Real PostgreSQL, as hub_app.
+ * Confirming a Company Brain fact without editing it. A version may hold a re-attested provenance
+ * record for an entry it leaves unchanged, so an assumption becomes a verified fact with the same
+ * content. Real PostgreSQL, as hub_app.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -27,7 +27,7 @@ afterAll(async () => {
   await h?.close();
 });
 
-describe('change request 012: confirming a fact with no edit', () => {
+describe('confirming a fact with no edit', () => {
   it('an assumption becomes a verified fact, the content is unchanged, and the missing-information list drops it', async () => {
     const org = await freshOrganisation(h);
     const written = await writeBrain(h, org.editor, [objective('Release £2m of cash')]);

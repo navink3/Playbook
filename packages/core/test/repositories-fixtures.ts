@@ -49,7 +49,7 @@ export interface RepositoryHarness extends Harness {
     entries: EntrySpec[],
     message?: string,
   ): Promise<PublishedDraft & { draftId: string; entryIds: string[] }>;
-  /** Inserts a file row for the organisation, as the owner connection (uploads are WP-09). */
+  /** Inserts a file row for the organisation, as the owner connection (uploads are tested in files.test.ts). */
   createFile(orgId: string, uploadedBy: string): Promise<string>;
   /** Which of these files the actor can read, through row-level security. */
   visibleFiles(actor: Actor, fileIds: string[]): Promise<string[]>;

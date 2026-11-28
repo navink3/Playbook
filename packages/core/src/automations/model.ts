@@ -1,5 +1,5 @@
 /**
- * Automations as the life-cycle services return them (C9 Automation, with what the screens need
+ * Automations as the life-cycle services return them (Automation, with what the screens need
  * besides), and one version of an automation's workflow from its history.
  */
 import type {
@@ -22,7 +22,7 @@ export interface RunSummary {
   endedAt?: string;
 }
 
-/** An automation (C9 Automation) as its organisation sees it. */
+/** An automation (Automation) as its organisation sees it. */
 export interface AutomationView {
   id: string;
   name: string;
@@ -30,9 +30,9 @@ export interface AutomationView {
   /** Why it went back to draft, when it had been tested or approved ("Needs approval again"). */
   invalidatedReason?: InvalidationReason;
   /**
-   * Why it is paused (change request 027): someone paused it, the person its runs act as may no
-   * longer run it, or nobody switched it on. While the organisation's pause switch is on, an
-   * automation that is switched on shows `organisation-paused`.
+   * Why it is paused: someone paused it, the person its runs act as may no longer run it, or nobody
+   * switched it on. While the organisation's pause switch is on, an automation that is switched on
+   * shows `organisation-paused`.
    */
   pausedReason?: PausedReason;
   /** The organisation's pause switch is on: no live run starts, whatever the automation's state. */
@@ -47,7 +47,7 @@ export interface AutomationView {
   spec?: AutomationSpec;
   /** The version that holds the workflow as it stands (the repository's main version). */
   versionId: string;
-  /** The hash of the workflow as it stands (C5 RunRecord.specHash). */
+  /** The hash of the workflow as it stands (RunRecord.specHash). */
   specHash?: string;
   /** The version its latest test run ran, and that run. */
   testedVersionId?: string;
@@ -65,7 +65,7 @@ export interface AutomationView {
    * approved version; switching it on again needs a new test run and approval.
    */
   changedSinceApproval: boolean;
-  /** Proposed by automation generation (WP-33) rather than built by hand. */
+  /** Proposed by automation generation rather than built by hand. */
   generated: boolean;
   createdBy: Actor;
   /** Its most recent run, live or test. */

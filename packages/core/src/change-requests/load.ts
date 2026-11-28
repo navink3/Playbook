@@ -2,7 +2,7 @@
  * Loading change requests as the actor, through row-level security: the target organisation sees
  * every request of its repositories, a contributing organisation only its own contributions, and
  * anyone else nothing (NOT_FOUND). The resource names everyone who authored the request, so the
- * C7 N cell on cr.review refuses them (CHANGE_REQUEST_RULES no-self-approval).
+ * Permission N cell on cr.review refuses them (CHANGE_REQUEST_RULES no-self-approval).
  */
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import {
@@ -159,7 +159,7 @@ export async function resourceFor(
   return resource;
 }
 
-/** The repository's review rule: required approvals from its column, roles from the C3 default. */
+/** The repository's review rule: required approvals from its column, roles from the versioning default. */
 export function policyOf(repository: RepositoryRow): ReviewPolicy {
   return {
     requiredApprovals: repository.requiredApprovals,
@@ -177,10 +177,10 @@ export async function reviewRows(tx: Transaction, changeRequestId: string): Prom
 }
 
 /**
- * Approvals that count (C3 CHANGE_REQUEST_RULES approvals-on-head, no-self-approval): each
- * reviewer's latest review of the current version, from someone who did not author the request
- * and who still holds an approver role in the target organisation. The contributing organisation
- * cannot read the target's members, so for it the role check is left out.
+ * Approvals that count (CHANGE_REQUEST_RULES approvals-on-head, no-self-approval): each reviewer's
+ * latest review of the current version, from someone who did not author the request and who still
+ * holds an approver role in the target organisation. The contributing organisation cannot read the
+ * target's members, so for it the role check is left out.
  */
 export async function approvalStateOf(
   tx: Transaction,
@@ -242,8 +242,8 @@ async function contributorNameOf(tx: Transaction, row: ChangeRequestRow): Promis
     .where(eq(o.id, row.contributorOrgId))
     .limit(1);
   if (org) return org.name;
-  // Organisations are not a public directory (C7 rule 10): the target may not see the
-  // contributor's organisation, but its contribution version is labelled with the name.
+  // Organisations are not a public directory: the target may not see the contributor's
+  // organisation, but its contribution version is labelled with the name.
   const c = schema.commits;
   const [commit] = await tx
     .select({ message: c.message })

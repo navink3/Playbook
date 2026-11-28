@@ -1,9 +1,9 @@
 /**
- * Connection services (C6 rule 4, C7 connection.view and connection.manage): the catalogue, and
- * each organisation's connections from creation (pending) through connecting (API key or OAuth 2
- * with PKCE), testing, granting tools and disconnecting. Every one is a defineService service, so
- * it is validated, authorised, run as the actor under row-level security and audited.
- * Credentials are accepted as input, encrypted at once and never returned.
+ * Connection services (connection.view and connection.manage): the catalogue, and each
+ * organisation's connections from creation (pending) through connecting (API key or OAuth 2 with
+ * PKCE), testing, granting tools and disconnecting. Every one is a defineService service, so it is
+ * validated, authorised, run as the actor under row-level security and audited. Credentials are
+ * accepted as input, encrypted at once and never returned.
  */
 import { randomUUID } from 'node:crypto';
 import { and, eq, lt } from 'drizzle-orm';
@@ -813,7 +813,7 @@ export function createConnectionServices(
       const record = resource.record;
       await createCredentialStore(tx, env.keyring).delete(record.orgId, record.id);
       await tx.delete(schema.oauthStates).where(eq(schema.oauthStates.connectionId, record.id));
-      // C5 lifecycle rule 3 (change request 031 B): automations using it need approval again.
+      // Lifecycle rule 3: automations using it need approval again.
       await returnAutomationsUsingConnection(tx, actor, { connectionId: record.id });
       return setState(tx, record, { status: 'disconnected', grantedToolIds: [], lastError: null });
     },
@@ -842,8 +842,8 @@ export function createConnectionServices(
       });
       if (issues.length > 0) throw validationError(issues);
       values.grantedToolIds = [...input.grantedToolIds];
-      // C5 lifecycle rule 3 (change request 031 B): automations using a tool whose permission is
-      // withdrawn need approval again.
+      // Lifecycle rule 3: automations using a tool whose permission is withdrawn need approval
+      // again.
       const kept = new Set(values.grantedToolIds);
       const withdrawn = (record.grantedToolIds ?? []).filter((toolId) => !kept.has(toolId));
       if (withdrawn.length > 0)

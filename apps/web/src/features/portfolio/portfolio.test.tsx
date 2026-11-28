@@ -105,7 +105,7 @@ describe('portfolio screen helpers', () => {
   });
 
   it('offers every release to recommend, newest first, not only the latest', () => {
-    // A loose end from WP-34: the service took any release, the screen offered the latest only.
+    // The service takes any release, so the screen offers them all.
     const at = (day: number) => `2026-11-${String(day).padStart(2, '0')}T09:00:00.000Z`;
     const latest = { id: 'r3', version: '1.2', createdAt: at(20) };
     expect(

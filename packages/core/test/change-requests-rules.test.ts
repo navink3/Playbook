@@ -1,7 +1,7 @@
 /**
- * WP-15 further tests: numbering, opening and closing requests, comments, the contributor's view
- * of its own contribution, every refusal of a contribution, and the repository's rules on an
- * accepted result.
+ * Further tests: numbering, opening and closing requests, comments, the contributor's view of its
+ * own contribution, every refusal of a contribution, and the repository's rules on an accepted
+ * result.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {

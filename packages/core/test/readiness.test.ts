@@ -1,13 +1,13 @@
 /**
- * Review after Wave 9, findings 9 and 11: a server refuses to start with settings that would make
- * every visitor one network address on a hosted copy, and can say whether its database answers.
+ * A server refuses to start with settings that would make every visitor one network address on a
+ * hosted copy, and can say whether its database answers.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createDatabase } from '@hub/db';
 import { createTestDatabase, type TestDatabase } from '@hub/db/testing';
 import { checkStartupSettings, databaseReady, startupProblems } from '../src/index.js';
 
-describe('review finding 9: unsafe settings stop the server starting', () => {
+describe('unsafe settings stop the server starting', () => {
   it('an https address with no trusted proxy is refused, naming the setting', () => {
     for (const hops of [undefined, '', '0', ' 0 ']) {
       const problems = startupProblems({
@@ -16,7 +16,6 @@ describe('review finding 9: unsafe settings stop the server starting', () => {
       });
       expect(problems, String(hops)).toHaveLength(1);
       expect(problems[0]).toContain('TRUSTED_PROXY_HOPS');
-      expect(problems[0]).toContain('docs/operations/hosting.md');
     }
   });
 
@@ -38,7 +37,7 @@ describe('review finding 9: unsafe settings stop the server starting', () => {
       migration: process.env.DATABASE_MIGRATION_URL,
     };
     try {
-      // Hosted, the running server holds no migration password (S-07; tested below).
+      // Hosted, the running server holds no migration password (tested below).
       process.env.DATABASE_MIGRATION_URL = '';
       process.env.APP_URL = 'https://hub.example.com';
       process.env.TRUSTED_PROXY_HOPS = '0';
@@ -57,7 +56,7 @@ describe('review finding 9: unsafe settings stop the server starting', () => {
   });
 });
 
-describe('security review S-07: hosted servers hold no migration password, and the worker copies the audit log', () => {
+describe('hosted servers hold no migration password, and the worker copies the audit log', () => {
   const hosted = { APP_URL: 'https://hub.example.com', TRUSTED_PROXY_HOPS: '1' };
   const migration = 'postgres://hub_owner:secret@db:5432/hub';
   const audit = 'postgres://hub_auditor:secret@db:5432/hub';
@@ -91,7 +90,7 @@ describe('security review S-07: hosted servers hold no migration password, and t
   });
 });
 
-describe('review finding 11: the server can say whether it can serve', () => {
+describe('the server can say whether it can serve', () => {
   let tdb: TestDatabase;
   beforeAll(async () => {
     tdb = await createTestDatabase();

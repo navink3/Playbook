@@ -1,7 +1,7 @@
 /**
- * Change requests, reviews, comments and contributions (C9) to core/change-requests (WP-15).
- * The review rules (no approving your own change, no AI agent reviewing or accepting, approvals
- * on the latest version) are all decided in core, for people and agents alike.
+ * Change requests, reviews, comments and contributions to core/change-requests. The review rules
+ * (no approving your own change, no AI agent reviewing or accepting, approvals on the latest
+ * version) are all decided in core, for people and agents alike.
  */
 import type { Actor } from '@hub/contracts';
 import {
@@ -26,7 +26,7 @@ import { operations, type ApiContext } from '../types';
 import { paged } from '../wire';
 import { wireVersion } from './convert';
 
-/** C9 ChangeRequest. The contributor's fork is not named to the source. */
+/** ChangeRequest. The contributor's fork is not named to the source. */
 function wireChangeRequest(request: ChangeRequestDetails) {
   const { contributor, reviewPolicy: _reviewPolicy, ...rest } = request;
   return {
@@ -53,7 +53,7 @@ async function reviewerOrganisation(context: ApiContext): Promise<string> {
   }
 }
 
-/** C9 Review: the reviewer as an actor. */
+/** Review: the reviewer as an actor. */
 function wireReview(review: ReviewView, orgId: string) {
   const reviewer: Actor = { kind: 'user', id: review.reviewer, orgId };
   return { ...review, reviewer };

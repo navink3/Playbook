@@ -1,4 +1,4 @@
-/** Forks and updates from source (C9) to core/forks (WP-14). */
+/** Forks and updates from source to core/forks. */
 import type { ReleaseSummary } from '@hub/core';
 import { applyUpdate, forkRepository, getForkSource, previewUpdate } from '@hub/core';
 import { operations } from '../types';
@@ -42,7 +42,7 @@ export const forkOperations = operations({
         { ...body, repositoryId: path.repositoryId },
         options,
       );
-      // C9 gives both releases in full; the preview names them by id and number.
+      // Gives both releases in full; the preview names them by id and number.
       const source = await getForkSource(db, actor, { repositoryId: path.repositoryId }, options);
       const known = [source.currentRelease, source.latestRelease, ...source.newerReleases].filter(
         (r): r is ReleaseSummary => r !== null,

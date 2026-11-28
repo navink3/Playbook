@@ -1,11 +1,11 @@
 /**
  * The job queue behind the automation runner: pg-boss in the hub_jobs schema (migration
- * 0005-job-queue.sql, docs/decisions/0011-jobs.md).
+ * 0005-job-queue.sql).
  *
- * Jobs carry ids only (and, for trigger events, the C9 event, which holds ids and labels). They
- * are how one worker finds work in every organisation, since row-level security shows hub_app
- * one organisation at a time. Everything a job points at is read through core services as the
- * run's actor.
+ * Jobs carry ids only (and, for trigger events, the API event, which holds ids and labels). They
+ * are how one worker finds work in every organisation, since row-level security shows hub_app one
+ * organisation at a time. Everything a job points at is read through core services as the run's
+ * actor.
  *
  * A job that belongs with a write is sent inside the service's transaction, so a run and its job
  * are committed together or not at all.
@@ -26,7 +26,7 @@ export const JOB_QUEUES = {
   timer: 'automation-timer',
   /** An automation's schedule came round (pg-boss schedules, keyed by the automation id). */
   schedule: 'automation-schedule',
-  /** A C9 event that can start automations. */
+  /** An API event that can start automations. */
   event: 'automation-event',
 } as const;
 
@@ -49,7 +49,7 @@ export interface ScheduleJob {
   timezone: string;
 }
 
-/** A C9 event that may start automations in its organisation. */
+/** An API event that may start automations in its organisation. */
 export type EventJob = HubEvent;
 
 export interface JobQueueOptions {
@@ -80,7 +80,8 @@ function create(url: string, worker: boolean): Instance {
   const boss = new PgBoss({
     connectionString: url,
     schema: JOB_SCHEMA,
-    // The schema is the migration's: pg-boss may never change it, and refuses one it does not expect.
+    // The schema is the migration's: pg-boss may never change it, and refuses one it does not
+    // expect.
     migrate: false,
     createSchema: false,
     schedule: worker,
@@ -90,7 +91,8 @@ function create(url: string, worker: boolean): Instance {
     max: worker ? 4 : 2,
     application_name: worker ? 'hub-worker' : 'hub-jobs',
   });
-  // pg-boss reports problems it survives as events; an unhandled 'error' event would end the process.
+  // pg-boss reports problems it survives as events; an unhandled 'error' event would end the
+  // process.
   boss.on('error', (error) => {
     console.error(`Job queue: ${error instanceof Error ? error.message : String(error)}`);
   });

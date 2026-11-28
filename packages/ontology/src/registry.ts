@@ -1,6 +1,6 @@
 /**
  * The type registry: entry type versions, units and industries held as data. Pure, with no
- * database. Registered type versions are frozen and never replaced.
+ * Database. Registered type versions are frozen and never replaced.
  */
 import type { Ajv2020, ValidateFunction } from 'ajv/dist/2020.js';
 import {
@@ -159,8 +159,8 @@ export class TypeRegistry {
 
   /**
    * Every reason the definition cannot be registered: the metamodel, lintTypeDefinition, a reserved
-   * id, a version that is not new and higher, or a sharing class that differs from earlier versions.
-   * Empty when it can be registered.
+   * id, a version that is not new and higher, or a sharing class that differs from earlier
+   * versions. Empty when it can be registered.
    */
   checkDefinition(definition: unknown): ValidationIssue[] {
     const metamodel = this.ajv.getSchema(METAMODEL_SCHEMA_ID);

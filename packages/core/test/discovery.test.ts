@@ -1,6 +1,6 @@
 /**
- * WP-19 discovery: the library index and search. Real PostgreSQL, every call as hub_app through
- * the core services. People, organisations and portfolios are set up by the owner connection.
+ * Discovery: the library index and search. Real PostgreSQL, every call as hub_app through the core
+ * services. People, organisations and portfolios are set up by the owner connection.
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -73,8 +73,8 @@ function filterCount(filters: LibraryFilters, key: keyof Omit<LibraryFilters, 't
   return Object.fromEntries(filters[key].map((o) => [o.value, o.count]));
 }
 
-describe('WP-19 discovery acceptance', () => {
-  it('1. Each of the five filters returns the right repositories', async () => {
+describe('discovery acceptance', () => {
+  it('Each of the five filters returns the right repositories', async () => {
     const tag = randomUUID().slice(0, 8);
     const publisher = await newOrganisation();
     const other = await newOrganisation();
@@ -178,7 +178,7 @@ describe('WP-19 discovery acceptance', () => {
     ).toEqual([expect.objectContaining({ count: 2 })]);
   });
 
-  it("2. A private repository never appears in another organisation's results or counts", async () => {
+  it("A private repository never appears in another organisation's results or counts", async () => {
     const tag = randomUUID().slice(0, 8);
     const word = `Quillwort${tag}`;
     const publisher = await newOrganisation();
@@ -270,7 +270,7 @@ describe('WP-19 discovery acceptance', () => {
     await expectHubError(getCreator(h.db, reader.viewer, { orgSlug: 'no-such-org' }), 'NOT_FOUND');
   });
 
-  it('3. Drafts and unreleased changes are not searchable', async () => {
+  it('Drafts and unreleased changes are not searchable', async () => {
     const tag = randomUUID().slice(0, 8);
     const publisher = await newOrganisation();
     const reader = await newOrganisation();
@@ -332,7 +332,7 @@ describe('WP-19 discovery acceptance', () => {
       expect((await search(reader.viewer, { q: word })).total).toBe(0);
   });
 
-  it('4. A shared repository appears only for the organisations and groups it is shared with', async () => {
+  it('A shared repository appears only for the organisations and groups it is shared with', async () => {
     const tag = randomUUID().slice(0, 8);
     const word = `Kittiwake${tag}`;
     const publisher = await newOrganisation();

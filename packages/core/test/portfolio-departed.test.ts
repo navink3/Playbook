@@ -1,7 +1,7 @@
 /**
- * Change request 034 B: a company that leaves a portfolio, or is removed from it, stops sharing at
- * once. The portfolio owner can no longer read its shared metrics or their values, not even by a
- * direct query: row-level security, not the services, decides. Failed before the change.
+ * A company that leaves a portfolio, or is removed from it, stops sharing at once. The portfolio
+ * owner can no longer read its shared metrics or their values, not even by a direct query:
+ * row-level security, not the services, decides. Failed before the change.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
@@ -36,7 +36,7 @@ async function ownerRows(sharedMetricId: string) {
   }));
 }
 
-describe('change request 034 B: shared metrics stop with membership', () => {
+describe('shared metrics stop with membership', () => {
   it('the owner cannot read a removed member’s shared metrics, even directly', async () => {
     const member = h.members[4]!;
     const brain = await writeBrain(h, member.owner, [metric('Order backlog days')]);

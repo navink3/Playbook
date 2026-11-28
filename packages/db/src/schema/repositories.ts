@@ -1,8 +1,8 @@
 /**
- * Repositories and their versioned content (C3). Every row carries org_id: the organisation that
- * owns the repository. Inside that organisation everything is readable. Outside it, where the
- * repository is visible, only releases are: published objects and commits, releases and their
- * authorship and provenance snapshots. Drafts and unreleased versions never leave the organisation.
+ * Repositories and their versioned content. Every row carries org_id: the organisation that owns
+ * the repository. Inside that organisation everything is readable. Outside it, where the repository
+ * is visible, only releases are: published objects and commits, releases and their authorship and
+ * provenance snapshots. Drafts and unreleased versions never leave the organisation.
  */
 import {
   boolean,
@@ -121,7 +121,7 @@ export const objects = pgTable(
     companyPrivate: boolean('company_private').notNull().default(false),
     /**
      * True once a release includes this object. Outside the owning organisation only published
-     * objects are readable. Set by the release service (WP-08); never set back to false.
+     * objects are readable. Set by the release service; never set back to false.
      */
     published: boolean('published').notNull().default(false),
     createdAt: createdAt(),

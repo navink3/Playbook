@@ -1,10 +1,10 @@
 /**
- * Browser tests for WP-35, the operator ops. People sign up through the screens. Making the
- * first operator organisation is a command-line step for the owner, not a screen, so that one
- * row is written with the owner connection, as the service tests do; set-up of a publisher's
- * repository goes through @hub/core. Everything the operator does is done on screen. Platform
- * data this file adds to the shared development database (an app, a unit, an industry) is removed
- * at the end, and its entry type is retired on screen, so other test files never see them.
+ * Browser tests for the operator console. People sign up through the screens. Making the first
+ * operator organisation is a command-line step for the owner, not a screen, so that one row is
+ * written with the owner connection, as the service tests do; set-up of a publisher's repository
+ * goes through @hub/core. Everything the operator does is done on screen. Platform data this file
+ * adds to the shared development database (an app, a unit, an industry) is removed at the end, and
+ * its entry type is retired on screen, so other test files never see them.
  */
 import { createRequire } from 'node:module';
 import { test, type Browser, type Page } from '@playwright/test';
@@ -108,7 +108,7 @@ test('the operator console is not found for anyone outside an operator organisat
 }) => {
   test.setTimeout(300_000);
   await signUpWithOrganisation(page, 'Nadia Nobody', address('outsider'), `Plain Co ${run}`);
-  // No Operators link in the navigation either (change request 035).
+  // No Operators link in the navigation either.
   await visit(page, '/');
   const navigation = page.getByRole('navigation', { name: 'Main' });
   await expect(navigation.getByRole('link', { name: 'Home' })).toBeVisible();
@@ -142,7 +142,7 @@ test('an entry type, unit, industry and app published in the console are usable 
     // Entry types: publish one written as structured text.
     await visit(ops, '/operators?section=types');
     await expect(ops.getByRole('heading', { level: 1, name: 'Operator console' })).toBeVisible();
-    // An operator has the Operators link in the navigation (change request 035).
+    // An operator has the Operators link in the navigation.
     await expect(
       ops.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Operator console' }),
     ).toHaveAttribute('href', '/operators');

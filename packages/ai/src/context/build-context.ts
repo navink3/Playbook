@@ -1,7 +1,7 @@
 /**
- * The context builder: the only way sources reach a prompt (rule 6). Every source is read through
- * the actor's own transaction by the reader registered for its kind. One source the actor cannot
- * read fails the whole call with NOT_FOUND, so nothing partial is ever sent.
+ * The context builder: the only way sources reach a prompt. Every source is read through the
+ * actor's own transaction by the reader registered for its kind. One source the actor cannot read
+ * fails the whole call with NOT_FOUND, so nothing partial is ever sent.
  */
 import { HubError, type Actor, type SourceRef } from '@hub/contracts';
 import type { Transaction } from '@hub/db';

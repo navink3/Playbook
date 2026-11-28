@@ -95,7 +95,7 @@ describe('library screen helpers', () => {
       after: '',
     });
     expect(libraryHref(EMPTY_QUERY)).toBe('/library');
-    // Highest rated first (change request 046) goes to the search and through the address.
+    // Highest rated first goes to the search and through the address.
     const rated = parseLibraryQuery({ sort: 'rating' });
     expect(rated.sort).toBe('rating');
     expect(toSearchInput(rated)).toMatchObject({ sort: 'rating' });

@@ -1,9 +1,8 @@
 /**
- * An organisation reads its own audit log (C9 queryAuditLog; C7 audit.view, owners and admins;
- * test report defect D-01). Rows are read as the actor, so row-level security
- * (audit_log_select) gives only the organisation's own rows; the query also names the
- * organisation. Platform-level rows (no organisation) are never included: operators read those
- * with queryPlatformAudit.
+ * An organisation reads its own audit log (queryAuditLog; audit.view, owners and admins). Rows are
+ * read as the actor, so row-level security (audit_log_select) gives only the organisation's own
+ * rows; the query also names the organisation. Platform-level rows (no organisation) are never
+ * included: operators read those with queryPlatformAudit.
  *
  * Exported from the package index directly, not from audit/index.ts: every service imports that
  * file, and this one imports services, so going through it would make a cycle.
@@ -26,7 +25,7 @@ export interface QueryAuditLogInput {
   limit?: number;
 }
 
-/** C9 AuditEventPage. */
+/** AuditEventPage. */
 export interface AuditEventPage {
   items: AuditEvent[];
   nextCursor?: string;

@@ -1,7 +1,7 @@
 /**
- * The merge base of two versions in one repository (C3 MERGE_RULES base): the lowest common
- * ancestor through the full history. When there are several (a criss-cross history), they are
- * merged first into a virtual base, in which anything they conflict on is left absent.
+ * The merge base of two versions in one repository (MERGE_RULES base): the lowest common ancestor
+ * through the full history. When there are several (a criss-cross history), they are merged first
+ * into a virtual base, in which anything they conflict on is left absent.
  */
 import type { EntryObject, TreeObject } from '@hub/contracts';
 import type { Transaction } from '@hub/db';

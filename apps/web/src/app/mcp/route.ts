@@ -1,4 +1,4 @@
-/** The MCP server (C9). Every request to /mcp goes to one handler; nothing is decided here. */
+/** The MCP server. Every request to /mcp goes to one handler; nothing is decided here. */
 import { handleMcpRequest } from '../../mcp';
 
 export const dynamic = 'force-dynamic';

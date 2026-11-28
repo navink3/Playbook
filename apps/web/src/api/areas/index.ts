@@ -1,7 +1,6 @@
 /**
- * Every mapped C9 operation, one mapping file per area. An operation without a mapping answers
- * NOT_FOUND, "not available yet" (PLAN 8.10); since the audit log (D-01), every C9 operation has
- * one.
+ * Every mapped API operation, one mapping file per area. An operation without a mapping answers
+ * NOT_FOUND, "not available yet"; today every operation has one.
  */
 import type { OperationMap } from '../types';
 import { accessOperations } from './access';

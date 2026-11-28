@@ -1,5 +1,5 @@
 /**
- * Dataset columns (C8 DatasetColumn). Columns match the spreadsheet's columns by position. The
+ * Dataset columns (DatasetColumn). Columns match the spreadsheet's columns by position. The
  * uploader sets them; `suggestColumns` proposes a mapping from the header and sample rows.
  */
 import type { ValidationIssue } from '@hub/contracts';
@@ -11,7 +11,7 @@ import type { Cell, SpreadsheetRow } from './parse.js';
 export type DatasetColumn = schema.DatasetColumn;
 export type DatasetColumnKind = DatasetColumn['kind'];
 
-/** The column kinds C8 DatasetColumn allows. */
+/** The column kinds DatasetColumn allows. */
 export const DATASET_COLUMN_KINDS: readonly DatasetColumnKind[] = [
   'text',
   'number',

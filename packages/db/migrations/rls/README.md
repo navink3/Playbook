@@ -1,6 +1,6 @@
 # Row-level security migrations
 
-Owned by WP-01. Plain SQL files named `NNNN-description.sql`, applied in name order after the
+Owned by Plain SQL files named `NNNN-description.sql`, applied in name order after the
 schema migrations and `grants.sql` on every run, so each file must be idempotent
 (`CREATE OR REPLACE FUNCTION`; `0002-policies.sql` drops every policy in the public schema and
 recreates them).

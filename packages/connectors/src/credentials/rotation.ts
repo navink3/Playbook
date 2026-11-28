@@ -1,11 +1,11 @@
 /**
- * Finishing a change of CREDENTIALS_ENCRYPTION_KEY (security review S-11). After the key changes,
- * the old key stays in CREDENTIALS_ENCRYPTION_PREVIOUS_KEYS so stored credentials can still be
- * read. This re-encrypts every organisation's stored credentials with the current key, each as
- * that organisation's own system actor through row-level security (so nothing crosses between
- * organisations), records each organisation's count in its audit log and the totals in the
- * platform audit log, and reports how many stored credentials still use any other key. When that
- * is none, the old keys can be removed from the settings.
+ * Finishing a change of CREDENTIALS_ENCRYPTION_KEY. After the key changes, the old key stays in
+ * CREDENTIALS_ENCRYPTION_PREVIOUS_KEYS so stored credentials can still be read. This re-encrypts
+ * every organisation's stored credentials with the current key, each as that organisation's own
+ * system actor through row-level security (so nothing crosses between organisations), records each
+ * organisation's count in its audit log and the totals in the platform audit log, and reports how
+ * many stored credentials still use any other key. When that is none, the old keys can be removed
+ * from the settings.
  *
  * Run by the operator command `npm run reencrypt-credentials` (scripts/reencrypt-credentials.mjs).
  * The owner connection (hub_owner, the migration settings) is used for two things only, as

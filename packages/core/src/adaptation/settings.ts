@@ -1,14 +1,14 @@
 /**
  * The company's settings for a playbook's parameters, and declining one customisation proposed by
- * AI (change request 029, C9 setParameterValue, clearParameterValue, declineCustomisation).
+ * AI (setParameterValue, clearParameterValue, declineCustomisation).
  *
  * A setting is a hub.parameter-value entry (company-private) in the fork, one per parameter, with
  * the same rules as a data link (services.ts): a person may write the main version (a draft is
  * started, saved, applied and discarded for them) or a named draft; an AI agent only a draft it
  * owns; a fork that requires review only through drafts. A person's value is a verified fact (they
- * state it for the company, C4); an agent's an assumption until a person saves it. The adaptations
- * row is refreshed after every write. Screens, the API and MCP all call these, so the same rules
- * hold everywhere.
+ * state it for the company, the provenance rules); an agent's an assumption until a person saves
+ * it. The adaptations row is refreshed after every write. Screens, the API and MCP all call these,
+ * so the same rules hold everywhere.
  */
 import { randomUUID } from 'node:crypto';
 import {
@@ -48,7 +48,7 @@ const UUID = { type: 'string', format: 'uuid' } as const;
 /** The title of drafts started to apply a person's settings to the main version. */
 export const SETTINGS_DRAFT_TITLE = 'Settings';
 
-/** The value fields of a setting (C2 hub.parameter-value), by the parameter's kind of value. */
+/** The value fields of a setting (hub.parameter-value), by the parameter's kind of value. */
 export const SETTING_VALUE_FIELDS = {
   number: 'number',
   quantity: 'quantity',
@@ -294,9 +294,9 @@ const planSetting = defineService<SetParameterValueInput, ForkResource, SettingP
 });
 
 /**
- * Chooses the company's value for one of the playbook's parameters (C9 setParameterValue): a
- * setting (hub.parameter-value, company-private) in the fork, replacing the parameter's setting
- * if it has one. The value must be of the parameter's kind. Returns the setting with its record.
+ * Chooses the company's value for one of the playbook's parameters (setParameterValue): a setting
+ * (hub.parameter-value, company-private) in the fork, replacing the parameter's setting if it has
+ * one. The value must be of the parameter's kind. Returns the setting with its record.
  */
 export async function setParameterValue(
   db: Database,
@@ -393,9 +393,9 @@ const planClear = defineService<ClearParameterValueInput, ForkResource, ClearPla
 });
 
 /**
- * Removes the company's setting for a parameter (C9 clearParameterValue), so the playbook's
- * suggestion applies again: from the main version for a person, or from a named draft.
- * NOT_FOUND when the parameter has no setting.
+ * Removes the company's setting for a parameter (clearParameterValue), so the playbook's suggestion
+ * applies again: from the main version for a person, or from a named draft. NOT_FOUND when the
+ * parameter has no setting.
  */
 export async function clearParameterValue(
   db: Database,
@@ -492,10 +492,10 @@ const planDecline = defineService<
 });
 
 /**
- * Declines one customisation of an AI proposal (C9 declineCustomisation): its entry goes back to
- * how it was where the change request started, with the record kept there, or a new setting is
- * taken out; the proposal's draft is saved, so the change request no longer holds it. Only while
- * the request is open, and only for the person who asked for the proposal (it is their draft).
+ * Declines one customisation of an AI proposal (declineCustomisation): its entry goes back to how
+ * it was where the change request started, with the record kept there, or a new setting is taken
+ * out; the proposal's draft is saved, so the change request no longer holds it. Only while the
+ * request is open, and only for the person who asked for the proposal (it is their draft).
  */
 export async function declineCustomisation(
   db: Database,

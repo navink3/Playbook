@@ -1,6 +1,6 @@
 /**
- * Documents and datasets (C9 Data) to core/files and core/datasets (WP-09). Uploads are
- * multipart: the file's bytes and name go to the service, which checks size, type and contents.
+ * Documents and datasets (Data) to core/files and core/datasets. Uploads are multipart: the file's
+ * bytes and name go to the service, which checks size, type and contents.
  */
 import { validationError } from '@hub/contracts';
 import {

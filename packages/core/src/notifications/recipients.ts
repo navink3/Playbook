@@ -1,15 +1,15 @@
 /**
- * Who receives an event (C9 Audience), worked out per receiving organisation.
+ * Who receives an event (Audience), worked out per receiving organisation.
  *
  * People in an organisation, their roles, what they watch and their settings can only be read
  * inside that organisation, so each organisation is read in its own transaction as the delivery's
  * system actor there (row-level security still confines it to that one organisation). Nothing read
  * here is shown to the person whose action caused the event.
  *
- * "release.published" (C9 audience "watchers") becomes one "fork.update-available" per fork, for
- * the people who maintain the fork, plus "release.published" itself for the people who watch the
+ * "release.published" (audience "watchers") becomes one "fork.update-available" per fork, for the
+ * people who maintain the fork, plus "release.published" itself for the people who watch the
  * released repository. The repository's owner learns which organisations watch it from
- * rls_watching_orgs (change request 017), and each is read in turn, as forking organisations are.
+ * rls_watching_orgs, and each is read in turn, as forking organisations are.
  */
 import { randomUUID } from 'node:crypto';
 import { and, eq, inArray, sql } from 'drizzle-orm';
@@ -81,7 +81,7 @@ async function watchersOf(tx: Transaction, orgId: string, repositoryId: string):
   return unique(rows.map((r) => r.userId));
 }
 
-/** C7 roles that may take updates from source into a fork (fork.update). */
+/** Roles that may take updates from source into a fork (fork.update). */
 const FORK_MAINTAINER_ROLES = ORG_ROLES.filter((role) => decisionFor('fork.update', role) !== 'D');
 
 /** The person behind a stored author: the user, or the person an agent acted for. */
@@ -116,7 +116,7 @@ async function watcherDeliveries(db: Database, event: HubEvent): Promise<Deliver
             .from(a)
             .where(and(eq(a.sourceRepositoryId, repositoryId), eq(a.orgId, event.orgId)))
         : [],
-    // Which organisations watch the repository, told to its owner only (change request 017).
+    // Which organisations watch the repository, told to its owner only.
     watching: (
       await tx.execute<{ org: string }>(
         sql`select public.rls_watching_orgs(${repositoryId}) as org`,
@@ -262,7 +262,7 @@ async function authors(db: Database, event: HubEvent): Promise<Delivery[]> {
 
 // ---------------------------------------------------------------- automation runs
 
-/** The roles and people a run's spec names to be told of a failure (C5 onFailure.notify). */
+/** The roles and people a run's spec names to be told of a failure (onFailure.notify). */
 async function failureRecipients(tx: Transaction, event: HubEvent): Promise<string[]> {
   if (event.subject.kind !== 'automation-run') return [];
   const r = schema.automationRuns;
@@ -288,8 +288,8 @@ async function namedMembers(
 }
 
 /**
- * "run-recipients" (change request 027): the author of the run's automation and the person behind
- * the run, as for "author", plus the roles and people the run's spec names in onFailure.notify.
+ * "run-recipients": the author of the run's automation and the person behind the run, as for
+ * "author", plus the roles and people the run's spec names in onFailure.notify.
  */
 async function runRecipients(db: Database, event: HubEvent): Promise<Delivery[]> {
   const [author] = await authors(db, event);
@@ -298,8 +298,8 @@ async function runRecipients(db: Database, event: HubEvent): Promise<Delivery[]>
 }
 
 /**
- * "named-recipients" (change request 028): the members a step names, given by the caller. Roles
- * are read in the event's organisation; people who are not members are left out when delivered.
+ * "named-recipients": the members a step names, given by the caller. Roles are read in the event's
+ * organisation; people who are not members are left out when delivered.
  */
 async function namedRecipients(
   db: Database,
@@ -359,7 +359,7 @@ async function groupMembers(db: Database, event: HubEvent): Promise<Delivery[]> 
 
 async function invitees(db: Database, event: HubEvent): Promise<Delivery[]> {
   // An organisation invited to a portfolio: its owners and admins. A person invited to join an
-  // organisation is not a member of it yet, so they get the invitation email (WP-07) only.
+  // organisation is not a member of it yet, so they get the invitation email only.
   const invitedOrgId = text(event.payload, 'invitedOrgId');
   if (event.name !== 'group.invited' || !invitedOrgId) return [];
   return [await admins(db, invitedOrgId, event)];

@@ -1,6 +1,5 @@
 /**
- * WP-36: the full journey, end to end, through the screens only (PLAN.md section 6, WP-36 build
- * item 1; acceptance criterion 9; checkpoint 6 item 1).
+ * The full journey, end to end, through the screens only.
  *
  * An expert (Brackenford Consulting) writes a playbook and releases it. A company (Tolverne
  * Joinery) forks it, uploads its sales, adapts the fork to its data, builds an automation, tests
@@ -205,7 +204,7 @@ async function publishRelease(page: Page, repositoryPath: string, version: strin
   await expect(page.getByText(`Release ${version} is published.`)).toBeVisible();
 }
 
-test('criterion 9: the full journey, from an empty database, through the screens', async ({
+test('the full journey, from an empty database, through the screens', async ({
   browser,
   request,
 }) => {
@@ -343,7 +342,8 @@ test('criterion 9: the full journey, from an empty database, through the screens
     COMPANY_ORG,
   );
 
-  // ---------------------------------------------------------------- builds an automation in the fork
+  // ---------------------------------------------------------------- builds an automation in the
+  // fork
   await visit(cpage, '/automations');
   await expect(cpage.getByRole('heading', { level: 1, name: 'Automations' })).toBeVisible();
   await cpage.getByRole('link', { name: 'New automation' }).click();
@@ -396,7 +396,8 @@ test('criterion 9: the full journey, from an empty database, through the screens
   await expect(tested.getByRole('listitem').nth(0)).toContainText('Finance director');
   await expect(tested.getByRole('listitem').nth(1)).toContainText('Test run: would');
 
-  // ---------------------------------------------------------------- the colleague approves and switches it on
+  // ---------------------------------------------------------------- the colleague approves and
+  // switches it on
   await visit(apage, automationPath);
   await expect(apage.getByText('Ready for approval', { exact: true }).first()).toBeVisible();
   await apage.waitForLoadState('networkidle');
@@ -405,7 +406,8 @@ test('criterion 9: the full journey, from an empty database, through the screens
   await apage.getByRole('button', { name: 'Switch on' }).click();
   await expect(apage.getByText('Switched on. It now runs as approved.')).toBeVisible();
 
-  // ---------------------------------------------------------------- runs it and reads the run record
+  // ---------------------------------------------------------------- runs it and reads the run
+  // record
   await visit(cpage, automationPath);
   await cpage.waitForLoadState('networkidle');
   const runForm = cpage

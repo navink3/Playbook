@@ -1,10 +1,10 @@
 /**
- * Recommending an update to a portfolio's members (C9 recommendUpdate). The owner names a
- * release of a repository in the library; the recommendation is stored in the owner's
- * organisation and every active member organisation's owners and admins are told through the
- * C9 event portfolio.update-recommended (audience group-members), delivered after commit. The
- * message stays with the recommendation (members read it in the portfolio); the event carries
- * only the C9 outside fields.
+ * Recommending an update to a portfolio's members (recommendUpdate). The owner names a release of a
+ * repository in the library; the recommendation is stored in the owner's organisation and every
+ * active member organisation's owners and admins are told through the Event
+ * portfolio.update-recommended (audience group-members), delivered after commit. The message stays
+ * with the recommendation (members read it in the portfolio); the event carries only the API
+ * outside fields.
  */
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import { validationError } from '@hub/contracts';

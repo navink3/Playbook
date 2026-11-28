@@ -30,7 +30,7 @@ Everything listens on this machine only (127.0.0.1): the web app, the database a
 | `npm run worker`                           | The worker: carries out automation runs, schedules and their notices        |
 | `npm run check`                            | Type check, lint, API lint, format check and all tests                      |
 | `npm run test:e2e`                         | Browser tests, on a production build and a database of their own            |
-| `npm run test:readiness`                   | Backup and restore, and the security review's tests                         |
+| `npm run test:readiness`                   | Backup and restore, and the security tests                                  |
 | `npm run backup` / `npm run restore`       | Back up the database and uploaded files; restore into a new, empty database |
 | `npm run grant-operator -- <address> --by` | Makes an organisation a Hub operator                                        |
 | `npm run reencrypt-credentials -- --by`    | Finishes a change of the credentials encryption key                         |

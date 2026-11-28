@@ -186,7 +186,7 @@ describe('formulas: the allow-list', () => {
 });
 
 describe('formulas: limits', () => {
-  it('3. A formula that runs too long is stopped', async () => {
+  it('A formula that runs too long is stopped', async () => {
     const started = Date.now();
     const error = await failure(
       evaluateFormula(
@@ -268,7 +268,7 @@ describe('formulas: no way out', () => {
     delete (Object.prototype as Record<string, unknown>).polluted;
   });
 
-  it('4. A formula cannot reach the file system, network or environment', async () => {
+  it('A formula cannot reach the file system, network or environment', async () => {
     process.env.HUB_FORMULA_CANARY = canary;
     const fileCalls = [
       vi.spyOn(fs, 'readFileSync'),

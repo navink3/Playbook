@@ -1,5 +1,5 @@
 /**
- * Delivery of committed events (C9): inbox notifications and email.
+ * Delivery of committed events: inbox notifications and email.
  *
  * Each receiving organisation gets its own transactions. People's settings are read there, then
  * the notifications are inserted: in the acting person's own organisation through withActor, in
@@ -201,9 +201,9 @@ export async function deliverEvents(
 }
 
 /**
- * notify(event): delivers one C9 event now, for code that acts outside defineService (the
- * worker, for example). Services emit with their context's emit, which waits for the commit.
- * A "named-recipients" event (automation.message) reaches the recipients given here, with each
+ * notify(event): delivers one API event now, for code that acts outside defineService (the worker,
+ * for example). Services emit with their context's emit, which waits for the commit. A
+ * "named-recipients" event (automation.message) reaches the recipients given here, with each
  * person's settings applied as for any event.
  */
 export async function notify<N extends EventName>(

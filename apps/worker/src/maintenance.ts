@@ -1,8 +1,7 @@
 /**
- * The worker's hourly housekeeping (change request 047): copies the audit log's new rows to the
- * file store (security review S-07), and removes limit counts that have expired (S-09). Runs once
- * when the worker starts, then every hour. A failure is logged and tried again the next hour; it
- * never stops the automation queues.
+ * The worker's hourly housekeeping: copies the audit log's new rows to the file store, and removes
+ * limit counts that have expired. Runs once when the worker starts, then every hour. A failure is
+ * logged and tried again the next hour; it never stops the automation queues.
  */
 import type { appDatabase } from '@hub/core';
 import { AUDIT_COPY_INTERVAL_MS, copyAllAuditRows, sweepLimits } from '@hub/core';
@@ -25,8 +24,7 @@ export interface Maintenance {
 export function startMaintenance(db: Database, options: MaintenanceOptions = {}): Maintenance {
   const log = options.log ?? ((message: string) => console.log(message));
   const auditUrl = options.auditUrl ?? process.env.DATABASE_AUDIT_URL?.trim();
-  if (!auditUrl)
-    log('Hub worker: DATABASE_AUDIT_URL is not set, so the audit log is not copied (S-07).');
+  if (!auditUrl) log('Hub worker: DATABASE_AUDIT_URL is not set, so the audit log is not copied.');
   let running: Promise<void> | undefined;
 
   async function round(): Promise<void> {

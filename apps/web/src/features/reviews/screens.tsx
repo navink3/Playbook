@@ -1,8 +1,7 @@
 /**
- * The Reviews screen of a playbook (change request 046), as a server component: how the companies
- * that use it rate it, the reader's company's own review with the form to write or change it,
- * every visible review with the publisher's reply, the publisher's reply forms, and the
- * operators' hide forms.
+ * The Reviews screen of a playbook, as a server component: how the companies that use it rate it,
+ * the reader's company's own review with the form to write or change it, every visible review with
+ * the publisher's reply, the publisher's reply forms, and the operators' hide forms.
  */
 import Link from 'next/link';
 import { Star } from 'lucide-react';

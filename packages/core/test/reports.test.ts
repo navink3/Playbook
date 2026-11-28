@@ -1,7 +1,7 @@
 /**
- * core/reports (WP-30): who may save and read reports and send a run's messages, what a report
- * keeps as its sources, and isolation between organisations. People, automations and runs are set
- * up with the owner connection; everything under test runs as hub_app through the services.
+ * core/reports: who may save and read reports and send a run's messages, what a report keeps as its
+ * sources, and isolation between organisations. People, automations and runs are set up with the
+ * owner connection; everything under test runs as hub_app through the services.
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -37,7 +37,7 @@ async function automationIn(org: string, createdBy: string): Promise<string> {
   const id = randomUUID();
   await h.owner.query(
     `insert into automations (id, org_id, repository_id, entry_id, name, state, created_by_kind, created_by_id)
-     values ($1, $2, $3, $4, 'WP-30 Reports weekly check', 'active', 'user', $5)`,
+     values ($1, $2, $3, $4, 'Reports weekly check', 'active', 'user', $5)`,
     [id, org, repositoryId, randomUUID(), createdBy],
   );
   return id;
@@ -56,8 +56,8 @@ async function runOf(org: string, automationId: string, mode: 'live' | 'test', b
 
 beforeAll(async () => {
   h = await createHarness();
-  orgId = await h.createOrganisation({ name: 'WP-30 Reports Dairy' });
-  otherOrgId = await h.createOrganisation({ name: 'WP-30 Reports Mill' });
+  orgId = await h.createOrganisation({ name: 'Reports Dairy' });
+  otherOrgId = await h.createOrganisation({ name: 'Reports Mill' });
   owner = await h.createMember(orgId, 'owner');
   editor = await h.createMember(orgId, 'editor');
   viewer = await h.createMember(orgId, 'viewer');
@@ -237,7 +237,7 @@ describe('reports', () => {
     ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
   });
 
-  it("a run's message is the C9 event automation.message: settings apply and it opens the run (change request 028 A)", async () => {
+  it("a run's message is the API event automation.message: settings apply and it opens the run", async () => {
     const automationId = (
       await h.owner.query<{ automation_id: string }>(
         `select automation_id from automation_runs where id = $1`,
@@ -275,7 +275,7 @@ describe('reports', () => {
       {
         user_id: owner.id,
         event: 'automation.message',
-        title: 'WP-30 Reports weekly check: Order more milk.',
+        title: 'Reports weekly check: Order more milk.',
       },
     ]);
     const inbox = await listNotifications(h.db, owner, {});
@@ -297,7 +297,7 @@ describe('reports', () => {
     ).toBe(0);
   });
 
-  it('reports are read with report.view; emails reach members holding roles (change request 028 B, C)', async () => {
+  it('reports are read with report.view; emails reach members holding roles (C)', async () => {
     const mine = await saveReport(h.db, owner, report(liveRun));
     await getReport(h.db, viewer, { reportId: mine.id });
     const audit = await h.owner.query<{ action: string }>(

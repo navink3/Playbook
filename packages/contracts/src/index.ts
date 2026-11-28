@@ -1,8 +1,7 @@
 /**
- * @hub/contracts: the ten shared contracts. Read-only for work packages.
- * C1 ontology metamodel, C2 base types (ontology/*.json), C3 versioning, C4 provenance,
- * C5 automation, C6 connectors, C7 permissions, C8 database schema (@hub/db), C9 API (api/*),
- * C10 vocabulary, errors and screens.
+ * @hub/contracts: the shared contracts every package builds on. The ontology metamodel, base
+ * types (ontology/*.json), versioning, provenance, automation, connectors, permissions, the API
+ * (api/*), vocabulary, errors and screens. The database schema is in @hub/db.
  */
 export * from './ontology.js';
 export * from './versioning.js';

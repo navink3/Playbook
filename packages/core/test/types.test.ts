@@ -1,6 +1,6 @@
 /**
- * Change request 008 B: entry types and units read as stored, so a type an operator publishes is
- * offered at once with no restart. Real PostgreSQL as hub_app.
+ * Entry types and units read as stored, so a type an operator publishes is offered at once with no
+ * restart. Real PostgreSQL as hub_app.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadBaseTypes, loadUnits } from '@hub/contracts/data';

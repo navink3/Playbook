@@ -1,7 +1,7 @@
 /**
- * The object store of one repository: entry and tree objects, content-addressed (C3).
- * Objects are stored per repository; a store reads and writes only its own repository's rows.
- * The store never sets published: the release service (WP-08) does.
+ * The object store of one repository: entry and tree objects, content-addressed. Objects are stored
+ * per repository; a store reads and writes only its own repository's rows. The store never sets
+ * published: the release service does.
  */
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import type { Entry, EntryObject, TreeObject } from '@hub/contracts';
@@ -18,7 +18,7 @@ export type ObjectKind = 'entry' | 'tree';
 
 export interface ObjectStoreOptions {
   /**
-   * Whether an entry's type is company-private (C1 sharing class). The caller supplies it, usually
+   * Whether an entry's type is company-private (sharing class). The caller supplies it, usually
    * from the ontology registry. Required to store entries, so that no entry is ever recorded as
    * knowledge by default.
    */
@@ -88,7 +88,7 @@ export function checkStorableJson(value: unknown, path: string, issues: Issues):
   }
 }
 
-/** Checks that a value is an entry object (C1 Entry) that can be stored exactly. */
+/** Checks that a value is an entry object (Entry) that can be stored exactly. */
 export function checkEntryObject(entry: unknown, path: string, issues: Issues): void {
   if (!isPlainRecord(entry)) {
     issues.add(path, 'wrong-type', 'An entry must be an object.');

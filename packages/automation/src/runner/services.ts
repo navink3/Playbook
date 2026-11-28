@@ -1,7 +1,7 @@
 /**
- * The services the runner hands each step (C5 StepServices). The real ones come from WP-30
+ * The services the runner hands each step (StepServices). The real ones come from the steps module
  * (createStepServices, over core services, as the run's actor); the runner wraps whichever it is
- * given with the run's limits: AI calls, cost and app calls (C5 Limits).
+ * given with the run's limits: AI calls, cost and app calls (Limits).
  */
 import { DEFAULT_LIMITS, HubError, type AutomationSpec, type StepServices } from '@hub/contracts';
 import { createFormulaEvaluator } from '../formulas/evaluate.js';
@@ -15,7 +15,7 @@ export interface RunLimits {
 }
 
 export function limitsOf(spec: AutomationSpec): RunLimits {
-  // A spec may lower a limit, never raise it past the default (C5 Limits).
+  // A spec may lower a limit, never raise it past the default (Limits).
   const pick = (value: number | undefined, fallback: number) =>
     typeof value === 'number' && value > 0 ? Math.min(value, fallback) : fallback;
   return {
@@ -108,7 +108,7 @@ function notInstalled(what: string): never {
 
 /**
  * Step services with formulas only, for a runner given no others: everything else says it is not
- * available. The worker passes WP-30's createStepServices.
+ * available. The worker passes createStepServices.
  */
 export function formulaOnlyServices(): StepServices {
   const evaluate = createFormulaEvaluator();

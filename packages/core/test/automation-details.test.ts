@@ -1,8 +1,7 @@
 /**
- * Changing an automation's name or description (change request 039, C9 updateAutomation), against
- * real PostgreSQL as hub_app. The workflow is not touched, so the automation keeps its state, test
- * run and approval; the change is a new version of its entry, and the person who made it counts
- * among its authors.
+ * Changing an automation's name or description (updateAutomation), against real PostgreSQL as
+ * hub_app. The workflow is not touched, so the automation keeps its state, test run and approval;
+ * the change is a new version of its entry, and the person who made it counts among its authors.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Actor, AutomationSpec, Step } from '@hub/contracts';
@@ -69,7 +68,7 @@ async function tested(actor: Actor, automationId: string) {
   );
 }
 
-describe('change request 039: an automation’s name and description', () => {
+describe('an automation’s name and description', () => {
   it('renaming an active automation keeps it approved and switched on, as a new version', async () => {
     const spec = workflow('Weekly totals');
     const created = await createAutomation(h.db, h.org.editor, {

@@ -83,8 +83,8 @@ async function brainTypes(actor: Actor): Promise<EntryTypeDefinition[]> {
 
 /** A fact's basis and sources, compactly, for lists. */
 function FactProvenance({ fact }: { fact: EntryDetails }) {
-  // core/provenance gives every source the reader may open a link, a person's statement
-  // included: it opens the fact's history (change request 020 A).
+  // core/provenance gives every source the reader may open a link, a person's statement included:
+  // it opens the fact's history.
   const sources = fact.sources;
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
@@ -304,7 +304,7 @@ interface EditorChoices {
   facts: { id: string; typeId: string; typeLabel: string; title: string }[];
   datasetSources: ChoiceGroup[];
   connectionSources: Choice[];
-  /** Documents already uploaded, which a fact can rest on (change request 020 D). */
+  /** Documents already uploaded, which a fact can rest on. */
   documentSources: Choice[];
   data: DataChoices;
 }
@@ -633,7 +633,7 @@ export async function BrainEntryScreen({
   searchParams: SearchParams;
 }) {
   const params = await searchParams;
-  // ?at=<version>: the fact as it was at that version, as a citation of it opens (C4 point 3).
+  // ?at=<version>: the fact as it was at that version, as a citation of it opens.
   const at = param(params, 'at') || undefined;
   const context = await brainContext(factHref(entryId, at ? `?at=${encodeURIComponent(at)}` : ''));
   const { brain, actor } = context;

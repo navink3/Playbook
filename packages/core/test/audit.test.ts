@@ -1,4 +1,4 @@
-/** Acceptance test 2: the audit log is append-only for every role. */
+/** The audit log is append-only for every role. */
 import { sql } from 'drizzle-orm';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -35,7 +35,7 @@ async function refusedAs(url: string, statement: string): Promise<string | null>
 }
 
 describe('audit log', () => {
-  it('2. audit rows cannot be updated, deleted or truncated, by hub_app or hub_owner', async () => {
+  it('audit rows cannot be updated, deleted or truncated, by hub_app or hub_owner', async () => {
     const id = await withActor(h.db, member, (tx) =>
       recordAudit(tx, {
         actor: member,

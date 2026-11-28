@@ -77,7 +77,7 @@ type CamelCase<S extends string> = S extends `${infer Head}.${infer Tail}`
     ? `${Head}${Capitalize<CamelCase<Tail>>}`
     : S;
 
-/** A C7 action named in camel case, so code naming an action never spells out internal words. */
+/** A permission action named in camel case, so code naming an action never spells out internal words. */
 export type ActionName = CamelCase<Action>;
 
 function camelCase(action: string): string {
@@ -86,7 +86,7 @@ function camelCase(action: string): string {
 
 const ACTION_BY_NAME = new Map<string, Action>(ACTIONS.map((a) => [camelCase(a), a]));
 
-/** The C7 action with this camel-case name. */
+/** The permission action with this camel-case name. */
 export function actionNamed(name: ActionName): Action {
   const action = ACTION_BY_NAME.get(name);
   if (!action) throw new HubError('INTERNAL', { message: `Unknown action ${name}.` });
@@ -94,15 +94,15 @@ export function actionNamed(name: ActionName): Action {
 }
 
 /**
- * Whether a role may take an action, from the C7 matrix. "O" (own only) counts as allowed; the
- * service still checks ownership. Outsiders read as the reader principal.
+ * Whether a role may take an action, from the permission matrix. "O" (own only) counts as allowed;
+ * the service still checks ownership. Outsiders read as the reader principal.
  */
 export function roleAllows(role: OrgRole | null, name: ActionName): boolean {
   const decision = decisionFor(actionNamed(name), role ?? 'reader');
   return decision === 'A' || decision === 'O';
 }
 
-/** Whether the role may change a draft started by someone else (C7 draft.edit "A", not "O"). */
+/** Whether the role may change a draft started by someone else (draft.edit "A", not "O"). */
 export function editsAnyDraft(role: OrgRole | null): boolean {
   return role !== null && decisionFor(actionNamed('draftEdit'), role) === 'A';
 }

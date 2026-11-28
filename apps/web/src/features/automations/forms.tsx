@@ -279,8 +279,8 @@ export interface GoalChoice {
 }
 
 /**
- * Setting the goal for one number an automation works out (change request 042): which number,
- * whether higher or lower is better, the target and, if wanted, a date to reach it by.
+ * Setting the goal for one number an automation works out: which number, whether higher or lower is
+ * better, the target and, if wanted, a date to reach it by.
  */
 export function GoalForm({
   automationId,

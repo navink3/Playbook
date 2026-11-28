@@ -24,7 +24,7 @@ describe('findMergeBase', () => {
 
   const withData = (e: Entry, data: Record<string, unknown>): Entry => ({ ...e, data });
 
-  it('acceptance 7: returns the common ancestor for a branch-and-merge history, and a virtual base for a criss-cross history with two candidates', async () => {
+  it('returns the common ancestor for a branch-and-merge history, and a virtual base for a criss-cross history with two candidates', async () => {
     const repositoryId = await h.createRepository(member);
     await h.as(member, async (tx) => {
       const scope = await openRepository(tx, repositoryId);

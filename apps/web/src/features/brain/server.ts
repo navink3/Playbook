@@ -26,7 +26,7 @@ import { roleAllows } from '../repository/labels';
 export interface BrainContext extends OrganisationContext {
   /** Null when there is no Company Brain yet and this person may not start one. */
   brain: Brain | null;
-  /** Whether this person may change the Company Brain (C7 brain.edit). */
+  /** Whether this person may change the Company Brain (brain.edit). */
   canEdit: boolean;
 }
 
@@ -53,9 +53,8 @@ export const brainContext = cache(async (returnTo: string): Promise<BrainContext
 });
 
 /**
- * Every fact in the Company Brain's main version with its author, basis and sources (resolved
- * for this reader), in title order: one listEntries call, which reads the history once for all
- * of them (change request 020 C).
+ * Every fact in the Company Brain's main version with its author, basis and sources (resolved for
+ * this reader), in title order: one listEntries call, which reads the history once for all of them.
  */
 export const brainFacts = cache(async (actor: Actor, brainId: string): Promise<EntryDetails[]> => {
   const listing = await listEntries(appDatabase(), actor, {

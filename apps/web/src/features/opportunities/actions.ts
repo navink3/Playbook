@@ -1,8 +1,8 @@
 'use server';
 
 /**
- * Asking AI why a playbook fits the company (change request 043). The rule-based fit stands
- * without it; the AI's statements each cite the playbook's or the company's entries.
+ * Asking AI why a playbook fits the company. The rule-based fit stands without it; the AI's
+ * statements each cite the playbook's or the company's entries.
  */
 import { appDatabase, explainOpportunity } from '@hub/core';
 import { toHubErrorShape } from '../../ui';

@@ -15,7 +15,7 @@ import {
 import { activeTab } from './repository-tabs';
 
 describe('repository screen helpers', () => {
-  it('names every C7 action in camel case and finds it again', () => {
+  it('names every permission action in camel case and finds it again', () => {
     for (const action of ACTIONS) {
       const name = action.replace(/[.-](\w)/g, (_, c: string) => c.toUpperCase()) as ActionName;
       expect(actionNamed(name)).toBe(action);

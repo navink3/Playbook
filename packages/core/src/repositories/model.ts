@@ -1,6 +1,6 @@
 /**
- * What the repository service returns: C3 shapes built from C8 rows. Nothing here touches the
- * database; load.ts reads the rows through the actor's transaction.
+ * What the repository service returns: versioning shapes built from database rows. Nothing here
+ * touches the Database; load.ts reads the rows through the actor's transaction.
  */
 import {
   DEFAULT_REVIEW_POLICY,
@@ -31,9 +31,9 @@ export interface ReleaseSummary {
   createdAt: string;
 }
 
-/** A repository as the service returns it: C3 Repository plus its review rule and latest release. */
+/** A repository as the service returns it: versioning Repository plus its review rule and latest release. */
 export interface RepositoryDetails extends Repository {
-  /** The repository's review rule: required approvals from its column, roles from the C3 default. */
+  /** The repository's review rule: required approvals from its column, roles from the versioning default. */
   reviewPolicy: ReviewPolicy;
   latestRelease: ReleaseSummary | null;
 }
@@ -61,23 +61,23 @@ export interface EntryView {
 }
 
 /**
- * An entry in a list; with listEntries withAuthorship, who wrote it, and with withProvenance,
- * what it rests on and its sources resolved for the reader (C4).
+ * An entry in a list; with listEntries withAuthorship, who wrote it, and with withProvenance, what
+ * it rests on and its sources resolved for the reader.
  */
 export interface ListedEntry extends EntryView {
   authorship?: Authorship | null;
   provenance?: EntryProvenance | null;
-  /** provenance.sources resolved for the reader, in the same order. */
+  /** Provenance.sources resolved for the reader, in the same order. */
   sources?: ResolvedSource[];
 }
 
-/** An entry with who wrote it and what it rests on (C4). */
+/** An entry with who wrote it and what it rests on. */
 export interface EntryDetails extends EntryView {
   /** The version it was read at. */
   versionId: string;
   authorship: Authorship | null;
   provenance: EntryProvenance | null;
-  /** provenance.sources resolved for the reader, in the same order. */
+  /** Provenance.sources resolved for the reader, in the same order. */
   sources: ResolvedSource[];
 }
 

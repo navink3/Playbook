@@ -1,8 +1,8 @@
 /**
- * Resolving sources for a reader (C4 outsiders-see-labels, sources-are-pointers). Provenance stores
- * where a source is; what it says is read here, through the reader's transaction, and only when
- * the reader may read it. A company source the reader cannot read becomes
- * INACCESSIBLE_SOURCE_LABEL, with no excerpt and no link.
+ * Resolving sources for a reader (outsiders-see-labels, sources-are-pointers). Provenance stores
+ * where a source is; what it says is read here, through the reader's transaction, and only when the
+ * reader may read it. A company source the reader cannot read becomes INACCESSIBLE_SOURCE_LABEL,
+ * with no excerpt and no link.
  */
 import { and, eq } from 'drizzle-orm';
 import {
@@ -18,7 +18,7 @@ import {
 } from '@hub/contracts';
 import { schema, type Transaction } from '@hub/db';
 
-/** Longest excerpt returned for a source (C4 ResolvedSource). */
+/** Longest excerpt returned for a source (ResolvedSource). */
 export const MAX_EXCERPT_LENGTH = 2000;
 
 export interface ResolveSourcesOptions {
@@ -30,13 +30,13 @@ export interface ResolveSourcesOptions {
   ownerOrgId?: string;
   /**
    * The entry these sources are attached to. A person's statement has no page of its own, so it
-   * links to this entry's history, which records who stated it and when (C4: every source can be
-   * turned into a link). Without it, a person's statement has no link.
+   * links to this entry's history, which records who stated it and when (every source can be turned
+   * into a link). Without it, a person's statement has no link.
    */
   entry?: { repositoryId: string; entryId: string };
 }
 
-/** The history of an entry: where a person's statement about it is recorded (C10 entry-history). */
+/** The history of an entry: where a person's statement about it is recorded (entry-history). */
 function entryHistoryHref(entry: { repositoryId: string; entryId: string }): string {
   return `/repositories/${encodeURIComponent(entry.repositoryId)}/entries/${encodeURIComponent(
     entry.entryId,
@@ -124,8 +124,8 @@ async function resolveEntry(
     source,
     label: title ? `${title} (${place})` : place,
     accessible: true,
-    // Both entry screens read ?at= (a version id, or a release number): the entry as cited
-    // (C4 point 3; for the Company Brain, change request 030 C).
+    // Both entry screens read ?at= (a version id, or a release number): the entry as cited (for the
+    // Company Brain).
     href:
       repository.kind === 'brain'
         ? `/company/entries/${encodeURIComponent(source.entryId)}?at=${encodeURIComponent(

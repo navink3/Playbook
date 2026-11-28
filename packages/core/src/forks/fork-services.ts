@@ -1,8 +1,8 @@
 /**
- * Forking (C3 FORK_RULES) and where a fork came from. A fork is a copy of one release: its history
- * starts at that release, it is private to the forking organisation, and the licence acceptance
- * and the adoption (which release it is on) are recorded in the forking organisation's
- * transaction. The source's owner sees the adoption, never the fork.
+ * Forking (FORK_RULES) and where a fork came from. A fork is a copy of one release: its history
+ * starts at that release, it is private to the forking organisation, and the licence acceptance and
+ * the adoption (which release it is on) are recorded in the forking organisation's transaction. The
+ * source's owner sees the adoption, never the fork.
  */
 import { and, eq } from 'drizzle-orm';
 import {
@@ -68,11 +68,11 @@ export interface ForkRepositoryInput {
 }
 
 /**
- * Forks a release into the actor's organisation (C3 FORK_RULES). Needs repo.fork on the source and
- * repo.create in the receiving organisation (C7 COMPOSITE_ACTIONS, checked by defineService).
- * Copies the release only (copyRelease), never earlier versions, and records the source, the
- * release, the licence acceptance and the adoption. The fork is private, kind knowledge, and
- * copies the source's licence and export setting (FORK_RULES export-flag).
+ * Forks a release into the actor's organisation (FORK_RULES). Needs repo.fork on the source and
+ * repo.create in the receiving organisation (COMPOSITE_ACTIONS, checked by defineService). Copies
+ * the release only (copyRelease), never earlier versions, and records the source, the release, the
+ * licence acceptance and the adoption. The fork is private, kind knowledge, and copies the source's
+ * licence and export setting (FORK_RULES export-flag).
  */
 export const forkRepository = defineService<
   ForkRepositoryInput,
@@ -286,7 +286,7 @@ export const getForkSource = defineService<
 // ------------------------------------------------------------ adoption, for the source's owner
 
 /**
- * Which organisations forked a repository and which release each is on (C3 FORK_RULES
+ * Which organisations forked a repository and which release each is on (versioning FORK_RULES
  * source-unaware): the adoption only, never the fork or anything in it. For the repository's own
  * organisation; anyone else gets NOT_FOUND.
  */

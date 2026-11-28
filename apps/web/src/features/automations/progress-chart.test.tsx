@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
- * Change request 042 on screen: a number an automation works out is drawn as a line with the
- * goal's target, and every value is also in a table, so nothing is only in the picture.
+ * On screen: a number an automation works out is drawn as a line with the goal's target, and every
+ * value is also in a table, so nothing is only in the picture.
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';

@@ -1,7 +1,7 @@
 /**
- * Cited answers (WP-28) against real PostgreSQL as hub_app. Acceptance tests 1 to 4, then the
- * rules around them. Core reaches AI through its gateway (change request 022): tests that need a
- * model register one backed by a provider for the tests, removed after each test.
+ * Cited answers against real PostgreSQL as hub_app: the main behaviour, then the rules around it.
+ * Core reaches AI through its gateway: tests that need a model register one backed by a provider
+ * for the tests, removed after each test.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -70,7 +70,7 @@ class AnsweringProvider implements AiProvider {
   }
 }
 
-/** A Company Brain fact needs an explicit basis and source (test report D-02): the person states it. */
+/** A Company Brain fact needs an explicit basis and source: the person states it. */
 const statedBy = (userId: string) => ({
   basis: 'assumption' as const,
   sources: [{ kind: 'person' as const, userId, statedAt: new Date().toISOString() }],
@@ -172,9 +172,8 @@ const askPlaybook = (actor: Actor, question: string) =>
   ask(actor, question, { kind: 'repository', repositoryId: playbook.id });
 
 /**
- * The entry a link opens: its path and version, read back through getEntry as the reader. A
- * Company Brain fact opens on its own screen, which reads ?at= too (change request 030 C), from
- * the reader's own Company Brain.
+ * The entry a link opens: its path and version, read back through getEntry as the reader. A Company
+ * Brain fact opens on its own screen, which reads ?at= too, from the reader's own Company Brain.
  */
 async function open(actor: Actor, href: string, brainId?: string) {
   const url = new URL(href, 'http://hub.invalid');
@@ -198,8 +197,8 @@ function sourcesOf(answer: AnswerView) {
   return answer.statements.flatMap((s) => s.sources);
 }
 
-describe('cited answers (WP-28)', () => {
-  it('1. An answer containing an unsourced statement fails validation', async () => {
+describe('cited answers', () => {
+  it('An answer containing an unsourced statement fails validation', async () => {
     // The check itself: a statement with no source, or a source not retrieved, is refused.
     const cited = {
       kind: 'entry' as const,
@@ -251,8 +250,8 @@ describe('cited answers (WP-28)', () => {
     setAiGateway(createAiGateway({ provider }));
     const answer = await askPlaybook(h.org.editor, 'Who approves large discounts?');
     expect(provider.requests).toHaveLength(1);
-    // The publisher's repository name never reaches the model's instructions (security review
-    // S-06, the answers part): only the asker's own question does.
+    // The publisher's repository name never reaches the model's instructions (the answers part):
+    // only the asker's own question does.
     const request = provider.requests[0]!;
     expect(`${request.system}\n${request.task}`).not.toContain('Discount playbook');
     expect(request.task).toContain('Who approves large discounts?');
@@ -282,7 +281,7 @@ describe('cited answers (WP-28)', () => {
     });
   });
 
-  it('2. Content from another organisation is never retrieved', async () => {
+  it('Content from another organisation is never retrieved', async () => {
     const outsider = h.outside.editor;
     const provider = new AnsweringProvider((find) => ({
       statements: [
@@ -378,7 +377,7 @@ describe('cited answers (WP-28)', () => {
     expect(seen.map((row) => row.id)).not.toContain(mine.id);
   });
 
-  it('3. Every source link opens the cited entry at the cited version', async () => {
+  it('Every source link opens the cited entry at the cited version', async () => {
     setAiGateway(
       createAiGateway({
         provider: new AnsweringProvider((find) => ({
@@ -473,7 +472,7 @@ describe('cited answers (WP-28)', () => {
     ]);
   });
 
-  it('4. With no key, matching entries are returned', async () => {
+  it('With no key, matching entries are returned', async () => {
     // No model at all: the matching entries, best first, each in its own words with its link.
     const answer = await askPlaybook(h.org.editor, 'Who approves large discounts?');
     expect(answer).toMatchObject({ aiUsed: false, insufficient: false, aiCallId: null });

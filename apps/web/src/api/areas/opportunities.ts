@@ -1,8 +1,7 @@
 /**
- * Opportunities (C9 Opportunities, change request 043) to core/opportunities: which playbooks
- * fit the company, worked out on request from what the Hub knows about it. Read inside the
- * organisation only: another organisation's id is NOT_FOUND. listSuggestedLinks is under
- * Adaptation, for a fork.
+ * Opportunities (Opportunities) to core/opportunities: which playbooks fit the company, worked out
+ * on request from what the Hub knows about it. Read inside the organisation only: another
+ * organisation's id is NOT_FOUND. listSuggestedLinks is under Adaptation, for a fork.
  */
 import {
   explainOpportunity,

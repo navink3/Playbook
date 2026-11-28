@@ -1,16 +1,16 @@
 /**
- * The C9 MCP tools (packages/contracts/api/mcp-tools.json), each calling exactly one REST
- * operation. A tool's input is the operation's path and query parameters, plus `body` for an
- * operation that takes a JSON body, all described from the OpenAPI document. Calling a tool sends
- * that request through the REST handler (src/api) with the caller's own access token, so it gets
- * the same sign-in, scopes, request limits, validation, mapping and core services as any program.
+ * The MCP tools (packages/contracts/api/mcp-tools.json), each calling exactly one REST operation. A
+ * tool's input is the operation's path and query parameters, plus `body` for an operation that
+ * takes a JSON body, all described from the OpenAPI document. Calling a tool sends that request
+ * through the REST handler (src/api) with the caller's own access token, so it gets the same
+ * sign-in, scopes, request limits, validation, mapping and core services as any program.
  */
 import { readFileSync } from 'node:fs';
 import { API_FILES } from '@hub/contracts/data';
 import type { TokenScope } from '@hub/contracts';
 import { MAPPED_OPERATIONS, apiDocument, operationById, type ApiOperation } from '../api';
 
-/** One tool of the C9 list. */
+/** One tool of the API list. */
 export interface ContractTool {
   name: string;
   operationId: string;
@@ -32,7 +32,7 @@ export interface McpTool extends ContractTool {
 
 let contractCache: ContractTool[] | undefined;
 
-/** Every tool in the C9 list, as the contract file has them. */
+/** Every tool in the API list, as the contract file has them. */
 export function contractTools(): ContractTool[] {
   contractCache ??= (
     JSON.parse(readFileSync(API_FILES.mcpTools, 'utf8')) as { tools: ContractTool[] }
@@ -128,8 +128,7 @@ export function toolInputSchema(
 let toolsCache: McpTool[] | undefined;
 
 /**
- * The tools the server offers: every C9 tool whose operation the REST API maps. Tools whose
- * service is not built yet join the list when their package adds its mapping.
+ * The tools the server offers: every API tool whose operation the REST API maps.
  */
 export function mcpTools(): McpTool[] {
   toolsCache ??= contractTools()

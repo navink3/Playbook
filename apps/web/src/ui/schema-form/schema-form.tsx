@@ -164,8 +164,8 @@ function messages(issues: readonly ValidationIssue[]): string[] {
 }
 
 /**
- * An editable form generated from an entry type, for every C1 field kind, with problems shown
- * beside the fields they name. What it hands back is tidied: empty values are left out.
+ * An editable form generated from an entry type, for every metamodel field kind, with problems
+ * shown beside the fields they name. What it hands back is tidied: empty values are left out.
  */
 export function SchemaForm({
   type,

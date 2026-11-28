@@ -1,5 +1,5 @@
 /**
- * WP-31 rules beyond the acceptance tests: how core reaches @hub/automation (the lint rule and the
+ * The automation lifecycle's wider rules: how core reaches @hub/automation (the lint rule and the
  * import graph), checking specs before they are stored, isolation between organisations, the
  * Company Brain, retiring and pausing, and a workflow changed outside the life cycle.
  */
@@ -100,7 +100,7 @@ const automationRows = (actor: Actor) =>
     return row!.n;
   });
 
-describe('WP-31 how core reaches @hub/automation', () => {
+describe('how core reaches @hub/automation', () => {
   it('the lint rule lets core import only the validator subpaths of @hub/automation', async () => {
     const eslint = new ESLint({ cwd: ROOT });
     const lint = async (code: string, filePath = 'packages/core/src/automations/probe.ts') => {
@@ -233,7 +233,7 @@ describe('WP-31 how core reaches @hub/automation', () => {
   });
 });
 
-describe('WP-31 automation rules', () => {
+describe('automation rules', () => {
   it('refuses a spec with problems, listing every issue, and stores nothing', async () => {
     const before = await automationRows(h.org.owner);
     const versions = (await listVersions(h.db, h.org.owner, { repositoryId: home })).length;
@@ -412,7 +412,7 @@ describe('WP-31 automation rules', () => {
     expect(on.organisationPaused).toBe(false);
     expect(on.pausedReason).toBeUndefined();
     const paused = await pauseAutomation(h.db, h.org.editor, { automationId: on.id });
-    // Why it is paused is kept with it (change request 027 B).
+    // Why it is paused is kept with it.
     expect(paused).toMatchObject({ state: 'paused', pausedReason: 'by-person' });
     await expectHubError(
       startRun(h.db, h.org.editor, { automationId: on.id, mode: 'live' }),
@@ -462,7 +462,7 @@ describe('WP-31 automation rules', () => {
       h.org.admin.id,
     );
 
-    // Only owners and admins retire (C7).
+    // Only owners and admins retire.
     await expectHubError(
       retireAutomation(h.db, h.org.approver, { automationId: on.id }),
       'FORBIDDEN',
@@ -482,7 +482,7 @@ describe('WP-31 automation rules', () => {
       await expectHubError(call(), 'AUTOMATION_NOT_APPROVED');
   });
 
-  it('a workflow changed through the repository needs approval again (change request 031 A)', async () => {
+  it('a workflow changed through the repository needs approval again', async () => {
     const on = await switchedOn(home, workflow('Weekly margin'));
     const changed = workflow('Weekly margin', [calc('total', '7 * 6'), tell('tell')]);
     // Someone changes the entry through the repository (a draft applied to the main version),

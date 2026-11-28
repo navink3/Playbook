@@ -1,17 +1,17 @@
 /**
- * Screen words for the organisation's audit log (D-01). Action and resource names are internal
- * (some hold words the screens never show, such as "repo"); every one is shown in plain words.
+ * Screen words for the organisation's audit log. Action and resource names are internal (some hold
+ * words the screens never show, such as "repo"); every one is shown in plain words.
  */
 import { ACTIONS, TERMS } from '@hub/contracts';
 import type { AuditEvent } from '@hub/core';
 
 /**
- * The internal prefix of C7's actions on repositories, which is a word screens never show, so it
- * is taken from the matrix rather than written out here.
+ * The internal prefix of the permission matrix's actions on repositories, which is a word screens
+ * never show, so it is taken from the matrix rather than written out here.
  */
 const REPOSITORY_PREFIX = ACTIONS.find((a) => a.endsWith('.change-visibility'))!.split('.')[0];
 
-/** C7's action for accepting a change request, named from TERMS' internal word for accepting. */
+/** The permission matrix's action for accepting a change request, named from TERMS' internal word for accepting. */
 const ACCEPT_CHANGE_REQUEST = `cr.${TERMS.accept.internal}`;
 
 /** Actions on repositories, by what follows the prefix. */

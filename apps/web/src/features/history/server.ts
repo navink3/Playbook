@@ -77,7 +77,7 @@ export async function requireRepository(
   };
 }
 
-/** Paths of the history screens (C10 screen map). */
+/** Paths of the history screens (screen map). */
 export const historyPaths = {
   repository: (id: string) => `/repositories/${id}`,
   history: (id: string) => `/repositories/${id}/history`,

@@ -1,11 +1,11 @@
 /**
- * WP-34 browser test: a fund runs a portfolio of two companies and shares a playbook with it.
- * One company forks release 1.0; the other shares a metric from its Company Brain on its
- * Portfolios settings. The fund sees, on screen, which release each company is on and the shared
- * metric, and recommends release 1.1; the forking company finds the recommendation in its inbox
- * and its portfolio screen. The sharing company stops sharing and the fund loses the metric at
- * once. Set-up the screens do not cover (the portfolio, the playbook, the fork, the Company Brain
- * entry) is made through @hub/core as the people signed in in each browser.
+ * Browser test: a fund runs a portfolio of two companies and shares a playbook with it. One company
+ * forks release 1.0; the other shares a metric from its Company Brain on its Portfolios settings.
+ * The fund sees, on screen, which release each company is on and the shared metric, and recommends
+ * release 1.1; the forking company finds the recommendation in its inbox and its portfolio screen.
+ * The sharing company stops sharing and the fund loses the metric at once. Set-up the screens do
+ * not cover (the portfolio, the playbook, the fork, the Company Brain entry) is made through
+ * @hub/core as the people signed in in each browser.
  */
 import { createRequire } from 'node:module';
 import { test, type Browser, type Page } from '@playwright/test';
@@ -229,7 +229,7 @@ test('A fund sees adoption and shared metrics, recommends an update, and loses a
   await visit(forker, `/portfolio/${group.id}`);
   await expect(forker.getByRole('heading', { level: 1, name: portfolioName })).toBeVisible();
   await expect(forker.getByText('Your fork is on 1.0')).toBeVisible();
-  // The library: what the portfolio shares with its members (change request 034 A).
+  // The library: what the portfolio shares with its members.
   const libraryTable = forker.getByRole('table', {
     name: 'Repositories this portfolio shares with you',
   });

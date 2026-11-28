@@ -1,15 +1,14 @@
 /**
- * WP-36: one named test for each of the acceptance criteria in PLAN.md section 1.4 that a program
- * can prove through the REST API, the MCP server and the connector runtime (criterion 8 is in
- * surfaces.test.ts, criterion 9's journey in tests/e2e/journey.spec.ts). Each works as a program
- * with an access token would, against real PostgreSQL as hub_app; anything the API cannot do
- * yet is set up through @hub/core as the organisation's own people.
+ * One named test for each of the product's acceptance criteria that a program can prove through the
+ * REST API, the MCP server and the connector runtime (criterion 8 is in surfaces.test.ts, criterion
+ * 9's journey in tests/e2e/journey.spec.ts). Each works as a program with an access token would,
+ * against real PostgreSQL as hub_app; anything the API cannot do yet is set up through @hub/core as
+ * the organisation's own people.
  *
  * Organisations: Fennick Advisory (the expert), Saltash Ropeworks (the company) and Gorsedale Hub
  * Staff (an operator organisation).
  *
- * A test that finds a defect is it.fails, named with its defect number (see
- * docs/operations/test-report.md), so the suite passes and the test flips once it is fixed.
+ * A test that finds a defect is it.fails, so the suite passes and the test flips once it is fixed.
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -127,7 +126,7 @@ async function fork(repositoryId: string, releaseId: string): Promise<string> {
 }
 
 describe('acceptance criteria', () => {
-  it('criterion 1: any past state can be viewed; any two versions compared in plain language', async () => {
+  it('any past state can be viewed; any two versions compared in plain language', async () => {
     const repositoryId = await newRepository(h, t.expertOwner, { name: 'Fennick working capital' });
     const v1 = await writeVersion(h, t.expertEditor, repositoryId, 'First principle and metric', [
       principle('Cash before profit', 'Fix the cash cycle before chasing margin.'),
@@ -217,7 +216,7 @@ describe('acceptance criteria', () => {
     expect((backwards.body as { summary: string[] }).summary.length).toBeGreaterThan(0);
   });
 
-  it('criterion 2: a fork records its source and version; a release is pulled into a customised fork, overlaps resolved, nothing overwritten silently', async () => {
+  it('a fork records its source and version; a release is pulled into a customised fork, overlaps resolved, nothing overwritten silently', async () => {
     const source = await playbook('Fennick cash playbook');
     const forkId = await fork(source.repositoryId, source.releaseId);
 
@@ -310,7 +309,7 @@ describe('acceptance criteria', () => {
     expect(now.text).toContain('"1.1"');
   });
 
-  it('criterion 3: a contribution back contains knowledge only', async () => {
+  it('a contribution back contains knowledge only', async () => {
     const source = await playbook('Fennick contributions playbook', { acceptsContributions: true });
     const forkId = await fork(source.repositoryId, source.releaseId);
     const secret = `saltash-${run}`;
@@ -384,7 +383,7 @@ describe('acceptance criteria', () => {
     for (const { row } of stored.rows) expect(row).not.toContain(secret);
   });
 
-  it('criterion 4: invalid data (wrong type, missing field, unknown unit) is rejected with a clear error, from a person, a connector or an agent', async () => {
+  it('invalid data (wrong type, missing field, unknown unit) is rejected with a clear error, from a person, a connector or an agent', async () => {
     const repositoryId = await newRepository(h, t.companyOwner, { name: 'Saltash methods' });
     const draft = await h.call('POST', `/repositories/${repositoryId}/drafts`, {
       token: t.companyEditor,
@@ -475,7 +474,7 @@ describe('acceptance criteria', () => {
     expect(saved.text).not.toContain('Count the stock');
   });
 
-  it('criterion 5: every fact links to its source; every piece of knowledge shows its author', async () => {
+  it('every fact links to its source; every piece of knowledge shows its author', async () => {
     // Knowledge: each entry of a playbook, read by another company, shows who wrote it.
     const source = await playbook('Fennick authorship playbook');
     const listed = await h.call(
@@ -546,7 +545,7 @@ describe('acceptance criteria', () => {
     expect(fact?.authorship?.createdBy?.id).toBe(company.editor.id);
   });
 
-  it('D-02 criterion 5: a Company Brain fact written through the API without a source never reaches the Company Brain', async () => {
+  it('a Company Brain fact written through the API without a source never reaches the Company Brain', async () => {
     const brain = await h.call('GET', `/organisations/${company.id}/brain`, {
       token: t.companyEditor,
     });
@@ -559,7 +558,7 @@ describe('acceptance criteria', () => {
     expectStatus(draft, 201);
     const path = `/repositories/${brainId}/drafts/${(draft.body as { id: string }).id}`;
     // Through the API (and so MCP put_draft_entry) a fact with no basis and no source is refused,
-    // as the Company Brain screens refuse it (D-02, fixed).
+    // as the Company Brain screens refuse it (fixed).
     const put = await h.call('PUT', `${path}/entries/${randomUUID()}`, {
       token: t.companyEditor,
       body: {
@@ -583,7 +582,7 @@ describe('acceptance criteria', () => {
     expect(fact, 'the unsourced fact is in the Company Brain').toBeUndefined();
   });
 
-  it('criterion 6: an automation is a versioned spec, cannot run before approval, and each run is logged and attributed', async () => {
+  it('an automation is a versioned spec, cannot run before approval, and each run is logged and attributed', async () => {
     const repositoryId = await newRepository(h, t.companyOwner, { name: 'Saltash automations' });
     const spec = (expression: string): AutomationSpec => ({
       specVersion: 1,
@@ -701,7 +700,7 @@ describe('acceptance criteria', () => {
     expect(again.status).toBeGreaterThanOrEqual(400);
   });
 
-  it('criterion 6: an organisation reads its own audit log through the API', async () => {
+  it('an organisation reads its own audit log through the API', async () => {
     const result = await h.call('GET', `/organisations/${company.id}/audit`, {
       token: t.companyOwner,
     });
@@ -717,7 +716,7 @@ describe('acceptance criteria', () => {
     expect(items.every((e) => e.actor.orgId === company.id)).toBe(true);
   });
 
-  it('criterion 7: a new entry type, playbook or automation recipe is published as data, with no code change', async () => {
+  it('a new entry type, playbook or automation recipe is published as data, with no code change', async () => {
     // An entry type, published by an operator, is usable at once by a company.
     const typeId = `gorsedale.rope-grade-${run}`;
     const published = await h.call('POST', '/operators/entry-types', {
@@ -864,7 +863,7 @@ describe('acceptance criteria', () => {
     expect(generated.body).toMatchObject({ aiUsed: false, automation: { state: 'draft' } });
   });
 
-  it('criterion 9: core modules have tests', () => {
+  it('core modules have tests', () => {
     const root = join(import.meta.dirname, '..', '..', '..');
     const filesUnder = (dir: string): string[] =>
       readdirSync(dir).flatMap((name) => {

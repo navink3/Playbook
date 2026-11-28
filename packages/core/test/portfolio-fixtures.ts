@@ -1,9 +1,9 @@
 /**
- * Fixtures for the portfolio tests (WP-34), on the repository harness: a fund (h.org) that runs a
- * portfolio and publishes a playbook shared with it, five member companies that accept its
- * invitation, one company that is invited but never answers, and a bystander. Sign-in is pointed
- * at the test database, so organisations are found by address and emails reach Mailpit, each
- * person at their own address (`<user id>@example.test`).
+ * Fixtures for the portfolio tests, on the repository harness: a fund (h.org) that runs a portfolio
+ * and publishes a playbook shared with it, five member companies that accept its invitation, one
+ * company that is invited but never answers, and a bystander. Sign-in is pointed at the test
+ * database, so organisations are found by address and emails reach Mailpit, each person at their
+ * own address (`<user id>@example.test`).
  */
 import { randomBytes } from 'node:crypto';
 import type { Actor } from '@hub/contracts';

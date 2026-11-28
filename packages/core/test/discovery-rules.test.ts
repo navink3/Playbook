@@ -1,6 +1,6 @@
 /**
- * WP-19 discovery: what the index holds and when it changes, paging, and who may search.
- * Real PostgreSQL, every call as hub_app through the core services.
+ * Discovery: what the index holds and when it changes, paging, and who may search. Real PostgreSQL,
+ * every call as hub_app through the core services.
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -59,7 +59,7 @@ async function released(
 const ids = async (actor: Actor, input: Record<string, unknown>) =>
   (await searchLibrary(h.db, actor, { limit: 200, ...input })).items.map((i) => i.repository.id);
 
-describe('WP-19 discovery rules', () => {
+describe('discovery rules', () => {
   it('re-indexes the card when its settings change, and leaves archived repositories out', async () => {
     const tag = randomUUID().slice(0, 8);
     const publisher = await newOrganisation();
@@ -138,7 +138,7 @@ describe('WP-19 discovery rules', () => {
     expect(await ids(h.operator.viewer, { q: tag })).toEqual([]);
   });
 
-  it('counts forks when read, so a new fork counts at once (change request 019)', async () => {
+  it('counts forks when read, so a new fork counts at once', async () => {
     const tag = randomUUID().slice(0, 8);
     const publisher = await newOrganisation();
     const company = await newOrganisation();

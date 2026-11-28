@@ -11,7 +11,7 @@ import {
   type ValidationIssue,
 } from '@hub/contracts';
 
-/** The bases a Company Brain fact may rest on, in the order offered, with what each means (C4). */
+/** The bases a Company Brain fact may rest on, in the order offered, with what each means. */
 export const BRAIN_BASIS_OPTIONS: readonly { value: Basis; label: string; description: string }[] =
   [
     {
@@ -31,7 +31,7 @@ export const BRAIN_BASIS_OPTIONS: readonly { value: Basis; label: string; descri
     },
   ];
 
-/** The basis a new fact starts with: an assumption, until someone confirms it (C4 decision 1). */
+/** The basis a new fact starts with: an assumption, until someone confirms it (decision 1). */
 export const NEW_FACT_BASIS: Basis = 'assumption';
 
 /** Whether a value is one of the bases a brain fact may have. */
@@ -142,9 +142,8 @@ export interface RowProblem {
 }
 
 /**
- * The problems of a dataset version, by row and column. Paths are /rows/<n>/<column key>
- * (WP-09); messages begin "Row n (spreadsheet row m), <column>:", which the table shows in
- * its own columns.
+ * The problems of a dataset version, by row and column. Paths are /rows/<n>/<column key>; messages
+ * begin "Row n (spreadsheet row m), <column>:", which the table shows in its own columns.
  */
 export function rowProblems(
   issues: readonly ValidationIssue[],

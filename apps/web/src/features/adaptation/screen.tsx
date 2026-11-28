@@ -418,8 +418,8 @@ function DraftNotice({ context, reviewOnly }: { context: AdaptContext; reviewOnl
 // ------------------------------------------------------------ requirements
 
 /**
- * Company data the opportunity scan matches to the requirements not linked yet (change request
- * 043), each linked in one click. Shown only when there is something to suggest.
+ * Company data the opportunity scan matches to the requirements not linked yet, each linked in one
+ * click. Shown only when there is something to suggest.
  */
 async function SuggestedLinksSection({
   actor,

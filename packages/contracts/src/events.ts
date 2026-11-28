@@ -1,7 +1,7 @@
 /**
- * C9 Events. Emitted by core services after their transaction commits. Notifications (WP-20)
- * turn them into inbox items and emails; the automation runner listens to the trigger events.
- * Payloads carry ids and labels the recipient may already see, never another organisation's data.
+ * Events. Emitted by core services after their transaction commits. Notifications turn them into
+ * inbox items and emails; the automation runner listens to the trigger events. Payloads carry ids
+ * and labels the recipient may already see, never another organisation's data.
  */
 
 export const CONTRACT_VERSION_EVENTS = '1.3.0';
@@ -21,16 +21,16 @@ export type Audience =
   | 'group-members'
   /** The invited person or organisation. */
   | 'invitee'
-  /** People who watch the subject repository and can still see it (change request 017). */
+  /** People who watch the subject repository and can still see it. */
   | 'watchers'
   /**
-   * The author of the run's automation and the person an agent acted for, plus the roles and
-   * people the run's spec names in onFailure.notify (change request 027).
+   * The author of the run's automation and the person an agent acted for, plus the roles and people
+   * the run's spec names in onFailure.notify.
    */
   | 'run-recipients'
   /**
    * The members an automation step names, by role or by person (the step's recipients), given by
-   * the caller when the event is delivered (change request 028).
+   * the caller when the event is delivered.
    */
   | 'named-recipients'
   /** Nobody: internal trigger only. */
@@ -40,7 +40,7 @@ export interface EventDefinition {
   audience: Audience;
   /** Sent by email as well as in-app unless the person turns it off. */
   emailByDefault: boolean;
-  /** Can start an automation (C5 trigger events). */
+  /** Can start an automation (trigger events). */
   automationTrigger: boolean;
   /** Short line shown in the inbox. Placeholders in braces are payload fields. */
   title: string;
@@ -168,8 +168,8 @@ export const EVENTS = {
     title: '{automationName} is ready for approval',
   },
   /**
-   * A company wrote or changed its review of a playbook (change request 046). Belongs to the
-   * publisher; the payload carries the review as it is shown, never an unnamed company's name.
+   * A company wrote or changed its review of a playbook. Belongs to the publisher; the payload
+   * carries the review as it is shown, never an unnamed company's name.
    */
   'review.posted': {
     audience: 'org-admins',
@@ -177,7 +177,7 @@ export const EVENTS = {
     automationTrigger: false,
     title: '{companyLabel} reviewed {repositoryName}: {rating} stars',
   },
-  /** The publisher replied to a company's review (change request 046). Belongs to the company. */
+  /** The publisher replied to a company's review. Belongs to the company. */
   'review.replied': {
     audience: 'author',
     emailByDefault: false,

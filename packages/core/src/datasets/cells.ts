@@ -1,6 +1,6 @@
 /**
- * Reading one cell as a value of a column kind (C8 DatasetColumn): text, number, quantity with a
- * unit, date or yes/no. Units come from the units registry, which is data.
+ * Reading one cell as a value of a column kind (DatasetColumn): text, number, quantity with a unit,
+ * date or yes/no. Units come from the units registry, which is data.
  */
 import type { HasUnits, Unit } from '@hub/ontology';
 import type { Cell } from './parse.js';

@@ -1,8 +1,7 @@
 /**
- * The member's sharing choices (WP-34): a small section on /settings/portfolios where an
- * organisation chooses which metric values from its Company Brain to share with the owner of
- * each portfolio it belongs to, and stops sharing them. A server component; every read goes
- * through @hub/core.
+ * The member's sharing choices: a small section on /settings/portfolios where an organisation
+ * chooses which metric values from its Company Brain to share with the owner of each portfolio it
+ * belongs to, and stops sharing them. A server component; every read goes through @hub/core.
  */
 import {
   appDatabase,

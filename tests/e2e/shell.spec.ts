@@ -1,22 +1,8 @@
 import { randomBytes } from 'node:crypto';
-import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { SCREENS } from '@hub/contracts';
+import { SCREEN_AREAS, SCREENS } from '@hub/contracts';
 import { confirmSignUp } from './email-confirmation.js';
-
-const root = join(import.meta.dirname, '..', '..');
-
-/** The shipped packages, read from the app's single list so this test follows it. */
-function shippedPackages(): string[] {
-  const source = readFileSync(
-    join(root, 'apps', 'web', 'src', 'ui', 'shell', 'shipped-packages.ts'),
-    'utf8',
-  );
-  const list = /SHIPPED_PACKAGES[^=]*=\s*\[([^\]]*)\]/.exec(source)?.[1] ?? '';
-  return [...list.matchAll(/'(WP-[^']+)'/g)].map((m) => m[1] as string);
-}
 
 async function axeViolations(page: Page) {
   const require = createRequire(import.meta.url);
@@ -72,12 +58,12 @@ test('browser test: the shell renders and navigation shows only shipped areas', 
   await expect(page.getByRole('main')).toBeVisible();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Welcome to The Hub');
 
-  // Navigation shows exactly the shipped areas, leaving out Operators: this person is not in a Hub
-  // operator organisation (change request 035; operators.spec.ts checks an operator sees it).
-  const shipped = shippedPackages();
+  // Navigation shows exactly the enabled areas, leaving out Operators: this person is not in a Hub
+  // operator organisation (operators.spec.ts checks an operator sees it).
+  const enabled: readonly string[] = SCREEN_AREAS; // every area is enabled (enabled-areas.ts)
   const hiddenSections = ['operators'];
   const shown = (s: (typeof SCREENS)[number]) =>
-    'nav' in s && shipped.includes(s.owner) && !hiddenSections.includes(s.nav);
+    'nav' in s && enabled.includes(s.area) && !hiddenSections.includes(s.nav);
   const expected = SCREENS.filter((s) => shown(s)).map((s) => s.title);
   const hidden = SCREENS.filter((s) => 'nav' in s && !shown(s)).map((s) => s.title);
   expect(hidden).toContain('Operator console');
@@ -99,8 +85,8 @@ test('browser test: the shell renders and navigation shows only shipped areas', 
   await expect(page.getByRole('menuitem', { name: /Your organisation/ })).toBeVisible();
   await page.keyboard.press('Escape');
 
-  // An address the Hub does not have is answered in its own words, inside the shell, with the
-  // way back (review after Wave 9, finding 8), in an area with no "not found" page of its own.
+  // An address the Hub does not have is answered in its own words, inside the shell, with the way
+  // back, in an area with no "not found" page of its own.
   for (const path of ['/this-page-does-not-exist', '/settings/nothing-here']) {
     const response = await page.goto(path);
     expect(response?.status()).toBe(404);

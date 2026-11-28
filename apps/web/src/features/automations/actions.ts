@@ -268,10 +268,10 @@ export async function pauseSwitchAction(previous: FormState, form: FormData): Pr
 }
 
 /**
- * Proposes a draft automation (C9 generateAutomation): from a recipe of an adapted playbook, built
+ * Proposes a draft automation (generateAutomation): from a recipe of an adapted playbook, built
  * from the company's data links, or from what the person describes, proposed by AI. The proposal
- * comes back with what it does and what it assumes, to be shown before the person opens the
- * draft; a draft is never run until it has been tested and approved by someone else.
+ * comes back with what it does and what it assumes, to be shown before the person opens the draft;
+ * a draft is never run until it has been tested and approved by someone else.
  */
 export async function generateAutomationAction(
   previous: GenerationState,
@@ -319,8 +319,8 @@ export async function generateAutomationAction(
 }
 
 /**
- * Sets the goal for one number an automation works out (change request 042). The workflow is not
- * changed, so its state, test run and approval stand.
+ * Sets the goal for one number an automation works out. The workflow is not changed, so its state,
+ * test run and approval stand.
  */
 export async function setGoalAction(_previous: FormState, form: FormData): Promise<FormState> {
   const automationId = text(form, 'automationId');

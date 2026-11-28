@@ -1,13 +1,13 @@
 /**
- * Adaptation (WP-25, C2 "Adaptation" types, C9 Adaptation): what a forked playbook needs from the
- * company, what is linked, what is missing, which conditions the company is not shown to meet,
- * and which automation recipes its linked data makes possible.
+ * Adaptation ("Adaptation" types, Adaptation): what a forked playbook needs from the company, what
+ * is linked, what is missing, which conditions the company is not shown to meet, and which
+ * automation recipes its linked data makes possible.
  */
 import type { Basis, SourceRef } from '@hub/contracts';
 import type { Industry } from '../industry/index.js';
 import type { EntryView } from '../repositories/index.js';
 
-/** The C2 types adaptation reads and writes. */
+/** The base type types adaptation reads and writes. */
 export const ADAPTATION_TYPES = {
   requirement: 'hub.data-requirement',
   parameter: 'hub.parameter',
@@ -15,7 +15,7 @@ export const ADAPTATION_TYPES = {
   recipe: 'hub.automation-recipe',
   link: 'hub.data-link',
   setting: 'hub.parameter-value',
-  /** The company's answer to whether a condition is true of it (change request 026 D). */
+  /** The company's answer to whether a condition is true of it. */
   check: 'hub.applicability-check',
 } as const;
 
@@ -23,7 +23,7 @@ export const ADAPTATION_TYPES = {
 export const CHECK_ANSWERS = ['yes', 'no', 'not-sure'] as const;
 export type CheckAnswer = (typeof CHECK_ANSWERS)[number];
 
-/** What AI proposals may cover (C9 ProposalRequest scope), and the knowledge types each one targets. */
+/** What AI proposals may cover (ProposalRequest scope), and the knowledge types each one targets. */
 export const PROPOSAL_SCOPES = {
   all: ['hub.parameter', 'hub.step', 'hub.process', 'hub.decision-rule'],
   parameters: ['hub.parameter'],
@@ -148,7 +148,7 @@ export interface LastProposal {
   status: string;
 }
 
-/** C9 Adaptation, with the extra fields a screen needs. */
+/** Adaptation, with the extra fields a screen needs. */
 export interface Adaptation {
   forkRepositoryId: string;
   /** The version read: the fork's main version, or the draft's saved version. */

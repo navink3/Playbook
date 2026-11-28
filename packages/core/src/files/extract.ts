@@ -7,7 +7,7 @@ import { extractText as extractPdfPages, getDocumentProxy } from 'unpdf';
 import { decodeText } from './detect.js';
 import type { DocumentFormat } from './limits.js';
 
-/** A page's character range in the extracted text (C8 file_texts.pages). */
+/** A page's character range in the extracted text (file_texts.pages). */
 export interface PageRange {
   page: number;
   start: number;

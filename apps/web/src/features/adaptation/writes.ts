@@ -2,9 +2,9 @@
  * The adaptation screen's writes beyond linking data: choosing a setting for a parameter by hand,
  * clearing it, declining one AI-proposed customisation, and starting a draft to adapt a fork that
  * changes only through review. Each is one call to @hub/core with the person's actor
- * (core/adaptation setParameterValue, clearParameterValue and declineCustomisation, change
- * request 029), so the screen, the API and MCP follow one set of rules; the services make every
- * check. What is left here is the form's side: where a problem is shown.
+ * (core/adaptation setParameterValue, clearParameterValue and declineCustomisation), so the screen,
+ * the API and MCP follow one set of rules; the services make every check. What is left here is the
+ * form's side: where a problem is shown.
  */
 import { HubError, validationError, type Actor, type ValidationIssue } from '@hub/contracts';
 import {

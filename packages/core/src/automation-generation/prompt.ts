@@ -1,14 +1,14 @@
 /**
- * What a model is told when it proposes an automation, and the format of its answer. Product
- * text only: the company's own information reaches the model as sources (rule 6), and what the
- * person asked for is the task.
+ * What a model is told when it proposes an automation, and the format of its answer. Product text
+ * only: the company's own information reaches the model as sources, and what the person asked for
+ * is the task.
  */
 import { MAX_DESCRIPTION_LENGTH } from './model.js';
 
 /** Most assumptions a proposal may list. */
 export const MAX_ASSUMPTIONS = 20;
 
-/** The answer: a name, the workflow (checked by the C5 validator afterwards) and its assumptions. */
+/** The answer: a name, the workflow (checked by the automation spec validator afterwards) and its assumptions. */
 export const GENERATION_OUTPUT_SCHEMA = {
   type: 'object',
   additionalProperties: false,
@@ -86,9 +86,9 @@ export function descriptionTask(description: string, recipeTitle?: string): stri
 export const MAX_TASK_TITLE_LENGTH = 120;
 
 /**
- * A title written by a publisher, made safe to name in a task (security review S-06): one line,
- * at most MAX_TASK_TITLE_LENGTH characters, with &, <, > and " escaped, so it cannot end its
- * quotation, start a new instruction or close a source block.
+ * A title written by a publisher, made safe to name in a task: one line, at most
+ * MAX_TASK_TITLE_LENGTH characters, with &, <, > and " escaped, so it cannot end its quotation,
+ * start a new instruction or close a source block.
  */
 export function titleAsData(title: string): string {
   const line = title

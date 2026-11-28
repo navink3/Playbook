@@ -1,9 +1,9 @@
 /**
- * C8 database access. Part of the contract: read-only for work packages.
+ * Database access.
  *
  * Every query the product makes runs inside withActor (or, for the few listed cases, withCrossOrg
  * or withTokenResolution). These open a transaction and set the session settings that row-level
- * security policies (WP-01) read. Outside them the application role sees no tenant rows at all.
+ * security policies read. Outside them the application role sees no tenant rows at all.
  */
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
@@ -13,7 +13,7 @@ export type Schema = typeof schema;
 export type Database = NodePgDatabase<Schema>;
 export type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
 
-/** Mirrors the C4 Actor. Services pass the authenticated actor; never build one from user input. */
+/** Mirrors the Actor. Services pass the authenticated actor; never build one from user input. */
 export interface ActorContext {
   kind: 'user' | 'agent' | 'system';
   id: string;
@@ -41,7 +41,7 @@ export interface CrossOrgOperation {
   description: string;
   /** Tables, and the kinds of write, the operation may make to rows of the target organisation. */
   writes: Record<string, readonly Write[]>;
-  /** Tables it may read outside the actor's organisation, beyond what C7 already allows. */
+  /** Tables it may read outside the actor's organisation, beyond what permission already allows. */
   reads?: readonly string[];
 }
 
@@ -107,9 +107,8 @@ export function surviveConnectionErrors(pool: pg.Pool, label: string): void {
 }
 
 /**
- * Time limits on every connection of a pool, in milliseconds (review after Wave 9, finding 7):
- * without them one stuck statement, or a transaction left open, holds a connection for ever, and
- * ten of them stop the whole application.
+ * Time limits on every connection of a pool, in milliseconds: without them one stuck statement, or
+ * a transaction left open, holds a connection for ever, and ten of them stop the whole application.
  */
 export const DATABASE_TIME_LIMITS = {
   /** The longest one statement may run before the server cancels it. */
@@ -174,8 +173,7 @@ async function applySettings(
     [SESSION_SETTINGS.crossOrgTarget, cross?.targetOrgId ?? ''],
   ];
   const client = (tx as unknown as { session: { client: pg.PoolClient } }).session.client;
-  // One statement for all the settings: one round trip at the start of every transaction, not
-  // six (review after Wave 9, finding 14).
+  // One statement for all the settings: one round trip at the start of every transaction, not six.
   const calls = values.map((_, n) => `set_config($${2 * n + 1}, $${2 * n + 2}, true)`);
   await client.query(`select ${calls.join(', ')}`, values.flat());
 }
@@ -229,7 +227,7 @@ export async function withCrossOrg<T>(
 
 /**
  * Resolves an access token before the request has an actor. Used only by the API sign-in
- * middleware (WP-21). Not audited per call; failed resolutions are audited by the caller.
+ * middleware. Not audited per call; failed resolutions are audited by the caller.
  */
 export async function withTokenResolution<T>(
   db: Database,

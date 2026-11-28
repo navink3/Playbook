@@ -18,7 +18,7 @@ function loadEnvironment(): void {
 }
 
 loadEnvironment();
-// Refuses unsafe settings before taking any job (change request 047), naming what to change.
+// Refuses unsafe settings before taking any job, naming what to change.
 try {
   checkStartupSettings('worker');
 } catch (error) {

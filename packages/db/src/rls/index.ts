@@ -1,7 +1,7 @@
 /**
- * Row-level security helpers (WP-01). The policies themselves are SQL in migrations/rls; these
- * functions inspect what the database actually enforces, so tests and health checks can prove that
- * every table in TABLE_ISOLATION is protected.
+ * Row-level security helpers. The policies themselves are SQL in migrations/rls; these functions
+ * inspect what the database actually enforces, so tests and health checks can prove that every
+ * table in TABLE_ISOLATION is protected.
  */
 import { TABLE_ISOLATION, type TableIsolation } from '../schema/index.js';
 
@@ -123,10 +123,10 @@ export async function readTableSecurity(db: Queryable): Promise<Record<string, T
 
 /**
  * Lists every way the database falls short of TABLE_ISOLATION: a table without row-level security
- * enabled, one with no policy for hub_app, a command hub_app is granted with no policy for it, or any
- * table in the schema owned by hub_app (an owner is not subject to its table's policies). Row-level
- * security is deliberately not forced: hub_owner, the owner, is used only for migrations and fixtures.
- * Empty when isolation is complete.
+ * enabled, one with no policy for hub_app, a command hub_app is granted with no policy for it, or
+ * any table in the schema owned by hub_app (an owner is not subject to its table's policies).
+ * Row-level security is deliberately not forced: hub_owner, the owner, is used only for migrations
+ * and fixtures. Empty when isolation is complete.
  */
 export async function findIsolationGaps(
   db: Queryable,

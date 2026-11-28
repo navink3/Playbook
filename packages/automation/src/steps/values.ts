@@ -1,8 +1,8 @@
 /**
  * Working out a step's settings: values that are formulas (`{ expr }`) are worked out through the
- * runner's formula service, over the C5 scope (`inputs`, `steps`, `item`). Literal values are used
- * as written. Also: reading a value as text for a message, and checking a value is of the kind a
- * step says it gives.
+ * runner's formula service, over the automation spec scope (`inputs`, `steps`, `item`). Literal
+ * values are used as written. Also: reading a value as text for a message, and checking a value is
+ * of the kind a step says it gives.
  */
 import { validationError, type StepContext, type Value, type ValueKind } from '@hub/contracts';
 import { isExpression } from '../validate/rules.js';
@@ -21,7 +21,7 @@ export interface AiGeneratedMark {
   stepId: string;
 }
 
-/** The scope formulas see (C5): inputs, earlier steps' outputs and, inside a for-each, the item. */
+/** The scope formulas see: inputs, earlier steps' outputs and, inside a for-each, the item. */
 export function scopeOf(
   ctx: StepContext,
   extra: Record<string, unknown> = {},
@@ -145,7 +145,7 @@ const KIND_WORDS: Record<ValueKind, string> = {
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Whether a value is of a C5 value kind. */
+/** Whether a value is of an automation spec value kind. */
 export function isOfKind(value: unknown, kind: ValueKind): boolean {
   switch (kind) {
     case 'number':

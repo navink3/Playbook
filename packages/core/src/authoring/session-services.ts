@@ -1,7 +1,7 @@
 /**
- * Guided capture (WP-24): start an interview for a playbook, answer its questions and add
- * documents. Answers and documents are source material: they are stored privately in the
- * organisation and never become content until a person accepts an entry made from them.
+ * Guided capture: start an interview for a playbook, answer its questions and add documents.
+ * Answers and documents are source material: they are stored privately in the organisation and
+ * never become content until a person accepts an entry made from them.
  */
 import { and, count, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { validationError, type Actor } from '@hub/contracts';
@@ -26,7 +26,7 @@ import { CAPTURE_QUESTIONS, captureQuestion, questionTypes } from './questions.j
 
 const UUID = { type: 'string', format: 'uuid' } as const;
 
-/** Longest answer, in characters (C9 CaptureAnswer). */
+/** Longest answer, in characters (CaptureAnswer). */
 export const MAX_ANSWER_LENGTH = 50_000;
 
 /** Most documents one interview can hold. */
@@ -79,7 +79,7 @@ function assertKnowledge(resource: RepositoryResource, actor: Actor): void {
     ]);
 }
 
-/** Starts a guided capture interview for a playbook of the actor's organisation (C9 createCaptureSession). */
+/** Starts a guided capture interview for a playbook of the actor's organisation (createCaptureSession). */
 export const createCaptureSession = defineService<
   { repositoryId: string },
   RepositoryResource,
@@ -167,7 +167,7 @@ const SESSION_INPUT = {
   properties: { sessionId: UUID },
 } as const;
 
-/** An interview's questions, answers and documents (C9 getCaptureSession). NOT_FOUND outside its organisation. */
+/** An interview's questions, answers and documents (getCaptureSession). NOT_FOUND outside its organisation. */
 export const getCaptureSession = defineService<
   { sessionId: string },
   SessionResource,
@@ -186,8 +186,8 @@ export interface AnswerCaptureQuestionInput {
 }
 
 /**
- * Records an answer to one of the interview's questions (C9 answerCaptureQuestion). Answers are
- * kept exactly as given, because entries may cite them: answering a question again adds to it.
+ * Records an answer to one of the interview's questions (answerCaptureQuestion). Answers are kept
+ * exactly as given, because entries may cite them: answering a question again adds to it.
  */
 export const answerCaptureQuestion = defineService<
   AnswerCaptureQuestionInput,
@@ -239,7 +239,7 @@ export const answerCaptureQuestion = defineService<
 });
 
 /**
- * Adds an uploaded document of the organisation to the interview's material (C9
+ * Adds an uploaded document of the organisation to the interview's material (the API contract
  * addCaptureMaterial). Upload it first with uploadFile; its text must have been read.
  */
 export const addCaptureMaterial = defineService<

@@ -15,7 +15,7 @@ import {
   testConnectionAction,
 } from './actions';
 
-/** An access-key field an app asks for (C6 api-key sign-in). */
+/** An access-key field an app asks for (api-key sign-in). */
 export interface KeyField {
   key: string;
   label: string;
@@ -64,7 +64,7 @@ function KeyFields({
   );
 }
 
-/** A detail the person gives about the account they are connecting (C6 account, "from person"). */
+/** A detail the person gives about the account they are connecting (account, "from person"). */
 export interface AccountField {
   key: string;
   label: string;

@@ -1,8 +1,7 @@
 /**
- * WP-33 acceptance tests: automation generation, against real PostgreSQL as hub_app. Companies
- * fork an expert's playbook and link their data through core/adaptation; proposals from AI come
- * through the AI gateway backed by the scripted provider; test runs are taken to the end by the
- * real runner, as the worker would.
+ * Automation generation, against real PostgreSQL as hub_app. Companies fork an expert's playbook
+ * and link their data through core/adaptation; proposals from AI come through the AI gateway backed
+ * by the scripted provider; test runs are taken to the end by the real runner, as the worker would.
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
@@ -135,8 +134,8 @@ async function mainVersion(repositoryId: string): Promise<string> {
 
 // ------------------------------------------------------------ acceptance
 
-describe('WP-33 automation generation: acceptance', () => {
-  it('1. A generated spec validates', async () => {
+describe('automation generation: acceptance', () => {
+  it('A generated spec validates', async () => {
     const company = linked;
     const provider = model(proposal(salesSummary(company.datasetId)));
     const out = await generateAutomation(h.db, company.org.editor, {
@@ -151,7 +150,8 @@ describe('WP-33 automation generation: acceptance', () => {
       generated: true,
       repositoryId: company.brainId,
     });
-    // Stored as checked: the C5 validator passes it against the connections now, as the actor.
+    // Stored as checked: the automation spec validator passes it against the connections now, as
+    // the actor.
     expect(
       await validateAutomation(h.db, company.org.editor, { automationId: out.automation.id }),
     ).toEqual({ valid: true, issues: [] });
@@ -199,7 +199,7 @@ describe('WP-33 automation generation: acceptance', () => {
     );
   });
 
-  it('2. Invalid AI output is rejected and reported, never stored', async () => {
+  it('Invalid AI output is rejected and reported, never stored', async () => {
     const company = await generationCompany(h, playbook, { linked: true });
     const before = await countAutomations(company.org.editor);
     const brainVersion = await mainVersion(company.brainId);
@@ -282,7 +282,7 @@ describe('WP-33 automation generation: acceptance', () => {
     expect(await mainVersion(company.forkId)).toBe(forkVersion);
   });
 
-  it('3. A generated automation is a draft, never active', async () => {
+  it('A generated automation is a draft, never active', async () => {
     const company = await generationCompany(h, playbook, { linked: true });
     const fromRecipe = await generateAutomation(h.db, company.org.editor, {
       from: 'recipe',
@@ -321,7 +321,7 @@ describe('WP-33 automation generation: acceptance', () => {
     }
   });
 
-  it('4. A spec built from a recipe uses the company’s data links, with no placeholder', async () => {
+  it('A spec built from a recipe uses the company’s data links, with no placeholder', async () => {
     const company = await generationCompany(h, playbook, { linked: true });
     // No model is connected: a complete recipe is built without AI.
     const out: GeneratedAutomation = await generateAutomation(h.db, company.org.editor, {

@@ -20,7 +20,7 @@ export interface MappedIssue {
   code: string;
 }
 
-/** Approximates the C10 issue codes WP-02 will produce, so examples can state what they expect. */
+/** Approximates the issue codes the ontology engine produces, so examples can state what they expect. */
 export function mapErrors(errors: ErrorObject[] | null | undefined): MappedIssue[] {
   return (errors ?? []).map((e) => {
     switch (e.keyword) {

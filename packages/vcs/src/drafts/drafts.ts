@@ -1,7 +1,7 @@
 /**
- * Draft working changes (C3 DraftChange): unsaved entries held against a draft ref. saveDraft
- * turns them into a commit on the draft. If someone else saved the draft first, the save fails
- * with CONFLICT_STALE and the unsaved changes are kept.
+ * Draft working changes (DraftChange): unsaved entries held against a draft ref. saveDraft turns
+ * them into a commit on the draft. If someone else saved the draft first, the save fails with
+ * CONFLICT_STALE and the unsaved changes are kept.
  */
 import { and, asc, eq, or, sql } from 'drizzle-orm';
 import type {
@@ -168,11 +168,11 @@ export interface SaveDraftInput extends ObjectStoreOptions {
 
 /**
  * Saves a version of a draft: applies its unsaved changes to the draft head, writes the entries,
- * tree and commit, moves the draft ref (compare-and-swap) and clears the changes it saved. A
- * change that leaves an entry as it is but whose provenance differs from the record behind it is
- * saved as a re-attested record (change request 012); one with the same provenance is skipped.
- * VALIDATION_FAILED when there is nothing to save or an added or changed entry has no provenance;
- * CONFLICT_STALE when the draft moved meanwhile, in which case nothing is saved or cleared.
+ * tree and commit, moves the draft ref (compare-and-swap) and clears the changes it saved. A change
+ * that leaves an entry as it is but whose provenance differs from the record behind it is saved as
+ * a re-attested record; one with the same provenance is skipped. VALIDATION_FAILED when there is
+ * nothing to save or an added or changed entry has no provenance; CONFLICT_STALE when the draft
+ * moved meanwhile, in which case nothing is saved or cleared.
  */
 export async function saveDraft(
   tx: Transaction,

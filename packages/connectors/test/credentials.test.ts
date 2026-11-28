@@ -101,7 +101,7 @@ function everything(value: unknown): string {
 }
 
 describe('credentials', () => {
-  it('1. Stored credentials are unreadable in the database and absent from logs and errors', async () => {
+  it('Stored credentials are unreadable in the database and absent from logs and errors', async () => {
     const logged: unknown[] = [];
     for (const method of ['log', 'info', 'warn', 'error', 'debug', 'trace'] as const)
       vi.spyOn(console, method).mockImplementation((...args: unknown[]) => {

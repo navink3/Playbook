@@ -1,7 +1,7 @@
 /**
- * Encryption keys for credentials at rest (C6 rule 5): AES-256-GCM, with a key id stored beside
- * every ciphertext so keys can rotate. New ciphertext always uses the current key; older keys are
- * kept only to read (and re-encrypt) what they wrote.
+ * Encryption keys for credentials at rest: AES-256-GCM, with a key id stored beside every
+ * ciphertext so keys can rotate. New ciphertext always uses the current key; older keys are kept
+ * only to read (and re-encrypt) what they wrote.
  */
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 import { HubError } from '@hub/contracts';

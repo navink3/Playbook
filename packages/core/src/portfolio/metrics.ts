@@ -1,10 +1,10 @@
 /**
- * Shared metrics (C9 listSharedMetrics, shareMetric, revokeSharedMetric). A member organisation
- * chooses metric values from its own Company Brain to share with a portfolio's owner. The value
- * is copied into shared_metric_values at the moment of sharing (C8: copied, not read live), so
- * the owner never reads the member's Company Brain. Revoking hides the metric and its copied
- * values from the owner at once: row-level security shows the owner a shared metric only while
- * it is not revoked. Every share and revocation is audited.
+ * Shared metrics (listSharedMetrics, shareMetric, revokeSharedMetric). A member organisation
+ * chooses metric values from its own Company Brain to share with a portfolio's owner. The value is
+ * copied into shared_metric_values at the moment of sharing (copied, not read live), so the owner
+ * never reads the member's Company Brain. Revoking hides the metric and its copied values from the
+ * owner at once: row-level security shows the owner a shared metric only while it is not revoked.
+ * Every share and revocation is audited.
  */
 import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
 import { validationError, type Entry, type QuantityValue } from '@hub/contracts';
@@ -281,10 +281,10 @@ export const revokeSharedMetric = defineService<
 // ------------------------------------------------------------ reading
 
 /**
- * The metrics shared in a portfolio (C9 listSharedMetrics), each with its copied values, newest
- * first. For the owner organisation (portfolio.view-adoption): what its active members chose to
- * share and have not revoked. For a member organisation (group.view): its own shares, not
- * revoked, with the Company Brain entry each is copied from.
+ * The metrics shared in a portfolio (listSharedMetrics), each with its copied values, newest first.
+ * For the owner organisation (portfolio.view-adoption): what its active members chose to share and
+ * have not revoked. For a member organisation (group.view): its own shares, not revoked, with the
+ * Company Brain entry each is copied from.
  */
 export const listSharedMetrics = defineService<
   { groupId: string },

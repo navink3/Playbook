@@ -1,9 +1,9 @@
 /**
- * WP-27 browser tests: adapting a fork of a playbook to the company on screen. People sign up
- * through the screens; the expert's playbook, the company's dataset, its Company Brain fact and its
- * forks are made through the @hub/core services as those people (and, for test 3, the AI proposal,
- * with a provider for the tests behind a gateway registered in this process). Every link, setting
- * and decision the tests are about is made on screen. The server itself has no AI key.
+ * Browser tests: adapting a fork of a playbook to the company on screen. People sign up through the
+ * screens; the expert's playbook, the company's dataset, its Company Brain fact and its forks are
+ * made through the @hub/core services as those people (and, for test 3, the AI proposal, with a
+ * provider for the tests behind a gateway registered in this process). Every link, setting and
+ * decision the tests are about is made on screen. The server itself has no AI key.
  */
 import { createRequire } from 'node:module';
 import { randomBytes } from 'node:crypto';
@@ -262,7 +262,7 @@ async function link(page: Page, requirement: string, dataLabel: string) {
 
 const SALES_COLUMN = `${NAMES.dataset}, version 1: Amount`;
 
-test('1. Adapt a fork by hand from requirements to applied customisations', async () => {
+test('Adapt a fork by hand from requirements to applied customisations', async () => {
   test.setTimeout(600_000);
   const forkId = await newFork(company, playbook, 'one');
   const page = await companyContext.newPage();
@@ -277,7 +277,8 @@ test('1. Adapt a fork by hand from requirements to applied customisations', asyn
     '0 of 2 requirements linked to your data, 0 of 1 setting chosen.',
   );
 
-  // What the playbook needs, nothing linked yet; the recipe needs data; the condition cannot be checked.
+  // What the playbook needs, nothing linked yet; the recipe needs data; the condition cannot be
+  // checked.
   const sales = item(page, 'Data requirements', NAMES.sales);
   await expect(sales.getByText('Essential')).toBeVisible();
   await expect(sales.getByText('Not linked')).toBeVisible();
@@ -344,7 +345,7 @@ test('1. Adapt a fork by hand from requirements to applied customisations', asyn
   await page.close();
 });
 
-test('2. A gap is visible until its data is linked', async () => {
+test('A gap is visible until its data is linked', async () => {
   test.setTimeout(600_000);
   const forkId = await newFork(company, playbook, 'two');
   const page = await companyContext.newPage();
@@ -402,7 +403,7 @@ class AnsweringProvider implements AiProvider {
   }
 }
 
-test('3. Each proposed customisation shows its basis badge and source link', async () => {
+test('Each proposed customisation shows its basis badge and source link', async () => {
   test.setTimeout(600_000);
   const forkId = await newFork(company, playbook, 'three');
   // Core reaches AI through its gateway: register one in this process for the proposal only.
@@ -483,7 +484,7 @@ test('3. Each proposed customisation shows its basis badge and source link', asy
   await page.close();
 });
 
-test('4. With no AI key, the screen says AI is not connected and the manual path works', async () => {
+test('With no AI key, the screen says AI is not connected and the manual path works', async () => {
   test.setTimeout(600_000);
   const forkId = await newFork(company, playbook, 'four');
   const page = await companyContext.newPage();
@@ -510,7 +511,7 @@ test('4. With no AI key, the screen says AI is not connected and the manual path
   await page.close();
 });
 
-test('5. The opportunity scan ranks the playbook from the company’s data, and its suggestions link on screen', async () => {
+test('The opportunity scan ranks the playbook from the company’s data, and its suggestions link on screen', async () => {
   test.setTimeout(600_000);
   const page = await companyContext.newPage();
 
@@ -558,8 +559,8 @@ test('5. The opportunity scan ranks the playbook from the company’s data, and 
   await page.close();
 });
 
-test('6. A company that uses the playbook reviews it on screen, the publisher replies, and the Library shows the rating', async () => {
-  // Change request 046. The company has forks of the playbook from the tests above.
+test('A company that uses the playbook reviews it on screen, the publisher replies, and the Library shows the rating', async () => {
+  // The company has forks of the playbook from the tests above.
   test.setTimeout(600_000);
   const page = await companyContext.newPage();
   await visit(page, `/repositories/${playbook.repositoryId}`);

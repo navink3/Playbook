@@ -1,6 +1,6 @@
 /**
- * Security review S-07: `npm run audit:verify` passes on an untouched audit log and fails, naming
- * the row, once the migration role has changed one. On a test database and folder of its own.
+ * `npm run audit:verify` passes on an untouched audit log and fails, naming the row, once the
+ * migration role has changed one. On a test database and folder of its own.
  */
 import { execFile } from 'node:child_process';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -50,7 +50,7 @@ function run(): Promise<{ code: number; stdout: string; stderr: string }> {
 }
 
 describe('audit:verify command', () => {
-  it('S-07: passes on an untouched log, and fails naming a row the migration role changed', async () => {
+  it('passes on an untouched log, and fails naming a row the migration role changed', async () => {
     const { rows } = await owner.query<{ id: string }>(
       `insert into audit_log (actor_kind, actor_id, action, resource_kind, result, created_at)
        values ('system', 'test', 'test.action', 'test', 'allowed', now() - interval '1 hour')

@@ -1,15 +1,15 @@
-// Makes one organisation a Hub operator organisation, or with --revoke stops it being one
-// (change request 035). This is the owner's command-line step: there is no screen for it.
+// Makes one organisation a Hub operator organisation, or with --revoke stops it being one. This is
+// the owner's command-line step: there is no screen for it.
 //
 //   npm run grant-operator -- <organisation web address> --by "<your name>" [--reason "<why>"]
 //   npm run grant-operator -- <organisation web address> --by "<your name>" --revoke
 //
 // Runs as DATABASE_MIGRATION_URL (hub_owner), from the environment or .env. In one transaction it
-// changes that one organisation's organization_platform row and writes one platform-level audit
-// row (no organisation, readable by operators): actor system "grant-operator", action
-// operator.grant, with who ran it in its details (security review S-21): the name given with
+// changes that one organisation's organization_platform row and writes one platform-level audit row
+// (no organisation, readable by operators): actor system "grant-operator", action operator.grant,
+// with who ran it in its details: the name given with
 // --by, the computer's user and its name, and the reason if one is given. Nothing else is read or
-// written. Nothing is written when there is nothing to change. See docs/operations/operators.md.
+// written. Nothing is written when there is nothing to change. See
 import { existsSync, readFileSync } from 'node:fs';
 import { hostname, userInfo } from 'node:os';
 import { URL } from 'node:url';

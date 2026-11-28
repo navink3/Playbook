@@ -8,15 +8,15 @@ const PUBLIC_ENTRY_POINTS = {
 };
 
 /**
- * Change request 022 C: @hub/ai depends on @hub/core, so core never imports it, in any form.
+ * @hub/ai depends on @hub/core, so core never imports it, in any form.
  * Core services reach AI through aiGateway() (packages/core/src/ai-gateway).
  */
 const NO_AI_IN_CORE = 'packages/core never imports @hub/ai. Call aiGateway() from core/ai-gateway.';
 const AI_SPECIFIER = '/^@hub\\/ai(\\/|$)/';
 
 /**
- * WP-31: the runner and steps in @hub/automation import @hub/core, so core imports only the
- * self-contained validator subpaths, never the package root or any other part of it.
+ * The runner and steps in @hub/automation import @hub/core, so core imports only the self-contained
+ * validator subpaths, never the package root or any other part of it.
  */
 const AUTOMATION_IN_CORE =
   'packages/core imports @hub/automation only through @hub/automation/validate, /validate/tools or /explain: the package root brings in the runner, which imports core.';

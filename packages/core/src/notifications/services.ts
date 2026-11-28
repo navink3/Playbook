@@ -1,7 +1,7 @@
 /**
- * The inbox, notification settings and watching (C9 Notifications operations). A person only
- * ever reads and changes their own notifications and settings, in the organisation they are
- * acting in (C7 notification.manage-own); row-level security enforces the same underneath.
+ * The inbox, notification settings and watching (Notifications operations). A person only ever
+ * reads and changes their own notifications and settings, in the organisation they are acting in
+ * (notification.manage-own); row-level security enforces the same underneath.
  */
 import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 import { validationError, type Actor, type EventName, type HubEvent } from '@hub/contracts';
@@ -15,7 +15,7 @@ import { defaultEnabled, type NotificationChannel } from './deliver.js';
 const UUID = { type: 'string', format: 'uuid' } as const;
 const CHANNELS = ['in-app', 'email'] as const;
 
-/** C9 Notification: one line in a person's inbox. */
+/** Notification: one line in a person's inbox. */
 export interface Notification {
   id: string;
   event: EventName;
@@ -34,7 +34,7 @@ export interface NotificationPage {
   unread: number;
 }
 
-/** C9 NotificationPreference: whether one event reaches the person on one channel. */
+/** NotificationPreference: whether one event reaches the person on one channel. */
 export interface NotificationPreference {
   event: EventName;
   channel: NotificationChannel;
@@ -113,7 +113,7 @@ export interface ListNotificationsInput {
   limit?: number;
 }
 
-/** The person's inbox in this organisation, newest first (C9 listNotifications). */
+/** The person's inbox in this organisation, newest first (listNotifications). */
 export const listNotifications = defineService<
   ListNotificationsInput,
   InboxResource,
@@ -176,7 +176,7 @@ interface NotificationResource extends AccessResource {
   row: NotificationRow;
 }
 
-/** Marks one of the person's notifications as read (C9 markNotificationRead). */
+/** Marks one of the person's notifications as read (markNotificationRead). */
 export const markNotificationRead = defineService<
   { notificationId: string },
   NotificationResource,
@@ -260,9 +260,9 @@ async function readPreferences(
 }
 
 /**
- * The person's notification settings in this organisation (C9 getNotificationPreferences): one
- * entry per event they can receive and channel, with the default where they have not chosen.
- * Labels for each event are in NOTIFICATION_EVENT_LABELS.
+ * The person's notification settings in this organisation (getNotificationPreferences): one entry
+ * per event they can receive and channel, with the default where they have not chosen. Labels for
+ * each event are in NOTIFICATION_EVENT_LABELS.
  */
 export const getNotificationPreferences = defineService<
   Record<string, never>,
@@ -277,7 +277,7 @@ export const getNotificationPreferences = defineService<
 });
 
 /**
- * Changes some of the person's notification settings in this organisation (C9
+ * Changes some of the person's notification settings in this organisation (the API contract
  * updateNotificationPreferences). Settings not listed stay as they are. Returns them all.
  */
 export const updateNotificationPreferences = defineService<
@@ -362,8 +362,8 @@ const REPOSITORY_INPUT = {
 } as const;
 
 /**
- * Watches a repository the person can see (C9 watchRepository, C7 repo.watch): they hear about
- * its releases and, inside its organisation, its change requests. Watching twice is harmless.
+ * Watches a repository the person can see (watchRepository, repo.watch): they hear about its
+ * releases and, inside its organisation, its change requests. Watching twice is harmless.
  */
 export const watchRepository = defineService<
   { repositoryId: string },
@@ -391,7 +391,7 @@ export const watchRepository = defineService<
   },
 });
 
-/** Stops watching a repository (C9 unwatchRepository). Not watching it already is harmless. */
+/** Stops watching a repository (unwatchRepository). Not watching it already is harmless. */
 export const unwatchRepository = defineService<
   { repositoryId: string },
   RepositoryResource,

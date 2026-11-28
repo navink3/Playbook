@@ -1,7 +1,7 @@
 /**
- * The built-in step executors, by kind (C5 StepExecutor). The runner (WP-29) registers these and
- * looks a step's executor up by its kind. Approval steps are not here: pausing a run until people
- * decide is control flow, which the runner does itself with core/runs.
+ * The built-in step executors, by kind (StepExecutor). The runner registers these and looks a
+ * step's executor up by its kind. Approval steps are not here: pausing a run until people decide is
+ * control flow, which the runner does itself with core/runs.
  */
 import type { StepExecutor, StepKind } from '@hub/contracts';
 import { aiTaskStep } from './ai-task.js';

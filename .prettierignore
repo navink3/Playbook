@@ -1,10 +1,9 @@
+docs/
 node_modules
 dist
 .next
 package-lock.json
 packages/db/migrations/schema/meta
-docs/brief.md
-PLAN.md
 test-results
 playwright-report
 storage

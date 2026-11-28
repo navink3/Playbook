@@ -1,7 +1,7 @@
 /**
- * WP-23 acceptance tests 3 and 5 (export and import), and the rules of the exchange format and
- * the publisher's switch in core. Acceptance tests 1, 2 and 4 go through the MCP server and the
- * API, in apps/web/src/mcp/mcp.test.ts. Everything runs through the services as hub_app.
+ * Export and import, the rules of the exchange format and the publisher's switch in core. The same
+ * through the MCP server and the API is tested in apps/web/src/mcp/mcp.test.ts. Everything runs
+ * through the services as hub_app.
  */
 import { randomUUID } from 'node:crypto';
 import { strToU8, unzipSync, zipSync } from 'fflate';
@@ -128,8 +128,8 @@ async function richPlaybook() {
   return { repo, release, processId, stepId, written };
 }
 
-describe('acceptance 3: export then import gives an identical tree identity', () => {
-  it('3. export then import gives an identical tree identity', async () => {
+describe('export then import gives an identical tree identity', () => {
+  it('export then import gives an identical tree identity', async () => {
     const { repo, release } = await richPlaybook();
     const exported = await exportRepository(h.db, h.org.viewer, {
       repositoryId: repo.id,
@@ -153,7 +153,8 @@ describe('acceptance 3: export then import gives an identical tree identity', ()
     expect(process).toContain('basis: industry-knowledge');
     expect(process).toContain('title: Supplier risk survey 2026');
 
-    // Into a new, empty repository of another... of the same company: the saved draft is the release.
+    // Into a new, empty repository of another... of the same company: the saved draft is the
+    // release.
     const archive = exportArchive(exported);
     const copy = await h.newRepository(h.org.editor, { name: 'Supplier onboarding copy' });
     const imported = await importRepository(h.db, h.org.editor, {
@@ -199,8 +200,8 @@ describe('acceptance 3: export then import gives an identical tree identity', ()
   });
 });
 
-describe('acceptance 5: an invalid imported file is rejected with file and field', () => {
-  it('5. an invalid imported file is rejected with file and field', async () => {
+describe('an invalid imported file is rejected with file and field', () => {
+  it('an invalid imported file is rejected with file and field', async () => {
     const repo = await h.newRepository(h.org.editor, { name: 'Import checks' });
     const good = `---\nformat: hub-entry-v1\nid: ${randomUUID()}\ntype: hub.principle\ndata:\n  name: Fine\n---\n\n<!-- hub:field statement -->\nA fine statement.\n<!-- hub:end statement -->\n`;
     const missing = `---\ntype: hub.principle\ndata:\n  name: No statement\n---\n# No statement\n`;

@@ -9,10 +9,9 @@ import { createAiGateway } from '@hub/ai';
 import { checkStartupSettings, readConnectionAddresses, setAiGateway } from '@hub/core';
 
 /**
- * Refuses to start with unsafe settings (review after Wave 9, finding 9): an https APP_URL with
- * TRUSTED_PROXY_HOPS at 0. The message names the setting to change, and the process ends, so the
- * service manager shows a server that failed to start, not one answering every request with an
- * error.
+ * Refuses to start with unsafe settings: an https APP_URL with TRUSTED_PROXY_HOPS at 0. The message
+ * names the setting to change, and the process ends, so the service manager shows a server that
+ * failed to start, not one answering every request with an error.
  */
 export function checkSettings(): void {
   try {

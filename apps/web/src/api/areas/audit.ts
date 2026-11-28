@@ -1,7 +1,7 @@
 /**
- * The organisation's own audit log (C9 queryAuditLog) to core queryAuditLog (test report defect
- * D-01). Owners and admins only; the service decides, and anyone else gets NOT_FOUND. Platform
- * rows are read by operators through queryPlatformAudit (operators.ts).
+ * The organisation's own audit log (queryAuditLog) to core queryAuditLog. Owners and admins only;
+ * the service decides, and anyone else gets NOT_FOUND. Platform rows are read by operators through
+ * queryPlatformAudit (operators.ts).
  */
 import { queryAuditLog } from '@hub/core';
 import { operations } from '../types';

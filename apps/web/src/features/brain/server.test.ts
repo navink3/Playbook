@@ -1,7 +1,7 @@
 /**
- * Change request 020 on the Company Brain, data and connection screens: what their server
- * helpers read. Real PostgreSQL as hub_app, through the same core and connector services the
- * screens call (appDatabase() is pointed at the test database).
+ * On the Company Brain, data and connection screens: what their server helpers read. Real
+ * PostgreSQL as hub_app, through the same core and connector services the screens call
+ * (appDatabase() is pointed at the test database).
  */
 import { randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -55,7 +55,7 @@ async function addFact(actor: Actor, name: string, sources: unknown[], basis = '
   return put.entryId;
 }
 
-describe('change request 020 on the Company Brain and data screens', () => {
+describe('on the Company Brain and data screens', () => {
   it('brainFacts reads every fact with its basis and openable sources in one read of the Company Brain', async () => {
     const brain = await getBrain(h.db, a.owner);
     const brainId = brain.repository.id;
@@ -88,7 +88,7 @@ describe('change request 020 on the Company Brain and data screens', () => {
       provenance: { basis: 'verified-fact' },
       authorship: { createdBy: { id: a.editor.id } },
     });
-    // A person's statement opens the fact's history, from core (change request 020 A).
+    // A person's statement opens the fact's history, from core.
     expect(byId[grow]!.sources).toEqual([
       expect.objectContaining({
         accessible: true,
@@ -127,7 +127,7 @@ describe('change request 020 on the Company Brain and data screens', () => {
   });
 });
 
-describe('change request 020 on the connection screens', () => {
+describe('on the connection screens', () => {
   it("a connection's tools are those of the version it was made with, after a newer version is published", async () => {
     const id = `tide-desk-${randomBytes(3).toString('hex')}`;
     const tool = (toolId: string, name: string) => ({

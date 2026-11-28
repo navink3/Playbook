@@ -1,5 +1,5 @@
 /**
- * Principal resolution (C7). Decides which column of PERMISSION_MATRIX applies to an actor for a
+ * Principal resolution. Decides which column of PERMISSION_MATRIX applies to an actor for a
  * resource: the person's role in their organisation, reader for another organisation's resource,
  * operator for operator.* actions in an operator organisation, and for agents the stricter of the
  * agent's role ceiling and the role of the person it acts for, together with the agent column.

@@ -19,7 +19,7 @@ function changesBetween(before: EntryObject[], after: EntryObject[]): EntryChang
 }
 
 describe('describeChanges', () => {
-  it('acceptance 5: an added, changed and removed entry of each base type match the snapshot and use no banned terms', async () => {
+  it('an added, changed and removed entry of each base type match the snapshot and use no banned terms', async () => {
     const examples = loadTypeExamples().sort((a, b) => (a.typeId < b.typeId ? -1 : 1));
     const lines: string[] = [];
     examples.forEach((example, i) => {

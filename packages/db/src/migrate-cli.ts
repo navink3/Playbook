@@ -1,8 +1,7 @@
 /**
  * `npm run db:migrate`: applies the migrations as hub_owner. Reads the nearest .env above the
- * working directory as the app does, without overriding settings already set (security review
- * S-20), and warns when a development password is used against a database on another machine
- * (S-03).
+ * working directory as the app does, without overriding settings already set, and warns when a
+ * development password is used against a database on another machine.
  */
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -37,7 +36,7 @@ function developmentPasswordWarnings(): string[] {
     if (!LOCAL_HOSTS.has(host) && DEVELOPMENT_PASSWORDS.has(decodeURIComponent(url.password)))
       warnings.push(
         `Warning: ${name} uses a development password on ${host}. Anyone who has read this ` +
-          'project knows it. Create the roles with generated passwords (docs/operations/hosting.md).',
+          'project knows it. Create the roles with generated passwords.',
       );
   }
   return warnings;

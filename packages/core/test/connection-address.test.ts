@@ -1,8 +1,8 @@
 /**
- * Reading the connection's own address (review after Wave 9, left for later): with
- * TRUSTED_PROXY_HOPS at 0, the server start-up hook gives every request the address of the
- * connection it arrived on, and a value a visitor sends under the same name is never believed.
- * The server listens on 127.0.0.1 only, on a port the system picks.
+ * Reading the connection's own address (left for later): with TRUSTED_PROXY_HOPS at 0, the server
+ * start-up hook gives every request the address of the connection it arrived on, and a value a
+ * visitor sends under the same name is never believed. The server listens on 127.0.0.1 only, on a
+ * port the system picks.
  */
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';

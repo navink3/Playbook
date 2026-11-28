@@ -1,22 +1,21 @@
 /**
- * Automation generation (WP-33, C9 generateAutomation and listAutomationRecommendations): a
- * company-specific automation proposed from an adapted playbook's recipe, or from a description
- * in plain language.
+ * Automation generation (generateAutomation and listAutomationRecommendations): a company-specific
+ * automation proposed from an adapted playbook's recipe, or from a description in plain language.
  *
  * 1. **From a recipe**: when the recipe has a workflow template and every data requirement it
  *    needs is linked to company data (core/adaptation), the workflow is built directly, without
  *    AI: each requirement binding is replaced by what its data link points at, so nothing is left
  *    as a placeholder. A requirement that is not linked yet is VALIDATION_FAILED, naming each.
  *    A recipe with no template is proposed by AI from the recipe and the data links.
- * 2. **From a description**: AI proposes the workflow, through the AI gateway (rule 6), from the
+ * 2. **From a description**: AI proposes the workflow, through the AI gateway, from the
  *    organisation's own sources only (sources.ts).
- * 3. **Every proposal passes the C5 validator** (@hub/automation/validate, as the actor, against
- *    the organisation's app actions and the sources given) before it is saved or shown. A
- *    proposal from AI that fails is AI_OUTPUT_INVALID listing every problem, audited, and never
- *    stored.
+ * 3. **Every proposal passes the automation spec validator** (@hub/automation/validate, as the
+ * actor, against the organisation's app actions and the sources given) before it is saved or shown.
+ * A proposal from AI that fails is AI_OUTPUT_INVALID listing every problem, audited, and never
+ * stored.
  * 4. **Proposals arrive as draft automations** (core/automations createAutomation, `generated`),
  *    with an explanation worked out from the validated workflow and a list of assumptions. A
- *    draft never runs: a person tests it and someone else approves it first (C5 lifecycle).
+ *    draft never runs: a person tests it and someone else approves it first (lifecycle).
  * 5. **Recommendations**: every recipe of the organisation's forks, with whether its linked data
  *    makes it possible.
  */
@@ -364,7 +363,7 @@ const prepareGeneration = defineService<PrepareInput, RepositoryResource, Plan>(
       description: { type: 'string', minLength: 1, maxLength: MAX_DESCRIPTION_LENGTH },
     },
   },
-  // C7 brain-private: automations exist only inside their organisation.
+  // Brain-private: automations exist only inside their organisation.
   load: async (tx, input, actor) => {
     const resource = await loadRepository(tx, input.repositoryId);
     if (!resource || resource.orgId !== actor.orgId) return null;
@@ -624,11 +623,11 @@ function usedSources(spec: AutomationSpec, given: readonly PromptSource[]): Sour
 }
 
 /**
- * Proposes a company-specific automation (C9 generateAutomation): from a recipe of an adapted
+ * Proposes a company-specific automation (generateAutomation): from a recipe of an adapted
  * playbook, built directly from the company's data links where the recipe is complete; or from a
- * description, proposed by AI from the organisation's own sources. Every proposal passes the C5
- * validator before it is saved, and arrives as a draft automation marked generated, with an
- * explanation and the assumptions to check. Without AI, a description (or a recipe with no
+ * description, proposed by AI from the organisation's own sources. Every proposal passes the
+ * automation spec validator before it is saved, and arrives as a draft automation marked generated,
+ * with an explanation and the assumptions to check. Without AI, a description (or a recipe with no
  * workflow template) is AI_NOT_CONNECTED and nothing is saved; build it by hand instead.
  */
 export async function generateAutomation(
@@ -782,9 +781,9 @@ export async function generateAutomation(
 // ------------------------------------------------------------ recommendations
 
 /**
- * Which automations the organisation's linked data makes possible (C9
- * listAutomationRecommendations): every recipe of its forks, ready once every data requirement
- * it needs is linked, with what is still missing. Ready recipes first.
+ * Which automations the organisation's linked data makes possible (the API contract
+ * listAutomationRecommendations): every recipe of its forks, ready once every data requirement it
+ * needs is linked, with what is still missing. Ready recipes first.
  */
 export const listAutomationRecommendations = defineService<
   ListAutomationRecommendationsInput,

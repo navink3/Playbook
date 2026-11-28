@@ -1,8 +1,8 @@
 /**
- * WP-31 acceptance tests: the automation life cycle (C5 lifecycle, C7 automation.*), against real
- * PostgreSQL as hub_app. Automations are built in a playbook fork by h.outside (a company) and in
- * the Company Brain, through core services only. Test runs are taken to the end by the real
- * runner (@hub/automation createRunner with the built-in steps), as the worker would.
+ * The automation life cycle (lifecycle, automation.*), against real PostgreSQL as hub_app.
+ * Automations are built in a playbook fork by h.outside (a company) and in the Company Brain,
+ * through core services only. Test runs are taken to the end by the real runner (@hub/automation
+ * createRunner with the built-in steps), as the worker would.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Actor, AutomationSpec, Step } from '@hub/contracts';
@@ -116,8 +116,8 @@ const state = async (actor: Actor, automationId: string) =>
 
 // ------------------------------------------------------------ acceptance
 
-describe('WP-31 automation life cycle: acceptance', () => {
-  it('1. Activation without a test run and an approval is refused', async () => {
+describe('automation life cycle: acceptance', () => {
+  it('Activation without a test run and an approval is refused', async () => {
     const spec = workflow('Weekly totals');
     const created = await createAutomation(h.db, h.org.editor, {
       repositoryId: home,
@@ -226,7 +226,7 @@ describe('WP-31 automation life cycle: acceptance', () => {
     expect(denied.filter((r) => r.resource_id === id && r.result !== 'allowed')).toHaveLength(3);
   });
 
-  it('2. Editing an active automation deactivates it', async () => {
+  it('Editing an active automation deactivates it', async () => {
     const spec = workflow('Hourly cash check', {
       trigger: { kind: 'schedule', cron: '0 * * * *', timezone: 'Europe/London' },
     });
@@ -307,7 +307,7 @@ describe('WP-31 automation life cycle: acceptance', () => {
     );
   });
 
-  it('3. Adopting a source update that touches a dependency deactivates it', async () => {
+  it('Adopting a source update that touches a dependency deactivates it', async () => {
     const source = await publishSource(h, { name: 'Pricing playbook for automations' });
     const forked = await fork(h, source);
     const company = h.outside;
@@ -348,8 +348,8 @@ describe('WP-31 automation life cycle: acceptance', () => {
     expect(preview.incoming.map((c) => c.entryId).sort()).toEqual(
       [source.ids.p, source.ids.s].sort(),
     );
-    // The preview says which automations taking each change would send back to draft (change
-    // request 031 C, C9 UpdatePreview affectsAutomations).
+    // The preview says which automations taking each change would send back to draft (the API
+    // contract UpdatePreview affectsAutomations).
     expect(
       Object.fromEntries(preview.incoming.map((c) => [c.entryId, c.affectsAutomations])),
     ).toEqual({ [source.ids.p]: [onCash.id], [source.ids.s]: [onPrices.id] });
@@ -403,13 +403,13 @@ describe('WP-31 automation life cycle: acceptance', () => {
     expect(await state(company.viewer, onPrices.id)).toBe('active');
   });
 
-  it('4. An AI agent cannot approve', async () => {
+  it('An AI agent cannot approve', async () => {
     const created = await createAutomation(h.db, h.org.editor, {
       repositoryId: home,
       name: 'Invoice chase list',
       spec: workflow('Invoice chase list'),
     });
-    // An agent may test it (C9: outside AI tools may run test runs).
+    // An agent may test it (outside AI tools may run test runs).
     const agent = await h.agentFor(h.org.approver, 'approver');
     const run = await testRunAutomation(h.db, agent, { automationId: created.id });
     expect(run.startedBy).toMatchObject({ kind: 'agent', onBehalfOf: h.org.approver.id });
@@ -488,7 +488,7 @@ describe('WP-31 automation life cycle: acceptance', () => {
     );
   });
 
-  it('5. Every version of the spec is readable in history', async () => {
+  it('Every version of the spec is readable in history', async () => {
     const first = workflow('Debtor days');
     const second = workflow('Debtor days', {
       steps: [calc('total', '45 + 15'), tell('tell', 'Debtor days worked out.')],

@@ -1,5 +1,5 @@
 /**
- * Token scopes for calls that are not a C7 matrix action (creating an organisation, the
+ * Token scopes for calls that are not a permission matrix action (creating an organisation, the
  * person's own details, platform data). defineService services check scopes themselves through
  * can(); these calls are checked here, with the refusal audited like any other denial.
  */

@@ -1,18 +1,17 @@
 /**
  * Resolving a bearer token into an actor, before the request has one. The lookup runs inside
- * withTokenResolution (C8), the only way to read access_tokens without an organisation. It checks
- * the token is known, not revoked or expired, that its person is still a member, and for an AI
- * agent that the agent is still enabled. The caller then acts through withActor with the actor
- * and scopes returned here, so every service still decides with C7 and row-level security.
+ * withTokenResolution, the only way to read access_tokens without an organisation. It checks the
+ * token is known, not revoked or expired, that its person is still a member, and for an AI agent
+ * that the agent is still enabled. The caller then acts through withActor with the actor and scopes
+ * returned here, so every service still decides with permission and row-level security.
  *
  * A refused token whose organisation is known is audited afterwards in that organisation, as the
- * system actor `token-resolver`. A secret that matches no token has no organisation: it is
- * recorded in the platform audit log (no organisation, readable by operators) through the
- * database helper rls_audit_unknown_tokens, the only platform audit write hub_app can make
- * (change request 018). So that nobody can fill the log by sending made-up tokens (security
- * review S-10), the unknown tokens from one network address are counted for a minute and then
- * written as one row with the count: at most one row per address per minute. A malformed secret
- * is not recorded: it names no token at all.
+ * system actor `token-resolver`. A secret that matches no token has no organisation: it is recorded
+ * in the platform audit log (no organisation, readable by operators) through the Database helper
+ * rls_audit_unknown_tokens, the only platform audit write hub_app can make. So that nobody can fill
+ * the log by sending made-up tokens, the unknown tokens from one network address are counted for a
+ * minute and then written as one row with the count: at most one row per address per minute. A
+ * malformed secret is not recorded: it names no token at all.
  */
 import { and, eq, isNull, lt, or, sql } from 'drizzle-orm';
 import { TOKEN_SCOPES, type Actor, type TokenScope } from '@hub/contracts';

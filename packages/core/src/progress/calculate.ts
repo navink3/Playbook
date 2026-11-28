@@ -38,8 +38,7 @@ export interface ProgressRun {
 
 /**
  * The parts of a step record progress uses. The services read only these from the database, never
- * the whole record, which holds everything the step read and produced (review after the plumbing,
- * progress and scan, finding 3).
+ * the whole record, which holds everything the step read and produced.
  */
 export interface ProgressStepRecord {
   /** Present when the step was an approval that was decided. */

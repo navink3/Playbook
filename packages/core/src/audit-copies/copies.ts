@@ -1,8 +1,7 @@
 /**
- * Hourly copies of the audit log, and the check against them (security review S-07, change
- * request 047). The migration role owns the audit log and could switch off its guards; these
- * copies, kept in the file store (with object lock when hosted on S3), make such a change
- * noticeable.
+ * Hourly copies of the audit log, and the check against them. The migration role owns the audit log
+ * and could switch off its guards; these copies, kept in the file store (with object lock when
+ * hosted on S3), make such a change noticeable.
  *
  * Both connect as hub_auditor (DATABASE_AUDIT_URL), which may only call the hub_audit functions
  * (packages/db/migrations/rls/0008-audit-copies.sql): read audit rows, and record and list
@@ -60,9 +59,7 @@ const pad = (id: number): string => String(id).padStart(19, '0');
 function auditPool(url: string | undefined): pg.Pool {
   const connectionString = url ?? process.env.DATABASE_AUDIT_URL;
   if (!connectionString)
-    throw new Error(
-      'DATABASE_AUDIT_URL is not set: the audit log copy connects as hub_auditor (docs/operations/hosting.md).',
-    );
+    throw new Error('DATABASE_AUDIT_URL is not set: the audit log copy connects as hub_auditor.');
   return new pg.Pool({ connectionString, max: 1 });
 }
 

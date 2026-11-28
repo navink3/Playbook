@@ -26,7 +26,7 @@ import { repositories } from './repositories.js';
 
 const bytea = customType<{ data: Buffer }>({ dataType: () => 'bytea' });
 
-/** Append-only. WP-06 adds the trigger that refuses UPDATE and DELETE. */
+/** Append-only: a trigger refuses UPDATE and DELETE. */
 export const auditLog = pgTable(
   'audit_log',
   {

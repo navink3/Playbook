@@ -1,16 +1,16 @@
 /**
- * What automation runs hand to people (WP-30): reports saved to the organisation with the sources
- * they used, and the in-app messages and emails a run sends.
+ * What automation runs hand to people: reports saved to the organisation with the sources they
+ * used, and the in-app messages and emails a run sends.
  *
- * Every write belongs to a live run of the actor's own organisation, and is taken with the right
- * to run automations (automation.run-manual), the right the run's person holds: a test run never
- * saves, tells or sends anything (C5 lifecycle rule 1), so a run in test mode is refused here as
- * well as in the steps. Reports are readable inside the organisation with report.view (C7
- * brain-private, change request 028). A run's message is the C9 event automation.message.
+ * Every write belongs to a live run of the actor's own organisation, and is taken with the right to
+ * run automations (automation.run-manual), the right the run's person holds: a test run never
+ * saves, tells or sends anything (lifecycle rule 1), so a run in test mode is refused here as well
+ * as in the steps. Reports are readable inside the organisation with report.view (the permission
+ * matrix brain-private). A run's message is the API event automation.message.
  *
- * A report keeps its sources as pointers (C4): the sources the step gave, plus every source the
- * run's earlier steps recorded (automation_run_steps), so a report always lists what it used.
- * Sources are resolved for the reader when the report is read.
+ * A report keeps its sources as pointers: the sources the step gave, plus every source the run's
+ * earlier steps recorded (automation_run_steps), so a report always lists what it used. Sources are
+ * resolved for the reader when the report is read.
  */
 import { randomUUID } from 'node:crypto';
 import { and, asc, desc, eq, lt, or } from 'drizzle-orm';
@@ -55,7 +55,7 @@ export interface Report {
   runId: string | null;
   title: string;
   sections: ReportSection[];
-  /** Every source the report used, as pointers (C4). */
+  /** Every source the report used, as pointers. */
   sources: SourceRef[];
   createdAt: string;
 }
@@ -63,7 +63,7 @@ export interface Report {
 /** A report read for a person: sections marked where AI wrote them, sources resolved for them. */
 export interface ReportDetails extends Report {
   sections: (ReportSection & { aiGenerated: boolean })[];
-  /** `sources` resolved for the reader, in the same order (C4 ResolvedSource). */
+  /** `sources` resolved for the reader, in the same order (ResolvedSource). */
   resolvedSources: ResolvedSource[];
   /** The automation whose run produced it, when the run is still there. */
   automationId: string | null;
@@ -85,8 +85,8 @@ export interface ReportPage {
 }
 
 /**
- * The key an AI task puts on its output (WP-30), so whatever carries it, a report section for
- * example, shows that AI wrote it. It cannot clash with a field: field keys start with a letter.
+ * The key an AI task puts on its output, so whatever carries it, a report section for example,
+ * shows that AI wrote it. It cannot clash with a field: field keys start with a letter.
  */
 export const AI_GENERATED_KEY = '_aiGenerated';
 
@@ -623,11 +623,11 @@ const prepareRunMessage = defineService<SendRunMessageInput, RunResource, Prepar
 });
 
 /**
- * Sends an in-app message from a live run to members holding the roles and to the people named,
- * as the C9 event automation.message (change request 028): each person's notification settings
- * apply, and it opens the run that sent it. VALIDATION_FAILED when a named person is not a
- * member, or nobody would receive it. Delivery happens once the check is saved; a delivery that
- * fails is audited and does not fail the step.
+ * Sends an in-app message from a live run to members holding the roles and to the people named, as
+ * the API event automation.message: each person's notification settings apply, and it opens the run
+ * that sent it. VALIDATION_FAILED when a named person is not a member, or nobody would receive it.
+ * Delivery happens once the check is saved; a delivery that fails is audited and does not fail the
+ * step.
  */
 export async function sendRunMessage(
   db: Database,
@@ -659,7 +659,8 @@ export const EMAIL_ADDRESS_PATTERN = '^[^\\s@<>"(),;:]+@[^\\s@<>"(),;:]+\\.[^\\s
 
 /**
  * Emails members (holding the roles, or named) and outside addresses from a live run, one email
- * each, so no recipient sees another's address. CONNECTION_FAILED when the mail server refuses any of them.
+ * each, so no recipient sees another's address. CONNECTION_FAILED when the mail server refuses any
+ * of them.
  */
 export const sendRunEmail = defineService<
   SendRunEmailInput,

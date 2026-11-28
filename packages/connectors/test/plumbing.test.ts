@@ -1,10 +1,10 @@
 /**
- * Change request 041: what real apps need beyond a first sign-in. A scripted app stands in for
- * one (no network): OAuth sign-ins are renewed before they run out and when the app refuses one,
- * one renewal at a time; each connection knows its account (from the person, the return address,
- * the token reply and a lookup), used in the address, headers and paths; lists are read page by
- * page; an app that says "slow down" is waited for; bodies can be forms. Real PostgreSQL as
- * hub_app through the services and the runtime.
+ * What real apps need beyond a first sign-in. A scripted app stands in for one (no network): OAuth
+ * sign-ins are renewed before they run out and when the app refuses one, one renewal at a time;
+ * each connection knows its account (from the person, the return address, the token reply and a
+ * lookup), used in the address, headers and paths; lists are read page by page; an app that says
+ * "slow down" is waited for; bodies can be forms. Real PostgreSQL as hub_app through the services
+ * and the runtime.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createConnectorEnvironment } from '../src/environment.js';
@@ -260,7 +260,7 @@ const call = (toolId: string, input: Record<string, unknown> = {}, id = connecti
 const apiRequests = () => app.sent.filter((r) => r.url.hostname === API_HOST);
 const tokenRequests = () => app.sent.filter((r) => r.url.hostname === AUTH_HOST);
 
-describe('change request 041: the account a connection is for', () => {
+describe('the account a connection is for', () => {
   it('signs in the way the app asks, and learns the account from the person, the return, the token reply and a lookup', async () => {
     const created = await h.services.createConnection(h.db, owner, {
       connectorId: LEDGER.id,
@@ -375,7 +375,7 @@ describe('change request 041: the account a connection is for', () => {
   });
 });
 
-describe('change request 041: renewing a sign-in', () => {
+describe('renewing a sign-in', () => {
   it('renews before a call when the sign-in is about to run out, and keeps the new one', async () => {
     app.replies.set('/offsets', [json(200, { items: [] })]);
     const before = app.renewals;
@@ -425,8 +425,8 @@ describe('change request 041: renewing a sign-in', () => {
   });
 
   it("the Hub's own client secret being refused for a while never ends a company's sign-in", async () => {
-    // Review after the plumbing, progress and scan, finding 5: any 400 or 401 from the token
-    // address marked the connection as ended, though only the Hub's settings were wrong.
+    // Any 400 or 401 from the token address marked the connection as ended, though only the Hub's
+    // settings were wrong.
     app.replies.set('/offsets', [json(200, { items: [] })]);
     for (const status of [401, 400] as const) {
       app.refuseClient = status;
@@ -478,7 +478,7 @@ describe('change request 041: renewing a sign-in', () => {
   });
 });
 
-describe('change request 041: reading lists and being asked to slow down', () => {
+describe('reading lists and being asked to slow down', () => {
   it('follows a cursor to the end, and puts every page’s items where the first had its own', async () => {
     app.replies.set('/companies/9001/invoices', [
       json(200, { data: { items: [1, 2] }, next: 'c2' }),
@@ -573,7 +573,7 @@ describe('change request 041: reading lists and being asked to slow down', () =>
   });
 });
 
-describe('change request 041: definitions are checked before they are stored', () => {
+describe('definitions are checked before they are stored', () => {
   const issuesOf = (change: Partial<ConnectorDefinition>) =>
     checkConnectorDefinition({ ...LEDGER, ...change }).map((i) => i.field);
 
@@ -639,7 +639,7 @@ describe('change request 041: definitions are checked before they are stored', (
   });
 });
 
-describe('change request 044: a path in a definition never reaches object machinery', () => {
+describe('a path in a definition never reaches object machinery', () => {
   const pollution = () => (Object.prototype as Record<string, unknown>).hubPolluted;
 
   it('refuses __proto__, constructor and prototype in every path field, and nothing else', () => {

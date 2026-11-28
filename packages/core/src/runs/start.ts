@@ -1,7 +1,7 @@
 /**
- * Starting a run (C5 lifecycle rule 4, C9 runAutomation and testRunAutomation). A live run
- * executes the approved version of an active automation; a test run executes the spec it is given.
- * The run and its job are committed together.
+ * Starting a run (lifecycle rule 4, runAutomation and testRunAutomation). A live run executes the
+ * approved version of an active automation; a test run executes the spec it is given. The run and
+ * its job are committed together.
  */
 import { and, eq, sql } from 'drizzle-orm';
 import {
@@ -30,7 +30,7 @@ import { isSpecShaped, readApprovedSpec, specHash } from './spec.js';
 export interface StartRunInput {
   automationId: string;
   mode: RunMode;
-  /** Values for the inputs bound to run-input (C9 RunRequest.inputs). */
+  /** Values for the inputs bound to run-input (RunRequest.inputs). */
   inputs?: Record<string, unknown>;
   /**
    * How the run was started. Defaults to manual (live) or test. Schedule and event triggers are
@@ -208,7 +208,7 @@ function defineStart(mode: RunMode, db: Database): Service<StartRunInput, RunVie
 
       const depth = trigger.chainDepth ?? 1;
       if (depth > DEFAULT_LIMITS.maxTriggerChainDepth) {
-        // C5 safety rule 6: the chain stops here, and this record says where.
+        // Safety rule 6: the chain stops here, and this record says where.
         const stopped = await insertRun(tx, {
           ...base,
           status: 'cancelled',

@@ -4,9 +4,9 @@ import { createContext, type ReactNode } from 'react';
 import type { NavSection } from '@hub/contracts';
 
 /**
- * The navigation sections the app shell leaves out for the signed-in person (change request 035).
- * The root layout decides them on the server, such as operators for everyone outside an operator
- * organisation, and the shell reads them from here unless it is given its own.
+ * The navigation sections the app shell leaves out for the signed-in person. The root layout
+ * decides them on the server, such as operators for everyone outside an operator organisation, and
+ * the shell reads them from here unless it is given its own.
  */
 export const HiddenNavSectionsContext = createContext<readonly NavSection[]>([]);
 

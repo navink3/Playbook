@@ -12,7 +12,7 @@ import {
 } from '@hub/contracts';
 import type { WarningKind } from '@hub/core';
 
-/** Paths of the adaptation screen (C10 screen map: /repositories/[id]/adapt). */
+/** Paths of the adaptation screen (screen map: /repositories/[id]/adapt). */
 export const adaptationPaths = {
   adapt: (id: string, query: { draft?: string } = {}) =>
     `/repositories/${id}/adapt${query.draft ? `?draft=${encodeURIComponent(query.draft)}` : ''}`,
@@ -44,7 +44,7 @@ export const WARNING_KIND_LABELS = {
   'caution-here': 'Take care: this is true of you',
 } as const satisfies Record<WarningKind, string>;
 
-/** What AI may propose customisations for (C9 ProposalRequest scope). */
+/** What AI may propose customisations for (ProposalRequest scope). */
 export const PROPOSAL_SCOPE_CHOICES = [
   { value: 'all', label: 'Settings, steps and rules' },
   { value: 'parameters', label: 'Settings only' },
@@ -132,7 +132,7 @@ export function linkedSource(data: Record<string, unknown> | undefined): DataSou
 
 // ------------------------------------------------------------ settings
 
-/** The kinds of value a parameter takes (C2 hub.parameter valueKind). */
+/** The kinds of value a parameter takes (hub.parameter valueKind). */
 export type ValueKind = 'number' | 'quantity' | 'choice' | 'text' | 'yes-no';
 
 export const VALUE_KINDS: readonly ValueKind[] = ['number', 'quantity', 'choice', 'text', 'yes-no'];
@@ -186,8 +186,8 @@ function issue(field: string, code: ValidationIssue['code'], message: string): V
 }
 
 /**
- * The value fields of a setting (C2 hub.parameter-value) from the setting form, for a parameter
- * of the given kind: `value` (and `unit` for an amount). Problems are at `/value` and `/unit`.
+ * The value fields of a setting (hub.parameter-value) from the setting form, for a parameter of the
+ * given kind: `value` (and `unit` for an amount). Problems are at `/value` and `/unit`.
  */
 export function settingValueFrom(
   form: { get(name: string): unknown },

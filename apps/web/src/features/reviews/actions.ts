@@ -1,8 +1,8 @@
 'use server';
 
 /**
- * Server actions for the Reviews screen (change request 046). Each resolves the actor through the
- * identity feature and calls one @hub/core service, which authorises, validates and audits.
+ * Server actions for the Reviews screen. Each resolves the actor through the identity feature and
+ * calls one @hub/core service, which authorises, validates and audits.
  */
 import { revalidatePath } from 'next/cache';
 import { validationError } from '@hub/contracts';

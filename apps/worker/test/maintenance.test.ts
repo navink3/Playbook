@@ -1,6 +1,6 @@
 /**
- * The worker's hourly housekeeping (change request 047): one round copies the audit log to the
- * file store (S-07) and removes expired limit counts (S-09), on a test database and folder.
+ * The worker's hourly housekeeping: one round copies the audit log to the file store and removes
+ * expired limit counts, on a test database and folder.
  */
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';

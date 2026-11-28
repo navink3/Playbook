@@ -1,7 +1,7 @@
 /**
- * Identity (C9 Identity, Organisations, Portfolios) to core/identity (WP-07). Organisation
- * changes and member reads go through the C7 services; the person's own details and their
- * organisations are read for the person behind the session or token.
+ * Identity (Identity, Organisations, Portfolios) to core/identity. Organisation changes and member
+ * reads go through the permission services; the person's own details and their organisations are
+ * read for the person behind the session or token.
  */
 import { HubError } from '@hub/contracts';
 import {

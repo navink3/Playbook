@@ -1,7 +1,7 @@
 /**
- * Test report D-02: a Company Brain fact is refused without an explicit basis and a source, through
- * the repository service (the REST operation putDraftEntry and the MCP tool put_draft_entry) as
- * through the Company Brain screens, and a draft holding an unsourced entry is never applied.
+ * A Company Brain fact is refused without an explicit basis and a source, through the repository
+ * service (the REST operation putDraftEntry and the MCP tool put_draft_entry) as through the
+ * Company Brain screens, and a draft holding an unsourced entry is never applied.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { withActor } from '@hub/db';
@@ -35,8 +35,8 @@ const fact = (name: string) => ({
 const fields = (error: { details?: { issues?: { field: string }[] } }) =>
   (error.details?.issues ?? []).map((i) => i.field);
 
-describe('D-02 Company Brain sources', () => {
-  it('D-02: putDraftEntry refuses a Company Brain fact without an explicit basis and source', async () => {
+describe('Company Brain sources', () => {
+  it('putDraftEntry refuses a Company Brain fact without an explicit basis and source', async () => {
     const org = await freshOrganisation(h);
     const brain = await ensureBrain(h.db, org.editor);
     const draft = await createDraft(h.db, org.editor, { repositoryId: brain.id });
@@ -73,7 +73,7 @@ describe('D-02 Company Brain sources', () => {
     expect(saved.change).toBe('added');
   });
 
-  it('D-02: publishDraft refuses a Company Brain draft holding an entry with no source', async () => {
+  it('publishDraft refuses a Company Brain draft holding an entry with no source', async () => {
     const org = await freshOrganisation(h);
     const brain = await ensureBrain(h.db, org.editor);
     const draft = await createDraft(h.db, org.editor, { repositoryId: brain.id });

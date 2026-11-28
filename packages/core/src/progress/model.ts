@@ -1,7 +1,6 @@
 /**
- * How an automation is doing (change request 042): what it did over a period, the numbers it
- * worked out, and the goal the company set for one of them. Worked out from the run records; only
- * the goal is stored.
+ * How an automation is doing: what it did over a period, the numbers it worked out, and the goal
+ * the company set for one of them. Worked out from the run records; only the goal is stored.
  */
 import type { ActorKind, AutomationState, RunStatus } from '@hub/contracts';
 
@@ -110,7 +109,7 @@ export interface AutomationGoal {
   setAt: string;
 }
 
-/** One automation's progress (C9 AutomationProgress). */
+/** One automation's progress (AutomationProgress). */
 export interface AutomationProgress {
   automationId: string;
   name: string;
@@ -121,7 +120,7 @@ export interface AutomationProgress {
   goal?: AutomationGoal;
 }
 
-/** One automation in the organisation's progress list (C9 AutomationProgressSummary). */
+/** One automation in the organisation's progress list (AutomationProgressSummary). */
 export interface AutomationProgressSummary {
   automationId: string;
   name: string;

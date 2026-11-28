@@ -1,6 +1,6 @@
 /**
- * Upload limits and allowed formats (WP-09). Every limit is a named constant so screens, the REST
- * API and tests read the same numbers.
+ * Upload limits and allowed formats. Every limit is a named constant so screens, the REST API and
+ * tests read the same numbers.
  */
 
 const MEGABYTE = 1024 * 1024;

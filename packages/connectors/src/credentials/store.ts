@@ -1,8 +1,8 @@
 /**
- * The CredentialStore (C6): credentials are encrypted with AES-256-GCM into the connection's own
- * row, with the key id beside them. The ciphertext is bound to its organisation and connection,
- * so it cannot be copied onto another row. Decrypted credentials exist only in memory, for the
- * call that needs them.
+ * The CredentialStore: credentials are encrypted with AES-256-GCM into the connection's own row,
+ * with the key id beside them. The ciphertext is bound to its organisation and connection, so it
+ * cannot be copied onto another row. Decrypted credentials exist only in memory, for the call that
+ * needs them.
  */
 import { and, eq, inArray, isNotNull } from 'drizzle-orm';
 import { HubError, type CredentialStore, type Credentials } from '@hub/contracts';
@@ -78,7 +78,8 @@ export function createCredentialStore(tx: Transaction, keyring: Keyring): Creden
 
 /**
  * Re-encrypts, with the current key, every stored credential in the actor's organisation that one
- * of the keyring's previous keys wrote. Returns how many were re-encrypted. Used when rotating keys.
+ * of the keyring's previous keys wrote. Returns how many were re-encrypted. Used when rotating
+ * keys.
  */
 export async function reencryptCredentials(tx: Transaction, keyring: Keyring): Promise<number> {
   if (keyring.keyIds.length < 2) return 0;

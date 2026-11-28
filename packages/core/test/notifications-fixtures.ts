@@ -1,8 +1,8 @@
 /**
- * Fixtures for the notification tests (WP-20), on the change request harness: an expert
- * organisation (h.org) that publishes, an outside company (h.outside) and two more companies,
- * each with one member per role. Sign-in is pointed at the test database, so emails go to each
- * person's own address there (`<user id>@example.test`, unique per run) and arrive in Mailpit.
+ * Fixtures for the notification tests, on the change request harness: an expert organisation
+ * (h.org) that publishes, an outside company (h.outside) and two more companies, each with one
+ * member per role. Sign-in is pointed at the test database, so emails go to each person's own
+ * address there (`<user id>@example.test`, unique per run) and arrive in Mailpit.
  */
 import { randomBytes } from 'node:crypto';
 import type { Actor } from '@hub/contracts';

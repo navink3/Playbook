@@ -1,7 +1,7 @@
 /**
  * Finishing a merge: every conflict needs exactly one explicit resolution (keep ours, take theirs,
  * or an edited value), and every resulting entry must pass its type before anything is saved
- * (C3 MERGE_RULES never-auto-resolve, complete-or-nothing, validated).
+ * (MERGE_RULES never-auto-resolve, complete-or-nothing, validated).
  */
 import {
   type Conflict,

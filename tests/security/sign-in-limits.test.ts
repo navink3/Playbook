@@ -1,11 +1,11 @@
 /**
- * Security review S-01, fixed: password guessing is held back. The sign-in library's own web
- * endpoints for signing up and in and for passwords answer 404, so every sign-in goes through
- * core's limits; and the visitor's address is read by one rule (TRUSTED_PROXY_HOPS), so a made-up
- * X-Forwarded-For, or none, does not escape the per-address limit.
+ * Password guessing is held back. The sign-in library's own web endpoints for signing up and in and
+ * for passwords answer 404, so every sign-in goes through core's limits; and the visitor's address
+ * is read by one rule (TRUSTED_PROXY_HOPS), so a made-up X-Forwarded-For, or none, does not escape
+ * the per-address limit.
  *
- * These were the proofs of the weakness; each now tests the fixed behaviour and failed before it.
- * Runs on a test database of its own: npx vitest run --config scripts/readiness.vitest.config.ts
+ * Each test failed before its fix. Runs on a test database of its own: npx vitest run --config
+ * scripts/readiness.vitest.config.ts
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -87,8 +87,8 @@ beforeEach(async () => {
   await resetAttemptLimits();
 });
 
-describe('S-01 password guessing', () => {
-  it('S-01 fixed: the sign-in library answers only session reads and sign-out over the web', async () => {
+describe('password guessing', () => {
+  it('the sign-in library answers only session reads and sign-out over the web', async () => {
     const person = await h.signUpPerson('Direct target');
     const signInBody = { email: person.email, password: PASSWORD };
     // Signing in directly is not possible at all, even with the right password, by either door.
@@ -113,18 +113,18 @@ describe('S-01 password guessing', () => {
     expect((await signIn(signInBody)).userId).toBe(person.userId);
   });
 
-  it('S-01 fixed: changing X-Forwarded-For does not dodge the per-address limit of the screens', async () => {
+  it('changing X-Forwarded-For does not dodge the per-address limit of the screens', async () => {
     const result = await spray(() => new Headers({ 'x-forwarded-for': nextAddress() }));
     // With no trusted proxy, every made-up header is the same shared address, so it is limited.
     expect(result).toEqual({ tries: SIGN_IN_FAILURES_PER_ADDRESS.max, refused: true });
   });
 
-  it('S-01 fixed: with no forwarding header at all, the shared address is limited', async () => {
+  it('with no forwarding header at all, the shared address is limited', async () => {
     const result = await spray(() => new Headers());
     expect(result).toEqual({ tries: SIGN_IN_FAILURES_PER_ADDRESS.max, refused: true });
   });
 
-  it('S-01 fixed: behind a trusted proxy only the address it added counts, not what the visitor wrote', async () => {
+  it('behind a trusted proxy only the address it added counts, not what the visitor wrote', async () => {
     setTrustedProxyHops(1);
     const result = await spray(
       () => new Headers({ 'x-forwarded-for': `${nextAddress()}, 203.0.113.77` }),

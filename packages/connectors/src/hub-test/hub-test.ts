@@ -1,7 +1,7 @@
 /**
- * The built-in test app (C6, TEST_CONNECTOR_ID): an in-memory app with one read tool and one
- * write tool, signed in to with an access key, so the whole connector path can be exercised with
- * no outside service. It stores records per connection and touches nothing outside the Hub.
+ * The built-in test app (TEST_CONNECTOR_ID): an in-memory app with one read tool and one write
+ * tool, signed in to with an access key, so the whole connector path can be exercised with no
+ * outside service. It stores records per connection and touches nothing outside the Hub.
  */
 import { randomUUID } from 'node:crypto';
 import {

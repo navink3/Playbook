@@ -1,11 +1,11 @@
 /**
- * Ratings and reviews of playbooks (change request 046, C9 Reviews). A review is a company's
- * verdict on a playbook it has forked: one per company and playbook, 1 to 5 stars and optional
- * text, about the release its fork is on. The writer chooses whether the company and the writer
- * are named; only what is shown is stored. The publisher may reply once under each review;
- * operators may hide one that breaks the rules. Reading is repo.view on the playbook; row-level
- * security decides which reviews a reader sees (hidden ones only by their company and operators),
- * and refuses a review without the company's own fork of the playbook.
+ * Ratings and reviews of playbooks (Reviews). A review is a company's verdict on a playbook it has
+ * forked: one per company and playbook, 1 to 5 stars and optional text, about the release its fork
+ * is on. The writer chooses whether the company and the writer are named; only what is shown is
+ * stored. The publisher may reply once under each review; operators may hide one that breaks the
+ * rules. Reading is repo.view on the playbook; row-level security decides which reviews a reader
+ * sees (hidden ones only by their company and operators), and refuses a review without the
+ * company's own fork of the playbook.
  */
 import { and, desc, eq, inArray, sql, type AnyColumn } from 'drizzle-orm';
 import { HubError, validationError, type Actor, type ValidationIssue } from '@hub/contracts';
@@ -198,7 +198,7 @@ async function whyNoReview(
 
 // ------------------------------------------------------------ reading
 
-/** How the companies that use a playbook rate it (C9 getReviewSummary). */
+/** How the companies that use a playbook rate it (getReviewSummary). */
 export const getReviewSummary = defineService<
   { repositoryId: string },
   RepositoryResource,
@@ -248,7 +248,7 @@ export interface ListPlaybookReviewsInput {
   rating?: number;
 }
 
-/** Reviews of a playbook, newest first, each with its reply (C9 listPlaybookReviews). */
+/** Reviews of a playbook, newest first, each with its reply (listPlaybookReviews). */
 export const listPlaybookReviews = defineService<
   ListPlaybookReviewsInput,
   RepositoryResource,
@@ -277,8 +277,8 @@ export interface SaveMyReviewInput {
 }
 
 /**
- * Writes or replaces the actor's company's review of a playbook it has forked (C9 saveMyReview),
- * about the release its fork is on. The publisher's owners and admins are told.
+ * Writes or replaces the actor's company's review of a playbook it has forked (saveMyReview), about
+ * the release its fork is on. The publisher's owners and admins are told.
  */
 export const saveMyReview = defineService<SaveMyReviewInput, RepositoryResource, PlaybookReview>({
   action: 'review.write',
@@ -364,7 +364,7 @@ export const saveMyReview = defineService<SaveMyReviewInput, RepositoryResource,
   }),
 });
 
-/** Removes the actor's company's review of a playbook, and its reply (C9 deleteMyReview). */
+/** Removes the actor's company's review of a playbook, and its reply (deleteMyReview). */
 export const deleteMyReview = defineService<
   { repositoryId: string },
   RepositoryResource,
@@ -398,8 +398,8 @@ export interface ReplyToReviewInput {
 }
 
 /**
- * The publisher's one public reply under a review of its playbook (C9 replyToReview): writes it
- * or replaces it. The company that wrote the review is told.
+ * The publisher's one public reply under a review of its playbook (replyToReview): writes it or
+ * replaces it. The company that wrote the review is told.
  */
 export const replyToReview = defineService<ReplyToReviewInput, RepositoryResource, PlaybookReview>({
   action: 'review.reply',
@@ -438,7 +438,7 @@ export const replyToReview = defineService<ReplyToReviewInput, RepositoryResourc
   auditDetails: (out) => ({ repositoryId: out.repositoryId, reviewId: out.id }),
 });
 
-/** Removes the publisher's reply to a review (C9 deleteReviewReply). */
+/** Removes the publisher's reply to a review (deleteReviewReply). */
 export const deleteReviewReply = defineService<
   { repositoryId: string; reviewId: string },
   RepositoryResource,
@@ -476,8 +476,8 @@ export interface HideReviewInput {
 }
 
 /**
- * Hides a review that breaks the rules (C9 hideReview), operators only. Left out of every list
- * and count except for the company that wrote it, which sees the reason.
+ * Hides a review that breaks the rules (hideReview), operators only. Left out of every list and
+ * count except for the company that wrote it, which sees the reason.
  */
 export const hideReview = defineService<
   HideReviewInput,
@@ -517,7 +517,7 @@ export const hideReview = defineService<
   auditDetails: (out) => ({ repositoryId: out.repositoryId, reviewId: out.id, hidden: true }),
 });
 
-/** Shows a hidden review again (C9 showReview), operators only. */
+/** Shows a hidden review again (showReview), operators only. */
 export const showReview = defineService<
   { repositoryId: string; reviewId: string },
   NonNullable<Awaited<ReturnType<typeof operatorConsole>>>,

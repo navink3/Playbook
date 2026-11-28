@@ -1,7 +1,8 @@
 /**
- * Shaping service results for the wire. Services return C3/C4 shapes that sometimes hold null
- * where C9 leaves a field out; `conform` drops those nulls by the response schema, so the JSON
- * matches the document. `paged` turns a full list into a C9 page with a cursor.
+ * Shaping service results for the wire. Services return the versioning rules/provenance shapes that
+ * sometimes hold null where the API contract leaves a field out; `conform` drops those nulls by the
+ * response schema, so the JSON matches the document. `paged` turns a full list into an API page
+ * with a cursor.
  */
 import { HubError, validationError } from '@hub/contracts';
 import { deref, type Schema } from './openapi';
@@ -48,8 +49,8 @@ function itemsOf(schema: Schema | undefined): Schema | undefined {
 }
 
 /**
- * The value with every null the schema does not allow left out, recursively. Fields the schema
- * does not describe are kept (C9 objects allow more properties) but lose their nulls too.
+ * The value with every null the schema does not allow left out, recursively. Fields the schema does
+ * not describe are kept (objects allow more properties) but lose their nulls too.
  */
 export function conform(value: unknown, schema?: Schema): unknown {
   if (value === null) return allowsNull(schema) && schema !== undefined ? null : undefined;
@@ -90,10 +91,10 @@ function decodeOffset(cursor: unknown): number {
   ]);
 }
 
-/** Default and largest page size (C9 limit). */
+/** Default and largest page size (limit). */
 export const DEFAULT_PAGE_SIZE = 50;
 
-/** One page of a full list: C9 `{ items, nextCursor? }`, the cursor being an opaque offset. */
+/** One page of a full list: `{ items, nextCursor? }`, the cursor being an opaque offset. */
 export function paged<T>(
   items: readonly T[],
   query: { cursor?: unknown; limit?: unknown },

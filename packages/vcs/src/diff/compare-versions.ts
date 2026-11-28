@@ -1,4 +1,4 @@
-/** Compare two versions of a repository, read through @hub/vcs history (C3 Comparison). */
+/** Compare two versions of a repository, read through @hub/vcs history (Comparison). */
 import type { Comparison } from '@hub/contracts';
 import type { Transaction } from '@hub/db';
 import { loadRegistryInTransaction, type TypeRegistry } from '@hub/ontology';

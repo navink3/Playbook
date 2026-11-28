@@ -1,10 +1,10 @@
 'use client';
 
 /**
- * Form builders for the operator console: an entry type (C1) and an app's listing (C6), built
- * field by field instead of written as structured text. Each sends the definition it makes to the
- * same publish action as the text forms, so core checks it exactly as it checks those; problems
- * come back beside the part of the form they belong to.
+ * Form builders for the operator console: an entry type and an app's listing, built field by field
+ * instead of written as structured text. Each sends the definition it makes to the same publish
+ * action as the text forms, so core checks it exactly as it checks those; problems come back beside
+ * the part of the form they belong to.
  */
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { Button, Checkbox, Field, Fieldset, Input, Select, Textarea } from '../../ui';

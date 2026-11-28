@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Connector framework and runtime. WP-10.",
+  "description": "Connector framework and runtime.",
   "exports": {
     ".": "./src/index.ts"
   },

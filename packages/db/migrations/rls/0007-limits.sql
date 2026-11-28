@@ -1,6 +1,5 @@
--- Limits on sign-in attempts, emails and API use, kept in the database (security review S-09,
--- change request 047), so they hold across restarts and across several web processes.
--- Idempotent: applied on every migration run.
+-- Limits on sign-in attempts, emails and API use, kept in the database, so they hold across
+-- restarts and across several web processes. Idempotent: applied on every migration run.
 --
 -- The schema hub_limits and everything in it belong to hub_rls, which cannot log in. hub_app and
 -- hub_auth may use the schema only to call its functions: they have no grant on any table. Each

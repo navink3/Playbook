@@ -1,7 +1,7 @@
 /**
- * Review after Wave 3, finding 9: calls started together cannot all pass the monthly limit.
- * Each call reserves its worst-case cost under the organisation's spending lock before the model
- * is asked. Before the fix, every call read the same month-to-date figure and all went through.
+ * Calls started together cannot all pass the monthly limit. Each call reserves its worst-case cost
+ * under the organisation's spending lock before the model is asked. Before the fix, every call read
+ * the same month-to-date figure and all went through.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { SourceRef } from '@hub/contracts';
@@ -24,7 +24,7 @@ afterAll(async () => {
   await h?.close();
 });
 
-describe('review finding 9: the monthly limit holds for calls started together', () => {
+describe('the monthly limit holds for calls started together', () => {
   it('lets one call through near the limit and refuses the rest, and records the real cost', async () => {
     const orgId = await h.createOrganisation('Concurrent');
     const owner = await h.createMember(orgId, 'owner');

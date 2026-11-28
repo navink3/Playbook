@@ -80,7 +80,7 @@ describe('operator console words', () => {
       ),
     ).toBe('retail.cafes retired');
     expect(AUDIT_FILTERS).toContain('operator.manage-industries');
-    // The owner's grant-operator command (change request 035).
+    // The owner's grant-operator command.
     expect(actionLabel('operator.grant')).toBe('Operator organisation changed');
     expect(auditSummary(event('operator.grant', { isOperator: true }))).toBe('Made an operator');
     expect(auditSummary(event('operator.grant', { isOperator: false }))).toBe(

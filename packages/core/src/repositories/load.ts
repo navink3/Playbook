@@ -51,7 +51,7 @@ export async function loadRepository(
   return { kind: 'repository', id: row.id, orgId: row.orgId, createdBy: row.createdBy, row };
 }
 
-/** A draft, as the resource for draft.* actions: its owner decides the O cells (C7). */
+/** A draft, as the resource for draft.* actions: its owner decides the O cells. */
 export async function loadDraft(
   tx: Transaction,
   repositoryId: string,

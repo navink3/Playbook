@@ -1,6 +1,6 @@
 /**
- * Which errors mean "there is nothing here for you". Reads the actor cannot make are NOT_FOUND
- * (C7), and a malformed id in the address names nothing, so both show the not-found screen.
+ * Which errors mean "there is nothing here for you". Reads the actor cannot make are NOT_FOUND, and
+ * a malformed id in the address names nothing, so both show the not-found screen.
  */
 import { HubError } from '@hub/contracts';
 

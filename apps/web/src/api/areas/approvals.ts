@@ -1,7 +1,7 @@
 /**
- * Approval steps of runs (C9 Automations: listPendingApprovals, decideApproval) to core/runs
- * (WP-29). A run waits at an approval step until one of its named approvers decides; AI agents
- * never decide (AGENT_NOT_ALLOWED), and C9 gives these operations no MCP tool.
+ * Approval steps of runs (Automations: listPendingApprovals, decideApproval) to core/runs. A run
+ * waits at an approval step until one of its named approvers decides; AI agents never decide
+ * (AGENT_NOT_ALLOWED), and the API contract gives these operations no MCP tool.
  */
 import { decideApproval, listPendingApprovals } from '@hub/core';
 import { operations } from '../types';

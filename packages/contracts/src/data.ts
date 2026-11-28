@@ -1,7 +1,8 @@
 /**
- * Loaders for the contract data files: base types (C2), units, industries, connector catalogue,
- * JSON Schemas and API documents. Server-side only (uses the file system): import from
- * "@hub/contracts/data", never from client components. Paths resolve relative to this package, wherever it is imported from.
+ * Loaders for the contract data files: base types, units, industries, connector catalogue, JSON
+ * Schemas and API documents. Server-side only (uses the file system): import from
+ * "@hub/contracts/data", never from client components. Paths resolve relative to this package,
+ * wherever it is imported from.
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';

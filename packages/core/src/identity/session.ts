@@ -1,7 +1,7 @@
 /**
  * Signing in and out, and who is asking. getActor() is how every server component, route and API
- * finds the C4 Actor for a request: the signed-in person and their active organisation, after
- * checking they really are a member of it.
+ * finds the provenance Actor for a request: the signed-in person and their active organisation,
+ * after checking they really are a member of it.
  *
  * Inside a Next.js server action, Better Auth's nextCookies plugin sets and clears the session
  * cookie for sign-up, sign-in and sign-out.
@@ -80,7 +80,7 @@ export interface SignUpResult {
   checkEmail: boolean;
 }
 
-/** The answer for a sign-up whose email already has an account (security review S-14). */
+/** The answer for a sign-up whose email already has an account. */
 export const SIGN_UP_REFUSED =
   'We could not create an account with this email address. If it is yours, sign in, or reset your password if you have forgotten it.';
 
@@ -121,9 +121,9 @@ export async function actorFor(
 }
 
 /**
- * The C4 Actor for a request: the signed-in person and their active organisation, with the
- * membership verified. Null when nobody is signed in, no organisation is active, or the person
- * is no longer a member of it.
+ * The provenance Actor for a request: the signed-in person and their active organisation, with the
+ * membership verified. Null when nobody is signed in, no organisation is active, or the person is
+ * no longer a member of it.
  */
 export async function getActor(
   source: HeaderSource,
@@ -299,10 +299,10 @@ async function withAccountLock<T>(userId: string, work: () => Promise<T>): Promi
 }
 
 /**
- * Replaces an unconfirmed sign-up's name and password with a new sign-up's, and emails a new
- * link (review after the plumbing, progress and scan, finding 1). So a sign-up by someone else
- * with your address never leaves their password on your account: signing up yourself replaces
- * it, and confirming needs the latest password. False when the account was confirmed meanwhile.
+ * Replaces an unconfirmed sign-up's name and password with a new sign-up's, and emails a new link.
+ * So a sign-up by someone else with your address never leaves their password on your account:
+ * signing up yourself replaces it, and confirming needs the latest password. False when the account
+ * was confirmed meanwhile.
  */
 async function replaceUnconfirmedSignUp(
   userId: string,
@@ -334,14 +334,14 @@ async function replaceUnconfirmedSignUp(
 /**
  * Creates an account with email and password.
  *
- * With EMAIL_VERIFICATION required (the setting's default), nobody is signed in: a link to
- * confirm the address is emailed, and the answer is "check your email" (checkEmail) whether or
- * not the address already has an account, so the form cannot be used to find out who has one
- * (security review S-14). A confirmed account, or one in use, is not changed; its owner is
- * emailed to say someone tried, and such attempts count towards the per-address limit. An
- * unconfirmed sign-up is replaced by the new one (its name and password) and a new link sent, so
- * whoever signed up last chooses the password the address is confirmed with. At most
- * SIGN_UPS_PER_HOUR sign-ups an hour come from one visitor's address.
+ * With EMAIL_VERIFICATION required (the setting's default), nobody is signed in: a link to confirm
+ * the address is emailed, and the answer is "check your email" (checkEmail) whether or not the
+ * address already has an account, so the form cannot be used to find out who has one. A confirmed
+ * account, or one in use, is not changed; its owner is emailed to say someone tried, and such
+ * attempts count towards the per-address limit. An unconfirmed sign-up is replaced by the new one
+ * (its name and password) and a new link sent, so whoever signed up last chooses the password the
+ * address is confirmed with. At most SIGN_UPS_PER_HOUR sign-ups an hour come from one visitor's
+ * address.
  *
  * With it off, the person is signed in at once, and an address that already has an account is
  * refused with SIGN_UP_REFUSED, which does not say so outright, and its owner is emailed.
@@ -369,8 +369,7 @@ export async function signUp(
     throw new HubError('FORBIDDEN', { message: SIGN_UP_BY_INVITATION });
   }
   const confirming = emailVerificationRequired();
-  // Each one sends an email, so one visitor cannot have the Hub write to any number of
-  // addresses (review after the plumbing, progress and scan, finding 2).
+  // Each one sends an email, so one visitor cannot have the Hub write to any number of addresses.
   if (confirming && !(await allowConfirmingSignUp(address)))
     throw new HubError('RATE_LIMITED', {
       message: 'Too many attempts to create an account. Wait an hour and try again.',
@@ -422,8 +421,8 @@ export async function signIn(
   const email = input.email.toLowerCase();
   const headers = toHeaders(source);
   const address = clientAddress(source instanceof Request ? source.headers : source);
-  // Counted before the password is checked, so guesses sent together cannot all get through
-  // (review after Wave 9, finding 3); taken back below unless the password was wrong.
+  // Counted before the password is checked, so guesses sent together cannot all get through; taken
+  // back below unless the password was wrong.
   const attempt = await beginSignInAttempt(email, address);
   if (attempt.waitSeconds > 0)
     throw new HubError('RATE_LIMITED', {
@@ -507,12 +506,11 @@ async function checkSignUpPassword(
 /**
  * Confirms an email address from the link emailed at sign-up (EMAIL_VERIFICATION required) and
  * signs the person in, in their first organisation if they have one. The password the account was
- * created with must be given too (review after the plumbing, progress and scan, finding 1): the
- * mailbox alone does not confirm an account someone else may have created with that address and
- * a password of their own. A wrong password is VALIDATION_FAILED at /password and counts towards
- * the sign-in limits. A link that has expired, was changed or is for an account that no longer
- * exists is VALIDATION_FAILED at /token. A link for an address already confirmed signs nobody in,
- * needs no password, and so cannot be used to sign in again.
+ * created with must be given too: the mailbox alone does not confirm an account someone else may
+ * have created with that address and a password of their own. A wrong password is VALIDATION_FAILED
+ * at /password and counts towards the sign-in limits. A link that has expired, was changed or is
+ * for an account that no longer exists is VALIDATION_FAILED at /token. A link for an address
+ * already confirmed signs nobody in, needs no password, and so cannot be used to sign in again.
  */
 export async function confirmEmail(
   raw: unknown,
@@ -601,7 +599,7 @@ export async function resetPassword(raw: unknown): Promise<void> {
   } catch (error) {
     throw fromAuthError(error);
   }
-  // A new password ends any wait from wrong ones (security review S-15).
+  // A new password ends any wait from wrong ones.
   if (email) await clearSignInFailures(email);
 }
 

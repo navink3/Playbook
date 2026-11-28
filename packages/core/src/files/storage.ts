@@ -1,8 +1,8 @@
 /**
- * File storage: put, get, delete and list bytes by key. Keys are ids the platform generates,
- * never anything derived from a file name. The local disk driver keeps every file under one root
+ * File storage: put, get, delete and list bytes by key. Keys are ids the platform generates, never
+ * anything derived from a file name. The local disk driver keeps every file under one root
  * (STORAGE_LOCAL_ROOT) and checks every resolved path, symbolic links included, stays inside it.
- * The S3 driver (s3-storage.ts, STORAGE_DRIVER=s3) keeps them in a bucket (security review S-12).
+ * The S3 driver (s3-storage.ts, STORAGE_DRIVER=s3) keeps them in a bucket.
  */
 import { randomUUID } from 'node:crypto';
 import { constants, existsSync, readFileSync } from 'node:fs';

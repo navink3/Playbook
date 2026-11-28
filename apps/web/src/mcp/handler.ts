@@ -122,7 +122,7 @@ export async function handleMcpRequest(
 
     const authorization = request.headers.get('authorization');
     if (!authorization) return challenge(TOKEN_NEEDED, false);
-    // One rule for the visitor's address everywhere (security review S-01); unknown is shared.
+    // One rule for the visitor's address everywhere; unknown is shared.
     const address = clientAddress(request.headers);
     const blocked = await tokenSignInsBlocked(address);
     if (!blocked.allowed)

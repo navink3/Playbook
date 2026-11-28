@@ -1,8 +1,8 @@
 /**
- * Operator tools (C9 Operators) to core/operators (WP-35): publisher curation, entry types, units
- * and connector definitions published as data, usage by organisation, limits and the
- * platform-level audit log. Industries (upsertIndustry) are mapped with industry intelligence.
- * Only Hub operators may use these; the services decide, and reads answer NOT_FOUND to anyone else.
+ * Operator tools (Operators) to core/operators: publisher curation, entry types, units and
+ * connector definitions published as data, usage by organisation, limits and the platform-level
+ * audit log. Industries (upsertIndustry) are mapped with industry intelligence. Only Hub operators
+ * may use these; the services decide, and reads answer NOT_FOUND to anyone else.
  */
 import {
   addUnit,

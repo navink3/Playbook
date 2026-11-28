@@ -1,13 +1,12 @@
 /**
- * WP-32 browser tests: the automation screens. An owner builds an automation by hand with the
- * step editor, tests it, has it approved by a colleague, switches it on, runs it and reads the
- * run record; there is no way to run one before approval; a run waiting at an approval step
- * appears in the approver's inbox and carries on once approved; a failed run shows the failing
- * step and why.
+ * Browser tests: the automation screens. An owner builds an automation by hand with the step
+ * editor, tests it, has it approved by a colleague, switches it on, runs it and reads the run
+ * record; there is no way to run one before approval; a run waiting at an approval step appears in
+ * the approver's inbox and carries on once approved; a failed run shows the failing step and why.
  *
- * Runs are queued by the screens and taken to the end here by the worker's runner (the WP-30
- * steps and step services, as apps/worker registers them), in this test process. Set-up the
- * screens do not cover (a colleague joining, automations for the later tests) is made through
+ * Runs are queued by the screens and taken to the end here by the worker's runner (the built-in
+ * steps and step services, as apps/worker registers them), in this test process. Set-up the screens
+ * do not cover (a colleague joining, automations for the later tests) is made through
  * @hub/core as the people signed in in each browser.
  */
 import { createRequire } from 'node:module';
@@ -182,7 +181,7 @@ async function activeAutomation(
   return created.id;
 }
 
-test('1. Build by hand, test, approve, activate, run, read the run record', async ({ browser }) => {
+test('Build by hand, test, approve, activate, run, read the run record', async ({ browser }) => {
   test.setTimeout(600_000);
   const builder = await owner(browser, 'Olive Owner', 'owner-1', `Kestrel Freight ${run}`);
   const checker = await approver(browser, builder.actor, 'Abe Approver', 'approver-1');
@@ -362,7 +361,7 @@ test('1. Build by hand, test, approve, activate, run, read the run record', asyn
   await builder.context.close();
 });
 
-test('2. No "run" action exists before approval', async ({ browser }) => {
+test('No "run" action exists before approval', async ({ browser }) => {
   test.setTimeout(300_000);
   const builder = await owner(browser, 'Nora Owner', 'owner-2', `Plover Mills ${run}`);
   const checker = await approver(browser, builder.actor, 'Ned Approver', 'approver-2');
@@ -450,8 +449,8 @@ test('2. No "run" action exists before approval', async ({ browser }) => {
   await expect(opage.getByText('Active', { exact: true }).first()).toBeVisible();
   await expect(opage.getByRole('button', { name: 'Run now' })).toBeVisible();
 
-  // Its name and description change without touching the workflow (change request 039): it
-  // stays switched on and can still be run.
+  // Its name and description change without touching the workflow: it stays switched on and can
+  // still be run.
   await opage.getByRole('link', { name: 'Change the name or description' }).click();
   await expect(
     opage.getByRole('heading', { level: 1, name: 'Name and description' }),
@@ -479,7 +478,7 @@ test('2. No "run" action exists before approval', async ({ browser }) => {
   await builder.context.close();
 });
 
-test('3. A waiting approval appears in the inbox and resumes the run when approved', async ({
+test('A waiting approval appears in the inbox and resumes the run when approved', async ({
   browser,
 }) => {
   test.setTimeout(300_000);
@@ -574,7 +573,7 @@ test('3. A waiting approval appears in the inbox and resumes the run when approv
   await builder.context.close();
 });
 
-test('4. A failed run shows the failing step and reason', async ({ browser }) => {
+test('A failed run shows the failing step and reason', async ({ browser }) => {
   test.setTimeout(300_000);
   const builder = await owner(browser, 'Rosa Owner', 'owner-4', `Curlew Bakery ${run}`);
   const db = appDatabase();
@@ -669,7 +668,7 @@ test('4. A failed run shows the failing step and reason', async ({ browser }) =>
   await builder.context.close();
 });
 
-test('5. Progress: live runs are counted and charted, and a goal is set without touching the approval', async ({
+test('Progress: live runs are counted and charted, and a goal is set without touching the approval', async ({
   browser,
 }) => {
   test.setTimeout(300_000);
@@ -697,8 +696,8 @@ test('5. Progress: live runs are counted and charted, and a goal is set without 
         {
           id: 'count',
           kind: 'calculate',
-          // "Branch" is a word the Hub never uses on screen, but people may: their words are
-          // marked as theirs (review after the plumbing, progress and scan, finding 10).
+          // "Branch" is a word the Hub never uses on screen, but people may: their words are marked
+          // as theirs.
           label: 'Invoices overdue per branch',
           config: { expression: 'inputs.overdue', outputKind: 'number' },
         },

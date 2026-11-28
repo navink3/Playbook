@@ -1,10 +1,10 @@
 /**
- * Platform data operators publish (C1 types and units are data; C6 connector definitions are
- * data): entry types and type versions through @hub/ontology's registerType (WP-02), units in the
- * units registry, and connector definitions checked against the C6 definition schema. Everything
- * published is used at once with no deploy: the repository services' registry is keyed by a
- * fingerprint of the stored rows (change request 008) and the catalogue reads the table (WP-10).
- * Industries are maintained with upsertIndustry (core/industry, WP-17).
+ * Platform data operators publish (metamodel types and units are data; connector connector
+ * definitions are data): entry types and type versions through @hub/ontology's registerType, units
+ * in the units registry, and connector definitions checked against the connector definition schema.
+ * Everything published is used at once with no deploy: the repository services' registry is keyed
+ * by a fingerprint of the stored rows and the catalogue reads the table. Industries are maintained
+ * with upsertIndustry (core/industry).
  */
 import { and, asc, desc, eq } from 'drizzle-orm';
 import { Ajv2020 } from 'ajv/dist/2020.js';
@@ -32,8 +32,9 @@ const addFormats = addFormatsModule as unknown as (ajv: Ajv2020) => Ajv2020;
 // ------------------------------------------------------------ definitions written as text
 
 /**
- * Reads a definition an operator wrote as structured text (the C1 or C6 format, as YAML or its
- * subset, JSON) into an object. Anything that is not one object is VALIDATION_FAILED at /definition.
+ * Reads a definition an operator wrote as structured text (the metamodel or connector format, as
+ * YAML or its subset, JSON) into an object. Anything that is not one object is VALIDATION_FAILED at
+ * /definition.
  */
 export function parseDefinitionText(text: string): Record<string, unknown> {
   let value: unknown;
@@ -61,8 +62,8 @@ export function parseDefinitionText(text: string): Record<string, unknown> {
 }
 
 /**
- * Reads an app's tools written as structured text (a YAML or JSON list of C6 tools) for the app
- * form of the console. Empty text is no tools. Anything that is not a list is VALIDATION_FAILED
+ * Reads an app's tools written as structured text (a YAML or JSON list of connector tools) for the
+ * app form of the console. Empty text is no tools. Anything that is not a list is VALIDATION_FAILED
  * at /tools; each tool is then checked with the rest of the definition.
  */
 export function parseToolsText(text: string): unknown[] {
@@ -125,9 +126,9 @@ export async function listEntryTypeVersions(
 const typeResource = (id: string): PlatformResource => ({ kind: 'entry-type', id, orgId: null });
 
 /**
- * Publishes a new entry type, or a new version of one, as data (C9 publishEntryType). Every
- * registration check of WP-02 applies (the C1 metamodel, the type lint, a higher version, the same
- * sharing class). Operators only; agents never. Entries can use it at once.
+ * Publishes a new entry type, or a new version of one, as data (publishEntryType). Every
+ * registration check of the ontology engine applies (the metamodel, the type lint, a higher
+ * version, the same sharing class). Operators only; agents never. Entries can use it at once.
  */
 export const publishEntryType = defineService<
   Record<string, unknown>,
@@ -174,10 +175,10 @@ export interface SetEntryTypeStatusInput {
 }
 
 /**
- * Deprecates a type version, or restores it (C9 setEntryTypeStatus). A deprecated latest version
- * is no longer offered for new entries; entries already written with it still read and validate.
- * Nothing else about the version changes. Base types come with the platform's contracts and
- * change only through them, so they are refused.
+ * Deprecates a type version, or restores it (setEntryTypeStatus). A deprecated latest version is no
+ * longer offered for new entries; entries already written with it still read and validate. Nothing
+ * else about the version changes. Base types come with the platform's contracts and change only
+ * through them, so they are refused.
  */
 export const setEntryTypeStatus = defineService<
   SetEntryTypeStatusInput,
@@ -240,7 +241,7 @@ export const setEntryTypeStatus = defineService<
 
 // ------------------------------------------------------------ units
 
-/** One unit in the registry (C9 Unit). */
+/** One unit in the registry (Unit). */
 export type Unit = UnitsRegistry['units'][number];
 
 export interface AddUnitInput {
@@ -251,9 +252,9 @@ export interface AddUnitInput {
 }
 
 /**
- * Adds a unit to the units registry (C9 addUnit, under operator.manage-types: types and units).
- * Its dimension must exist and its code must be new. Quantity fields of that dimension accept it
- * at once. Units are never changed or removed once added, since stored entries use them.
+ * Adds a unit to the units registry (addUnit, under operator.manage-types: types and units). Its
+ * dimension must exist and its code must be new. Quantity fields of that dimension accept it at
+ * once. Units are never changed or removed once added, since stored entries use them.
  */
 export const addUnit = defineService<AddUnitInput, PlatformResource, Unit>({
   action: 'operator.manage-types',
@@ -335,10 +336,10 @@ function validateConnectorSchema() {
 }
 
 /**
- * Every reason a connector definition is not valid: the C6 definition schema (with the C1 field
- * rules for tool inputs and outputs), unique tool ids, a base address for tools that send web
- * requests, and OAuth settings named after the app (S-02). The same checks as @hub/connectors'
- * checkConnectorDefinition, which core cannot import.
+ * Every reason a connector definition is not valid: the connector definition schema (with the
+ * metamodel field rules for tool inputs and outputs), unique tool ids, a base address for tools
+ * that send web requests, and OAuth settings named after the app. The same checks as
+ * @hub/connectors' checkConnectorDefinition, which core cannot import.
  */
 export function connectorDefinitionIssues(definition: unknown): ValidationIssue[] {
   const validate = validateConnectorSchema();
@@ -375,13 +376,12 @@ function accountKeysIn(value: unknown, found: Set<string> = new Set()): Set<stri
 }
 
 /**
- * Checks of how a definition's web requests are made, beyond the C6 schema (change request 041):
- * a tool that sends requests has an address (fixed, or a template); only a reading tool reads
- * page by page; an address template names the hosts it may lead to; account values are declared
- * once, only for an app people sign in to; and every `{account.key}` used anywhere is a value the
- * connection will have (a declared account field, or for an app signed in to with a key, one of
- * the key's fields that is not secret). Used when an operator publishes an app and when the
- * catalogue is loaded.
+ * Checks of how a definition's web requests are made, beyond the connector schema: a tool that
+ * sends requests has an address (fixed, or a template); only a reading tool reads page by page; an
+ * address template names the hosts it may lead to; account values are declared once, only for an
+ * app people sign in to; and every `{account.key}` used anywhere is a value the connection will
+ * have (a declared account field, or for an app signed in to with a key, one of the key's fields
+ * that is not secret). Used when an operator publishes an app and when the catalogue is loaded.
  */
 export function connectorRequestIssues(def: ConnectorDefinition): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
@@ -504,12 +504,12 @@ export async function listConnectorDefinitionVersions(
 }
 
 /**
- * Publishes a connector definition, or a new version of one, as data (C9
- * publishConnectorDefinition). Checked against the C6 definition schema first; the version must
- * be higher than every stored version of the app, since connections keep the version they were
+ * Publishes a connector definition, or a new version of one, as data (the API contract
+ * publishConnectorDefinition). Checked against the connector definition schema first; the version
+ * must be higher than every stored version of the app, since connections keep the version they were
  * made with and a published version never changes. It appears in the catalogue at once. The
- * built-in test app comes with the Hub and is never published here (S-02), and the platform audit
- * row holds the whole definition, so the log shows exactly what was published.
+ * built-in test app comes with the Hub and is never published here, and the platform audit row
+ * holds the whole definition, so the log shows exactly what was published.
  */
 export const publishConnectorDefinition = defineService<
   Record<string, unknown>,

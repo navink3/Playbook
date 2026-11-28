@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Versioning engine: objects, commits, refs, history (WP-03); compare, merge, describe (WP-05).",
+  "description": "Versioning engine: objects, commits, refs, history; compare, merge, describe.",
   "exports": {
     ".": "./src/index.ts"
   },

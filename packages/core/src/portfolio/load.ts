@@ -114,7 +114,7 @@ export async function activeMembers(
     .sort((a, b) => a.name.localeCompare(b.name, 'en-GB') || a.orgId.localeCompare(b.orgId));
 }
 
-/** Organisation names the actor may see (C7 directory rule), by id. */
+/** Organisation names the actor may see (directory rule), by id. */
 export async function organisationNames(
   tx: Transaction,
   orgIds: readonly string[],

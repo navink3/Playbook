@@ -1,4 +1,4 @@
-/** Security review S-11: finishing a change of the credentials encryption key. */
+/** Finishing a change of the credentials encryption key. */
 import { randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { TEST_CONNECTOR_ID, type Actor } from '@hub/contracts';
@@ -48,8 +48,8 @@ const keyIdOf = async (connectionId: string) =>
     )
   ).rows[0]!.key_id;
 
-describe('S-11 credentials key rotation', () => {
-  it('S-11: re-encrypts every organisation as its system actor, audits it, and says when no old key is used', async () => {
+describe('credentials key rotation', () => {
+  it('re-encrypts every organisation as its system actor, audits it, and says when no old key is used', async () => {
     const orgA = await h.createOrganisation();
     const orgB = await h.createOrganisation();
     const ownerA = await h.createMember(orgA, 'owner');
@@ -114,7 +114,7 @@ describe('S-11 credentials key rotation', () => {
     expect(again).toMatchObject({ reencrypted: 0, done: true, organisations: [] });
   });
 
-  it('S-11: reports credentials written with a key it does not have, so the old key is kept', async () => {
+  it('reports credentials written with a key it does not have, so the old key is kept', async () => {
     const orgId = await h.createOrganisation();
     const owner = await h.createMember(orgId, 'owner');
     const lostRing = createKeyring(lostKey);

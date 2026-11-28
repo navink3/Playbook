@@ -38,8 +38,8 @@ export async function readAutomationRow(
 
 /**
  * Everyone who authored a version of the automation's entry: each version's author and, for an
- * agent, the person it acted for. Used by the N cell of automation.approve (C7: never the person
- * who built it).
+ * agent, the person it acted for. Used by the N cell of automation.approve (never the person who
+ * built it).
  */
 export async function authorsOf(tx: Transaction, row: AutomationRow): Promise<string[]> {
   const ids = new Set<string>([row.createdById]);
@@ -118,9 +118,9 @@ export async function readRunRow(tx: Transaction, runId: string): Promise<RunRow
 }
 
 /**
- * Records that a draft automation is tested (C5: draft, then a test run, then ready for approval)
- * once its latest test run has succeeded on the workflow as it stands. Runs finish in the worker,
- * so this is settled whenever a life-cycle service next reads the automation.
+ * Records that a draft automation is tested (draft, then a test run, then ready for approval) once
+ * its latest test run has succeeded on the workflow as it stands. Runs finish in the worker, so
+ * this is settled whenever a life-cycle service next reads the automation.
  */
 export async function settleTested(
   tx: Transaction,

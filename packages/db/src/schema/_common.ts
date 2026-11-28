@@ -22,7 +22,7 @@ import {
   VISIBILITIES,
 } from '@hub/contracts';
 
-/** Every id is a UUID string. Better Auth is configured to generate UUIDs too (WP-07). */
+/** Every id is a UUID string. Better Auth is configured to generate UUIDs too. */
 export const id = (name = 'id') =>
   text(name)
     .primaryKey()

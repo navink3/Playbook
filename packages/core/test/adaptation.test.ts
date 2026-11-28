@@ -1,7 +1,7 @@
 /**
- * Adaptation (WP-25) against real PostgreSQL as hub_app. Acceptance tests 1 to 5, then the rules
- * around them. Core reaches AI through its gateway (change request 022): tests that need a model
- * register one backed by a provider for the tests, removed after each test.
+ * Adaptation against real PostgreSQL as hub_app: the main behaviour, then the rules around it. Core
+ * reaches AI through its gateway: tests that need a model register one backed by a provider for the
+ * tests, removed after each test.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { ScriptedProvider, createAiGateway, listAiCalls } from '@hub/ai';
@@ -87,7 +87,7 @@ function aiCalls(c: Company) {
 }
 
 describe('acceptance', () => {
-  it('1. requirements match the fixture playbook exactly', async () => {
+  it('requirements match the fixture playbook exactly', async () => {
     const c = await companyWithFork(h, playbook);
     const { ids } = playbook;
     const adaptation = await getAdaptation(h.db, c.org.viewer, { repositoryId: c.forkId });
@@ -150,7 +150,7 @@ describe('acceptance', () => {
     ]);
   });
 
-  it('2. an unlinked requirement appears in the gap list', async () => {
+  it('an unlinked requirement appears in the gap list', async () => {
     const c = await companyWithFork(h, playbook);
     const { ids } = playbook;
     const before = await getAdaptation(h.db, c.org.editor, { repositoryId: c.forkId });
@@ -199,7 +199,7 @@ describe('acceptance', () => {
     expect(unlinked.gaps[0]).toMatchObject({ entryId: ids.sales, reason: 'not-linked' });
   });
 
-  it('3. every AI-proposed customisation carries a basis and a source', async () => {
+  it('every AI-proposed customisation carries a basis and a source', async () => {
     const c = await companyWithFork(h, playbook);
     const { ids } = playbook;
     await linkAll(c);
@@ -242,7 +242,7 @@ describe('acceptance', () => {
     });
     expect(provider.requests).toHaveLength(1);
     expect(provider.requests[0]!.task).toContain('We sell to large retailers.');
-    // S-06: the targets are named by id and type only; their titles reach the model as sources.
+    // The targets are named by id and type only; their titles reach the model as sources.
     const task = provider.requests[0]!.task;
     expect(task).toContain(`- ${ids.debtorDays}: `);
     for (const title of ['Target debtor days', 'Chasing tone', 'Review debtors']) {
@@ -317,7 +317,7 @@ describe('acceptance', () => {
     expect(applied.status).toBe('complete');
   });
 
-  it('4. data links never appear in a contribution back to the source', async () => {
+  it('data links never appear in a contribution back to the source', async () => {
     const c = await companyWithFork(h, playbook);
     const { ids } = playbook;
     await linkAll(c);
@@ -406,7 +406,7 @@ describe('acceptance', () => {
       expect(stored).not.toContain(secret);
   });
 
-  it('5. the prompt log for an adaptation lists only that organisation’s sources and the playbook', async () => {
+  it('the prompt log for an adaptation lists only that organisation’s sources and the playbook', async () => {
     const c = await companyWithFork(h, playbook);
     const other = await companyWithFork(h, playbook);
     await linkAll(c);
@@ -732,7 +732,7 @@ describe('rules', () => {
   });
 });
 
-describe('condition checks (change request 026 D)', () => {
+describe('condition checks', () => {
   it('a condition the company has checked clears or strengthens its warning, and never travels in a contribution', async () => {
     const c = await companyWithFork(h, playbook);
     const { ids } = playbook;
@@ -810,7 +810,7 @@ describe('condition checks (change request 026 D)', () => {
   });
 });
 
-describe('settings (change request 029)', () => {
+describe('settings', () => {
   /** The adaptations row's counts, as the owner connection reads them. */
   async function recorded(c: Company) {
     const result = await h.owner.query<{ status: string; summary: { set: number } }>(

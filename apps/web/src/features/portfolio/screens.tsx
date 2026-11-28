@@ -1,8 +1,8 @@
 /**
- * The portfolio screens (C10 /portfolio and /portfolio/[groupId], WP-34), as server components.
- * Every read goes through @hub/core with the request's actor. The owner of a portfolio sees its
- * library, which release each member is on, its recommendations and the metrics members chose to
- * share; a member sees the owner's recommendations and what it shares itself.
+ * The portfolio screens (/portfolio and /portfolio/[groupId]), as server components. Every read
+ * goes through @hub/core with the request's actor. The owner of a portfolio sees its library, which
+ * release each member is on, its recommendations and the metrics members chose to share; a member
+ * sees the owner's recommendations and what it shares itself.
  */
 import Link from 'next/link';
 import type { ReactNode } from 'react';

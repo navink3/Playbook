@@ -1,7 +1,7 @@
 /**
- * Export and import (C9 Exchange) to core/exchange (WP-23). Export answers with the exchange
- * folder as a ZIP file; import takes that file (or one Markdown entry file) as a multipart upload
- * and answers with the new draft. The publisher's switch and every check are in core.
+ * Export and import (Exchange) to core/exchange. Export answers with the exchange folder as a ZIP
+ * file; import takes that file (or one Markdown entry file) as a multipart upload and answers with
+ * the new draft. The publisher's switch and every check are in core.
  */
 import { exportArchive, exportRepository, importRepository } from '@hub/core';
 import { operations } from '../types';

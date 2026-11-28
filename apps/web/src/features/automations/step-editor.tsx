@@ -1,9 +1,9 @@
 'use client';
 
 /**
- * The step editor (WP-32): an automation's workflow built by hand with forms. When it runs, the
- * inputs it uses, and each step with settings for its kind, in order. Saving sends the whole
- * workflow to core, which checks it against the C5 safety rules and lists every problem; each is
+ * The step editor: an automation's workflow built by hand with forms. When it runs, the inputs it
+ * uses, and each step with settings for its kind, in order. Saving sends the whole workflow to
+ * core, which checks it against the automation spec safety rules and lists every problem; each is
  * shown beside the step it is in, and all of them above the save button.
  */
 import { useId, useState } from 'react';

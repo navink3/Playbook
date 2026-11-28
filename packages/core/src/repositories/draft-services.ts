@@ -1,7 +1,7 @@
 /**
- * Drafts (C3): start, list, read and discard a draft; put and remove entries in it; save it as a
- * version; and apply it to the main version when the repository does not require review
- * (C7 draft.*, version.save-to-main; PERMISSION_RULES agents-write-drafts).
+ * Drafts: start, list, read and discard a draft; put and remove entries in it; save it as a
+ * version; and apply it to the main version when the repository does not require review (draft.*,
+ * version.save-to-main, PERMISSION_RULES agents-write-drafts).
  */
 import { randomUUID } from 'node:crypto';
 import { eq, sql } from 'drizzle-orm';
@@ -122,7 +122,7 @@ async function baseVersionOf(
   return base.commitId ?? base.candidates[0] ?? null;
 }
 
-/** The parts of a draft ref the details need: a C3 Ref or a refs row. */
+/** The parts of a draft ref the details need: a versioning Ref or a refs row. */
 interface DraftRef {
   name: string;
   commitId: string;
@@ -292,9 +292,9 @@ const PROVENANCE_INPUT = {
 } as const;
 
 /**
- * The Company Brain rule (the WP-16 decision, test report D-02): a fact is saved only with an
- * explicit basis and at least one source, whichever way it is written (the Company Brain screens,
- * the API, MCP). The problems, at /provenance in the input.
+ * The Company Brain rule: a fact is saved only with an explicit basis and at least one source,
+ * whichever way it is written (the Company Brain screens, the API, MCP). The problems, at
+ * /provenance in the input.
  */
 export function brainSourceIssues(input: ProvenanceInput | undefined): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
@@ -316,8 +316,8 @@ export function brainSourceIssues(input: ProvenanceInput | undefined): Validatio
 /**
  * The provenance of a change. Left out, a person's change is "from the author" (knowledge), or
  * industry knowledge (industry packs); a person typing into the Company Brain is the source of an
- * assumption (C4 decision 1), although putDraftEntry now asks for the basis and source of a
- * Company Brain fact explicitly (D-02). Agents get no default sources.
+ * assumption (decision 1), although putDraftEntry now asks for the basis and source of a Company
+ * Brain fact explicitly. Agents get no default sources.
  */
 function provenanceFor(
   actor: Actor,
@@ -418,7 +418,7 @@ export const putDraftEntry = defineService<PutDraftEntryInput, DraftResource, Pu
     const change = draft.state.has(entryId) ? 'changed' : 'added';
     draft.state.set(entryId, entry);
     const provenance = provenanceFor(actor, resource.row, entryId, input.provenance);
-    // A Company Brain fact needs an explicit basis and source, as checkBrainEntry demands (D-02).
+    // A Company Brain fact needs an explicit basis and source, as checkBrainEntry demands.
     const brainIssues = resource.row.kind === 'brain' ? brainSourceIssues(input.provenance) : [];
     try {
       await checkEntries(tx, actor, registry, resource.row, draft.state, [entryId], {
@@ -430,10 +430,10 @@ export const putDraftEntry = defineService<PutDraftEntryInput, DraftResource, Pu
       throw error;
     }
     if (brainIssues.length > 0) throw validationError(brainIssues);
-    // Put back exactly as the draft's saved version holds it: there is nothing to save, so drop
-    // any unsaved change instead of keeping one that saving would skip. Unless the caller gave
-    // provenance that differs from the record behind the saved content: that is a change of its
-    // own, and saving it re-attests the entry (confirming an assumption, change request 012).
+    // Put back exactly as the draft's saved version holds it: there is nothing to save, so drop any
+    // unsaved change instead of keeping one that saving would skip. Unless the caller gave
+    // Provenance that differs from the record behind the saved content: that is a change of its
+    // own, and saving it re-attests the entry (confirming an assumption).
     if (
       saved &&
       hashEntry(saved) === hashEntry(entry) &&
@@ -559,8 +559,8 @@ async function markPrivateClass(
 }
 
 /**
- * The entries a version changes, for the provenance check: those whose content it adds or
- * changes, and those it only re-attests (a record for an unchanged entry, change request 012).
+ * The entries a version changes, for the provenance check: those whose content it adds or changes,
+ * and those it only re-attests (a record for an unchanged entry).
  */
 function withReattested(out: { changedEntryIds: string[]; provenance: EntryProvenance[] }) {
   return [...new Set([...out.changedEntryIds, ...out.provenance.map((p) => p.entryId)])];
@@ -792,8 +792,8 @@ async function refuseWhenReviewed(
   actor: Actor,
   resource: RepositoryResource | null,
 ): Promise<RepositoryResource | null> {
-  // Checked before the matrix, so that every member, whatever their role, is told why
-  // (C3: main moves only through a change request). Outsiders are refused as usual.
+  // Checked before the matrix, so that every member, whatever their role, is told why (main moves
+  // only through a change request). Outsiders are refused as usual.
   if (
     resource?.row.reviewRequired &&
     (await principalFor(tx, actor, resource.orgId))?.inOwnOrganisation
@@ -811,9 +811,9 @@ function removedEntryIds(
 }
 
 /**
- * Refuses to apply a Company Brain draft that adds or changes an entry with no source (test
- * report D-02): every fact in the Company Brain links to where it comes from, however it was
- * written. VALIDATION_FAILED at /entries/<entry id>/provenance/sources for each such entry.
+ * Refuses to apply a Company Brain draft that adds or changes an entry with no source: every fact
+ * in the Company Brain links to where it comes from, however it was written. VALIDATION_FAILED at
+ * /entries/<entry id>/provenance/sources for each such entry.
  */
 async function refuseUnsourcedBrainEntries(
   tx: Transaction,
@@ -841,11 +841,11 @@ async function refuseUnsourcedBrainEntries(
 }
 
 /**
- * Applies a saved draft to the main version (C7 version.save-to-main): the main version moves to
- * the draft's version when it has not moved meanwhile, and otherwise a new version takes both,
- * with every overlap resolved. REVIEW_REQUIRED, for every actor, when the repository requires
- * review; AGENT_NOT_ALLOWED for agents always. An automation whose entry, or an entry it is based
- * on, changes goes back to draft in the same transaction (change request 031 A).
+ * Applies a saved draft to the main version (version.save-to-main): the main version moves to the
+ * draft's version when it has not moved meanwhile, and otherwise a new version takes both, with
+ * every overlap resolved. REVIEW_REQUIRED, for every actor, when the repository requires review;
+ * AGENT_NOT_ALLOWED for agents always. An automation whose entry, or an entry it is based on,
+ * changes goes back to draft in the same transaction.
  */
 export const publishDraft = defineService<PublishDraftInput, RepositoryResource, PublishedDraft>({
   action: 'version.save-to-main',
@@ -914,8 +914,8 @@ export const publishDraft = defineService<PublishDraftInput, RepositoryResource,
         next: draftRef.commitId,
       });
       const changed = changedEntryIds(draft.head.tree, mainTree);
-      // C5 lifecycle rule 3 (change request 031 A): an automation whose entry, or an entry it is
-      // based on, changed here needs approval again.
+      // Lifecycle rule 3: an automation whose entry, or an entry it is based on, changed here needs
+      // approval again.
       await returnAutomationsToDraft(tx, actor, {
         repositoryId: row.id,
         entryIds: [...changed, ...removedEntryIds(draft.head.tree, mainTree)],

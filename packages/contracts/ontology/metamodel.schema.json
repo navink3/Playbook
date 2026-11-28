@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemas.hub.local/ontology/metamodel.schema.json",
   "title": "Entry type definition",
-  "description": "C1. Every entry type, base or published later as data, must validate against this schema and pass lintTypeDefinition.",
+  "description": "Every entry type, base or published later as data, must validate against this schema and pass lintTypeDefinition.",
   "type": "object",
   "additionalProperties": false,
   "required": [
