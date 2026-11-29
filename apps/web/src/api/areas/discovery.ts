@@ -2,7 +2,7 @@
  * The library (Library) to core/discovery: released playbooks the caller may see, and an author's
  * page. Row-level security decides what appears; nothing is filtered here.
  */
-import { getCreator, listLibraryFilters, searchLibrary, type LibraryResult } from '@hub/core';
+import { getCreator, listLibraryFilters, searchLibrary, type LibraryResult } from '@playbook/core';
 import { operations } from '../types';
 import { wireRepository } from './convert';
 

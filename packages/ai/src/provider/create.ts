@@ -2,7 +2,7 @@
  * Choosing the provider. The Anthropic provider is used only when ANTHROPIC_API_KEY is set;
  * otherwise every call gets AI_NOT_CONNECTED and the feature's manual path is used.
  */
-import { HubError } from '@hub/contracts';
+import { PlaybookError } from '@playbook/contracts';
 import { AnthropicProvider } from './anthropic.js';
 import type { AiProvider, ProviderResult } from './types.js';
 
@@ -11,7 +11,7 @@ export const notConnectedProvider: AiProvider = Object.freeze({
   name: 'anthropic',
   connected: false,
   async generateStructured(): Promise<ProviderResult> {
-    throw new HubError('AI_NOT_CONNECTED');
+    throw new PlaybookError('AI_NOT_CONNECTED');
   },
 });
 

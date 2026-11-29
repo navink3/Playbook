@@ -5,15 +5,15 @@
  * the release snapshot.
  */
 import {
-  HubError,
+  PlaybookError,
   compareReleaseVersions,
   type Authorship,
   type Comparison,
   type Entry,
   type EntryProvenance,
   type TreeObject,
-} from '@hub/contracts';
-import { compareVersions, entryHistory, listHistory, readCommit, readVersion } from '@hub/vcs';
+} from '@playbook/contracts';
+import { compareVersions, entryHistory, listHistory, readCommit, readVersion } from '@playbook/vcs';
 import { resolveSources } from '../provenance/index.js';
 import { defineService } from '../service/index.js';
 import {
@@ -171,7 +171,7 @@ export const getEntry = defineService<GetEntryInput, RepositoryResource, EntryDe
     const resolved = await resolveVersion(tx, actor, resource.row, input.at);
     const version = await readVersion(tx, resource.id, resolved.commitId);
     const entry = version.entries[input.entryId];
-    if (!entry) throw new HubError('NOT_FOUND');
+    if (!entry) throw new PlaybookError('NOT_FOUND');
     const registry = await registryFor(tx);
     let authorship: Authorship | null;
     let provenance: EntryProvenance | null;
@@ -288,7 +288,7 @@ export const getVersion = defineService<
           comparedWith = (await readCommit(tx, resource.id, parent)).id;
         } catch (error) {
           // A fork's first version: its parents were never copied.
-          if (!(error instanceof HubError && error.code === 'NOT_FOUND')) throw error;
+          if (!(error instanceof PlaybookError && error.code === 'NOT_FOUND')) throw error;
         }
       }
     }
@@ -396,7 +396,7 @@ export const compareRepositoryVersions = defineService<
     const from = await resolveVersion(tx, actor, resource.row, input.from, '/from');
     const to = await resolveVersion(tx, actor, resource.row, input.to, '/to');
     if (isOutsider(actor, resource.row) && (!from.release || !to.release))
-      throw new HubError('NOT_FOUND');
+      throw new PlaybookError('NOT_FOUND');
     const registry = await registryFor(tx);
     return compareVersions(tx, resource.id, from.commitId, to.commitId, { registry });
   },

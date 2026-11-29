@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ACTIONS, LICENCES, findBannedTerms } from '@hub/contracts';
+import { ACTIONS, LICENCES, findBannedTerms } from '@playbook/contracts';
 import { describeValue, overlapPlace } from './describe-value';
 import {
   LICENCE_OPTIONS,

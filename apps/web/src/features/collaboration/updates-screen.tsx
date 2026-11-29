@@ -5,15 +5,22 @@
  * fork changes until it applies the update.
  */
 import Link from 'next/link';
-import { HubError, TERMS, type Conflict, type EntryTypeDefinition } from '@hub/contracts';
+import { PlaybookError, TERMS, type Conflict, type EntryTypeDefinition } from '@playbook/contracts';
 import {
   appDatabase,
   listEntries,
   listForkUpdates,
   previewUpdate,
   type ForkUpdatePreview,
-} from '@hub/core';
-import { EmptyState, ErrorMessage, Panel, Section, formatDate, toHubErrorShape } from '../../ui';
+} from '@playbook/core';
+import {
+  EmptyState,
+  ErrorMessage,
+  Panel,
+  Section,
+  formatDate,
+  toPlaybookErrorShape,
+} from '../../ui';
 import type { ValueContext } from '../history/field-value';
 import { CHANGE_LABELS, fieldDefinition, fieldKeyOf, typeLabel } from '../history/labels';
 import { orderChanges } from '../history/comparison-view';
@@ -230,8 +237,8 @@ export async function UpdatesScreen({
         ...(toReleaseId ? { toReleaseId } : {}),
       });
     } catch (error) {
-      if (!(error instanceof HubError)) throw error;
-      problem = toHubErrorShape(error);
+      if (!(error instanceof PlaybookError)) throw error;
+      problem = toPlaybookErrorShape(error);
     }
     if (!preview) main = problem ? <ErrorMessage error={problem} /> : null;
     else {

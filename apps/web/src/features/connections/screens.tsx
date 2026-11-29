@@ -7,9 +7,9 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Plug } from 'lucide-react';
-import { TERMS, type Connection, type ConnectorDefinition } from '@hub/contracts';
-import { getConnection, listConnections, listConnectors } from '@hub/connectors';
-import { appDatabase } from '@hub/core';
+import { TERMS, type Connection, type ConnectorDefinition } from '@playbook/contracts';
+import { getConnection, listConnections, listConnectors } from '@playbook/connectors';
+import { appDatabase } from '@playbook/core';
 import {
   Badge,
   ButtonLink,

@@ -1,7 +1,7 @@
 /** The Ajv set-up shared by the registry: draft 2020-12, formats, and the contract schemas. */
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import addFormatsModule from 'ajv-formats';
-import { loadSchemas } from '@hub/contracts/data';
+import { loadSchemas } from '@playbook/contracts/data';
 
 const addFormats = addFormatsModule as unknown as (ajv: Ajv2020) => Ajv2020;
 

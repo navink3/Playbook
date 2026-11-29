@@ -4,7 +4,7 @@
  * field before and after.
  */
 import Link from 'next/link';
-import type { Comparison, EntryChange, EntryTypeDefinition } from '@hub/contracts';
+import type { Comparison, EntryChange, EntryTypeDefinition } from '@playbook/contracts';
 import {
   Badge,
   EmptyState,

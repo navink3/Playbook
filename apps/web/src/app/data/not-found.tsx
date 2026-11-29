@@ -1,4 +1,4 @@
-import { ERROR_CODES } from '@hub/contracts';
+import { ERROR_CODES } from '@playbook/contracts';
 import { ButtonLink, EmptyState } from '../../ui';
 
 /** A dataset that does not exist, or that the person cannot see. */

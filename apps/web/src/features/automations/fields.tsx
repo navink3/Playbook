@@ -6,7 +6,13 @@
  * found by its name.
  */
 import { useId, type ReactNode } from 'react';
-import { ORG_ROLES, type OrgRole, type Recipients, type Step, type Value } from '@hub/contracts';
+import {
+  ORG_ROLES,
+  type OrgRole,
+  type Recipients,
+  type Step,
+  type Value,
+} from '@playbook/contracts';
 import { Checkbox, Field, Fieldset, Input, Select, Textarea } from '../../ui';
 import { ROLE_PLURALS } from './labels';
 import type { Choice } from './server';

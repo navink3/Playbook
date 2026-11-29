@@ -1,7 +1,7 @@
 /**
  * The world the cross-surface isolation tests probe: two companies and a portfolio owner, each with
  * everything a company keeps private, on the REST API's test harness. Set-up goes through the
- * @hub/core services as each organisation's own people; every probe then goes through a surface
+ * @playbook/core services as each organisation's own people; every probe then goes through a surface
  * (REST, MCP, search, notifications, export, the AI call log).
  *
  * - Larkspur Growth Fund (the portfolio owner) publishes a public playbook, shares it with its
@@ -16,8 +16,8 @@
  * Nothing any organisation is not allowed to see should ever carry another's secret or ids.
  */
 import { randomBytes } from 'node:crypto';
-import { ScriptedProvider, createAiGateway } from '@hub/ai';
-import type { Actor } from '@hub/contracts';
+import { ScriptedProvider, createAiGateway } from '@playbook/ai';
+import type { Actor } from '@playbook/contracts';
 import {
   ANSWER_PURPOSE,
   addShare,
@@ -44,7 +44,7 @@ import {
   setAiGateway,
   shareMetric,
   testRunAutomation,
-} from '@hub/core';
+} from '@playbook/core';
 import type { ApiHarness, Organisation } from './web.js';
 
 /** A word no other organisation's data, and no other test file, uses. */

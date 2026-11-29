@@ -5,13 +5,13 @@
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import pg from 'pg';
-import type { Actor, AutomationSpec, Step } from '@hub/contracts';
+import type { Actor, AutomationSpec, Step } from '@playbook/contracts';
 import {
   builtInStepExecutors,
   createRunner,
   createStepServices,
   type AnyStepExecutor,
-} from '@hub/automation';
+} from '@playbook/automation';
 import {
   activateAutomation,
   approveAutomation,
@@ -25,7 +25,7 @@ import {
   stopJobQueue,
   testRunAutomation,
 } from '../src/index.js';
-import { expectHubError } from './fixtures.js';
+import { expectPlaybookError } from './fixtures.js';
 import { createRepositoryHarness, type RepositoryHarness } from './repositories-fixtures.js';
 
 let h: RepositoryHarness;
@@ -248,7 +248,7 @@ describe('automation progress', () => {
 
   it('a goal must track a top-level step of the workflow as it stands', async () => {
     const on = await trackedAutomation('Overdue invoices, wrong step');
-    const error = await expectHubError(
+    const error = await expectPlaybookError(
       setAutomationGoal(h.db, h.org.editor, {
         automationId: on.id,
         stepId: 'not-a-step',
@@ -263,7 +263,7 @@ describe('automation progress', () => {
   it('a goal cannot be due on a date already past', async () => {
     const on = await trackedAutomation('Overdue invoices, late goal');
     const past = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-    const error = await expectHubError(
+    const error = await expectPlaybookError(
       setAutomationGoal(h.db, h.org.editor, {
         automationId: on.id,
         stepId: 'count',
@@ -288,7 +288,7 @@ describe('automation progress', () => {
 
   it('a viewer reads progress but cannot set a goal', async () => {
     const on = await trackedAutomation('Overdue invoices, viewer');
-    await expectHubError(
+    await expectPlaybookError(
       setAutomationGoal(h.db, h.org.viewer, {
         automationId: on.id,
         stepId: 'count',
@@ -297,7 +297,7 @@ describe('automation progress', () => {
       }),
       'FORBIDDEN',
     );
-    await expectHubError(
+    await expectPlaybookError(
       clearAutomationGoal(h.db, h.org.viewer, { automationId: on.id }),
       'FORBIDDEN',
     );
@@ -311,11 +311,11 @@ describe('automation progress', () => {
       direction: 'lower',
       target: 2,
     });
-    await expectHubError(
+    await expectPlaybookError(
       getAutomationProgress(h.db, h.outside.owner, { automationId: on.id }),
       'NOT_FOUND',
     );
-    await expectHubError(
+    await expectPlaybookError(
       setAutomationGoal(h.db, h.outside.owner, {
         automationId: on.id,
         stepId: 'count',
@@ -324,7 +324,7 @@ describe('automation progress', () => {
       }),
       'NOT_FOUND',
     );
-    await expectHubError(
+    await expectPlaybookError(
       clearAutomationGoal(h.db, h.outside.owner, { automationId: on.id }),
       'NOT_FOUND',
     );

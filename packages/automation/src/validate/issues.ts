@@ -7,7 +7,7 @@ import {
   ISSUE_CODES,
   type IssueCode,
   type ValidationIssue,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 import { stepSubject, type StepInfo } from './steps.js';
 
 /** The rule names in AUTOMATION_RULES, e.g. "consequential-covered". */

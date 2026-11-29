@@ -1,8 +1,8 @@
 /**
- * Which playbooks fit a company. Worked out on request from what the Hub already knows about the
+ * Which playbooks fit a company. Worked out on request from what Playbook already knows about the
  * company and from each playbook's latest release; nothing is stored.
  */
-import type { Basis, DataSourceValue } from '@hub/contracts';
+import type { Basis, DataSourceValue } from '@playbook/contracts';
 
 /** At most this many playbooks are scanned, best fit first. */
 export const MAX_SCANNED_PLAYBOOKS = 200;
@@ -46,7 +46,7 @@ export interface CompanySystem {
   vendor?: string;
 }
 
-/** What the Hub knows about the company, for the scan. */
+/** What Playbook knows about the company, for the scan. */
 export interface CompanyInventory {
   industryCode: string | null;
   /** The company's industry and every industry above it. */

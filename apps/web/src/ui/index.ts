@@ -1,6 +1,6 @@
 /**
- * The Hub design system: the app frame and the components every screen uses. Screen text comes from
- * TERMS, STATUS_LABELS and STEP_KIND_LABELS in @hub/contracts.
+ * Playbook design system: the app frame and the components every screen uses. Screen text comes from
+ * TERMS, STATUS_LABELS and STEP_KIND_LABELS in @playbook/contracts.
  */
 
 /** Joins class names, letting later Tailwind classes override earlier ones. */
@@ -86,12 +86,12 @@ export type { ToastMessage, ToastTone } from './primitives/toast';
 export { Timeline } from './primitives/timeline';
 export type { TimelineItem, TimelineTone } from './primitives/timeline';
 
-/** Plain-language display of a HubErrorShape, and helpers to read errors. */
+/** Plain-language display of a PlaybookErrorShape, and helpers to read errors. */
 export {
   ErrorMessage,
   errorMessage,
   issueMessage,
-  toHubErrorShape,
+  toPlaybookErrorShape,
 } from './primitives/error-message';
 export type { ErrorMessageProps } from './primitives/error-message';
 

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Inbox } from 'lucide-react';
-import type { HubErrorShape } from '@hub/contracts';
+import type { PlaybookErrorShape } from '@playbook/contracts';
 import { cn } from '../cn';
 import { ErrorMessage } from './error-message';
 
@@ -60,7 +60,7 @@ export function LoadingState({ label = 'Loading', rows = 3, className }: Loading
 }
 
 export interface ErrorStateProps {
-  error: HubErrorShape;
+  error: PlaybookErrorShape;
   /** Shown above the message, such as "This repository could not be opened". */
   title?: string;
   action?: ReactNode;

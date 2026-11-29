@@ -6,10 +6,10 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import type { AutomationSpec } from '@hub/contracts';
-import { API_FILES } from '@hub/contracts/data';
-import { ScriptedProvider, createAiGateway } from '@hub/ai';
-import { GENERATION_PURPOSE, setAiGateway } from '@hub/core';
+import type { AutomationSpec } from '@playbook/contracts';
+import { API_FILES } from '@playbook/contracts/data';
+import { ScriptedProvider, createAiGateway } from '@playbook/ai';
+import { GENERATION_PURPOSE, setAiGateway } from '@playbook/core';
 import {
   AUTOMATION_GENERATION_MCP_TOOLS,
   automationGenerationOperations,

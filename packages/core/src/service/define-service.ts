@@ -11,22 +11,22 @@
  */
 import { randomUUID } from 'node:crypto';
 import {
-  HubError,
+  PlaybookError,
   validationError,
   type Action,
   type Actor,
   type EntryProvenance,
   type EventName,
-  type HubEvent,
+  type PlaybookEvent,
   type RepositoryKind,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 import {
   withActor,
   withCrossOrg,
   type CrossOrgOperationName,
   type Database,
   type Transaction,
-} from '@hub/db';
+} from '@playbook/db';
 import {
   accessError,
   can,
@@ -49,14 +49,14 @@ export interface ServiceContext<I, R extends AccessResource> {
    * Emits an API event. It is delivered only after the transaction commits; nothing is delivered if
    * the call fails. Returns the event as it will be delivered.
    */
-  emit<N extends EventName>(event: EmittedEvent<N>): HubEvent<N>;
+  emit<N extends EventName>(event: EmittedEvent<N>): PlaybookEvent<N>;
 }
 
 /** An event as a service emits it: id and time are filled in, the organisation defaults. */
 export interface EmittedEvent<N extends EventName = EventName> {
   name: N;
-  subject: HubEvent['subject'];
-  payload?: HubEvent['payload'];
+  subject: PlaybookEvent['subject'];
+  payload?: PlaybookEvent['payload'];
   /** The organisation the event belongs to. Defaults to the resource's, else the actor's. */
   orgId?: string;
 }
@@ -65,7 +65,7 @@ export interface EmittedEvent<N extends EventName = EventName> {
  * Delivers events after the action that emitted them committed. Registered once by
  * core/notifications. It must not throw: a failed delivery is audited by the handler.
  */
-export type EventDelivery = (db: Database, actor: Actor, events: HubEvent[]) => Promise<void>;
+export type EventDelivery = (db: Database, actor: Actor, events: PlaybookEvent[]) => Promise<void>;
 
 let eventDelivery: EventDelivery | null = null;
 
@@ -75,7 +75,11 @@ export function setEventDelivery(handler: EventDelivery | null): void {
 }
 
 /** Hands committed events to the registered handler. Never throws; an escape is audited. */
-async function deliverCommitted(db: Database, actor: Actor, events: HubEvent[]): Promise<void> {
+async function deliverCommitted(
+  db: Database,
+  actor: Actor,
+  events: PlaybookEvent[],
+): Promise<void> {
   if (events.length === 0 || !eventDelivery) return;
   try {
     await eventDelivery(db, actor, events);
@@ -90,7 +94,7 @@ async function deliverCommitted(db: Database, actor: Actor, events: HubEvent[]):
           resourceId: events[0]!.subject.id,
           result: 'failed',
           details: {
-            code: error instanceof HubError ? error.code : 'INTERNAL',
+            code: error instanceof PlaybookError ? error.code : 'INTERNAL',
             events: events.map((e) => e.name),
           },
         }),
@@ -109,7 +113,7 @@ export interface ContentChanges {
   records: readonly EntryProvenance[];
 }
 
-/** A write into another organisation, through one of CROSS_ORG_OPERATIONS (@hub/db). */
+/** A write into another organisation, through one of CROSS_ORG_OPERATIONS (@playbook/db). */
 export interface CrossOrgPlan {
   operation: Exclude<CrossOrgOperationName, 'token.resolve'>;
   target: { orgId: string; resourceKind: string; resourceId?: string };
@@ -160,21 +164,21 @@ const DENIAL_CODES = new Set([
   'SELF_APPROVAL_NOT_ALLOWED',
 ]);
 
-function reasonOf(error: HubError): string | undefined {
+function reasonOf(error: PlaybookError): string | undefined {
   const cause = error.cause as { reason?: unknown } | undefined;
   return typeof cause?.reason === 'string' ? cause.reason : undefined;
 }
 
-function asHubError(error: unknown): HubError {
-  if (error instanceof HubError) return error;
-  return new HubError('INTERNAL', { cause: error });
+function asPlaybookError(error: unknown): PlaybookError {
+  if (error instanceof PlaybookError) return error;
+  return new PlaybookError('INTERNAL', { cause: error });
 }
 
 function parseInput<I>(parse: InputParser<I>, raw: unknown): I {
   try {
     return parse(raw);
   } catch (error) {
-    if (error instanceof HubError) throw error;
+    if (error instanceof PlaybookError) throw error;
     throw validationError([{ field: '', code: 'invalid', message: 'This is not valid.' }]);
   }
 }
@@ -193,7 +197,7 @@ export function defineService<I, R extends AccessResource, O>(
     options: ServiceOptions = {},
   ): Promise<O> => {
     let audited: { kind: string; id: string | null } = { kind: defaultKind, id: null };
-    let pending: HubEvent[] = [];
+    let pending: PlaybookEvent[] = [];
     let output: O;
     try {
       const input = parseInput(parse, raw);
@@ -207,8 +211,8 @@ export function defineService<I, R extends AccessResource, O>(
         const decision = await can(tx, actor, definition.action, resource, options);
         if (!decision.allowed || !resource) throw accessError(decision);
 
-        const emit = <N extends EventName>(event: EmittedEvent<N>): HubEvent<N> => {
-          const full: HubEvent<N> = {
+        const emit = <N extends EventName>(event: EmittedEvent<N>): PlaybookEvent<N> => {
+          const full: PlaybookEvent<N> = {
             id: randomUUID(),
             name: event.name,
             orgId: event.orgId ?? resource.orgId ?? actor.orgId,
@@ -252,7 +256,7 @@ export function defineService<I, R extends AccessResource, O>(
         return output;
       });
     } catch (thrown) {
-      const error = asHubError(thrown);
+      const error = asPlaybookError(thrown);
       const result: AuditResult = DENIAL_CODES.has(error.code) ? 'denied' : 'failed';
       const reason = reasonOf(error);
       try {
@@ -270,7 +274,7 @@ export function defineService<I, R extends AccessResource, O>(
       } catch (auditFailure) {
         // The actor could not be recorded (for example, it is not a member of its organisation).
         // The caller still gets the original error, with the audit failure kept as its cause.
-        throw new HubError(error.code, {
+        throw new PlaybookError(error.code, {
           message: error.message,
           ...(error.field !== undefined ? { field: error.field } : {}),
           ...(error.details !== undefined ? { details: error.details } : {}),

@@ -6,8 +6,8 @@
 import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { HubError, type HubEvent } from '@hub/contracts';
-import { schema, withActor, type Transaction } from '@hub/db';
+import { PlaybookError, type PlaybookEvent } from '@playbook/contracts';
+import { schema, withActor, type Transaction } from '@playbook/db';
 import {
   deliverEvents,
   defineService,
@@ -15,7 +15,7 @@ import {
   type AccessResource,
   type EventDelivery,
 } from '../src/index.js';
-import { createHarness, expectHubError, type Harness } from './fixtures.js';
+import { createHarness, expectPlaybookError, type Harness } from './fixtures.js';
 
 let h: Harness;
 let orgId: string;
@@ -50,7 +50,7 @@ async function loadRepository(tx: Transaction, id: string): Promise<AccessResour
 const rename = defineService<
   { repositoryId: string; name: string; fail?: boolean },
   AccessResource,
-  { id: string; event: HubEvent }
+  { id: string; event: PlaybookEvent }
 >({
   action: 'repo.update-settings',
   input: {
@@ -74,7 +74,7 @@ const rename = defineService<
       subject: { kind: 'repository', id: resource.id },
       payload: { repositoryId: resource.id, repositoryName: input.name },
     });
-    if (input.fail) throw new HubError('VALIDATION_FAILED');
+    if (input.fail) throw new PlaybookError('VALIDATION_FAILED');
     return { id: resource.id, event };
   },
 });
@@ -91,7 +91,7 @@ async function nameOf(id: string): Promise<string> {
 
 describe('defineService events', () => {
   it('delivers an emitted event only after the transaction commits, with its id, time and organisation filled in', async () => {
-    const seen: { events: HubEvent[]; nameThen: string; actor: unknown; db: unknown }[] = [];
+    const seen: { events: PlaybookEvent[]; nameThen: string; actor: unknown; db: unknown }[] = [];
     const handler: EventDelivery = async (db, actor, events) => {
       // A fresh transaction already sees the committed change.
       seen.push({ events, nameThen: await nameOf(repositoryId), actor, db });
@@ -116,11 +116,11 @@ describe('defineService events', () => {
   });
 
   it('delivers nothing when the call fails after emitting', async () => {
-    const seen: HubEvent[] = [];
+    const seen: PlaybookEvent[] = [];
     setEventDelivery(async (_db, _actor, events) => {
       seen.push(...events);
     });
-    await expectHubError(
+    await expectPlaybookError(
       rename(h.db, owner, { repositoryId, name: 'Never saved', fail: true }),
       'VALIDATION_FAILED',
     );
@@ -128,13 +128,13 @@ describe('defineService events', () => {
     expect(await nameOf(repositoryId)).not.toBe('Never saved');
     // A refused call delivers nothing either.
     const viewer = await h.createMember(orgId, 'viewer');
-    await expectHubError(rename(h.db, viewer, { repositoryId, name: 'Refused' }), 'FORBIDDEN');
+    await expectPlaybookError(rename(h.db, viewer, { repositoryId, name: 'Refused' }), 'FORBIDDEN');
     expect(seen).toEqual([]);
   });
 
   it('a failed delivery is audited and does not undo the action or reach the caller', async () => {
     setEventDelivery(async () => {
-      throw new HubError('INTERNAL', { message: 'The mail server is down.' });
+      throw new PlaybookError('INTERNAL', { message: 'The mail server is down.' });
     });
     const out = await rename(h.db, owner, { repositoryId, name: 'Saved anyway' });
     expect(out.id).toBe(repositoryId);

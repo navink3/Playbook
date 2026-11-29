@@ -10,8 +10,8 @@ import {
   workJobs,
   type JobHandlers,
   type JobWorkOptions,
-} from '@hub/core';
-import type { Database } from '@hub/db';
+} from '@playbook/core';
+import type { Database } from '@playbook/db';
 import type { Runner } from './runner.js';
 import { previousFiring } from './schedule-time.js';
 

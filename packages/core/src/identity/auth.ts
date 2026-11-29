@@ -17,8 +17,8 @@ import { createAccessControl } from 'better-auth/plugins/access';
 import { getOrgAdapter, organization } from 'better-auth/plugins/organization';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
-import type { ORG_ROLES } from '@hub/contracts';
-import { poolSettings, schema, surviveConnectionErrors } from '@hub/db';
+import type { ORG_ROLES } from '@playbook/contracts';
+import { poolSettings, schema, surviveConnectionErrors } from '@playbook/db';
 import { composeEmail, sendEmail } from '../email/index.js';
 import { allowConfirmationEmail } from './attempts.js';
 import { authRateLimitStorage } from './limit-store.js';
@@ -139,13 +139,13 @@ function endpointPaths(api: object): string[] {
 
 function buildAuth(options: IdentityOptions, pool: pg.Pool, disabledPaths: string[]) {
   return betterAuth({
-    appName: 'The Hub',
+    appName: 'Playbook',
     baseURL: options.appUrl,
     secret: options.secret,
     database: pool,
     telemetry: { enabled: false },
     // Limits direct requests to /api/auth (its defaults: 3 sign-in or sign-up attempts per 10
-    // seconds, 3 reset emails a minute). On by default only in production; the Hub wants it
+    // seconds, 3 reset emails a minute). On by default only in production; Playbook wants it
     // everywhere. Attempts through core's own functions are limited in attempts.ts. Counted in the
     // database, so every web process shares it.
     rateLimit: { enabled: true, customStorage: authRateLimitStorage },
@@ -167,11 +167,11 @@ function buildAuth(options: IdentityOptions, pool: pg.Pool, disabledPaths: strin
         const url = `${options.appUrl}/reset-password?token=${encodeURIComponent(token)}`;
         await sendEmail({
           to: user.email,
-          subject: 'Reset your password for The Hub',
+          subject: 'Reset your password for Playbook',
           ...composeEmail({
             heading: 'Reset your password',
             paragraphs: [
-              `Someone asked to reset the password for ${user.email} on The Hub.`,
+              `Someone asked to reset the password for ${user.email} on Playbook.`,
               'Choose a new password with the button below. The link works for one hour.',
             ],
             action: { label: 'Choose a new password', url },
@@ -182,7 +182,7 @@ function buildAuth(options: IdentityOptions, pool: pg.Pool, disabledPaths: strin
     },
     emailVerification: {
       // Sent at sign-up, and again on signing in with an address not yet confirmed. The link
-      // opens the Hub's own page (/verify-email), where a button confirms it: following a link
+      // opens Playbook's own page (/verify-email), where a button confirms it: following a link
       // alone confirms nothing, so a mail scanner opening it cannot.
       sendOnSignUp: options.emailVerification === 'required',
       sendOnSignIn: true,
@@ -199,11 +199,11 @@ function buildAuth(options: IdentityOptions, pool: pg.Pool, disabledPaths: strin
         }`;
         await sendEmail({
           to: user.email,
-          subject: 'Confirm your email address for The Hub',
+          subject: 'Confirm your email address for Playbook',
           ...composeEmail({
             heading: 'Confirm your email address',
             paragraphs: [
-              `Someone created an account on The Hub with ${user.email}.`,
+              `Someone created an account on Playbook with ${user.email}.`,
               'If it was you, confirm your email address with the button below, using the password you chose, to start using it. The link works for 24 hours.',
             ],
             action: { label: 'Confirm my email address', url: link },
@@ -248,12 +248,12 @@ function buildAuth(options: IdentityOptions, pool: pg.Pool, disabledPaths: strin
   });
 }
 
-export type HubAuth = ReturnType<typeof buildAuth>;
+export type PlaybookAuth = ReturnType<typeof buildAuth>;
 
 /** Better Auth and the sign-in connection, created once per configuration. */
 export interface Identity {
   options: IdentityOptions;
-  auth: HubAuth;
+  auth: PlaybookAuth;
   /** Reads of the sign-in tables (emails, invitations), on the same hub_auth connection. */
   authDb: NodePgDatabase<typeof schema>;
   pool: pg.Pool;
@@ -306,7 +306,7 @@ export function identity(): Identity {
 }
 
 /** The Better Auth instance (tests, and server-side calls from core). */
-export function getAuth(): HubAuth {
+export function getAuth(): PlaybookAuth {
   return identity().auth;
 }
 

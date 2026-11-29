@@ -8,11 +8,11 @@ import { Star } from 'lucide-react';
 import {
   appDatabase,
   getReviewSummary,
-  isHubOperator,
+  isPlaybookOperator,
   listPlaybookReviews,
   type PlaybookReview,
   type ReviewSummary,
-} from '@hub/core';
+} from '@playbook/core';
 import { Badge, ButtonLink, EmptyState, PageHeader, Panel, Section, formatDate } from '../../ui';
 import { roleAllows } from '../repository/labels';
 import { repositoryContext } from '../repository/server';
@@ -100,7 +100,7 @@ function ReviewCard({
       ) : null}
       {review.hidden ? (
         <p className="text-sm text-caution">
-          Hidden by the Hub on {formatDate(review.hidden.at)}:{' '}
+          Hidden by Playbook on {formatDate(review.hidden.at)}:{' '}
           <span data-user-content>{review.hidden.reason}</span>
         </p>
       ) : null}
@@ -160,7 +160,7 @@ export async function ReviewsScreen({
   const [summary, reviews, operator] = await Promise.all([
     getReviewSummary(db, ctx.actor, { repositoryId }),
     listPlaybookReviews(db, ctx.actor, { repositoryId, ...(filter ? { rating: filter } : {}) }),
-    isHubOperator(db, ctx.actor),
+    isPlaybookOperator(db, ctx.actor),
   ]);
   const publisher = !ctx.outsider && roleAllows(ctx.organisation.role, 'reviewReply');
   const mine = summary.mine;
@@ -203,9 +203,9 @@ export async function ReviewsScreen({
                 <Panel className="space-y-4">
                   {mine?.hidden ? (
                     <p className="text-sm text-caution">
-                      The Hub has hidden your review:{' '}
+                      Playbook has hidden your review:{' '}
                       <span data-user-content>{mine.hidden.reason}</span>. It stays hidden until the
-                      Hub shows it again, even if you change it.
+                      Playbook shows it again, even if you change it.
                     </p>
                   ) : null}
                   <ReviewForm

@@ -12,9 +12,9 @@
  * provenance stored with the entry says.
  */
 import { and, arrayOverlaps, asc, desc, eq } from 'drizzle-orm';
-import type { Authorship, Entry, EntryProvenance, SourceRef } from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
-import { entryTitle, readVersion } from '@hub/vcs';
+import type { Authorship, Entry, EntryProvenance, SourceRef } from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
+import { entryTitle, readVersion } from '@playbook/vcs';
 import type { AccessResource } from '../access/index.js';
 import { platformStatusOf } from '../identity/platform.js';
 import { isCompanyPrivateEntry } from '../repositories/index.js';

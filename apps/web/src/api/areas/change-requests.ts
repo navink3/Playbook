@@ -3,7 +3,7 @@
  * (no approving your own change, no AI agent reviewing or accepting, approvals on the latest
  * version) are all decided in core, for people and agents alike.
  */
-import type { Actor } from '@hub/contracts';
+import type { Actor } from '@playbook/contracts';
 import {
   acceptChangeRequest,
   closeChangeRequest,
@@ -21,7 +21,7 @@ import {
   updateChangeRequest,
   type ChangeRequestDetails,
   type ReviewView,
-} from '@hub/core';
+} from '@playbook/core';
 import { operations, type ApiContext } from '../types';
 import { paged } from '../wire';
 import { wireVersion } from './convert';

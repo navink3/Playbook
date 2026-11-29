@@ -6,7 +6,7 @@
  */
 import {
   DEFAULT_BASIS,
-  HubError,
+  PlaybookError,
   type Actor,
   type Commit,
   type CommitBody,
@@ -15,9 +15,9 @@ import {
   type EntryProvenance,
   type Resolution,
   type TreeObject,
-} from '@hub/contracts';
-import type { Transaction } from '@hub/db';
-import { sharingClassOf, type TypeRegistry } from '@hub/ontology';
+} from '@playbook/contracts';
+import type { Transaction } from '@playbook/db';
+import { sharingClassOf, type TypeRegistry } from '@playbook/ontology';
 import { changedEntryIds, createCommit } from '../commits/commits.js';
 import { entryTitle } from '../describe/describe.js';
 import { entryObjectsOf, hashIn } from '../diff/values.js';
@@ -137,7 +137,7 @@ export async function commitMerge(
   const repositoryId = scope.repositoryId;
   const { registry } = input;
   const ref = await readRef(tx, repositoryId, input.ref);
-  if (ref.commitId !== input.ours) throw new HubError('CONFLICT_STALE');
+  if (ref.commitId !== input.ours) throw new PlaybookError('CONFLICT_STALE');
   if (input.kind !== undefined && !MERGE_COMMIT_KINDS.includes(input.kind))
     throw invalid('/kind', 'not-an-option');
   if (input.ours === input.theirs)
@@ -163,7 +163,7 @@ export async function commitMerge(
   const resolutions = input.resolutions ?? [];
   const unresolved = unresolvedConflicts(merge.conflicts, resolutions);
   if (unresolved.length > 0)
-    throw new HubError('MERGE_CONFLICTS', { details: { conflicts: unresolved } });
+    throw new PlaybookError('MERGE_CONFLICTS', { details: { conflicts: unresolved } });
   const resolved = await applyResolutions(merge, resolutions, registry);
 
   // Provenance for every entry added or changed relative to the first parent (ours).

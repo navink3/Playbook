@@ -4,7 +4,7 @@
  * There is deliberately no second implementation of the visibility rules here.
  */
 import { sql, type SQL } from 'drizzle-orm';
-import type { Transaction } from '@hub/db';
+import type { Transaction } from '@playbook/db';
 
 async function booleanOf(tx: Transaction, query: SQL): Promise<boolean> {
   const result = await tx.execute<{ visible: boolean | null }>(query);

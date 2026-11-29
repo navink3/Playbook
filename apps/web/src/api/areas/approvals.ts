@@ -3,7 +3,7 @@
  * waits at an approval step until one of its named approvers decides; AI agents never decide
  * (AGENT_NOT_ALLOWED), and the API contract gives these operations no MCP tool.
  */
-import { decideApproval, listPendingApprovals } from '@hub/core';
+import { decideApproval, listPendingApprovals } from '@playbook/core';
 import { operations } from '../types';
 import { sameOrganisation } from '../wire';
 

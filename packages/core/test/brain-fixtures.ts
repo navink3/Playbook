@@ -4,7 +4,7 @@
  * connections) inserted with the owner connection, as their own services live elsewhere.
  */
 import { randomUUID } from 'node:crypto';
-import type { SourceRef } from '@hub/contracts';
+import type { SourceRef } from '@playbook/contracts';
 import {
   publishDraft,
   putBrainEntry,

@@ -8,8 +8,8 @@
  */
 import { randomUUID } from 'node:crypto';
 import { and, desc, eq } from 'drizzle-orm';
-import { HubError, validationError, type Actor } from '@hub/contracts';
-import { schema, withActor, type Database, type Transaction } from '@hub/db';
+import { PlaybookError, validationError, type Actor } from '@playbook/contracts';
+import { schema, withActor, type Database, type Transaction } from '@playbook/db';
 import type { AccessResource } from '../access/index.js';
 import { loadRepository, registryFor, type RepositoryResource } from '../repositories/index.js';
 import { defineService, type CrossOrgPlan } from '../service/index.js';
@@ -91,9 +91,9 @@ async function loadContribution(
         message: 'This repository is not a copy of another one, so there is nowhere to send it.',
       },
     ]);
-  if (fork.row.sourceAccessRevokedAt) throw new HubError('SOURCE_ACCESS_REVOKED');
+  if (fork.row.sourceAccessRevokedAt) throw new PlaybookError('SOURCE_ACCESS_REVOKED');
   const source = await loadRepository(tx, fork.row.forkOfRepositoryId);
-  if (!source) throw new HubError('SOURCE_ACCESS_REVOKED');
+  if (!source) throw new PlaybookError('SOURCE_ACCESS_REVOKED');
   return {
     kind: 'repository',
     id: fork.id,
@@ -107,9 +107,9 @@ async function loadContribution(
 /** Accepts-contributions: only knowledge repositories that accept them, and not archived. */
 function assertAccepts(source: RepositoryRow): void {
   if (source.kind !== 'knowledge' || !source.acceptsContributions)
-    throw new HubError('CONTRIBUTIONS_NOT_ACCEPTED');
+    throw new PlaybookError('CONTRIBUTIONS_NOT_ACCEPTED');
   if (source.status === 'archived')
-    throw new HubError('FORBIDDEN', { message: 'The original repository is archived.' });
+    throw new PlaybookError('FORBIDDEN', { message: 'The original repository is archived.' });
 }
 
 /**
@@ -199,7 +199,7 @@ export const createContribution = defineService<
     const registry = await registryFor(tx);
     const built = await buildContribution(tx, actor, registry, fork, source, input);
     if (input.expectedContentId && input.expectedContentId !== built.treeHash)
-      throw new HubError('CONFLICT_STALE');
+      throw new PlaybookError('CONFLICT_STALE');
     assertSendable(built);
 
     const changeRequestId = randomUUID();

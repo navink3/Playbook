@@ -3,14 +3,14 @@
  * Connector definition version it was made with and the tools granted to automations.
  */
 import {
-  HubError,
+  PlaybookError,
   type Actor,
   type Connection,
   type ConnectorDefinition,
   type RiskClass,
   type ToolDefinition,
-} from '@hub/contracts';
-import { withActor, type Database } from '@hub/db';
+} from '@playbook/contracts';
+import { withActor, type Database } from '@playbook/db';
 
 /** What looking up an app action on a connection found. Only `usable` may run. */
 export type ToolLookup =
@@ -88,16 +88,16 @@ export const NO_TOOLS: ToolAccess = createToolAccess([], []);
 /**
  * The app actions the actor's organisation can use, read as the actor through the connector
  * services (connection.view). An actor who may not see connections sees none. The connector
- * package is loaded only here, so @hub/core can depend on this package without a cycle at load.
+ * package is loaded only here, so @playbook/core can depend on this package without a cycle at load.
  */
 export async function loadToolAccess(db: Database, actor: Actor): Promise<ToolAccess> {
-  const connectors = await import('@hub/connectors');
+  const connectors = await import('@playbook/connectors');
   let connections: Connection[];
   try {
     connections = await connectors.listConnections(db, actor, {});
   } catch (error) {
     if (
-      error instanceof HubError &&
+      error instanceof PlaybookError &&
       ['FORBIDDEN', 'NOT_FOUND', 'AGENT_NOT_ALLOWED'].includes(error.code)
     )
       return NO_TOOLS;

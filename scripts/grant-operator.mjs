@@ -1,4 +1,4 @@
-// Makes one organisation a Hub operator organisation, or with --revoke stops it being one. This is
+// Makes one organisation a Playbook operator organisation, or with --revoke stops it being one. This is
 // the owner's command-line step: there is no screen for it.
 //
 //   npm run grant-operator -- <organisation web address> --by "<your name>" [--reason "<why>"]
@@ -89,7 +89,7 @@ try {
   if (organisation.is_operator === target) {
     await client.query('ROLLBACK');
     console.log(
-      `${organisation.name} (${slug}, ${organisation.id}) ${target ? 'is already' : 'is not'} a Hub operator organisation in database ${database}. Nothing was changed.`,
+      `${organisation.name} (${slug}, ${organisation.id}) ${target ? 'is already' : 'is not'} a Playbook operator organisation in database ${database}. Nothing was changed.`,
     );
   } else {
     const platform = await client.query(
@@ -110,7 +110,7 @@ try {
     await client.query('COMMIT');
     console.log(
       [
-        `${organisation.name} (${slug}, ${organisation.id}) ${target ? 'is now' : 'is no longer'} a Hub operator organisation, in database ${database}.`,
+        `${organisation.name} (${slug}, ${organisation.id}) ${target ? 'is now' : 'is no longer'} a Playbook operator organisation, in database ${database}.`,
         `  organization_platform: ${platform.rows[0].inserted ? 'row added' : 'row updated'}, is_operator ${organisation.is_operator} to ${target}.`,
         `  audit_log: platform-level row ${audit.rows[0].id} added (operator.grant, by grant-operator, run by ${by} as ${account}@${ranBy.host}).`,
       ].join('\n'),

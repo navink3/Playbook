@@ -15,7 +15,7 @@
  * replace the refresh token each time it is used, so two at once would end the sign-in.
  */
 import {
-  HubError,
+  PlaybookError,
   type Actor,
   type Connection,
   type ConnectorDefinition,
@@ -23,11 +23,11 @@ import {
   type Credentials,
   type RiskClass,
   type ToolDefinition,
-} from '@hub/contracts';
-import { authorize, recordAudit, type AuditResult } from '@hub/core';
+} from '@playbook/contracts';
+import { authorize, recordAudit, type AuditResult } from '@playbook/core';
 import { and, eq } from 'drizzle-orm';
-import { schema, withActor, type Database, type Transaction } from '@hub/db';
-import { loadRegistryInTransaction, type TypeRegistry } from '@hub/ontology';
+import { schema, withActor, type Database, type Transaction } from '@playbook/db';
+import { loadRegistryInTransaction, type TypeRegistry } from '@playbook/ontology';
 import { getDefinition, listDefinitions } from '../catalogue/catalogue.js';
 import { connectionResource, loadConnectionRecord, toConnection } from '../connections/rows.js';
 import { createCredentialStore } from '../credentials/store.js';
@@ -69,7 +69,7 @@ export interface ToolCallResult {
 }
 
 /** The runtime, plus a call that also returns what a tool imports. */
-export interface HubConnectorRuntime extends ConnectorRuntime {
+export interface PlaybookConnectorRuntime extends ConnectorRuntime {
   readonly actor: Actor;
   callToolDetailed(
     orgId: string,
@@ -90,7 +90,7 @@ type OAuthCredentials = Extract<Credentials, { kind: 'oauth2' }>;
 /** Whether an error is the app refusing the sign-in it was sent (401). */
 function signInRefused(error: unknown): boolean {
   return (
-    error instanceof HubError &&
+    error instanceof PlaybookError &&
     error.code === 'CONNECTION_FAILED' &&
     (error.details as { status?: unknown } | undefined)?.status === 401
   );
@@ -116,18 +116,18 @@ export function createConnectorRuntime(opts: {
   db: Database;
   actor: Actor;
   environment?: ConnectorEnvironment;
-}): HubConnectorRuntime {
+}): PlaybookConnectorRuntime {
   const { db, actor } = opts;
   const env = opts.environment ?? createConnectorEnvironment();
 
   async function loadTool(tx: Transaction, connectionId: string, toolId: string) {
     const record = await loadConnectionRecord(tx, connectionId);
-    if (!record) throw new HubError('NOT_FOUND');
+    if (!record) throw new PlaybookError('NOT_FOUND');
     if (actor.kind !== 'system')
       await authorize(tx, actor, 'connection.view', connectionResource(record));
     const definition = await getDefinition(tx, record.connectorId, record.connectorVersion);
     const tool = definition?.tools.find((t) => t.id === toolId);
-    if (!definition || !tool) throw new HubError('NOT_FOUND');
+    if (!definition || !tool) throw new PlaybookError('NOT_FOUND');
     return { record, definition, tool };
   }
 
@@ -156,10 +156,10 @@ export function createConnectorRuntime(opts: {
     return withActor(db, actor, async (tx) => {
       const { record, definition, tool } = await loadTool(tx, connectionId, toolId);
       if (record.status !== 'connected')
-        throw new HubError('CONNECTION_FAILED', {
+        throw new PlaybookError('CONNECTION_FAILED', {
           message: 'This app is not connected. Connect it again before using it.',
         });
-      if (!record.grantedToolIds.includes(tool.id)) throw new HubError('TOOL_NOT_PERMITTED');
+      if (!record.grantedToolIds.includes(tool.id)) throw new PlaybookError('TOOL_NOT_PERMITTED');
       const registry = await loadRegistryInTransaction(tx);
       assertValidFields(registry, tool.input.fields, input);
       const credentials: Credentials | null =
@@ -167,7 +167,7 @@ export function createConnectorRuntime(opts: {
           ? { kind: 'none' }
           : await createCredentialStore(tx, env.keyring).get(record.orgId, record.id);
       if (!credentials)
-        throw new HubError('CONNECTION_FAILED', {
+        throw new PlaybookError('CONNECTION_FAILED', {
           message: 'This app is not connected. Connect it again before using it.',
         });
       return { connection: toConnection(record), definition, tool, credentials, registry };
@@ -191,16 +191,16 @@ export function createConnectorRuntime(opts: {
     const result = await withActor(
       db,
       actor,
-      async (tx): Promise<{ credentials: Credentials } | { error: HubError }> => {
+      async (tx): Promise<{ credentials: Credentials } | { error: PlaybookError }> => {
         const c = schema.connections;
         const mine = and(eq(c.id, connection.id), eq(c.orgId, connection.orgId));
         const [locked] = await tx.select({ id: c.id }).from(c).where(mine).for('update');
-        if (!locked) throw new HubError('NOT_FOUND');
+        if (!locked) throw new PlaybookError('NOT_FOUND');
         const store = createCredentialStore(tx, env.keyring);
         const current = await store.get(connection.orgId, connection.id);
         if (!current || current.kind !== 'oauth2')
           return {
-            error: new HubError('CONNECTION_FAILED', {
+            error: new PlaybookError('CONNECTION_FAILED', {
               message: 'This app is not connected. Connect it again before using it.',
             }),
           };
@@ -253,7 +253,7 @@ export function createConnectorRuntime(opts: {
     let credentials: Credentials | undefined;
     let risk: RiskClass | undefined;
     try {
-      if (orgId !== actor.orgId) throw new HubError('NOT_FOUND');
+      if (orgId !== actor.orgId) throw new PlaybookError('NOT_FOUND');
       const prepared = await prepare(connectionId, toolId, input);
       credentials = prepared.credentials;
       const { tool } = prepared;
@@ -319,7 +319,7 @@ export function createConnectorRuntime(opts: {
     },
     callToolDetailed,
     async toolRisk(orgId, connectionId, toolId) {
-      if (orgId !== actor.orgId) throw new HubError('NOT_FOUND');
+      if (orgId !== actor.orgId) throw new PlaybookError('NOT_FOUND');
       return withActor(
         db,
         actor,

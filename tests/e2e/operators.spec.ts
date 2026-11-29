@@ -2,15 +2,15 @@
  * Browser tests for the operator console. People sign up through the screens. Making the first
  * operator organisation is a command-line step for the owner, not a screen, so that one row is
  * written with the owner connection, as the service tests do; set-up of a publisher's repository
- * goes through @hub/core. Everything the operator does is done on screen. Platform data this file
+ * goes through @playbook/core. Everything the operator does is done on screen. Platform data this file
  * adds to the shared development database (an app, a unit, an industry) is removed at the end, and
  * its entry type is retired on screen, so other test files never see them.
  */
 import { createRequire } from 'node:module';
 import { test, type Browser, type Page } from '@playwright/test';
 import { sql } from 'drizzle-orm';
-import { findBannedTerms } from '@hub/contracts';
-import { createDatabase } from '@hub/db';
+import { findBannedTerms } from '@playbook/contracts';
+import { createDatabase } from '@playbook/db';
 import {
   appDatabase,
   createDraft,
@@ -19,7 +19,7 @@ import {
   publishDraft,
   putDraftEntry,
   saveVersion,
-} from '@hub/core';
+} from '@playbook/core';
 import { actorOf, expect, run, signUpWithOrganisation, visit } from './history-fixtures.js';
 
 function address(label: string): string {
@@ -35,7 +35,7 @@ async function asOwner<T>(fn: (db: ReturnType<typeof createDatabase>['db']) => P
   }
 }
 
-/** Makes an organisation a Hub operator: the owner's command-line step, done here directly. */
+/** Makes an organisation a Playbook operator: the owner's command-line step, done here directly. */
 async function makeOperator(orgId: string) {
   await asOwner((db) =>
     db.execute(sql`
@@ -91,7 +91,12 @@ async function axeViolations(page: Page) {
 async function operatorPage(browser: Browser, label: string) {
   const context = await browser.newContext();
   const page = await context.newPage();
-  await signUpWithOrganisation(page, 'Omar Operator', address(label), `Hub staff ${label} ${run}`);
+  await signUpWithOrganisation(
+    page,
+    'Omar Operator',
+    address(label),
+    `Playbook staff ${label} ${run}`,
+  );
   const actor = await actorOf(context);
   await makeOperator(actor.orgId);
   return { context, page, actor };

@@ -1,11 +1,11 @@
 /**
  * The identity screens, as server components. Route files under app/ only render these. Data comes
- * from @hub/core services with the request's actor; anything the actor cannot see is a 404 (not
+ * from @playbook/core services with the request's actor; anything the actor cannot see is a 404 (not
  * found, not forbidden, and the organisation directory rule).
  */
 import { notFound, redirect } from 'next/navigation';
-import { HubError, TERMS, type OrgRole } from '@hub/contracts';
-import { loadIndustries } from '@hub/contracts/data';
+import { PlaybookError, TERMS, type OrgRole } from '@playbook/contracts';
+import { loadIndustries } from '@playbook/contracts/data';
 import {
   appDatabase,
   getInvitationForPerson,
@@ -17,7 +17,7 @@ import {
   type GroupMemberStatus,
   type Invitation,
   type Member,
-} from '@hub/core';
+} from '@playbook/core';
 import {
   Badge,
   ButtonLink,
@@ -67,7 +67,7 @@ async function orNotFound<T>(read: Promise<T>): Promise<T> {
   try {
     return await read;
   } catch (error) {
-    if (error instanceof HubError && error.code === 'NOT_FOUND') notFound();
+    if (error instanceof PlaybookError && error.code === 'NOT_FOUND') notFound();
     throw error;
   }
 }
@@ -135,7 +135,7 @@ export async function InvitationScreen({ params }: { params: Promise<{ token: st
       <Panel className="space-y-4">
         <h1 className="text-2xl font-semibold tracking-tight text-ink">Join an organisation</h1>
         <p className="text-base text-ink-muted">
-          You have been invited to join an organisation on The Hub. Sign in, or create an account,
+          You have been invited to join an organisation on Playbook. Sign in, or create an account,
           with the email address the invitation was sent to.
         </p>
         <div className="flex flex-wrap gap-2">
@@ -153,7 +153,7 @@ export async function InvitationScreen({ params }: { params: Promise<{ token: st
     getInvitationForPerson({ kind: 'user', id: person.userId }, { invitationId: token }),
   ).catch((error: unknown) => {
     // A token that is not an invitation id at all is simply not found.
-    if (error instanceof HubError && error.code === 'VALIDATION_FAILED') notFound();
+    if (error instanceof PlaybookError && error.code === 'VALIDATION_FAILED') notFound();
     throw error;
   });
 
@@ -210,7 +210,7 @@ export async function NewOrganisationScreen() {
     <>
       <PageHeader
         title="New organisation"
-        description="Your company, fund or practice on The Hub. You will be its owner and can invite others."
+        description="Your company, fund or practice on Playbook. You will be its owner and can invite others."
       />
       <NewOrganisationForm industries={industryOptions()} />
     </>

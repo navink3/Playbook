@@ -405,7 +405,7 @@ function KindSettings({
         <Field
           id={`${id}-media`}
           label="Kinds of file allowed"
-          hint="Media types separated by commas, such as application/pdf, text/csv. Leave it empty to allow every kind the Hub accepts."
+          hint="Media types separated by commas, such as application/pdf, text/csv. Leave it empty to allow every kind Playbook accepts."
           issues={issuesAt(issues, `${path}/mediaTypes`)}
         >
           <Input

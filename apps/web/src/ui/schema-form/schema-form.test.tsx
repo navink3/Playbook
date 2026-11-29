@@ -6,10 +6,15 @@ import {
   FIELD_KINDS,
   type EntryTypeDefinition,
   type FieldDefinition,
-  type HubErrorShape,
+  type PlaybookErrorShape,
   type ValidationIssue,
-} from '@hub/contracts';
-import { loadBaseTypes, loadIndustries, loadTypeExamples, loadUnits } from '@hub/contracts/data';
+} from '@playbook/contracts';
+import {
+  loadBaseTypes,
+  loadIndustries,
+  loadTypeExamples,
+  loadUnits,
+} from '@playbook/contracts/data';
 import { SchemaForm, type RichTextEditorProps } from './schema-form';
 import { locateField, tidyData } from './values';
 import {
@@ -224,7 +229,7 @@ describe('SchemaForm', () => {
   });
 
   it('issues for fields the type does not have are listed in the summary', () => {
-    const error: HubErrorShape = {
+    const error: PlaybookErrorShape = {
       code: 'VALIDATION_FAILED',
       message: 'Some information is missing or not valid.',
       details: {

@@ -3,7 +3,12 @@
  * (createStepServices, over core services, as the run's actor); the runner wraps whichever it is
  * given with the run's limits: AI calls, cost and app calls (Limits).
  */
-import { DEFAULT_LIMITS, HubError, type AutomationSpec, type StepServices } from '@hub/contracts';
+import {
+  DEFAULT_LIMITS,
+  PlaybookError,
+  type AutomationSpec,
+  type StepServices,
+} from '@playbook/contracts';
 import { createFormulaEvaluator } from '../formulas/evaluate.js';
 
 /** A run's limits, with the defaults where the spec sets none. */
@@ -34,7 +39,7 @@ export interface RunUsage {
 }
 
 /** A limit of the run as a whole was reached: the run ends, whatever the step's error path says. */
-export class RunLimitReached extends HubError {
+export class RunLimitReached extends PlaybookError {
   readonly limit: keyof RunLimits;
   constructor(limit: keyof RunLimits, message: string) {
     super('LIMIT_REACHED', { message, details: { reason: 'run-limit', limit } });
@@ -46,7 +51,7 @@ export class RunLimitReached extends HubError {
 export function isRunLimit(error: unknown): error is RunLimitReached {
   return (
     error instanceof RunLimitReached ||
-    (error instanceof HubError &&
+    (error instanceof PlaybookError &&
       error.code === 'LIMIT_REACHED' &&
       (error.details as { reason?: string } | undefined)?.reason === 'run-limit')
   );
@@ -101,7 +106,7 @@ export function limitedServices(
 }
 
 function notInstalled(what: string): never {
-  throw new HubError('INTERNAL', {
+  throw new PlaybookError('INTERNAL', {
     message: `${what} is not available to automations yet.`,
   });
 }

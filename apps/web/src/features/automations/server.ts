@@ -2,11 +2,11 @@
  * What the automation screens need on the server beyond a single service call: the automation
  * being looked at, and the choices the step editor offers (where an automation can live, the
  * organisation's datasets, Company Brain facts, playbook entries, connected apps and their
- * tools, and its people). Everything goes through @hub/core and @hub/connectors services.
+ * tools, and its people). Everything goes through @playbook/core and @playbook/connectors services.
  */
 import { cache } from 'react';
-import { HubError, type Actor, type RiskClass } from '@hub/contracts';
-import { getConnectorDefinition, listConnections } from '@hub/connectors';
+import { PlaybookError, type Actor, type RiskClass } from '@playbook/contracts';
+import { getConnectorDefinition, listConnections } from '@playbook/connectors';
 import {
   appDatabase,
   getAutomation,
@@ -16,7 +16,7 @@ import {
   listMembers,
   listRepositories,
   type AutomationView,
-} from '@hub/core';
+} from '@playbook/core';
 import { requireOrganisation, type OrganisationContext } from '../identity/server';
 import { orNotFound, requireUuid } from '../repository/server';
 import { automationHref } from './links';
@@ -43,7 +43,7 @@ async function optional<T>(read: Promise<T>, fallback: T): Promise<T> {
     return await read;
   } catch (error) {
     if (
-      error instanceof HubError &&
+      error instanceof PlaybookError &&
       (error.code === 'NOT_FOUND' ||
         error.code === 'FORBIDDEN' ||
         error.code === 'AGENT_NOT_ALLOWED')

@@ -1,4 +1,4 @@
-/** @hub/ontology: Ontology engine: type registry, validation, units. */
+/** @playbook/ontology: Ontology engine: type registry, validation, units. */
 
 /** The type registry: type versions, units and industries held as data, with registration checks. */
 export { TypeRegistry, RESERVED_TYPE_PREFIX, type TypeRegistryInput } from './registry.js';

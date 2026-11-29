@@ -20,7 +20,7 @@ export interface TierSettings {
   maxTokens: number;
   /**
    * Whether a request the model declines is re-run on a fallback model chosen by the API
-   * (server-side fallback, `fallbacks: "default"`). Claude Haiku has no server-side fallback.
+   * (server-side fallback, `fallbacks: "default"`). The smallest model has no server-side fallback.
    */
   serverFallback: boolean;
 }

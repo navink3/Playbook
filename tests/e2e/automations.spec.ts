@@ -7,7 +7,7 @@
  * Runs are queued by the screens and taken to the end here by the worker's runner (the built-in
  * steps and step services, as apps/worker registers them), in this test process. Set-up the screens
  * do not cover (a colleague joining, automations for the later tests) is made through
- * @hub/core as the people signed in in each browser.
+ * @playbook/core as the people signed in in each browser.
  */
 import { createRequire } from 'node:module';
 import { test, type Browser, type BrowserContext, type Page } from '@playwright/test';
@@ -16,8 +16,8 @@ import {
   createRunner,
   createStepServices,
   type AnyStepExecutor,
-} from '@hub/automation';
-import { findBannedTerms, type Actor, type AutomationSpec } from '@hub/contracts';
+} from '@playbook/automation';
+import { findBannedTerms, type Actor, type AutomationSpec } from '@playbook/contracts';
 import {
   acceptInvitation,
   activateAutomation,
@@ -32,7 +32,7 @@ import {
   startRun,
   stopJobQueue,
   testRunAutomation,
-} from '@hub/core';
+} from '@playbook/core';
 import { actorOf, expect, run, signUpWithOrganisation, visit } from './history-fixtures.js';
 
 /** A unique address: Mailpit and the database are shared with other runs and other agents. */
@@ -696,7 +696,7 @@ test('Progress: live runs are counted and charted, and a goal is set without tou
         {
           id: 'count',
           kind: 'calculate',
-          // "Branch" is a word the Hub never uses on screen, but people may: their words are marked
+          // "Branch" is a word Playbook never uses on screen, but people may: their words are marked
           // as theirs.
           label: 'Invoices overdue per branch',
           config: { expression: 'inputs.overdue', outputKind: 'number' },

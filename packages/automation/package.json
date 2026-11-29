@@ -1,5 +1,5 @@
 {
-  "name": "@hub/automation",
+  "name": "@playbook/automation",
   "license": "UNLICENSED",
   "version": "1.0.0",
   "private": true,
@@ -15,17 +15,17 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@hub/connectors": "1.0.0",
-    "@hub/contracts": "1.0.0",
-    "@hub/core": "1.0.0",
-    "@hub/db": "1.0.0",
-    "@hub/ontology": "1.0.0",
+    "@playbook/connectors": "1.0.0",
+    "@playbook/contracts": "1.0.0",
+    "@playbook/core": "1.0.0",
+    "@playbook/db": "1.0.0",
+    "@playbook/ontology": "1.0.0",
     "ajv": "8.20.0",
     "ajv-formats": "3.0.1",
     "jsonata": "2.2.2"
   },
   "devDependencies": {
-    "@hub/ai": "1.0.0",
+    "@playbook/ai": "1.0.0",
     "@types/pg": "8.23.1",
     "pg": "8.23.1"
   }

@@ -18,7 +18,7 @@
  * A correct password clears the counts for that email; a password reset clears them too. An
  * address that is not known counts as one shared address (client-address.ts).
  *
- * Emails are limited too, so the Hub cannot be used to fill someone's inbox: three confirmation
+ * Emails are limited too, so Playbook cannot be used to fill someone's inbox: three confirmation
  * links, three reset links and three "you already have an account" emails an hour to one address;
  * and, while EMAIL_VERIFICATION is required (each new account is sent a link), SIGN_UPS_PER_HOUR
  * new accounts an hour from one visitor's address (10 unless set).

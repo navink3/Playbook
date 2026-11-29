@@ -4,8 +4,8 @@
  * hold, because a fork starts at a release whose earlier versions it never receives.
  */
 import { sql } from 'drizzle-orm';
-import type { Commit, CommitBody, EntryObject, TreeObject } from '@hub/contracts';
-import type { Transaction } from '@hub/db';
+import type { Commit, CommitBody, EntryObject, TreeObject } from '@playbook/contracts';
+import type { Transaction } from '@playbook/db';
 import { readCommit, readCommitRows, toCommit } from '../commits/commits.js';
 import { notFound } from '../objects/issues.js';
 import { readEntryObjects, readObjectRows, readTreeObject } from '../objects/object-store.js';

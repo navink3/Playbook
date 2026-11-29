@@ -28,7 +28,7 @@ import {
   type ResolvedSource,
   type SourceRef,
   type UnitsRegistry,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 import { AiBadge, BasisBadge } from '../primitives/badge';
 import { cn } from '../cn';
 import {
@@ -281,13 +281,13 @@ export function SourceItem({ source }: { source: ResolvedSource }) {
 }
 
 function defaultActorName(actor: Actor): string {
-  if (actor.kind === 'system') return 'The Hub';
+  if (actor.kind === 'system') return 'Playbook';
   if (actor.kind === 'agent') return TERMS.agent.label;
   return 'A member of your organisation';
 }
 
 function describeActor(actor: Actor, name: (actor: Actor) => string): string {
-  if (actor.kind === 'system') return 'The Hub';
+  if (actor.kind === 'system') return 'Playbook';
   if (actor.kind === 'agent' && actor.onBehalfOf)
     return `${name(actor)} (${TERMS.agent.label} working for ${name({
       kind: 'user',

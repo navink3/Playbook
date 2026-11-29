@@ -5,8 +5,13 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AGENT_FORBIDDEN, validationError, type Actor, type EntryProvenance } from '@hub/contracts';
-import { schema, withActor, type Transaction } from '@hub/db';
+import {
+  AGENT_FORBIDDEN,
+  validationError,
+  type Actor,
+  type EntryProvenance,
+} from '@playbook/contracts';
+import { schema, withActor, type Transaction } from '@playbook/db';
 import {
   authorize,
   can,
@@ -16,7 +21,7 @@ import {
   principalFor,
   type AccessResource,
 } from '../src/index.js';
-import { createHarness, expectHubError, type Harness } from './fixtures.js';
+import { createHarness, expectPlaybookError, type Harness } from './fixtures.js';
 
 interface RepositoryResource extends AccessResource {
   repositoryKind: 'knowledge' | 'brain' | 'industry';
@@ -240,7 +245,10 @@ describe('defineService', () => {
       const entryId = randomUUID();
       const input: Record<string, unknown> = { repositoryId: brainRepository, entryId };
       if (attempt.provenance) input.provenance = attempt.provenance(entryId);
-      const error = await expectHubError(saveBrainNote(h.db, editorA, input), 'VALIDATION_FAILED');
+      const error = await expectPlaybookError(
+        saveBrainNote(h.db, editorA, input),
+        'VALIDATION_FAILED',
+      );
       const fields = (error.details?.issues ?? []).map((i) => i.field);
       expect(fields, attempt.label).toContain(attempt.field);
       expect(await count('objects', brainRepository), attempt.label).toBe(0);
@@ -285,7 +293,7 @@ describe('defineService', () => {
 
     // The person it acts for: an editor-ceiling agent acting for a viewer is a viewer.
     const forViewer: Actor = { kind: 'agent', id: agentId, orgId: orgA, onBehalfOf: viewerA.id };
-    await expectHubError(
+    await expectPlaybookError(
       createDraft(h.db, forViewer, { repositoryId: privateRepository }),
       'FORBIDDEN',
     );
@@ -307,7 +315,7 @@ describe('defineService', () => {
       orgId: orgA,
       onBehalfOf: ownerA.id,
     };
-    await expectHubError(
+    await expectPlaybookError(
       createDraft(h.db, lowCeiling, { repositoryId: privateRepository }),
       'FORBIDDEN',
     );
@@ -315,7 +323,7 @@ describe('defineService', () => {
     // AGENT_FORBIDDEN, whatever the ceiling and the person.
     const strongId = await h.createAgent(orgA, ownerA.id, 'approver');
     const strong: Actor = { kind: 'agent', id: strongId, orgId: orgA, onBehalfOf: ownerA.id };
-    await expectHubError(
+    await expectPlaybookError(
       createRelease(h.db, strong, { repositoryId: privateRepository }),
       'AGENT_NOT_ALLOWED',
     );
@@ -331,7 +339,7 @@ describe('defineService', () => {
     });
 
     // Its token scopes.
-    await expectHubError(
+    await expectPlaybookError(
       createDraft(h.db, agent, { repositoryId: privateRepository }, { tokenScopes: ['read'] }),
       'FORBIDDEN',
     );
@@ -339,12 +347,12 @@ describe('defineService', () => {
     // A disabled agent, or one acting for someone outside the organisation, sees nothing.
     const disabledId = await h.createAgent(orgA, ownerA.id, 'editor', { disabled: true });
     const disabled: Actor = { kind: 'agent', id: disabledId, orgId: orgA, onBehalfOf: editorA.id };
-    await expectHubError(
+    await expectPlaybookError(
       createDraft(h.db, disabled, { repositoryId: privateRepository }),
       'NOT_FOUND',
     );
     const forOutsider: Actor = { kind: 'agent', id: agentId, orgId: orgA, onBehalfOf: ownerB.id };
-    await expectHubError(
+    await expectPlaybookError(
       createDraft(h.db, forOutsider, { repositoryId: privateRepository }),
       'NOT_FOUND',
     );
@@ -353,13 +361,13 @@ describe('defineService', () => {
 
   it('a denied action is in the audit log after its transaction rolled back', async () => {
     const before = await count('refs', privateRepository);
-    const error = await expectHubError(
+    const error = await expectPlaybookError(
       createDraft(h.db, viewerA, { repositoryId: privateRepository }),
       'FORBIDDEN',
     );
     expect(error.details).toBeUndefined();
     // The editor's draft is written, then the release check fails: the draft is rolled back.
-    await expectHubError(
+    await expectPlaybookError(
       draftThenRelease(h.db, editorA, { repositoryId: privateRepository }),
       'FORBIDDEN',
     );
@@ -385,21 +393,24 @@ describe('defineService', () => {
 
   it('another organisation’s private resource gives NOT_FOUND, never FORBIDDEN', async () => {
     for (const repositoryId of [privateRepository, brainRepository]) {
-      await expectHubError(viewRepository(h.db, ownerB, { repositoryId }), 'NOT_FOUND');
-      await expectHubError(updateSettings(h.db, ownerB, { repositoryId }), 'NOT_FOUND');
-      await expectHubError(createDraft(h.db, ownerB, { repositoryId }), 'NOT_FOUND');
-      await expectHubError(
+      await expectPlaybookError(viewRepository(h.db, ownerB, { repositoryId }), 'NOT_FOUND');
+      await expectPlaybookError(updateSettings(h.db, ownerB, { repositoryId }), 'NOT_FOUND');
+      await expectPlaybookError(createDraft(h.db, ownerB, { repositoryId }), 'NOT_FOUND');
+      await expectPlaybookError(
         saveBrainNote(h.db, ownerB, { repositoryId, entryId: randomUUID() }),
         'NOT_FOUND',
       );
     }
     // A repository that does not exist looks the same.
-    await expectHubError(viewRepository(h.db, ownerB, { repositoryId: randomUUID() }), 'NOT_FOUND');
+    await expectPlaybookError(
+      viewRepository(h.db, ownerB, { repositoryId: randomUUID() }),
+      'NOT_FOUND',
+    );
     // A public one is visible: reading works, and changing it is forbidden.
     expect(await viewRepository(h.db, ownerB, { repositoryId: publicRepository })).toBe(
       publicRepository,
     );
-    await expectHubError(
+    await expectPlaybookError(
       updateSettings(h.db, ownerB, { repositoryId: publicRepository }),
       'FORBIDDEN',
     );
@@ -440,13 +451,13 @@ describe('defineService', () => {
   });
 
   it('validates input before anything else, listing every issue with its field path', async () => {
-    const error = await expectHubError(
+    const error = await expectPlaybookError(
       viewRepository(h.db, viewerA, { repositoryId: 'not-an-id', colour: 'blue' }),
       'VALIDATION_FAILED',
     );
     const fields = (error.details?.issues ?? []).map((i) => i.field).sort();
     expect(fields).toEqual(['/colour', '/repositoryId']);
-    await expectHubError(createDraft(h.db, viewerA, {}), 'VALIDATION_FAILED');
+    await expectPlaybookError(createDraft(h.db, viewerA, {}), 'VALIDATION_FAILED');
     const rows = (await h.auditRows({ actorId: viewerA.id })).filter((r) => r.result === 'failed');
     expect(rows.length).toBeGreaterThanOrEqual(2);
     expect(createDraft.action).toBe('draft.create');
@@ -465,7 +476,7 @@ describe('defineService', () => {
       },
     });
     const before = await count('refs', publicRepository);
-    await expectHubError(broken(h.db, ownerA, { repositoryId: publicRepository }), 'INTERNAL');
+    await expectPlaybookError(broken(h.db, ownerA, { repositoryId: publicRepository }), 'INTERNAL');
     expect(await count('refs', publicRepository)).toBe(before);
     const [row] = await h.owner
       .query<{ result: string }>(

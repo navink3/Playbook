@@ -14,7 +14,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import {
-  HubError,
+  PlaybookError,
   STATUS_LABELS,
   validationError,
   type Actor,
@@ -22,10 +22,10 @@ import {
   type Entry,
   type EntryTypeDefinition,
   type SourceRef,
-} from '@hub/contracts';
-import type { Database } from '@hub/db';
-import { validateEntry, type TypeRegistry } from '@hub/ontology';
-import { entryTitle } from '@hub/vcs';
+} from '@playbook/contracts';
+import type { Database } from '@playbook/db';
+import { validateEntry, type TypeRegistry } from '@playbook/ontology';
+import { entryTitle } from '@playbook/vcs';
 import { aiGateway } from '../ai-gateway/index.js';
 import { proposedDataSchema } from '../authoring/extract.js';
 import { createChangeRequest } from '../change-requests/index.js';
@@ -521,7 +521,7 @@ export async function proposeCustomisations(
   );
   const built = await buildCustomisations(prepared, result.output, result.sources);
   if (built.customisations.length === 0)
-    throw new HubError('AI_OUTPUT_INVALID', {
+    throw new PlaybookError('AI_OUTPUT_INVALID', {
       message:
         'The AI proposed nothing that could be used: every customisation needs a source and valid values. Nothing was changed.',
     });

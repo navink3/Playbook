@@ -3,8 +3,8 @@
  * organization_limits; a missing row (or one the reader cannot see) means the defaults.
  */
 import { eq, sql } from 'drizzle-orm';
-import { DEFAULT_LIMITS } from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
+import { DEFAULT_LIMITS } from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
 import { setting } from './environment.js';
 import type { OrganisationLimits, PlatformStatus } from './types.js';
 

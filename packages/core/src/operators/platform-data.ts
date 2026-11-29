@@ -1,6 +1,6 @@
 /**
  * Platform data operators publish (metamodel types and units are data; connector connector
- * definitions are data): entry types and type versions through @hub/ontology's registerType, units
+ * definitions are data): entry types and type versions through @playbook/ontology's registerType, units
  * in the units registry, and connector definitions checked against the connector definition schema.
  * Everything published is used at once with no deploy: the repository services' registry is keyed
  * by a fingerprint of the stored rows and the catalogue reads the table. Industries are maintained
@@ -18,11 +18,11 @@ import {
   type TypeStatus,
   type UnitsRegistry,
   type ValidationIssue,
-} from '@hub/contracts';
-import { loadSchemas } from '@hub/contracts/data';
-import { schema, withActor, type Database } from '@hub/db';
-import { RESERVED_TYPE_PREFIX, mapAjvErrors, registerTypeInTransaction } from '@hub/ontology';
-import type { Actor } from '@hub/contracts';
+} from '@playbook/contracts';
+import { loadSchemas } from '@playbook/contracts/data';
+import { schema, withActor, type Database } from '@playbook/db';
+import { RESERVED_TYPE_PREFIX, mapAjvErrors, registerTypeInTransaction } from '@playbook/ontology';
+import type { Actor } from '@playbook/contracts';
 import { defineService } from '../service/index.js';
 import { recordPlatformAudit, type PlatformResource } from './access.js';
 import { UNPUBLISHABLE_CONNECTOR_IDS, connectorSettingIssues } from './connector-settings.js';
@@ -339,7 +339,7 @@ function validateConnectorSchema() {
  * Every reason a connector definition is not valid: the connector definition schema (with the
  * metamodel field rules for tool inputs and outputs), unique tool ids, a base address for tools
  * that send web requests, and OAuth settings named after the app. The same checks as
- * @hub/connectors' checkConnectorDefinition, which core cannot import.
+ * @playbook/connectors' checkConnectorDefinition, which core cannot import.
  */
 export function connectorDefinitionIssues(definition: unknown): ValidationIssue[] {
   const validate = validateConnectorSchema();
@@ -508,7 +508,7 @@ export async function listConnectorDefinitionVersions(
  * publishConnectorDefinition). Checked against the connector definition schema first; the version
  * must be higher than every stored version of the app, since connections keep the version they were
  * made with and a published version never changes. It appears in the catalogue at once. The
- * built-in test app comes with the Hub and is never published here, and the platform audit row
+ * built-in test app comes with Playbook and is never published here, and the platform audit row
  * holds the whole definition, so the log shows exactly what was published.
  */
 export const publishConnectorDefinition = defineService<
@@ -540,7 +540,7 @@ export const publishConnectorDefinition = defineService<
           field: '/id',
           code: 'invalid',
           message:
-            'Id: The built-in test app comes with the Hub and cannot be published here. Choose another id.',
+            'Id: The built-in test app comes with Playbook and cannot be published here. Choose another id.',
         },
       ]);
     const issues = connectorDefinitionIssues(input);

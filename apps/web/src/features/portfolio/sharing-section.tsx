@@ -1,7 +1,7 @@
 /**
  * The member's sharing choices: a small section on /settings/portfolios where an organisation
  * chooses which metric values from its Company Brain to share with the owner of each portfolio it
- * belongs to, and stops sharing them. A server component; every read goes through @hub/core.
+ * belongs to, and stops sharing them. A server component; every read goes through @playbook/core.
  */
 import {
   appDatabase,
@@ -10,8 +10,8 @@ import {
   listSharedMetrics,
   listUnits,
   type MetricChoice,
-} from '@hub/core';
-import type { UnitsRegistry } from '@hub/contracts';
+} from '@playbook/core';
+import type { UnitsRegistry } from '@playbook/contracts';
 import {
   ButtonLink,
   DataTable,

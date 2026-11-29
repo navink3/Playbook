@@ -4,7 +4,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
-import { schema, withActor } from '@hub/db';
+import { schema, withActor } from '@playbook/db';
 import {
   addShare,
   applyUpdate,
@@ -19,7 +19,7 @@ import {
   previewUpdate,
   setVisibility,
 } from '../src/index.js';
-import { expectHubError } from './fixtures.js';
+import { expectPlaybookError } from './fixtures.js';
 import {
   contentCounts,
   customise,
@@ -91,14 +91,14 @@ describe('forks and updates from source', () => {
     expect((await contentCounts(h, forked.id)).commits).toBe(1);
 
     // Licence acceptance, receiving rights, and a release to fork from are all required.
-    await expectHubError(
+    await expectPlaybookError(
       forkRepository(h.db, h.outside.editor, {
         repositoryId: source.repository.id,
         releaseId: source.r10.id,
       }),
       'LICENCE_NOT_ACCEPTED',
     );
-    await expectHubError(fork(h, source, h.outside.viewer), 'FORBIDDEN');
+    await expectPlaybookError(fork(h, source, h.outside.viewer), 'FORBIDDEN');
   });
 
   it('Non-overlapping source changes apply cleanly and keep every customisation', async () => {
@@ -232,7 +232,7 @@ describe('forks and updates from source', () => {
     };
 
     // No resolutions: refused, listing both overlaps.
-    const none = await expectHubError(
+    const none = await expectPlaybookError(
       applyUpdate(h.db, h.outside.editor, {
         repositoryId: forked.id,
         updateId: preview.updateId,
@@ -244,7 +244,7 @@ describe('forks and updates from source', () => {
     await unchanged();
 
     // One of two resolved: still refused, listing the other.
-    const one = await expectHubError(
+    const one = await expectPlaybookError(
       applyUpdate(h.db, h.outside.editor, {
         repositoryId: forked.id,
         updateId: preview.updateId,
@@ -283,16 +283,16 @@ describe('forks and updates from source', () => {
     const owner = h.org.owner;
     const repositoryId = forked.id;
 
-    await expectHubError(getRepository(h.db, owner, { repositoryId }), 'NOT_FOUND');
-    await expectHubError(listEntries(h.db, owner, { repositoryId }), 'NOT_FOUND');
-    await expectHubError(listVersions(h.db, owner, { repositoryId }), 'NOT_FOUND');
-    await expectHubError(
+    await expectPlaybookError(getRepository(h.db, owner, { repositoryId }), 'NOT_FOUND');
+    await expectPlaybookError(listEntries(h.db, owner, { repositoryId }), 'NOT_FOUND');
+    await expectPlaybookError(listVersions(h.db, owner, { repositoryId }), 'NOT_FOUND');
+    await expectPlaybookError(
       getEntry(h.db, owner, { repositoryId, entryId: source.ids.p }),
       'NOT_FOUND',
     );
-    await expectHubError(getForkSource(h.db, owner, { repositoryId }), 'NOT_FOUND');
-    await expectHubError(listForkUpdates(h.db, owner, { repositoryId }), 'NOT_FOUND');
-    await expectHubError(previewUpdate(h.db, owner, { repositoryId }), 'NOT_FOUND');
+    await expectPlaybookError(getForkSource(h.db, owner, { repositoryId }), 'NOT_FOUND');
+    await expectPlaybookError(listForkUpdates(h.db, owner, { repositoryId }), 'NOT_FOUND');
+    await expectPlaybookError(previewUpdate(h.db, owner, { repositoryId }), 'NOT_FOUND');
 
     // Not a row of the fork's content, history or records reaches the source's owner.
     const seen = await withActor(h.db, owner, async (tx) => ({
@@ -334,7 +334,7 @@ describe('forks and updates from source', () => {
         updatedAt: expect.any(String),
       },
     ]);
-    await expectHubError(
+    await expectPlaybookError(
       listAdoptions(h.db, h.outside.owner, { repositoryId: source.repository.id }),
       'NOT_FOUND',
     );
@@ -369,11 +369,11 @@ describe('forks and updates from source', () => {
       currentReleaseId: source.r10.id,
     });
     expect(where.accessRevokedAt).not.toBeNull();
-    await expectHubError(
+    await expectPlaybookError(
       previewUpdate(h.db, h.outside.editor, { repositoryId: forked.id }),
       'SOURCE_ACCESS_REVOKED',
     );
-    await expectHubError(
+    await expectPlaybookError(
       applyUpdate(h.db, h.outside.editor, {
         repositoryId: forked.id,
         updateId: offered.pendingUpdateId!,
@@ -403,17 +403,17 @@ describe('forks and updates from source', () => {
     });
     const ofShared = await fork(h, shared);
     for (const visibility of ['public', 'shared'] as const)
-      await expectHubError(
+      await expectPlaybookError(
         setVisibility(h.db, h.outside.owner, { repositoryId: ofShared.id, visibility }),
         'VISIBILITY_NOT_ALLOWED',
       );
 
     // Private: only its own organisation can fork it, and that fork can never be public either.
     const secret = await publishSource(h, { visibility: 'private', name: 'Private playbook' });
-    await expectHubError(fork(h, secret), 'NOT_FOUND');
+    await expectPlaybookError(fork(h, secret), 'NOT_FOUND');
     const ofPrivate = await fork(h, secret, h.org.editor);
     expect(ofPrivate.visibility).toBe('private');
-    await expectHubError(
+    await expectPlaybookError(
       setVisibility(h.db, h.org.owner, { repositoryId: ofPrivate.id, visibility: 'public' }),
       'VISIBILITY_NOT_ALLOWED',
     );

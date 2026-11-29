@@ -1,5 +1,5 @@
 /**
- * Errors. One shape everywhere: services throw HubError; the API, MCP and screens show it. Messages
+ * Errors. One shape everywhere: services throw PlaybookError; the API, MCP and screens show it. Messages
  * are plain language, written for an executive, and never contain another organisation's data.
  */
 
@@ -122,7 +122,7 @@ export interface ValidationIssue {
 }
 
 /** The wire and service shape of every error. */
-export interface HubErrorShape {
+export interface PlaybookErrorShape {
   code: ErrorCode;
   message: string;
   /** For single-field errors. */
@@ -130,21 +130,21 @@ export interface HubErrorShape {
   details?: { issues?: ValidationIssue[]; conflicts?: unknown[]; [key: string]: unknown };
 }
 
-export class HubError extends Error implements HubErrorShape {
+export class PlaybookError extends Error implements PlaybookErrorShape {
   readonly code: ErrorCode;
   readonly field?: string;
-  readonly details?: HubErrorShape['details'];
+  readonly details?: PlaybookErrorShape['details'];
   constructor(
     code: ErrorCode,
     opts: {
       message?: string;
       field?: string;
-      details?: HubErrorShape['details'];
+      details?: PlaybookErrorShape['details'];
       cause?: unknown;
     } = {},
   ) {
     super(opts.message ?? ERROR_CODES[code].message, { cause: opts.cause });
-    this.name = 'HubError';
+    this.name = 'PlaybookError';
     this.code = code;
     if (opts.field !== undefined) this.field = opts.field;
     if (opts.details !== undefined) this.details = opts.details;
@@ -152,17 +152,17 @@ export class HubError extends Error implements HubErrorShape {
   get status(): number {
     return ERROR_CODES[this.code].status;
   }
-  toJSON(): HubErrorShape {
-    const out: HubErrorShape = { code: this.code, message: this.message };
+  toJSON(): PlaybookErrorShape {
+    const out: PlaybookErrorShape = { code: this.code, message: this.message };
     if (this.field !== undefined) out.field = this.field;
     if (this.details !== undefined) out.details = this.details;
     return out;
   }
 }
 
-export function validationError(issues: ValidationIssue[]): HubError {
+export function validationError(issues: ValidationIssue[]): PlaybookError {
   const first = issues[0];
-  return new HubError('VALIDATION_FAILED', {
+  return new PlaybookError('VALIDATION_FAILED', {
     ...(issues.length === 1 && first ? { field: first.field } : {}),
     details: { issues },
   });

@@ -9,7 +9,7 @@ import { expect as baseExpect, type Page } from '@playwright/test';
 const expect = baseExpect.configure({ timeout: 60_000 });
 const MAILPIT = 'http://localhost:8025';
 
-/** The newest confirmation link emailed to an address, as a path inside the Hub. */
+/** The newest confirmation link emailed to an address, as a path inside Playbook. */
 export async function confirmationPath(page: Page, to: string): Promise<string> {
   let link: string | undefined;
   await expect

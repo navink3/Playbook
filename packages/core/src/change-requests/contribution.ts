@@ -21,7 +21,7 @@ import { and, eq, inArray } from 'drizzle-orm';
 import {
   COMPANY_SOURCE_KINDS,
   DEFAULT_BASIS,
-  HubError,
+  PlaybookError,
   validationError,
   type Actor,
   type CommitBody,
@@ -32,9 +32,9 @@ import {
   type SourceRef,
   type TreeObject,
   type ValidationIssue,
-} from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
-import { isAllowedIn, validateEntry, type TypeRegistry } from '@hub/ontology';
+} from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
+import { isAllowedIn, validateEntry, type TypeRegistry } from '@playbook/ontology';
 import {
   compareTrees,
   describeChanges,
@@ -44,7 +44,7 @@ import {
   hashTree,
   readVersion,
   type Version,
-} from '@hub/vcs';
+} from '@playbook/vcs';
 import {
   entryProvenanceOf,
   isCompanyPrivateEntry,
@@ -409,10 +409,10 @@ export async function buildContribution(
         .where(and(eq(rel.id, releaseId), eq(rel.repositoryId, source.id)))
         .limit(1)
     : [];
-  if (!release) throw new HubError('SOURCE_ACCESS_REVOKED');
+  if (!release) throw new PlaybookError('SOURCE_ACCESS_REVOKED');
   const base: Version = await readVersion(tx, source.id, release.commitId);
   const forkHead = await refHead(tx, fork.id, 'main');
-  if (!forkHead) throw new HubError('NOT_FOUND');
+  if (!forkHead) throw new PlaybookError('NOT_FOUND');
   const forkVersion = await readVersion(tx, fork.id, forkHead);
 
   const baseEntries = base.tree.entries;
@@ -669,7 +669,7 @@ export async function assertTextSendable(
   );
   const hits = scanner.scan('', texts);
   if (hits.length > 0)
-    throw new HubError('CONTRIBUTION_CONTAINS_PRIVATE', {
+    throw new PlaybookError('CONTRIBUTION_CONTAINS_PRIVATE', {
       details: {
         issues: hits.map((h) => ({
           field: h.fieldPath,
@@ -695,7 +695,9 @@ export function assertSendable(built: BuiltContribution): void {
     }));
   const company = blocked.filter((b) => b.kind !== 'invalid');
   if (company.length > 0)
-    throw new HubError('CONTRIBUTION_CONTAINS_PRIVATE', { details: { issues: issues(company) } });
+    throw new PlaybookError('CONTRIBUTION_CONTAINS_PRIVATE', {
+      details: { issues: issues(company) },
+    });
   if (blocked.length > 0) throw validationError(issues(blocked));
   if (entries.length === 0)
     throw validationError([
@@ -711,7 +713,7 @@ export function assertSendable(built: BuiltContribution): void {
  * Writes a built contribution into the source repository: its new entry objects, its tree and a
  * contribution version on top of the release. Runs under contribution.deliver, whose row-level
  * security allows inserting unpublished, knowledge-only objects and versions in the source but
- * not reading them back, so rows are written directly (with the identities @hub/vcs computes)
+ * not reading them back, so rows are written directly (with the identities @playbook/vcs computes)
  * rather than through the object store, which reads what it writes.
  */
 export async function storeContribution(

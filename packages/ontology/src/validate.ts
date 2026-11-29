@@ -5,7 +5,7 @@ import {
   type FieldDefinition,
   type TypeRef,
   type ValidationIssue,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 import { escapeSegment, issueMessage, makeIssue, mapAjvErrors } from './issues.js';
 import type { TypeRegistry } from './registry.js';
 

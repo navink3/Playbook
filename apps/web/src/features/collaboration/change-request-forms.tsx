@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { TERMS } from '@hub/contracts';
+import { TERMS } from '@playbook/contracts';
 import {
   Button,
   Field,

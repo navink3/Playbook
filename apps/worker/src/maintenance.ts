@@ -3,8 +3,8 @@
  * limit counts that have expired. Runs once when the worker starts, then every hour. A failure is
  * logged and tried again the next hour; it never stops the automation queues.
  */
-import type { appDatabase } from '@hub/core';
-import { AUDIT_COPY_INTERVAL_MS, copyAllAuditRows, sweepLimits } from '@hub/core';
+import type { appDatabase } from '@playbook/core';
+import { AUDIT_COPY_INTERVAL_MS, copyAllAuditRows, sweepLimits } from '@playbook/core';
 
 type Database = ReturnType<typeof appDatabase>;
 
@@ -24,7 +24,8 @@ export interface Maintenance {
 export function startMaintenance(db: Database, options: MaintenanceOptions = {}): Maintenance {
   const log = options.log ?? ((message: string) => console.log(message));
   const auditUrl = options.auditUrl ?? process.env.DATABASE_AUDIT_URL?.trim();
-  if (!auditUrl) log('Hub worker: DATABASE_AUDIT_URL is not set, so the audit log is not copied.');
+  if (!auditUrl)
+    log('Playbook worker: DATABASE_AUDIT_URL is not set, so the audit log is not copied.');
   let running: Promise<void> | undefined;
 
   async function round(): Promise<void> {
@@ -33,15 +34,17 @@ export function startMaintenance(db: Database, options: MaintenanceOptions = {})
         const copies = await copyAllAuditRows({ auditUrl });
         if (copies.length > 0) {
           const rows = copies.reduce((n, c) => n + c.rows, 0);
-          log(`Hub worker: copied ${rows} audit rows (to id ${copies.at(-1)!.lastId}).`);
+          log(`Playbook worker: copied ${rows} audit rows (to id ${copies.at(-1)!.lastId}).`);
         }
       } catch (error) {
-        log(`Hub worker: the audit log copy failed, and will be tried again: ${String(error)}`);
+        log(
+          `Playbook worker: the audit log copy failed, and will be tried again: ${String(error)}`,
+        );
       }
     try {
       await sweepLimits(Date.now(), db);
     } catch (error) {
-      log(`Hub worker: removing expired limit counts failed: ${String(error)}`);
+      log(`Playbook worker: removing expired limit counts failed: ${String(error)}`);
     }
   }
 

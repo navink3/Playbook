@@ -26,9 +26,9 @@ import {
   NOTIFIABLE_EVENTS,
   NOTIFICATION_EVENT_LABELS,
 } from '../src/index.js';
-import { findBannedTerms } from '@hub/contracts';
+import { findBannedTerms } from '@playbook/contracts';
 import { principle } from './change-requests-fixtures.js';
-import { expectHubError } from './fixtures.js';
+import { expectPlaybookError } from './fixtures.js';
 import { createNotificationHarness, type NotificationHarness } from './notifications-fixtures.js';
 
 let h: NotificationHarness;
@@ -130,14 +130,14 @@ describe('notification rules', () => {
     expect(rest.items.map((n) => n.title)).toEqual([`Update available: ${repository.name} 1.1`]);
     expect(rest.nextCursor).toBeUndefined();
     expect(first.unread).toBe(3);
-    await expectHubError(
+    await expectPlaybookError(
       listNotifications(h.db, person, { cursor: 'not-a-cursor' }),
       'VALIDATION_FAILED',
     );
 
     // Someone else's notification is not found; one's own is marked read once.
     const mine = first.items[0]!;
-    await expectHubError(
+    await expectPlaybookError(
       markNotificationRead(h.db, h.third.owner, { notificationId: mine.id }),
       'NOT_FOUND',
     );
@@ -153,7 +153,7 @@ describe('notification rules', () => {
     await h.addMember(h.bystander.id, person.id, 'viewer');
     const elsewhere = { ...person, orgId: h.bystander.id };
     expect((await listNotifications(h.db, elsewhere, {})).items).toEqual([]);
-    await expectHubError(
+    await expectPlaybookError(
       markNotificationRead(h.db, elsewhere, { notificationId: mine.id }),
       'NOT_FOUND',
     );
@@ -184,7 +184,7 @@ describe('notification rules', () => {
       channel: 'email',
       enabled: false,
     });
-    await expectHubError(
+    await expectPlaybookError(
       updateNotificationPreferences(h.db, h.third.viewer, {
         preferences: [{ event: 'dataset.updated', channel: 'email', enabled: true }],
       }),
@@ -193,7 +193,7 @@ describe('notification rules', () => {
 
     // AI agents do not manage anyone's notifications.
     const agent = await h.agentFor(h.third.editor);
-    await expectHubError(listNotifications(h.db, agent, {}), 'AGENT_NOT_ALLOWED');
+    await expectPlaybookError(listNotifications(h.db, agent, {}), 'AGENT_NOT_ALLOWED');
     expect(forkId).toBeDefined();
   });
 
@@ -208,12 +208,12 @@ describe('notification rules', () => {
     expect(await status()).toEqual({ repositoryId: repository.id, watching: false });
 
     const secret = await h.newRepository(h.org.owner, { name: 'Private margins' });
-    await expectHubError(
+    await expectPlaybookError(
       watchRepository(h.db, h.bystander.viewer, { repositoryId: secret.id }),
       'NOT_FOUND',
     );
     const agent = await h.agentFor(h.org.editor);
-    await expectHubError(
+    await expectPlaybookError(
       watchRepository(h.db, agent, { repositoryId: secret.id }),
       'AGENT_NOT_ALLOWED',
     );

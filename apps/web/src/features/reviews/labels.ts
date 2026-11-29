@@ -1,7 +1,7 @@
 /**
  * Words for ratings and reviews. Product text: British English, no banned term.
  */
-import type { WhyNoReview } from '@hub/core';
+import type { WhyNoReview } from '@playbook/core';
 
 /** The Reviews screen of a playbook. */
 export function reviewsPath(repositoryId: string): string {

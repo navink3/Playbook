@@ -11,7 +11,7 @@
  * a source update that changes an entry it is based on (returnAutomationsToDraft, called by
  * core/forks). The job queue's schedule is brought into line after every state change.
  *
- * Every spec is checked with the automation spec validator (@hub/automation/validate) before it is
+ * Every spec is checked with the automation spec validator (@playbook/automation/validate) before it is
  * stored, and again before it is tested, approved or switched on, so it is never stored or run with
  * a problem the safety rules find.
  */
@@ -19,23 +19,23 @@ import { randomUUID } from 'node:crypto';
 import { and, desc, eq } from 'drizzle-orm';
 import {
   AUTOMATION_STATES,
-  HubError,
+  PlaybookError,
   type Actor,
   type AutomationSpec,
   type AutomationState,
   type Entry,
   type InvalidationReason,
   type RepositoryKind,
-} from '@hub/contracts';
-import { schema, type Database, type Transaction } from '@hub/db';
-import { entryHistory, readEntryAt } from '@hub/vcs';
+} from '@playbook/contracts';
+import { schema, type Database, type Transaction } from '@playbook/db';
+import { entryHistory, readEntryAt } from '@playbook/vcs';
 import {
   specInvalidError,
   validateSpecAsActor,
   validationResultForApi,
-} from '@hub/automation/validate';
-import { loadToolAccess } from '@hub/automation/validate/tools';
-import { explain, explanationForApi } from '@hub/automation/explain';
+} from '@playbook/automation/validate';
+import { loadToolAccess } from '@playbook/automation/validate/tools';
+import { explain, explanationForApi } from '@playbook/automation/explain';
 import type { ProvenanceInput } from '../repositories/index.js';
 import { registryFor } from '../repositories/index.js';
 import {
@@ -108,15 +108,15 @@ async function requireValid(
   return spec as AutomationSpec;
 }
 
-function retired(): HubError {
-  return new HubError('AUTOMATION_NOT_APPROVED', {
+function retired(): PlaybookError {
+  return new PlaybookError('AUTOMATION_NOT_APPROVED', {
     message: 'This automation has been retired. Create a new one instead.',
   });
 }
 
 /** A step of the life cycle that does not fit the automation's state now. */
-function notInState(message: string): HubError {
-  return new HubError('CONFLICT_STALE', { message });
+function notInState(message: string): PlaybookError {
+  return new PlaybookError('CONFLICT_STALE', { message });
 }
 
 async function updateRow(
@@ -523,7 +523,7 @@ const updateFor = perDatabase((db) =>
         return { automation: await automationViewOf(tx, row, current), from: before.state };
       }
       const repository = await readRepositoryRow(tx, before.repositoryId);
-      if (!repository) throw new HubError('NOT_FOUND');
+      if (!repository) throw new PlaybookError('NOT_FOUND');
       const entry: Entry = current.entry
         ? { ...current.entry, data: { ...current.entry.data, spec } }
         : {
@@ -622,7 +622,7 @@ const detailsFor = defineService<UpdateAutomationInput, LifecycleResource, Chang
     if (name === before.name && name === entry.data.name && description === oldDescription)
       return { automation: await automationViewOf(tx, before, current) };
     const repository = await readRepositoryRow(tx, before.repositoryId);
-    if (!repository) throw new HubError('NOT_FOUND');
+    if (!repository) throw new PlaybookError('NOT_FOUND');
     // The workflow itself is not touched, so its test run and approval stand: the name and
     // description are labels people read, not something a run does.
     const { description: _dropped, ...rest } = entry.data;
@@ -709,7 +709,8 @@ const recordTestRun = defineService<
   act: async ({ tx, input, resource }) => {
     const row = resource.row;
     const run = await readRunRow(tx, input.runId);
-    if (!run || run.automationId !== row.id || run.mode !== 'test') throw new HubError('NOT_FOUND');
+    if (!run || run.automationId !== row.id || run.mode !== 'test')
+      throw new PlaybookError('NOT_FOUND');
     if (row.state !== 'retired')
       await updateRow(tx, row.id, {
         lastTestRunId: run.id,
@@ -786,17 +787,17 @@ const approveFor = perDatabase((db) =>
             : run.status === 'failed' || run.status === 'cancelled'
               ? 'The last test run did not complete. Fix the problem and test it again.'
               : 'The test run has not finished yet. Approve it once it has completed.';
-        throw new HubError('TEST_RUN_REQUIRED', { message });
+        throw new PlaybookError('TEST_RUN_REQUIRED', { message });
       }
       // Tested: the test run succeeded on exactly the workflow as it stands.
       const { spec, hash } = requireSpec(current);
       if (!run || run.specHash !== hash || !before.testedCommitId)
-        throw new HubError('TEST_RUN_REQUIRED', {
+        throw new PlaybookError('TEST_RUN_REQUIRED', {
           message: 'The workflow changed after its test run. Test it again before approval.',
         });
       const tested = await readSpecAt(tx, before, before.testedCommitId);
       if (specHash(tested) !== hash)
-        throw new HubError('TEST_RUN_REQUIRED', {
+        throw new PlaybookError('TEST_RUN_REQUIRED', {
           message: 'The workflow changed after its test run. Test it again before approval.',
         });
       await requireValid(db, actor, spec, before.id);
@@ -846,7 +847,7 @@ const activateFor = perDatabase((db) =>
       if (before.state === 'active')
         return { automation: await automationViewOf(tx, before, current), from: before.state };
       if (before.state === 'draft' || before.state === 'tested')
-        throw new HubError('AUTOMATION_NOT_APPROVED', {
+        throw new PlaybookError('AUTOMATION_NOT_APPROVED', {
           message:
             before.state === 'draft'
               ? 'This automation needs a test run and an approval before it can be switched on.'
@@ -855,7 +856,7 @@ const activateFor = perDatabase((db) =>
       // Approved or paused: the approved version, unchanged since, and still valid now.
       const { spec } = await readApprovedSpec(tx, before);
       if (current.hash !== before.approvedSpecHash)
-        throw new HubError('AUTOMATION_NOT_APPROVED', {
+        throw new PlaybookError('AUTOMATION_NOT_APPROVED', {
           message:
             'The workflow changed after it was approved. Test it and have it approved again.',
         });

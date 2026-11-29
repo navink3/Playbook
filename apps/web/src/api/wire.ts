@@ -4,7 +4,7 @@
  * response schema, so the JSON matches the document. `paged` turns a full list into an API page
  * with a cursor.
  */
-import { HubError, validationError } from '@hub/contracts';
+import { PlaybookError, validationError } from '@playbook/contracts';
 import { deref, type Schema } from './openapi';
 
 function allowsNull(schema: Schema | undefined): boolean {
@@ -113,5 +113,5 @@ export function paged<T>(
 
 /** NOT_FOUND unless the organisation in the path is the one the caller acts in. */
 export function sameOrganisation(pathOrgId: unknown, actorOrgId: string): void {
-  if (pathOrgId !== actorOrgId) throw new HubError('NOT_FOUND');
+  if (pathOrgId !== actorOrgId) throw new PlaybookError('NOT_FOUND');
 }

@@ -4,8 +4,8 @@
  * in the prompt, the model, tokens, cost and the outcome. It never records prompt or answer text.
  */
 import { and, desc, eq } from 'drizzle-orm';
-import type { Actor, ErrorCode, SourceRef } from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
+import type { Actor, ErrorCode, SourceRef } from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
 
 /**
  * in-progress: the call has passed every check and its worst-case cost is reserved against the

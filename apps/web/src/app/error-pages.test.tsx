@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 /**
- * The Hub's own pages for an unexpected fault and for an address it does not have. Before, the
+ * Playbook's own pages for an unexpected fault and for an address it does not have. Before, the
  * framework's bare pages were shown.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { ERROR_CODES, findBannedTerms } from '@hub/contracts';
+import { ERROR_CODES, findBannedTerms } from '@playbook/contracts';
 import ScreenError from './error';
 import GlobalError from './global-error';
 import NotFound from './not-found';
@@ -39,7 +39,7 @@ describe('error and not-found pages', () => {
     // misplaced nesting on console.error, which is silenced above.
     render(<GlobalError error={new Error('connection refused 10.0.0.5:5432')} retry={retry} />);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
-      'The Hub could not be shown',
+      'Playbook could not be shown',
     );
     expect(document.body.textContent).toContain('Something went wrong on our side');
     expect(document.body.textContent).not.toContain('10.0.0.5');
@@ -48,7 +48,7 @@ describe('error and not-found pages', () => {
     expect(findBannedTerms(document.body.textContent ?? '')).toEqual([]);
   });
 
-  it('an unknown address is answered in the Hub’s own words, with the way back to Home', () => {
+  it('an unknown address is answered in Playbook’s own words, with the way back to Home', () => {
     render(<NotFound />);
     expect(screen.getByText(ERROR_CODES.NOT_FOUND.message)).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Go to Home' }).getAttribute('href')).toBe('/');

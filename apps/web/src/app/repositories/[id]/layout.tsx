@@ -7,7 +7,7 @@ type Params = Promise<{ id: string }>;
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { repository } = await repositoryContext((await params).id);
-  return { title: { default: repository.name, template: `%s · ${repository.name} · The Hub` } };
+  return { title: { default: repository.name, template: `%s · ${repository.name} · Playbook` } };
 }
 
 /** The repository frame: name, kind, visibility and the tabs, around every repository screen. */

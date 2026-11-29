@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import fc from 'fast-check';
-import type { Commit, Entry } from '@hub/contracts';
+import type { Commit, Entry } from '@playbook/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   canonicalize,
@@ -22,7 +22,7 @@ import {
   createHarness,
   draftName,
   entry,
-  expectHubError,
+  expectPlaybookError,
   isCompanyPrivate,
   provenanceFor,
   type Harness,
@@ -260,8 +260,8 @@ describe('history', () => {
       expect(
         (await listHistory(tx, repositoryId, { commitId: commits.side.id })).commits,
       ).toHaveLength(2);
-      await expectHubError(listHistory(tx, repositoryId, { ref: draftName() }), 'NOT_FOUND');
-      await expectHubError(
+      await expectPlaybookError(listHistory(tx, repositoryId, { ref: draftName() }), 'NOT_FOUND');
+      await expectPlaybookError(
         listHistory(tx, repositoryId, { commitId: 'f'.repeat(64) }),
         'NOT_FOUND',
       );
@@ -290,7 +290,7 @@ describe('history', () => {
         ['Remove', 'removed', null],
         ['Add', 'added', hashEntry(a)],
       ]);
-      await expectHubError(readEntryAt(tx, repositoryId, c2.id, a.id), 'NOT_FOUND');
+      await expectPlaybookError(readEntryAt(tx, repositoryId, c2.id, a.id), 'NOT_FOUND');
       expect((await readCommit(tx, repositoryId, c3.id)).parents).toEqual([c2.id]);
       await createRef(tx, scope, { name: 'main', commitId: c3.id });
       expect((await readRef(tx, repositoryId, 'main')).commitId).toBe(c3.id);

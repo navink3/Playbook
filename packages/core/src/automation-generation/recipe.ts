@@ -4,8 +4,8 @@
  * by the company's data link for that requirement (Data link), so the automation reads the
  * company's own data and holds no placeholder (rule no-requirement-in-concrete).
  */
-import type { AutomationSpec, Binding, DataSourceValue, Entry, Step } from '@hub/contracts';
-import type { SpecExplanation, StepExplanation } from '@hub/automation/explain';
+import type { AutomationSpec, Binding, DataSourceValue, Entry, Step } from '@playbook/contracts';
+import type { SpecExplanation, StepExplanation } from '@playbook/automation/explain';
 
 type BasedOn = NonNullable<AutomationSpec['basedOn']>[number];
 

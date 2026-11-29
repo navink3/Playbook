@@ -75,8 +75,8 @@ export function SignInForm({
   return (
     <Panel className="space-y-5">
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-ink">Sign in to The Hub</h1>
-        <p className="text-base text-ink-muted">Welcome back to The Hub.</p>
+        <h1 className="text-2xl font-semibold tracking-tight text-ink">Sign in to Playbook</h1>
+        <p className="text-base text-ink-muted">Welcome back to Playbook.</p>
       </div>
       {passwordWasReset ? (
         <p role="status" className="text-sm font-medium text-positive">
@@ -128,7 +128,7 @@ export function SignUpForm({ next }: { next: string }) {
         <h1 className="text-2xl font-semibold tracking-tight text-ink">Check your email</h1>
         <p role="status" className="text-base text-ink">
           We have sent an email to <span data-user-content>{state.done}</span>. Open the link in it
-          within 24 hours to confirm your address and start using The Hub.
+          within 24 hours to confirm your address and start using Playbook.
         </p>
         <p className="text-base text-ink-muted">
           If the address already has an account, the email says how to sign in instead. Nothing

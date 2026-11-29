@@ -8,8 +8,14 @@
  * not verifiably acting in its organisation resolves to no principal at all.
  */
 import { and, eq } from 'drizzle-orm';
-import { ORG_ROLES, type Action, type Actor, type OrgRole, type Principal } from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
+import {
+  ORG_ROLES,
+  type Action,
+  type Actor,
+  type OrgRole,
+  type Principal,
+} from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
 
 /** The matrix columns a principal is decided by, other than the agent column. */
 export type ActingPrincipal = Exclude<Principal, 'agent'>;
@@ -26,7 +32,7 @@ export interface ResolvedPrincipal {
   role: OrgRole;
   /** Whether the resource belongs to the actor's own organisation (or to the platform). */
   inOwnOrganisation: boolean;
-  /** Whether the actor's organisation is a Hub operator. */
+  /** Whether the actor's organisation is a Playbook operator. */
   isOperator: boolean;
   /** Agents only: the agent account's ceiling and the role of the person it acts for. */
   agent?: { id: string; roleCeiling: OrgRole; personRole: OrgRole };

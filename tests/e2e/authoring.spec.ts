@@ -1,12 +1,12 @@
 /**
  * Browser tests for AI-assisted authoring. People sign up through the screens. There is no AI key,
  * so the screens show the manual path; the AI path is proposed in the test process through
- * @hub/core with the scripted provider, then reviewed in the browser.
+ * @playbook/core with the scripted provider, then reviewed in the browser.
  */
 import { createRequire } from 'node:module';
 import { test, type Page } from '@playwright/test';
-import { ScriptedProvider, createAiGateway, listAiCalls } from '@hub/ai';
-import { withActor } from '@hub/db';
+import { ScriptedProvider, createAiGateway, listAiCalls } from '@playbook/ai';
+import { withActor } from '@playbook/db';
 import {
   EXTRACTION_PURPOSE,
   answerCaptureQuestion,
@@ -15,7 +15,7 @@ import {
   createRepository,
   extractProposals,
   setAiGateway,
-} from '@hub/core';
+} from '@playbook/core';
 import { actorOf, expect, run, signUpWithOrganisation, visit } from './history-fixtures.js';
 
 function address(label: string): string {
@@ -285,14 +285,14 @@ test('the server registers the AI gateway at start-up: organising through the AP
     answer: DECISION_ANSWER,
   });
 
-  // Through the REST API, with the browser's session. With the Hub's own Origin, as a browser sends
+  // Through the REST API, with the browser's session. With Playbook's own Origin, as a browser sends
   // it: session writes without one are refused.
   const response = await page.request.post(`/api/v1/capture-sessions/${session.id}/extract`, {
     headers: { origin: new URL(page.url()).origin },
   });
   expect(response.status()).toBe(503);
   expect(await response.json()).toMatchObject({ code: 'AI_NOT_CONNECTED' });
-  // Only a registered gateway logs the call: without one, core answers without reaching @hub/ai.
+  // Only a registered gateway logs the call: without one, core answers without reaching @playbook/ai.
   const calls = await withActor(db, expert, (tx) => listAiCalls(tx, expert.orgId));
   expect(calls.filter((c) => c.purpose === EXTRACTION_PURPOSE).map((c) => c.status)).toEqual([
     'not-connected',

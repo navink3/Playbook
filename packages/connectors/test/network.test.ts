@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { ConnectorAuth } from '@hub/contracts';
+import type { ConnectorAuth } from '@playbook/contracts';
 import {
   buildAuthorizeUrl,
   buildHttpRequest,
@@ -18,7 +18,7 @@ import {
   isNonPublicAddress,
   newOAuthState,
 } from '../src/index.js';
-import { expectHubError, fixedLookup } from './fixtures.js';
+import { expectPlaybookError, fixedLookup } from './fixtures.js';
 
 describe('addresses', () => {
   it('treats private, loopback, link-local and reserved addresses as not public', () => {
@@ -92,8 +92,8 @@ describe('addresses', () => {
       'https://user:pass@public.example/x',
       'ftp://public.example/x',
     ])
-      await expectHubError(checkOutgoingUrl(new URL(url), policy), 'CONNECTION_FAILED');
-    await expectHubError(
+      await expectPlaybookError(checkOutgoingUrl(new URL(url), policy), 'CONNECTION_FAILED');
+    await expectPlaybookError(
       checkOutgoingUrl(new URL('https://unknown.example/x'), policy),
       'CONNECTION_FAILED',
     );
@@ -134,9 +134,12 @@ describe('default transport', () => {
     const redirect = await request(`http://127.0.0.1:${port}/redirect`, true);
     expect(redirect.status).toBe(302);
 
-    await expectHubError(request(`http://127.0.0.1:${port}/hello`, false), 'CONNECTION_FAILED');
+    await expectPlaybookError(
+      request(`http://127.0.0.1:${port}/hello`, false),
+      'CONNECTION_FAILED',
+    );
     // A host name that resolves to a loopback address is refused when the connection is made.
-    const refused = await expectHubError(
+    const refused = await expectPlaybookError(
       request(`https://localhost:${port}/hello`, false),
       'CONNECTION_FAILED',
     );
@@ -206,7 +209,7 @@ describe('tool addresses', () => {
   });
 
   it('refuses an input that would move the call to another address on the app', async () => {
-    for (const id of ['..', '.', '']) await expectHubError(build(id), 'VALIDATION_FAILED');
+    for (const id of ['..', '.', '']) await expectPlaybookError(build(id), 'VALIDATION_FAILED');
   });
 });
 
@@ -281,7 +284,7 @@ describe('connector settings', () => {
     });
     const params = { code: 'c', redirectUri: 'https://hub.example/return' };
     // Stored another way (not through the checks), it still gets nothing.
-    await expectHubError(
+    await expectPlaybookError(
       exchangeAuthorisationCode(
         'ledger',
         auth('CONNECTOR_OTHER_APP_CLIENT_ID', 'CONNECTOR_LEDGER_CLIENT_SECRET'),
@@ -313,7 +316,7 @@ describe('connector settings', () => {
         throw new Error('nothing may be sent');
       },
     });
-    await expectHubError(
+    await expectPlaybookError(
       exchangeAuthorisationCode(
         'hub-test',
         {

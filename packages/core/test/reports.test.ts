@@ -5,7 +5,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { Actor, SourceRef } from '@hub/contracts';
+import type { Actor, SourceRef } from '@playbook/contracts';
 import {
   NOTIFICATION_EVENT_LABELS,
   getNotificationPreferences,

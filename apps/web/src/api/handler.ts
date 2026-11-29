@@ -14,11 +14,11 @@
  */
 import {
   ERROR_CODES,
-  HubError,
+  PlaybookError,
   validationError,
-  type HubErrorShape,
+  type PlaybookErrorShape,
   type ValidationIssue,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 import {
   actorFor,
   appDatabase,
@@ -31,7 +31,7 @@ import {
   takePersonRequest,
   takeTokenRequest,
   tokenSignInsBlocked,
-} from '@hub/core';
+} from '@playbook/core';
 import { MAPPED_OPERATIONS } from './areas';
 import { apiDocument, matchOperation, type ApiOperation } from './openapi';
 import type {
@@ -76,8 +76,8 @@ function megabytes(bytes: number): string {
   return `${Math.round(bytes / (1024 * 1024))} MB`;
 }
 
-function tooLarge(maxBytes: number): HubError {
-  return new HubError('FILE_TOO_LARGE', {
+function tooLarge(maxBytes: number): PlaybookError {
+  return new PlaybookError('FILE_TOO_LARGE', {
     message: `This request is too large. The most this address reads is ${megabytes(maxBytes)}.`,
   });
 }
@@ -117,7 +117,7 @@ const TOKEN_REFUSED =
 const NO_ORGANISATION = 'You are not working in an organisation yet. Create or join one first.';
 const NOT_MAPPED = 'This part of the API is not available yet.';
 
-class RateLimited extends HubError {
+class RateLimited extends PlaybookError {
   constructor(readonly retryAfterSeconds: number) {
     super('RATE_LIMITED');
   }
@@ -131,7 +131,7 @@ function json(status: number, body: unknown, headers: Record<string, string> = {
 }
 
 /** Applies a mapping's service-to-request field paths to an error's issues. */
-function remapFields(error: HubError, fields: OperationHandler['fields']): HubError {
+function remapFields(error: PlaybookError, fields: OperationHandler['fields']): PlaybookError {
   if (!fields || fields.length === 0) return error;
   const map = (field: string): string => {
     for (const [from, to] of fields)
@@ -142,7 +142,7 @@ function remapFields(error: HubError, fields: OperationHandler['fields']): HubEr
     ...i,
     field: map(i.field),
   }));
-  return new HubError(error.code, {
+  return new PlaybookError(error.code, {
     message: error.message,
     ...(error.field !== undefined ? { field: map(error.field) } : {}),
     ...(error.details !== undefined
@@ -154,9 +154,10 @@ function remapFields(error: HubError, fields: OperationHandler['fields']): HubEr
 
 /** The standard error response for anything thrown. Unexpected failures are logged and shown plainly. */
 export function errorResponse(thrown: unknown): Response {
-  const error = thrown instanceof HubError ? thrown : new HubError('INTERNAL', { cause: thrown });
+  const error =
+    thrown instanceof PlaybookError ? thrown : new PlaybookError('INTERNAL', { cause: thrown });
   if (error.code === 'INTERNAL') console.error(thrown);
-  const body: HubErrorShape = error.toJSON();
+  const body: PlaybookErrorShape = error.toJSON();
   const headers: Record<string, string> =
     error instanceof RateLimited ? { 'retry-after': String(error.retryAfterSeconds) } : {};
   return json(ERROR_CODES[error.code].status, body, headers);
@@ -192,7 +193,7 @@ async function identify(
     const resolution = bearer ? await resolveAccessToken(db, bearer[1]!, { address }) : null;
     if (!resolution?.ok) {
       await recordFailedTokenSignIn(address);
-      throw new HubError('UNAUTHENTICATED', { message: TOKEN_REFUSED });
+      throw new PlaybookError('UNAUTHENTICATED', { message: TOKEN_REFUSED });
     }
     return { kind: 'token', token: resolution.caller };
   }
@@ -228,7 +229,7 @@ function originOf(value: string | null): string | null {
 }
 
 /**
- * Session requests that change something must come from the Hub's own pages: their Origin, or
+ * Session requests that change something must come from Playbook's own pages: their Origin, or
  * failing that their Referer, must be APP_URL's. A request with neither is refused, and request.url
  * is not used, since behind a proxy it may hold an internal address.
  */
@@ -237,9 +238,9 @@ function checkOrigin(request: Request, caller: ApiCaller): void {
   const own = new URL(identity().options.appUrl).origin;
   const from = originOf(request.headers.get('origin')) ?? originOf(request.headers.get('referer'));
   if (from !== own)
-    throw new HubError('FORBIDDEN', {
+    throw new PlaybookError('FORBIDDEN', {
       message:
-        'Requests signed in with a session must come from the Hub itself. Use an access token.',
+        'Requests signed in with a session must come from Playbook itself. Use an access token.',
     });
 }
 
@@ -329,7 +330,7 @@ export async function handleApiRequest(
   try {
     const match = matchOperation(request.method, path.replace(/\/$/, '') || '/');
     if (!match.operation)
-      throw new HubError('NOT_FOUND', {
+      throw new PlaybookError('NOT_FOUND', {
         ...(match.pathKnown ? { message: 'This address does not take that kind of request.' } : {}),
       });
     const { operation, pathParameters } = match;
@@ -339,8 +340,9 @@ export async function handleApiRequest(
     const caller = await identify(request, db, operation, pathParameters);
     await takeRequest(caller);
     const need = handler?.caller ?? (operation.public ? 'public' : 'actor');
-    if (need !== 'public' && caller.kind === 'anonymous') throw new HubError('UNAUTHENTICATED');
-    if (!handler) throw new HubError('NOT_FOUND', { message: NOT_MAPPED });
+    if (need !== 'public' && caller.kind === 'anonymous')
+      throw new PlaybookError('UNAUTHENTICATED');
+    if (!handler) throw new PlaybookError('NOT_FOUND', { message: NOT_MAPPED });
     checkOrigin(request, caller);
 
     const actor =
@@ -349,7 +351,8 @@ export async function handleApiRequest(
         : caller.kind === 'session'
           ? caller.actor
           : null;
-    if (need === 'actor' && !actor) throw new HubError('NOT_FOUND', { message: NO_ORGANISATION });
+    if (need === 'actor' && !actor)
+      throw new PlaybookError('NOT_FOUND', { message: NO_ORGANISATION });
     const tokenScopes = caller.kind === 'token' ? caller.token.scopes : undefined;
     if (handler.scope)
       await requireTokenScope(
@@ -379,7 +382,7 @@ export async function handleApiRequest(
     try {
       result = await handler.handle(context);
     } catch (error) {
-      throw error instanceof HubError ? remapFields(error, handler.fields) : error;
+      throw error instanceof PlaybookError ? remapFields(error, handler.fields) : error;
     }
     return successResponse(operation, result);
   } catch (error) {

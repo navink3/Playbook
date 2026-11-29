@@ -6,14 +6,14 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
-  HubError,
+  PlaybookError,
   type Actor,
   type BuiltinToolHandler,
   type ConnectorDefinition,
-} from '@hub/contracts';
-import { createDatabase, withActor, type Database } from '@hub/db';
+} from '@playbook/contracts';
+import { createDatabase, withActor, type Database } from '@playbook/db';
 import { createConnectionServices } from '../src/index.js';
-import { createHarness, expectHubError, type Harness } from './fixtures.js';
+import { createHarness, expectPlaybookError, type Harness } from './fixtures.js';
 
 const GOOD_KEY = 'a slow app key that works';
 
@@ -41,7 +41,7 @@ const slowHandlers: BuiltinToolHandler[] = [
       ]);
       answeredDuringCall.push(answered);
       if (ctx.credentials.kind !== 'api-key' || ctx.credentials.values.apiKey !== GOOD_KEY)
-        throw new HubError('CONNECTION_FAILED', { message: 'The app refused this key.' });
+        throw new PlaybookError('CONNECTION_FAILED', { message: 'The app refused this key.' });
     },
   },
 ];
@@ -85,7 +85,7 @@ describe('the app is asked outside any transaction', () => {
     answeredDuringCall = [];
 
     // Creating with a refused key creates nothing.
-    await expectHubError(
+    await expectPlaybookError(
       services.createConnection(single.db, owner, {
         connectorId: 'slow-app',
         name: 'Refused',
@@ -105,7 +105,7 @@ describe('the app is asked outside any transaction', () => {
     expect(connection.status).toBe('connected');
 
     // Reconnecting with a refused key leaves it as it was.
-    await expectHubError(
+    await expectPlaybookError(
       services.connectConnection(single.db, owner, {
         connectionId: connection.id,
         credentials: { apiKey: 'wrong' },

@@ -1,7 +1,7 @@
 /**
  * Runs before every screen. Sends signed-out visitors to /sign-in for every screen not marked
  * public in the screen map (SCREENS). It only checks that a session cookie is present; each screen
- * then resolves the real session and actor through @hub/core, so a forged or expired cookie still
+ * then resolves the real session and actor through @playbook/core, so a forged or expired cookie still
  * gets nothing. Every screen it lets through is sent with the content security policy, with a fresh
  * nonce that Next.js puts on its own scripts (content-security-policy.ts).
  */

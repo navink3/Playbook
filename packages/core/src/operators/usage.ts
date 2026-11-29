@@ -6,7 +6,7 @@
  * or who made a call. Limits are organization_limits, which only operators write.
  */
 import { asc, eq, inArray, isNotNull, or, sql } from 'drizzle-orm';
-import { schema, type Transaction } from '@hub/db';
+import { schema, type Transaction } from '@playbook/db';
 import { defaultLimits, limitsOf, type OrganisationLimits } from '../identity/index.js';
 import { defineService } from '../service/index.js';
 import { loadTargetOrganisation } from './publishers.js';

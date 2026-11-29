@@ -9,24 +9,24 @@ import { randomUUID } from 'node:crypto';
 import { and, eq, lt } from 'drizzle-orm';
 import {
   CONNECTOR_CATEGORIES,
-  HubError,
+  PlaybookError,
   validationError,
   type Actor,
   type Connection,
   type ConnectorCategory,
   type ConnectorDefinition,
   type Credentials,
-  type HubErrorShape,
+  type PlaybookErrorShape,
   type ValidationIssue,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 import {
   defineService,
   returnAutomationsUsingConnection,
   type AccessResource,
   type Service,
   type ServiceOptions,
-} from '@hub/core';
-import { schema, type Database, type Transaction } from '@hub/db';
+} from '@playbook/core';
+import { schema, type Database, type Transaction } from '@playbook/db';
 import { getDefinition, listDefinitions } from '../catalogue/catalogue.js';
 import { seal, unseal } from '../credentials/keyring.js';
 import { createCredentialStore } from '../credentials/store.js';
@@ -62,7 +62,7 @@ export interface ConnectionCreated {
 
 export interface ConnectionTestResult {
   ok: boolean;
-  error?: HubErrorShape;
+  error?: PlaybookErrorShape;
   connection: Connection;
 }
 
@@ -77,7 +77,7 @@ export interface CreateConnectionInput {
   name: string;
   /** For API key connectors: the field values. Encrypted at once and never returned. */
   credentials?: Record<string, string>;
-  /** For OAuth connectors: a path in the Hub to return to after signing in. */
+  /** For OAuth connectors: a path in Playbook to return to after signing in. */
   redirectTo?: string;
   /**
    * For OAuth connectors that ask the person which account to connect (account fields "from
@@ -159,7 +159,7 @@ const ACCOUNT_SCHEMA = {
   maxProperties: 10,
   additionalProperties: { type: 'string', maxLength: 500 },
 } as const;
-/** A path inside the Hub: no scheme, no host, no backslashes. */
+/** A path inside Playbook: no scheme, no host, no backslashes. */
 const REDIRECT_SCHEMA = {
   type: 'string',
   maxLength: 500,
@@ -172,8 +172,8 @@ const CONNECTION_ID_INPUT = {
   properties: { connectionId: UUID_SCHEMA },
 } as const;
 
-function notConnectable(): HubError {
-  return new HubError('CONNECTOR_NOT_AVAILABLE');
+function notConnectable(): PlaybookError {
+  return new PlaybookError('CONNECTOR_NOT_AVAILABLE');
 }
 
 /** Checks API key values against the definition's fields; every field must be given. */
@@ -294,7 +294,7 @@ function pendingFrom(text: string): PendingSignIn {
 /** What happened when the app was asked, outside any database transaction. */
 interface CheckOutcome {
   tested?: Credentials;
-  failure?: { code: HubError['code']; message: string };
+  failure?: { code: PlaybookError['code']; message: string };
 }
 
 /** A service made of several steps, presented as one (action recorded for callers). */
@@ -327,7 +327,7 @@ export function createConnectionServices(
       .set({ ...values, updatedAt: now() })
       .where(and(eq(schema.connections.id, record.id), eq(schema.connections.orgId, record.orgId)))
       .returning(CONNECTION_COLUMNS);
-    if (!row) throw new HubError('NOT_FOUND');
+    if (!row) throw new PlaybookError('NOT_FOUND');
     return toConnection(row);
   }
 
@@ -337,7 +337,7 @@ export function createConnectionServices(
   ): Promise<ConnectorDefinition> {
     const definition = await getDefinition(tx, record.connectorId, record.connectorVersion);
     if (!definition)
-      throw new HubError('INTERNAL', {
+      throw new PlaybookError('INTERNAL', {
         message: 'The app for this connection is missing from the catalogue.',
       });
     return definition;
@@ -370,7 +370,8 @@ export function createConnectionServices(
     const account = personAccount(definition, accountInput);
 
     if (auth.kind === 'api-key') {
-      if (!tested) throw new HubError('INTERNAL', { message: 'The access key was not checked.' });
+      if (!tested)
+        throw new PlaybookError('INTERNAL', { message: 'The access key was not checked.' });
       await createCredentialStore(tx, env.keyring).put(record.orgId, record.id, tested);
       return {
         connection: await setState(tx, record, {
@@ -504,7 +505,7 @@ export function createConnectionServices(
     load: loadOrganisation,
     act: async ({ tx, input }) => {
       const definition = await getDefinition(tx, input.connectorId, input.version);
-      if (!definition) throw new HubError('NOT_FOUND');
+      if (!definition) throw new PlaybookError('NOT_FOUND');
       return definition;
     },
     auditDetails: (out) => ({ connectorId: out.id, version: out.version }),
@@ -560,7 +561,7 @@ export function createConnectionServices(
     load: loadOrganisation,
     act: async ({ tx, input }) => {
       const definition = await getDefinition(tx, input.connectorId);
-      if (!definition) throw new HubError('NOT_FOUND');
+      if (!definition) throw new PlaybookError('NOT_FOUND');
       if (definition.status !== 'available') throw notConnectable();
       const credentials = input.credentials
         ? keyCredentials(definition, input.credentials)
@@ -583,10 +584,11 @@ export function createConnectionServices(
     load: loadOrganisation,
     act: async ({ tx, actor, input: step }) => {
       // A refused key creates nothing; the failure is audited.
-      if (step.failure) throw new HubError(step.failure.code, { message: step.failure.message });
+      if (step.failure)
+        throw new PlaybookError(step.failure.code, { message: step.failure.message });
       const input = step.input;
       const definition = await getDefinition(tx, input.connectorId);
-      if (!definition) throw new HubError('NOT_FOUND');
+      if (!definition) throw new PlaybookError('NOT_FOUND');
       if (definition.status !== 'available') throw notConnectable();
       const [row] = await tx
         .insert(schema.connections)
@@ -696,7 +698,8 @@ export function createConnectionServices(
     load: (tx, step) => loadConnection(tx, step.input),
     act: async ({ tx, input: step, resource }) => {
       // A refused key changes nothing on the connection; the failure is audited.
-      if (step.failure) throw new HubError(step.failure.code, { message: step.failure.message });
+      if (step.failure)
+        throw new PlaybookError(step.failure.code, { message: step.failure.message });
       const definition = await definitionOf(tx, resource.record);
       return connectWith(
         tx,
@@ -952,7 +955,7 @@ export function createConnectionServices(
         .delete(schema.oauthStates)
         .where(eq(schema.oauthStates.state, row.state))
         .returning({ state: schema.oauthStates.state });
-      if (deleted.length === 0) throw new HubError('NOT_FOUND');
+      if (deleted.length === 0) throw new PlaybookError('NOT_FOUND');
       const definition = await definitionOf(tx, resource.record);
       const pending = row.codeVerifierCiphertext
         ? pendingFrom(
@@ -977,7 +980,7 @@ export function createConnectionServices(
   interface Outcome {
     connectionId: string;
     credentials?: Credentials;
-    failure?: { code: HubError['code']; message: string };
+    failure?: { code: PlaybookError['code']; message: string };
   }
 
   /** Records the sign-in's outcome on the connection: tokens stored, or the error. */
@@ -1015,7 +1018,7 @@ export function createConnectionServices(
     const fields = used.definition.account?.fields ?? [];
     const account: Record<string, string> = {};
     const unknown = () =>
-      new HubError('CONNECTION_FAILED', {
+      new PlaybookError('CONNECTION_FAILED', {
         message: 'The app did not say which account was connected. Try connecting again.',
       });
     for (const field of fields) {
@@ -1098,7 +1101,7 @@ export function createConnectionServices(
     }
     const connection = await finishAuthorisation(db, actor, outcome);
     if (outcome.failure)
-      throw new HubError(outcome.failure.code, { message: outcome.failure.message });
+      throw new PlaybookError(outcome.failure.code, { message: outcome.failure.message });
     return { connection, ...(used.redirectTo ? { redirectTo: used.redirectTo } : {}) };
   }
 

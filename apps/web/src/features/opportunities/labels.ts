@@ -1,5 +1,5 @@
 /** Words and paths for the Opportunities screens. Safe for client components. */
-import type { OrgRole } from '@hub/contracts';
+import type { OrgRole } from '@playbook/contracts';
 import type { BadgeTone } from '../../ui';
 import { roleAllows } from '../repository/labels';
 

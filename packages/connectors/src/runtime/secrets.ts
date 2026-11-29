@@ -1,9 +1,9 @@
 /**
  * Keeping credentials out of errors. Anything a handler, an app or the network throws is rebuilt as
- * a HubError whose message and details have every credential value removed, and whose original
+ * a PlaybookError whose message and details have every credential value removed, and whose original
  * error is dropped, so nothing secret can reach a log, an API response or a screen.
  */
-import { HubError, type Credentials } from '@hub/contracts';
+import { PlaybookError, type Credentials } from '@playbook/contracts';
 
 const HIDDEN = '[hidden]';
 
@@ -27,16 +27,18 @@ export function hideSecrets(text: string, secrets: readonly string[]): string {
 }
 
 /**
- * The error as it may safely leave the connector runtime. A HubError keeps its code, field and
+ * The error as it may safely leave the connector runtime. A PlaybookError keeps its code, field and
  * details with secrets hidden; anything else becomes CONNECTION_FAILED. The cause is never kept.
  */
-export function safeError(error: unknown, secrets: readonly string[]): HubError {
-  if (!(error instanceof HubError)) return new HubError('CONNECTION_FAILED');
+export function safeError(error: unknown, secrets: readonly string[]): PlaybookError {
+  if (!(error instanceof PlaybookError)) return new PlaybookError('CONNECTION_FAILED');
   const details =
     error.details === undefined
       ? undefined
-      : (JSON.parse(hideSecrets(JSON.stringify(error.details), secrets)) as HubError['details']);
-  return new HubError(error.code, {
+      : (JSON.parse(
+          hideSecrets(JSON.stringify(error.details), secrets),
+        ) as PlaybookError['details']);
+  return new PlaybookError(error.code, {
     message: hideSecrets(error.message, secrets),
     ...(error.field !== undefined ? { field: hideSecrets(error.field, secrets) } : {}),
     ...(details !== undefined ? { details } : {}),

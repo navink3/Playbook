@@ -4,8 +4,14 @@
  * accepts or declines. Accepting makes them a member with the invited role.
  */
 import { and, eq, gt } from 'drizzle-orm';
-import { HubError, ORG_ROLES, validationError, type Actor, type OrgRole } from '@hub/contracts';
-import { schema, withActor, type Database } from '@hub/db';
+import {
+  PlaybookError,
+  ORG_ROLES,
+  validationError,
+  type Actor,
+  type OrgRole,
+} from '@playbook/contracts';
+import { schema, withActor, type Database } from '@playbook/db';
 import { recordAudit } from '../audit/index.js';
 import { composeEmail, sendEmail } from '../email/index.js';
 import { defineService, inputSchema } from '../service/index.js';
@@ -102,7 +108,7 @@ export const inviteMember = defineService<InviteMemberInput, OrganisationResourc
   load: (tx, input) => loadOrganisation(tx, input.organizationId),
   act: async ({ tx, actor, input, resource, decision }) => {
     if (input.role === 'owner' && decision.principal?.role !== 'owner')
-      throw new HubError('FORBIDDEN', {
+      throw new PlaybookError('FORBIDDEN', {
         message: 'Only an owner can invite another owner.',
         cause: { reason: 'owner-protection' },
       });
@@ -132,7 +138,7 @@ export const inviteMember = defineService<InviteMemberInput, OrganisationResourc
       .innerJoin(schema.user, eq(schema.user.id, actor.onBehalfOf ?? actor.id))
       .where(eq(schema.organization.id, resource.id))
       .limit(1);
-    if (!details) throw new HubError('NOT_FOUND');
+    if (!details) throw new PlaybookError('NOT_FOUND');
 
     const invitation = await store.createInvitation({
       invitation: { email, role: input.role, organizationId: resource.id, teamIds: [] },
@@ -144,9 +150,9 @@ export const inviteMember = defineService<InviteMemberInput, OrganisationResourc
     try {
       await sendEmail({
         to: email,
-        subject: `${details.inviter} invited you to join ${details.organisation} on The Hub`,
+        subject: `${details.inviter} invited you to join ${details.organisation} on Playbook`,
         ...composeEmail({
-          heading: `Join ${details.organisation} on The Hub`,
+          heading: `Join ${details.organisation} on Playbook`,
           paragraphs: [
             `${details.inviter} invited you to join ${details.organisation} as ${roleWithArticle(input.role)}.`,
             `Sign in or create an account with this email address (${email}) to accept. The invitation lasts ${days} days.`,
@@ -157,7 +163,7 @@ export const inviteMember = defineService<InviteMemberInput, OrganisationResourc
       });
     } catch (error) {
       await store.updateInvitation({ invitationId: invitation.id, status: 'canceled' });
-      throw new HubError('INTERNAL', {
+      throw new PlaybookError('INTERNAL', {
         message: 'We could not send the invitation email. Nothing was changed. Try again.',
         cause: error,
       });
@@ -215,10 +221,10 @@ async function emailOf(userId: string): Promise<string | null> {
 /** The invitation, if it was sent to this person's email address. Otherwise NOT_FOUND. */
 async function invitationFor(person: PersonRef, raw: unknown): Promise<StoredInvitation> {
   const { invitationId: id } = parseInvitation(raw);
-  if (person.kind !== 'user') throw new HubError('AGENT_NOT_ALLOWED');
+  if (person.kind !== 'user') throw new PlaybookError('AGENT_NOT_ALLOWED');
   const [invitation, email] = await Promise.all([storedInvitation(id), emailOf(person.id)]);
   if (!invitation || !email || invitation.email.toLowerCase() !== email.toLowerCase())
-    throw new HubError('NOT_FOUND');
+    throw new PlaybookError('NOT_FOUND');
   return invitation;
 }
 
@@ -246,7 +252,7 @@ export async function getInvitationForPerson(
 ): Promise<InvitationForPerson> {
   const { invitationId: id } = parseInvitation(raw);
   const invitation = await storedInvitation(id);
-  if (!invitation) throw new HubError('NOT_FOUND');
+  if (!invitation) throw new PlaybookError('NOT_FOUND');
   const email = await emailOf(person.id);
   if (!email || invitation.email.toLowerCase() !== email.toLowerCase())
     return { id, forThisPerson: false };

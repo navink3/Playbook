@@ -14,7 +14,7 @@ import {
   putBrainEntry,
   saveVersion,
 } from '../src/index.js';
-import { expectHubError } from './fixtures.js';
+import { expectPlaybookError } from './fixtures.js';
 import { createRepositoryHarness, type RepositoryHarness } from './repositories-fixtures.js';
 import { freshOrganisation, objective, stated, writeBrain } from './brain-fixtures.js';
 
@@ -90,7 +90,7 @@ describe('confirming a fact with no edit', () => {
     const { repositoryId } = written;
     const entryId = written.entryIds[0]!;
 
-    await expectHubError(
+    await expectPlaybookError(
       confirmBrainEntry(h.db, org.editor, {
         entryId,
         provenance: { basis: 'assumption', sources: [source] },
@@ -104,13 +104,13 @@ describe('confirming a fact with no edit', () => {
     });
     expect(same.change).toBe('unchanged');
     // Saving a draft with nothing in it is still refused.
-    await expectHubError(
+    await expectPlaybookError(
       saveVersion(h.db, org.editor, { repositoryId, draftId: same.draftId, message: 'Nothing' }),
       'VALIDATION_FAILED',
     );
 
     // Confirming still runs the brain's checks: a source from outside the organisation fails.
-    const error = await expectHubError(
+    const error = await expectPlaybookError(
       confirmBrainEntry(h.db, org.editor, {
         entryId,
         provenance: { basis: 'verified-fact', sources: [stated(h.outside.owner)] },
@@ -121,7 +121,7 @@ describe('confirming a fact with no edit', () => {
       expect.objectContaining({ field: '/provenance/sources/0', code: 'invalid-reference' }),
     );
     // A missing entry is NOT_FOUND.
-    await expectHubError(
+    await expectPlaybookError(
       confirmBrainEntry(h.db, org.editor, {
         entryId: '00000000-0000-4000-8000-000000000000',
         provenance: { basis: 'verified-fact', sources: [source] },

@@ -6,17 +6,17 @@
  */
 import { and, eq, inArray } from 'drizzle-orm';
 import {
-  HubError,
+  PlaybookError,
   ISSUE_CODES,
   type Actor,
   type Basis,
   type DataSourceValue,
   type Entry,
   type EntryProvenance,
-} from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
-import type { TypeRegistry } from '@hub/ontology';
-import { readRef, readVersion } from '@hub/vcs';
+} from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
+import type { TypeRegistry } from '@playbook/ontology';
+import { readRef, readVersion } from '@playbook/vcs';
 import { loadFork, type ForkResource } from '../forks/index.js';
 import { industryLineage, industryOf } from '../industry/index.js';
 import { brainLinkIssues, type EntryState } from '../links/index.js';
@@ -62,7 +62,7 @@ export async function readForkState(
   const registry = await registryFor(tx);
   if (draftId !== undefined) {
     const draft = await loadDraft(tx, resource.id, draftId);
-    if (!draft) throw new HubError('NOT_FOUND');
+    if (!draft) throw new PlaybookError('NOT_FOUND');
     const read = await readDraftState(tx, resource.id, draft.ref.name, draft.ref.commitId);
     const pending = new Map<string, EntryProvenance>();
     for (const change of read.changes)

@@ -1,12 +1,12 @@
 /**
  * Browser test: the library. A publisher's repositories are made and released through
- * @hub/core as the person signed in, as the history tests do; searching, filtering, the
+ * @playbook/core as the person signed in, as the history tests do; searching, filtering, the
  * "Shared with you" tab and the author's page are used on screen by a reader in another company.
  */
 import { createRequire } from 'node:module';
 import { test, type Browser, type Page } from '@playwright/test';
-import type { Actor } from '@hub/contracts';
-import { findBannedTerms } from '@hub/contracts';
+import type { Actor } from '@playbook/contracts';
+import { findBannedTerms } from '@playbook/contracts';
 import {
   addShare,
   appDatabase,
@@ -18,7 +18,7 @@ import {
   putDraftEntry,
   saveVersion,
   type CreateRepositoryInput,
-} from '@hub/core';
+} from '@playbook/core';
 import { actorOf, expect, run, signUpWithOrganisation, visit } from './history-fixtures.js';
 
 /** A unique address: Mailpit and the database are shared with other runs. */

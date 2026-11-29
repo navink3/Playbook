@@ -7,8 +7,14 @@
  * declined, left or was removed, through withCrossOrg('group.update-membership').
  */
 import { and, asc, eq, ne } from 'drizzle-orm';
-import { GROUP_KINDS, HubError, validationError, type Actor, type GroupKind } from '@hub/contracts';
-import { schema, withActor, type Database, type Transaction } from '@hub/db';
+import {
+  GROUP_KINDS,
+  PlaybookError,
+  validationError,
+  type Actor,
+  type GroupKind,
+} from '@playbook/contracts';
+import { schema, withActor, type Database, type Transaction } from '@playbook/db';
 import type { AccessResource } from '../access/index.js';
 import { defineService, type ServiceOptions } from '../service/index.js';
 import { identity } from './auth.js';
@@ -116,7 +122,7 @@ async function readGroup(
   actorOrgId: string,
 ): Promise<GroupForOrganisation> {
   const row = await groupRow(tx, groupId);
-  if (!row) throw new HubError('NOT_FOUND');
+  if (!row) throw new PlaybookError('NOT_FOUND');
   const owned = row.ownerOrgId === actorOrgId;
   const status = owned ? undefined : await ownStatus(tx, groupId, actorOrgId);
   return {
@@ -378,7 +384,7 @@ const inviteService = defineService<InviteGroupMemberInput, GroupResource, Group
   act: async ({ tx, actor, input, resource }) => {
     const targetOrgId = await organisationBySlug(input.orgSlug.trim().toLowerCase());
     if (!targetOrgId)
-      throw new HubError('NOT_FOUND', {
+      throw new PlaybookError('NOT_FOUND', {
         message: 'We could not find an organisation with that address.',
         field: '/orgSlug',
       });
@@ -464,7 +470,7 @@ const removeService = defineService<
   load: (tx, input) => loadGroupToManage(tx, input.groupId),
   act: async ({ tx, input, resource }) => {
     const status = await ownStatus(tx, resource.id, input.memberOrgId);
-    if (status === null) throw new HubError('NOT_FOUND');
+    if (status === null) throw new PlaybookError('NOT_FOUND');
     if (status === 'removed') return { status };
     await tx
       .update(schema.groupMembers)

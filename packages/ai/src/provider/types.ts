@@ -16,7 +16,7 @@ export interface Correction {
   feedback: string;
 }
 
-/** Exactly what is sent to the model. Rendered by @hub/ai, identical for every provider. */
+/** Exactly what is sent to the model. Rendered by @playbook/ai, identical for every provider. */
 export interface ProviderRequest {
   /** What the call is for, e.g. "authoring.suggest-steps". Scripted responses are queued by it. */
   purpose: string;
@@ -51,7 +51,7 @@ export interface AiProvider {
   /** False when the provider cannot be used (no key). Callers check this before calling. */
   readonly connected: boolean;
   /**
-   * Sends one prompt and returns the answer. Throws HubError: AI_NOT_CONNECTED when the provider
+   * Sends one prompt and returns the answer. Throws PlaybookError: AI_NOT_CONNECTED when the provider
    * is not connected or its key is refused, RATE_LIMITED, or INTERNAL.
    */
   generateStructured(request: ProviderRequest): Promise<ProviderResult>;

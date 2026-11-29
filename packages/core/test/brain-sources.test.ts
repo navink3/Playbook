@@ -4,8 +4,8 @@
  * Company Brain screens, and a draft holding an unsourced entry is never applied.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { withActor } from '@hub/db';
-import { openRepository, putDraftChange, saveDraft } from '@hub/vcs';
+import { withActor } from '@playbook/db';
+import { openRepository, putDraftChange, saveDraft } from '@playbook/vcs';
 import {
   createDraft,
   ensureBrain,
@@ -14,7 +14,7 @@ import {
   putDraftEntry,
 } from '../src/index.js';
 import { draftRefName } from '../src/repositories/model.js';
-import { expectHubError } from './fixtures.js';
+import { expectPlaybookError } from './fixtures.js';
 import { createRepositoryHarness, type RepositoryHarness } from './repositories-fixtures.js';
 import { freshOrganisation, stated } from './brain-fixtures.js';
 
@@ -48,15 +48,15 @@ describe('Company Brain sources', () => {
         ...(provenance ? { provenance } : {}),
       });
 
-    expect(fields(await expectHubError(put(), 'VALIDATION_FAILED'))).toEqual([
+    expect(fields(await expectPlaybookError(put(), 'VALIDATION_FAILED'))).toEqual([
       '/provenance/basis',
       '/provenance/sources',
     ]);
-    expect(fields(await expectHubError(put({ basis: 'assumption' }), 'VALIDATION_FAILED'))).toEqual(
-      ['/provenance/sources'],
-    );
+    expect(
+      fields(await expectPlaybookError(put({ basis: 'assumption' }), 'VALIDATION_FAILED')),
+    ).toEqual(['/provenance/sources']);
     // Bad data and the missing source are listed together.
-    const both = await expectHubError(
+    const both = await expectPlaybookError(
       putDraftEntry(h.db, org.editor, {
         repositoryId: brain.id,
         draftId: draft.id,
@@ -102,7 +102,7 @@ describe('Company Brain sources', () => {
         isCompanyPrivate: () => true,
       }),
     );
-    const refused = await expectHubError(
+    const refused = await expectPlaybookError(
       publishDraft(h.db, org.owner, { repositoryId: brain.id, draftId: draft.id }),
       'VALIDATION_FAILED',
     );

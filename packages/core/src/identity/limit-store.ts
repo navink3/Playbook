@@ -6,7 +6,7 @@
  */
 import { createHmac } from 'node:crypto';
 import { sql } from 'drizzle-orm';
-import type { Database } from '@hub/db';
+import type { Database } from '@playbook/db';
 import { identity } from './auth.js';
 
 /** A hash of a key for the limits tables. */

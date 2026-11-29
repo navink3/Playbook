@@ -11,8 +11,8 @@ import type {
   DatasetRowRecord,
   DatasetValue,
   FileRecord,
-} from '@hub/core';
-import { HubError, type QuantityValue, type UnitsRegistry } from '@hub/contracts';
+} from '@playbook/core';
+import { PlaybookError, type QuantityValue, type UnitsRegistry } from '@playbook/contracts';
 import {
   appDatabase,
   getDataset,
@@ -20,7 +20,7 @@ import {
   listDatasetRows,
   listDatasetVersions,
   type DatasetVersionSummary,
-} from '@hub/core';
+} from '@playbook/core';
 import {
   Badge,
   ButtonLink,
@@ -334,7 +334,7 @@ export async function DatasetScreen({
         ...(cursor ? { cursor } : {}),
       });
     } catch (error) {
-      if (!(error instanceof HubError) || error.code !== 'VALIDATION_FAILED') throw error;
+      if (!(error instanceof PlaybookError) || error.code !== 'VALIDATION_FAILED') throw error;
       rows = await listDatasetRows(db, actor, {
         datasetId: id,
         version: shown.version,

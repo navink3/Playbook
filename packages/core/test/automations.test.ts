@@ -1,18 +1,18 @@
 /**
  * The automation life cycle (lifecycle, automation.*), against real PostgreSQL as hub_app.
  * Automations are built in a playbook fork by h.outside (a company) and in the Company Brain,
- * through core services only. Test runs are taken to the end by the real runner (@hub/automation
+ * through core services only. Test runs are taken to the end by the real runner (@playbook/automation
  * createRunner with the built-in steps), as the worker would.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { Actor, AutomationSpec, Step } from '@hub/contracts';
-import { withActor } from '@hub/db';
+import type { Actor, AutomationSpec, Step } from '@playbook/contracts';
+import { withActor } from '@playbook/db';
 import {
   builtInStepExecutors,
   createRunner,
   createStepServices,
   type AnyStepExecutor,
-} from '@hub/automation';
+} from '@playbook/automation';
 import {
   activateAutomation,
   applyUpdate,
@@ -32,7 +32,7 @@ import {
   updateAutomationSpec,
   type AutomationView,
 } from '../src/index.js';
-import { expectHubError } from './fixtures.js';
+import { expectPlaybookError } from './fixtures.js';
 import { edit, fork, principle, publishSource, release, step } from './forks-fixtures.js';
 import {
   createRepositoryHarness,
@@ -137,26 +137,26 @@ describe('automation life cycle: acceptance', () => {
     const id = created.id;
 
     // A draft: no test run, no approval.
-    let refused = await expectHubError(
+    let refused = await expectPlaybookError(
       activateAutomation(h.db, h.org.approver, { automationId: id }),
       'AUTOMATION_NOT_APPROVED',
     );
     expect(refused.message).toBe(
       'This automation needs a test run and an approval before it can be switched on.',
     );
-    refused = await expectHubError(
+    refused = await expectPlaybookError(
       approveAutomation(h.db, h.org.approver, { automationId: id }),
       'TEST_RUN_REQUIRED',
     );
     expect(refused.message).toBe('Run a test of this automation before asking for approval.');
-    await expectHubError(
+    await expectPlaybookError(
       startRun(h.db, h.org.editor, { automationId: id, mode: 'live' }),
       'AUTOMATION_NOT_APPROVED',
     );
 
     // A test run that has not finished yet does not count.
     const run = await testRunAutomation(h.db, h.org.editor, { automationId: id });
-    refused = await expectHubError(
+    refused = await expectPlaybookError(
       approveAutomation(h.db, h.org.approver, { automationId: id }),
       'TEST_RUN_REQUIRED',
     );
@@ -170,12 +170,12 @@ describe('automation life cycle: acceptance', () => {
       testedVersionId: created.versionId,
       lastTestRun: { id: run.id, status: 'succeeded', specHash: specHash(spec) },
     });
-    refused = await expectHubError(
+    refused = await expectPlaybookError(
       activateAutomation(h.db, h.org.approver, { automationId: id }),
       'AUTOMATION_NOT_APPROVED',
     );
     expect(refused.message).toBe('This automation needs an approval before it can be switched on.');
-    await expectHubError(
+    await expectPlaybookError(
       startRun(h.db, h.org.editor, { automationId: id, mode: 'live' }),
       'AUTOMATION_NOT_APPROVED',
     );
@@ -188,12 +188,15 @@ describe('automation life cycle: acceptance', () => {
       approvedSpecHash: specHash(spec),
       approvedBy: h.org.approver.id,
     });
-    await expectHubError(
+    await expectPlaybookError(
       startRun(h.db, h.org.editor, { automationId: id, mode: 'live' }),
       'AUTOMATION_NOT_APPROVED',
     );
     // Switching on needs automation.activate: an editor cannot.
-    await expectHubError(activateAutomation(h.db, h.org.editor, { automationId: id }), 'FORBIDDEN');
+    await expectPlaybookError(
+      activateAutomation(h.db, h.org.editor, { automationId: id }),
+      'FORBIDDEN',
+    );
 
     const on = await activateAutomation(h.db, h.org.approver, { automationId: id });
     expect(on).toMatchObject({ state: 'active', activatedBy: h.org.approver.id });
@@ -215,7 +218,7 @@ describe('automation life cycle: acceptance', () => {
     const failed = await testRunAutomation(h.db, h.org.editor, { automationId: failing.id });
     expect(await finish(h.org.id, failed.id)).toBe('failed');
     expect(await state(h.org.editor, failing.id)).toBe('draft');
-    refused = await expectHubError(
+    refused = await expectPlaybookError(
       approveAutomation(h.db, h.org.approver, { automationId: failing.id }),
       'TEST_RUN_REQUIRED',
     );
@@ -262,12 +265,12 @@ describe('automation life cycle: acceptance', () => {
 
     // Switched off: no schedule, no live run, and the run queued before stops.
     expect(await scheduleOf(h.db, on.id)).toBeNull();
-    await expectHubError(
+    await expectPlaybookError(
       startRun(h.db, h.org.editor, { automationId: on.id, mode: 'live' }),
       'AUTOMATION_NOT_APPROVED',
     );
     expect(await finish(h.org.id, queued.id)).toBe('failed');
-    await expectHubError(
+    await expectPlaybookError(
       activateAutomation(h.db, h.org.approver, { automationId: on.id }),
       'AUTOMATION_NOT_APPROVED',
     );
@@ -367,7 +370,7 @@ describe('automation life cycle: acceptance', () => {
     const cash = await getAutomation(h.db, company.viewer, { automationId: onCash.id });
     expect(cash).toMatchObject({ state: 'draft', invalidatedReason: 'source-updated' });
     expect(cash.approvedVersionId).toBeUndefined();
-    await expectHubError(
+    await expectPlaybookError(
       startRun(h.db, company.editor, { automationId: onCash.id, mode: 'live' }),
       'AUTOMATION_NOT_APPROVED',
     );
@@ -417,16 +420,16 @@ describe('automation life cycle: acceptance', () => {
     expect(await state(h.org.editor, created.id)).toBe('tested');
 
     // It cannot approve, switch on or run live, whoever it acts for.
-    await expectHubError(
+    await expectPlaybookError(
       approveAutomation(h.db, agent, { automationId: created.id }),
       'AGENT_NOT_ALLOWED',
     );
     const ownersAgent = await h.agentFor(h.org.owner, 'admin');
-    await expectHubError(
+    await expectPlaybookError(
       approveAutomation(h.db, ownersAgent, { automationId: created.id }),
       'AGENT_NOT_ALLOWED',
     );
-    await expectHubError(
+    await expectPlaybookError(
       activateAutomation(h.db, agent, { automationId: created.id }),
       'AGENT_NOT_ALLOWED',
     );
@@ -439,7 +442,7 @@ describe('automation life cycle: acceptance', () => {
       spec: workflow('Supplier statement check'),
     });
     await tested(h.org.approver, builtByApprover.id);
-    await expectHubError(
+    await expectPlaybookError(
       approveAutomation(h.db, h.org.approver, { automationId: builtByApprover.id }),
       'SELF_APPROVAL_NOT_ALLOWED',
     );
@@ -449,7 +452,7 @@ describe('automation life cycle: acceptance', () => {
       spec: workflow('Month-end reminder'),
     });
     await tested(h.org.editor, builtByAgent.id);
-    await expectHubError(
+    await expectPlaybookError(
       approveAutomation(h.db, h.org.owner, { automationId: builtByAgent.id }),
       'SELF_APPROVAL_NOT_ALLOWED',
     );
@@ -459,12 +462,12 @@ describe('automation life cycle: acceptance', () => {
       spec: workflow('Invoice chase list', { description: 'Every Monday.' }),
     });
     await tested(h.org.editor, created.id);
-    await expectHubError(
+    await expectPlaybookError(
       approveAutomation(h.db, h.org.admin, { automationId: created.id }),
       'SELF_APPROVAL_NOT_ALLOWED',
     );
     // An editor may not approve at all.
-    await expectHubError(
+    await expectPlaybookError(
       approveAutomation(h.db, h.org.editor, { automationId: builtByAgent.id }),
       'FORBIDDEN',
     );

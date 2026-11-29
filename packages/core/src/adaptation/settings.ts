@@ -12,7 +12,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import {
-  HubError,
+  PlaybookError,
   PATTERNS,
   validationError,
   type Actor,
@@ -21,10 +21,10 @@ import {
   type EntryProvenance,
   type SourceRef,
   type ValidationIssue,
-} from '@hub/contracts';
-import type { Database } from '@hub/db';
-import { validateEntry } from '@hub/ontology';
-import { entryTitle } from '@hub/vcs';
+} from '@playbook/contracts';
+import type { Database } from '@playbook/db';
+import { validateEntry } from '@playbook/ontology';
+import { entryTitle } from '@playbook/vcs';
 import { getChangeRequest, type ChangeRequestDetails } from '../change-requests/index.js';
 import {
   entryProvenanceOf,
@@ -104,7 +104,7 @@ export interface ClearParameterValueInput {
 function parameterIn(fork: ForkState, parameterId: string): Entry {
   const parameter = fork.state.get(parameterId);
   if (!parameter || parameter.typeId !== ADAPTATION_TYPES.parameter)
-    throw new HubError('NOT_FOUND', { message: 'This playbook has no such setting.' });
+    throw new PlaybookError('NOT_FOUND', { message: 'This playbook has no such setting.' });
   return parameter;
 }
 
@@ -176,7 +176,7 @@ function inputPath(path: string): string {
 }
 
 function atInputPaths(error: unknown): unknown {
-  if (!(error instanceof HubError) || error.code !== 'VALIDATION_FAILED') return error;
+  if (!(error instanceof PlaybookError) || error.code !== 'VALIDATION_FAILED') return error;
   const issues = (error.details as { issues?: ValidationIssue[] } | undefined)?.issues;
   if (!issues) return error;
   return validationError(issues.map((i) => ({ ...i, field: inputPath(i.field) })));
@@ -235,7 +235,8 @@ const planSetting = defineService<SetParameterValueInput, ForkResource, SettingP
     const parameter = parameterIn(fork, input.parameterId);
     const parameterTitle = entryTitle(fork.registry, parameter);
     const type = fork.registry.latestType(ADAPTATION_TYPES.setting);
-    if (!type) throw new HubError('INTERNAL', { message: 'The setting type is not installed.' });
+    if (!type)
+      throw new PlaybookError('INTERNAL', { message: 'The setting type is not installed.' });
     const existing = settingsOf(fork, parameter.id)[0];
     const field = valueFieldOf(parameter);
     const data: Record<string, unknown> = {
@@ -381,7 +382,7 @@ const planClear = defineService<ClearParameterValueInput, ForkResource, ClearPla
     const parameter = parameterIn(fork, input.parameterId);
     const settingIds = settingsOf(fork, parameter.id).map((e) => e.id);
     if (settingIds.length === 0)
-      throw new HubError('NOT_FOUND', { message: 'This setting has not been chosen yet.' });
+      throw new PlaybookError('NOT_FOUND', { message: 'This setting has not been chosen yet.' });
     return {
       repositoryId: resource.id,
       ...(input.draftId !== undefined ? { draftId: input.draftId } : {}),
@@ -507,15 +508,15 @@ export async function declineCustomisation(
   const { number, entryId } = input as DeclineCustomisationInput;
   const request = await getChangeRequest(db, actor, { repositoryId, number }, options);
   const noSuch = () =>
-    new HubError('NOT_FOUND', { message: 'This proposal has no such customisation.' });
+    new PlaybookError('NOT_FOUND', { message: 'This proposal has no such customisation.' });
   if (!request.aiProposed) throw noSuch();
   if (requesterOf(request) !== personOf(actor))
-    throw new HubError('FORBIDDEN', {
+    throw new PlaybookError('FORBIDDEN', {
       message: 'Only the person who asked for these customisations can decline one.',
     });
   const draftId = proposalDraftId(request);
   if (request.status !== 'open' || !draftId)
-    throw new HubError('VALIDATION_FAILED', {
+    throw new PlaybookError('VALIDATION_FAILED', {
       message: 'This change request is no longer open, so its customisations cannot change.',
     });
   const [proposed, start] = await Promise.all([

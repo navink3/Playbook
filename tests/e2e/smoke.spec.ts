@@ -8,5 +8,5 @@ test('the app starts and the health check answers', async ({ page, request }) =>
   expect(ready.status()).toBe(200);
   expect(await ready.json()).toEqual({ status: 'ok' });
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'The Hub' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Playbook' })).toBeVisible();
 });

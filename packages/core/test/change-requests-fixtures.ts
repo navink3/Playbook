@@ -3,12 +3,12 @@
  * company and an operator), plus a public source repository with a release and a fork of it in the
  * outside company. The fork is set up directly, as FORK_RULES describe it: a private repository row
  * naming its source and release (written with the owner connection), and the release copied in with
- * @hub/vcs copyRelease as a member.
+ * @playbook/vcs copyRelease as a member.
  */
 import { randomUUID } from 'node:crypto';
-import type { Actor } from '@hub/contracts';
-import { withActor } from '@hub/db';
-import { copyRelease, createRef, openRepository } from '@hub/vcs';
+import type { Actor } from '@playbook/contracts';
+import { withActor } from '@playbook/db';
+import { copyRelease, createRef, openRepository } from '@playbook/vcs';
 import {
   createDraft,
   createRelease,

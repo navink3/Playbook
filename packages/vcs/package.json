@@ -1,5 +1,5 @@
 {
-  "name": "@hub/vcs",
+  "name": "@playbook/vcs",
   "license": "UNLICENSED",
   "version": "1.0.0",
   "private": true,
@@ -12,9 +12,9 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@hub/contracts": "1.0.0",
-    "@hub/db": "1.0.0",
-    "@hub/ontology": "1.0.0",
+    "@playbook/contracts": "1.0.0",
+    "@playbook/db": "1.0.0",
+    "@playbook/ontology": "1.0.0",
     "drizzle-orm": "0.45.4"
   }
 }

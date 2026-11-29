@@ -6,7 +6,7 @@ import {
   listAgents,
   listTokens,
   revokeToken,
-} from '@hub/core';
+} from '@playbook/core';
 import { operations } from '../types';
 import { paged } from '../wire';
 

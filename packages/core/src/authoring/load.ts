@@ -4,8 +4,8 @@
  * is never loaded, so every service reports it as NOT_FOUND.
  */
 import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm';
-import { HubError, type Actor } from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
+import { PlaybookError, type Actor } from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
 import type { AccessResource } from '../access/index.js';
 import { toFileRecord, type FileRecord } from '../files/store.js';
 import { personOf, readRepositoryRow } from '../repositories/load.js';
@@ -54,7 +54,7 @@ export async function loadSession(
  */
 export function assertInterviewer(actor: Actor, session: SessionResource): void {
   if (personOf(actor) !== session.row.createdBy)
-    throw new HubError('FORBIDDEN', {
+    throw new PlaybookError('FORBIDDEN', {
       message: 'Only the person who started this interview can change it.',
     });
 }
@@ -62,7 +62,7 @@ export function assertInterviewer(actor: Actor, session: SessionResource): void 
 /** Accepting is a person's decision: AI output is never accepted by an AI agent. */
 export function assertPerson(actor: Actor): void {
   if (actor.kind !== 'user')
-    throw new HubError('AGENT_NOT_ALLOWED', {
+    throw new PlaybookError('AGENT_NOT_ALLOWED', {
       message: 'An AI agent cannot accept proposed entries. A person must.',
     });
 }

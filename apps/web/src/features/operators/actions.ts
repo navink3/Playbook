@@ -17,8 +17,8 @@ import {
   setLimits,
   setPublisherStatus,
   upsertIndustry,
-} from '@hub/core';
-import { toHubErrorShape } from '../../ui';
+} from '@playbook/core';
+import { toPlaybookErrorShape } from '../../ui';
 import type { FormState } from '../identity/form-state';
 import { requireOrganisation } from '../identity/server';
 import { numberFrom } from './labels';
@@ -35,7 +35,7 @@ function optional(form: FormData, name: string): string | undefined {
 }
 
 function failed(error: unknown): FormState {
-  const shape = toHubErrorShape(error);
+  const shape = toPlaybookErrorShape(error);
   if (shape.code === 'INTERNAL') console.error(error);
   return { error: shape };
 }

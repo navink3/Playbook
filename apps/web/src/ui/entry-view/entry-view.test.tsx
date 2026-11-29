@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
-import { INACCESSIBLE_SOURCE_LABEL, STATUS_LABELS, type Actor } from '@hub/contracts';
-import { loadIndustries, loadUnits } from '@hub/contracts/data';
+import { INACCESSIBLE_SOURCE_LABEL, STATUS_LABELS, type Actor } from '@playbook/contracts';
+import { loadIndustries, loadUnits } from '@playbook/contracts/data';
 import { EntryView } from './entry-view';
 import {
   DEMO_AUTHORSHIP,

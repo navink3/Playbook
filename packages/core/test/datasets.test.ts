@@ -4,9 +4,9 @@
  */
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { Actor } from '@hub/contracts';
-import { createDatabase } from '@hub/db';
-import { seedPlatformData } from '@hub/ontology';
+import type { Actor } from '@playbook/contracts';
+import { createDatabase } from '@playbook/db';
+import { seedPlatformData } from '@playbook/ontology';
 import {
   MAX_DATASET_ISSUES,
   configureFileStorage,
@@ -27,7 +27,7 @@ import {
   uploadFile,
   type DatasetColumn,
 } from '../src/index.js';
-import { createHarness, expectHubError, type Harness } from './fixtures.js';
+import { createHarness, expectPlaybookError, type Harness } from './fixtures.js';
 import { makeXlsx, temporaryStorageRoot } from './files-fixtures.js';
 
 let h: Harness;
@@ -106,7 +106,10 @@ describe('row validation', () => {
     expect(
       (await listDatasetRows(h.db, editorA, { datasetId: dataset.id, version: 1 })).items,
     ).toEqual([]);
-    await expectHubError(getDatasetVersion(h.db, editorA, { datasetId: dataset.id }), 'NOT_FOUND');
+    await expectPlaybookError(
+      getDatasetVersion(h.db, editorA, { datasetId: dataset.id }),
+      'NOT_FOUND',
+    );
 
     // The same from an Excel file with typed cells: text in a number column, a date in a yes/no
     // column.
@@ -128,7 +131,7 @@ describe('row validation', () => {
 
     // An unknown unit on a column itself is refused before anything is stored.
     const before = await h.owner.query(`select count(*)::int as n from datasets`);
-    const badColumn = await expectHubError(
+    const badColumn = await expectPlaybookError(
       createDataset(h.db, editorA, {
         fileName: 'weights.csv',
         bytes: csv('Item,Weight\nCrate,12\n'),
@@ -142,7 +145,7 @@ describe('row validation', () => {
     expect(badColumn.details?.issues).toEqual([
       expect.objectContaining({ field: '/columns/1/unit', code: 'unknown-unit' }),
     ]);
-    await expectHubError(
+    await expectPlaybookError(
       createDataset(h.db, editorA, {
         fileName: 'weights.csv',
         bytes: csv('Item,Weight\nCrate,12\n'),
@@ -150,7 +153,7 @@ describe('row validation', () => {
       }),
       'VALIDATION_FAILED',
     );
-    await expectHubError(
+    await expectPlaybookError(
       createDataset(h.db, editorA, {
         fileName: 'weights.csv',
         bytes: csv('Item,Weight\nCrate,12\n'),
@@ -378,7 +381,10 @@ describe('versions', () => {
       { key: 'revenue', label: 'Revenue', kind: 'number' },
     ]);
     expect(fourth.version).toBe(4);
-    await expectHubError(getDatasetVersion(h.db, editorA, { datasetId, version: 9 }), 'NOT_FOUND');
+    await expectPlaybookError(
+      getDatasetVersion(h.db, editorA, { datasetId, version: 9 }),
+      'NOT_FOUND',
+    );
   });
 
   it('lets viewers read but not upload, and pages the organisation’s datasets', async () => {
@@ -393,11 +399,11 @@ describe('versions', () => {
     expect([...firstPage.items, ...secondPage.items].map((d) => d.id)).toEqual(
       all.items.slice(0, 4).map((d) => d.id),
     );
-    await expectHubError(
+    await expectPlaybookError(
       listDatasets(h.db, viewer, { cursor: 'not-a-cursor' }),
       'VALIDATION_FAILED',
     );
-    await expectHubError(
+    await expectPlaybookError(
       createDataset(h.db, viewer, { fileName: 'x.csv', bytes: csv('A\n1\n') }),
       'FORBIDDEN',
     );
@@ -439,11 +445,11 @@ describe('isolation', () => {
       () => createDataset(h.db, ownerB, { orgId: orgA, fileName: 'x.csv', bytes: csv('A\n1\n') }),
     ];
     for (const read of reads) {
-      const error = await expectHubError(read(), 'NOT_FOUND');
+      const error = await expectPlaybookError(read(), 'NOT_FOUND');
       expect(JSON.stringify(error.toJSON())).not.toMatch(/acquire|Payroll|52000|Board minutes/);
     }
     // Missing ids look the same as other organisations' ids.
-    await expectHubError(
+    await expectPlaybookError(
       getFile(h.db, ownerB, { fileId: '00000000-0000-4000-8000-000000000000' }),
       'NOT_FOUND',
     );
@@ -452,7 +458,7 @@ describe('isolation', () => {
 
     // The same holds for an agent of B, and the refusals are audited as denials.
     const agentB = await h.createAgent(orgB, ownerB.id, 'editor');
-    await expectHubError(
+    await expectPlaybookError(
       getDataset(
         h.db,
         { kind: 'agent', id: agentB, orgId: orgB, onBehalfOf: ownerB.id },

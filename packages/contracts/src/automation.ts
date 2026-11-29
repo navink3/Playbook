@@ -364,7 +364,7 @@ export interface RunRecord {
 
 /** How RunRecord.specHash is computed. */
 export const SPEC_HASH_RULE =
-  'spec-hash: "sha256:" followed by the SHA-256, in lowercase hex, of the spec\'s canonical JSON: object keys sorted at every level (by UTF-16 code unit), object members whose value is undefined left out, arrays kept in order (an undefined item reads as null), strings and numbers as JSON.stringify writes them, no white space. specHash in @hub/core (core/runs/spec.ts) computes it.';
+  'spec-hash: "sha256:" followed by the SHA-256, in lowercase hex, of the spec\'s canonical JSON: object keys sorted at every level (by UTF-16 code unit), object members whose value is undefined left out, arrays kept in order (an undefined item reads as null), strings and numbers as JSON.stringify writes them, no white space. specHash in @playbook/core (core/runs/spec.ts) computes it.';
 
 /**
  * Services the runner gives a step. Every call is made as the run's actor and is permission

@@ -11,7 +11,7 @@ import {
   putDraftEntry,
   saveVersion,
 } from '../src/index.js';
-import { expectHubError } from './fixtures.js';
+import { expectPlaybookError } from './fixtures.js';
 import {
   createRepositoryHarness,
   principle,
@@ -35,11 +35,11 @@ const overview = (name: string) => ({
 describe('starting outside private needs the right to change visibility', () => {
   it('refuses an editor and an agent creating a public or shared repository', async () => {
     for (const visibility of ['public', 'shared'] as const) {
-      await expectHubError(
+      await expectPlaybookError(
         h.newRepository(h.org.editor, { name: `Editor ${visibility}`, visibility }),
         'FORBIDDEN',
       );
-      await expectHubError(
+      await expectPlaybookError(
         h.newRepository(await h.agentFor(h.org.editor), {
           name: `Agent ${visibility}`,
           visibility,
@@ -93,7 +93,7 @@ describe('repository rules apply to a merged main version', () => {
     await publishDraft(h.db, h.org.editor, { repositoryId: repo.id, draftId: a.id });
     const before = await listEntries(h.db, h.org.editor, { repositoryId: repo.id });
 
-    await expectHubError(
+    await expectPlaybookError(
       publishDraft(h.db, h.org.editor, { repositoryId: repo.id, draftId: b.id }),
       'SINGLETON_EXISTS',
     );

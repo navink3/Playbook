@@ -9,14 +9,14 @@
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import {
-  HubError,
+  PlaybookError,
   validationError,
   type Actor,
   type Basis,
   type FileValue,
-  type HubErrorShape,
+  type PlaybookErrorShape,
   type SourceRef,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 import {
   BRAIN_PROFILE_TYPE,
   appDatabase,
@@ -32,8 +32,8 @@ import {
   saveVersion,
   updateOrganization,
   uploadFile,
-} from '@hub/core';
-import { toHubErrorShape } from '../../ui';
+} from '@playbook/core';
+import { toPlaybookErrorShape } from '../../ui';
 import type { FormState } from '../identity/form-state';
 import { requireOrganisation } from '../identity/server';
 import { roleAllows } from '../repository/labels';
@@ -57,8 +57,8 @@ function optional(form: FormData, name: string): string | undefined {
   return value ? value : undefined;
 }
 
-function failed(error: unknown): { error: HubErrorShape } {
-  const shape = toHubErrorShape(error);
+function failed(error: unknown): { error: PlaybookErrorShape } {
+  const shape = toPlaybookErrorShape(error);
   if (shape.code === 'INTERNAL') console.error(error);
   return { error: shape };
 }
@@ -125,8 +125,8 @@ function documentFrom(form: FormData): File | undefined {
 
 /** Problems with the document belong beside the document field. */
 function asDocumentProblem(error: unknown): unknown {
-  if (!(error instanceof HubError) || error.code === 'INTERNAL') return error;
-  return new HubError(error.code, {
+  if (!(error instanceof PlaybookError) || error.code === 'INTERNAL') return error;
+  return new PlaybookError(error.code, {
     message: error.message,
     field: '/document',
     ...(error.details ? { details: error.details } : {}),
@@ -134,7 +134,7 @@ function asDocumentProblem(error: unknown): unknown {
 }
 
 export interface BrainEntryResult {
-  error?: HubErrorShape;
+  error?: PlaybookErrorShape;
   entryId?: string;
   /** The fact was saved exactly as it was: nothing changed. */
   unchanged?: boolean;
@@ -314,7 +314,7 @@ export async function removeBrainEntryAction(
 }
 
 export interface DocumentUploadResult {
-  error?: HubErrorShape;
+  error?: PlaybookErrorShape;
   file?: FileValue;
 }
 

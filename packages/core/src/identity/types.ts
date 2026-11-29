@@ -2,7 +2,7 @@
  * Shapes the identity services return. They follow the API schemas (Organisation, Member,
  * Invitation, Group) so the REST API can return them as they are.
  */
-import type { GroupKind, OrgRole } from '@hub/contracts';
+import type { GroupKind, OrgRole } from '@playbook/contracts';
 
 export type PublisherStatus = 'none' | 'verified' | 'featured' | 'suspended';
 export type GroupMemberStatus = 'invited' | 'active' | 'declined' | 'left' | 'removed';

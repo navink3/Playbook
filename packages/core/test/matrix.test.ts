@@ -19,8 +19,8 @@ import {
   type Actor,
   type OrgRole,
   type Principal,
-} from '@hub/contracts';
-import { withActor } from '@hub/db';
+} from '@playbook/contracts';
+import { withActor } from '@playbook/db';
 import { can, type AccessResource } from '../src/index.js';
 import { createHarness, type Harness } from './fixtures.js';
 
@@ -41,7 +41,7 @@ beforeAll(async () => {
   h = await createHarness();
   orgA = await h.createOrganisation({ name: 'Alpha' });
   orgB = await h.createOrganisation({ name: 'Bravo' });
-  operatorOrg = await h.createOrganisation({ name: 'Hub staff', operator: true });
+  operatorOrg = await h.createOrganisation({ name: 'Playbook staff', operator: true });
   for (const role of ORG_ROLES) roleActors[role] = await h.createMember(orgA, role);
   someoneElse = (await h.createMember(orgA, 'editor')).id;
   // An agent whose ceiling (approver) is below the owner it acts for: the agent column decides.

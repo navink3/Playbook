@@ -1,5 +1,5 @@
 /**
- * A step that acts outside the Hub (an email, a notice to people, an app action) and was under way
+ * A step that acts outside Playbook (an email, a notice to people, an app action) and was under way
  * when its worker stopped is not carried out again. Nobody can tell whether it happened, so the run
  * stops there, whatever the step's error path says, and the people told of failed runs are told.
  * Before the fix the step simply ran again.
@@ -9,8 +9,8 @@
  * kills a real process in a step that only works something out, which is still repeated).
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { Step } from '@hub/contracts';
-import { getRun, startRun } from '@hub/core';
+import type { Step } from '@playbook/contracts';
+import { getRun, startRun } from '@playbook/core';
 import { STEP_INTERRUPTED_MESSAGE, createRunner, type AnyStepExecutor } from '../src/index.js';
 import {
   calc,
@@ -71,7 +71,7 @@ async function runLeftIn(stepId: string, steps: Step[], mode: 'live' | 'test', n
   return { run, firstWorkerCalls };
 }
 
-describe('an interrupted step that acts outside the Hub is not repeated', () => {
+describe('an interrupted step that acts outside Playbook is not repeated', () => {
   it('a live notice left under way: not sent again, the run stops there, and people are told', async () => {
     const { run, firstWorkerCalls } = await runLeftIn(
       'tell',

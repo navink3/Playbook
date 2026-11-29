@@ -4,9 +4,9 @@
  * knows exactly what is there.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { Actor } from '@hub/contracts';
+import type { Actor } from '@playbook/contracts';
 import { queryAuditLog } from '../src/index.js';
-import { createHarness, expectHubError, type Harness } from './fixtures.js';
+import { createHarness, expectPlaybookError, type Harness } from './fixtures.js';
 
 let h: Harness;
 let orgId: string;
@@ -97,7 +97,7 @@ describe('an organisation reads its own audit log', () => {
     });
     expect(second.items.map((e) => e.actor.id)).toEqual([admin.id]);
     expect(second.nextCursor).toBeUndefined();
-    const bad = await expectHubError(
+    const bad = await expectPlaybookError(
       queryAuditLog(h.db, owner, { organizationId: orgId, cursor: 'not-a-cursor' }),
       'VALIDATION_FAILED',
     );
@@ -107,10 +107,13 @@ describe('an organisation reads its own audit log', () => {
   it('approvers, editors, viewers, AI agents and other organisations get NOT_FOUND, and each refusal is recorded', async () => {
     for (const role of ['approver', 'editor', 'viewer'] as const) {
       const person = await h.createMember(orgId, role);
-      await expectHubError(queryAuditLog(h.db, person, { organizationId: orgId }), 'NOT_FOUND');
+      await expectPlaybookError(
+        queryAuditLog(h.db, person, { organizationId: orgId }),
+        'NOT_FOUND',
+      );
     }
     const agentId = await h.createAgent(orgId, owner.id, 'editor');
-    await expectHubError(
+    await expectPlaybookError(
       queryAuditLog(
         h.db,
         { kind: 'agent', id: agentId, orgId, onBehalfOf: owner.id },
@@ -119,7 +122,7 @@ describe('an organisation reads its own audit log', () => {
       'NOT_FOUND',
     );
     const neighbourOwner = await h.createMember(otherOrgId, 'owner');
-    await expectHubError(
+    await expectPlaybookError(
       queryAuditLog(h.db, neighbourOwner, { organizationId: orgId }),
       'NOT_FOUND',
     );

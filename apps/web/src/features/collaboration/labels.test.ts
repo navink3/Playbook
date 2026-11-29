@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findBannedTerms } from '@hub/contracts';
+import { findBannedTerms } from '@playbook/contracts';
 import { decisionsFrom, resolutionsFrom } from './form-data';
 import {
   DECISION_LABELS,

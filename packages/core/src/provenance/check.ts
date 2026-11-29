@@ -13,7 +13,7 @@ import {
   type IssueCode,
   type RepositoryKind,
   type ValidationIssue,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 
 export interface CheckProvenanceOptions {
   /**

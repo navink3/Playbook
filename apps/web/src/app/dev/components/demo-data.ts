@@ -5,9 +5,9 @@
 import type {
   Authorship,
   EntryTypeDefinition,
-  HubErrorShape,
+  PlaybookErrorShape,
   ResolvedSource,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 
 const ID = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
@@ -157,7 +157,7 @@ export const EVERY_KIND_VALUE: Record<string, unknown> = {
 };
 
 /** A save that failed validation, with problems at every level of the form. */
-export const EVERY_KIND_ERROR: HubErrorShape = {
+export const EVERY_KIND_ERROR: PlaybookErrorShape = {
   code: 'VALIDATION_FAILED',
   message: 'Some information is missing or not valid.',
   details: {

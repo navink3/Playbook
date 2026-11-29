@@ -4,8 +4,8 @@
  * Asking AI why a playbook fits the company. The rule-based fit stands without it; the AI's
  * statements each cite the playbook's or the company's entries.
  */
-import { appDatabase, explainOpportunity } from '@hub/core';
-import { toHubErrorShape } from '../../ui';
+import { appDatabase, explainOpportunity } from '@playbook/core';
+import { toPlaybookErrorShape } from '../../ui';
 import type { FormState } from '../identity/form-state';
 import { requireOrganisation } from '../identity/server';
 import type { ExplanationState } from './explanation-state';
@@ -25,7 +25,7 @@ export async function explainOpportunityAction(
       statements: out.statements.map((s) => ({ text: s.text, sourceCount: s.sources.length })),
     };
   } catch (error) {
-    const shape = toHubErrorShape(error);
+    const shape = toPlaybookErrorShape(error);
     if (shape.code === 'INTERNAL') console.error(error);
     return { error: shape };
   }

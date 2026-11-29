@@ -1,6 +1,6 @@
 import { BookOpen, Brain, Workflow } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { TERMS } from '@hub/contracts';
+import { TERMS } from '@playbook/contracts';
 import { EmptyState, PageHeader, Panel, Section } from '../ui';
 
 export const metadata = { title: 'Home' };
@@ -19,12 +19,12 @@ const HOW_IT_WORKS: { icon: ReactNode; title: string; text: string }[] = [
   },
 ];
 
-/** Home: what needs your attention, and how The Hub fits together. */
+/** Home: what needs your attention, and how Playbook fits together. */
 export default function HomePage() {
   return (
     <>
       <PageHeader
-        title="Welcome to The Hub"
+        title="Welcome to Playbook"
         description="Business knowledge, versioned, adapted to your company and put to work."
       />
       <div className="space-y-8">

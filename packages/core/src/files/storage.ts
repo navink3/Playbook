@@ -8,7 +8,7 @@ import { randomUUID } from 'node:crypto';
 import { constants, existsSync, readFileSync } from 'node:fs';
 import { link, lstat, mkdir, open, readdir, realpath, unlink } from 'node:fs/promises';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
-import { HubError, validationError } from '@hub/contracts';
+import { PlaybookError, validationError } from '@playbook/contracts';
 import { createS3FileStorage, s3OptionsFromEnvironment } from './s3-storage.js';
 
 /** Where uploaded bytes are kept. Implementations must refuse keys that fail `assertStorageKey`. */
@@ -51,7 +51,7 @@ function inside(root: string, target: string): boolean {
   return path !== '' && !path.startsWith(`..${sep}`) && path !== '..' && !isAbsolute(path);
 }
 
-function outsideRoot(): HubError {
+function outsideRoot(): PlaybookError {
   return validationError([
     {
       field: '/storageKey',
@@ -87,7 +87,7 @@ export function createLocalFileStorage(root: string): FileStorage {
         });
       // A folder on the way that is a symbolic link could point anywhere: refuse it.
       const info = await lstat(folder).catch(() => null);
-      if (!info) throw new HubError('NOT_FOUND');
+      if (!info) throw new PlaybookError('NOT_FOUND');
       if (!info.isDirectory() || info.isSymbolicLink()) throw outsideRoot();
     }
     const folderReal = await realpath(folder);
@@ -116,7 +116,9 @@ export function createLocalFileStorage(root: string): FileStorage {
         await link(temporary, target);
       } catch (error) {
         if (errorCode(error) === 'EEXIST')
-          throw new HubError('CONFLICT_STALE', { message: 'This storage key is already used.' });
+          throw new PlaybookError('CONFLICT_STALE', {
+            message: 'This storage key is already used.',
+          });
         throw error;
       } finally {
         await unlink(temporary).catch(() => undefined);
@@ -130,7 +132,7 @@ export function createLocalFileStorage(root: string): FileStorage {
         handle = await open(target, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
       } catch (error) {
         const code = errorCode(error);
-        if (code === 'ENOENT') throw new HubError('NOT_FOUND');
+        if (code === 'ENOENT') throw new PlaybookError('NOT_FOUND');
         if (code === 'ELOOP') throw outsideRoot();
         throw error;
       }
@@ -146,7 +148,7 @@ export function createLocalFileStorage(root: string): FileStorage {
       try {
         target = await pathFor(key, false);
       } catch (error) {
-        if (error instanceof HubError && error.code === 'NOT_FOUND') return;
+        if (error instanceof PlaybookError && error.code === 'NOT_FOUND') return;
         throw error;
       }
       await unlink(target).catch((error: unknown) => {
@@ -198,14 +200,14 @@ export function fileStorage(): FileStorage {
     configured = createLocalFileStorage(resolveStorageRoot(process.env.STORAGE_LOCAL_ROOT));
   else if (driver === 's3') configured = createS3FileStorage(s3OptionsFromEnvironment());
   else
-    throw new HubError('INTERNAL', {
+    throw new PlaybookError('INTERNAL', {
       message: 'Something went wrong on our side. Nothing was changed.',
       cause: { reason: `Storage driver "${driver}" is not available: use local or s3.` },
     });
   return configured;
 }
 
-/** Whether a folder holds the root package.json of the npm workspace (the Hub's own folder). */
+/** Whether a folder holds the root package.json of the npm workspace (Playbook's own folder). */
 function isWorkspaceRoot(folder: string): boolean {
   const file = join(folder, 'package.json');
   if (!existsSync(file)) return false;
@@ -220,7 +222,7 @@ function isWorkspaceRoot(folder: string): boolean {
 
 /**
  * The storage root as an absolute path. A relative STORAGE_LOCAL_ROOT (./storage by default) is
- * taken from the Hub's own folder, not from wherever a program was started, so the web app
+ * taken from Playbook's own folder, not from wherever a program was started, so the web app
  * (started in apps/web) and the worker (apps/worker) keep files in the same place.
  */
 export function resolveStorageRoot(

@@ -1,6 +1,6 @@
 # Row-level security migrations
 
-Owned by Plain SQL files named `NNNN-description.sql`, applied in name order after the
+Plain SQL files named `NNNN-description.sql`, applied in name order after the
 schema migrations and `grants.sql` on every run, so each file must be idempotent
 (`CREATE OR REPLACE FUNCTION`; `0002-policies.sql` drops every policy in the public schema and
 recreates them).
@@ -12,4 +12,4 @@ recreates them).
 
 Row-level security is enabled, not forced: `hub_owner` owns the tables and is used only for
 migrations, platform seeding and test fixtures, so it is not subject to the policies. `hub_app`
-owns no table and is subject to them everywhere. `findIsolationGaps()` from `@hub/db` checks this.
+owns no table and is subject to them everywhere. `findIsolationGaps()` from `@playbook/db` checks this.

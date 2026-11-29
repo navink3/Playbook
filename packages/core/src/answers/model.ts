@@ -3,7 +3,7 @@
  * statements, each resting on one or more entries at the version they were read at (SourceRef). A
  * statement with no source is never given (no-source-no-statement).
  */
-import type { ResolvedSource, SourceRef } from '@hub/contracts';
+import type { ResolvedSource, SourceRef } from '@playbook/contracts';
 
 /** What answer calls are logged as in the AI call log. */
 export const ANSWER_PURPOSE = 'answers.ask';

@@ -1,12 +1,12 @@
 /**
  * Browser test: a release published on screen reaches the inbox of the company that forked it and,
  * by email with a working link, a colleague who watches the repository. The repository and the fork
- * are made through @hub/core as the people signed in in each browser, as the history tests do; the
+ * are made through @playbook/core as the people signed in in each browser, as the history tests do; the
  * watching, the settings and the release are done on screen.
  */
 import { createRequire } from 'node:module';
 import { test, type Browser, type Page } from '@playwright/test';
-import { findBannedTerms } from '@hub/contracts';
+import { findBannedTerms } from '@playbook/contracts';
 import {
   acceptInvitation,
   appDatabase,
@@ -19,7 +19,7 @@ import {
   publishDraft,
   putDraftEntry,
   saveVersion,
-} from '@hub/core';
+} from '@playbook/core';
 import { actorOf, expect, run, signUpWithOrganisation, visit } from './history-fixtures.js';
 import { confirmSignUp } from './email-confirmation.js';
 

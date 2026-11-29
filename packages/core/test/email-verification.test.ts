@@ -8,7 +8,7 @@
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
-import { schema } from '@hub/db';
+import { schema } from '@playbook/db';
 import {
   CONFIRMATION_EMAILS_PER_EMAIL,
   EMAIL_NOT_CONFIRMED,
@@ -21,7 +21,7 @@ import {
   signUp,
   startupProblems,
 } from '../src/index.js';
-import { expectHubError } from './fixtures.js';
+import { expectPlaybookError } from './fixtures.js';
 import { TEST_APP_URL, createIdentityHarness, type IdentityHarness } from './identity-fixtures.js';
 
 const PASSWORD = 'a long test password';
@@ -98,21 +98,21 @@ describe('email verification at sign-up', () => {
     expect(result).toEqual({ userId: null, checkEmail: true });
 
     // Not yet: signing in says to confirm first, and sends a new link.
-    const refused = await expectHubError(
+    const refused = await expectPlaybookError(
       signIn({ email, password: PASSWORD }, from('203.0.113.60')),
       'FORBIDDEN',
     );
     expect(refused.message).toBe(EMAIL_NOT_CONFIRMED);
     const [first, second] = await mailTo(email, 2);
-    expect(first!.Subject).toBe('Confirm your email address for The Hub');
-    expect(second!.Subject).toBe('Confirm your email address for The Hub');
+    expect(first!.Subject).toBe('Confirm your email address for Playbook');
+    expect(second!.Subject).toBe('Confirm your email address for Playbook');
     // A wrong password is still just a wrong password, and sends nothing.
-    await expectHubError(
+    await expectPlaybookError(
       signIn({ email, password: 'not the password' }, from('203.0.113.61')),
       'UNAUTHENTICATED',
     );
 
-    // The link opens the Hub's own page, keeping where the person was going.
+    // The link opens Playbook's own page, keeping where the person was going.
     const link = linkIn(first!);
     expect(link.url.pathname).toBe('/verify-email');
     expect(link.next).toBe('/invitations/0f0e0d0c-0000-4000-8000-000000000001');
@@ -141,11 +141,11 @@ describe('email verification at sign-up', () => {
     expect(again).toEqual({ userId: null, checkEmail: true });
     const mail = await mailTo(email, 2);
     expect(mail.map((m) => m.Subject)).toEqual([
-      'Confirm your email address for The Hub',
-      'You already have an account on The Hub',
+      'Confirm your email address for Playbook',
+      'You already have an account on Playbook',
     ]);
     // The confirmed account is as it was: its own password, not the second one.
-    await expectHubError(
+    await expectPlaybookError(
       signIn({ email, password: 'another long password' }, from('203.0.113.70')),
       'UNAUTHENTICATED',
     );
@@ -160,12 +160,12 @@ describe('email verification at sign-up', () => {
     const [first] = await mailTo(email);
 
     // The link alone confirms nothing; the owner's own password is not the account's.
-    const refused = await expectHubError(
+    const refused = await expectPlaybookError(
       confirmEmail({ token: linkIn(first!).token }, from('203.0.113.91')),
       'VALIDATION_FAILED',
     );
     expect(refused.details?.issues?.[0]).toMatchObject({ field: '/password' });
-    const wrong = await expectHubError(
+    const wrong = await expectPlaybookError(
       confirmEmail({ token: linkIn(first!).token, password: PASSWORD }, from('203.0.113.91')),
       'VALIDATION_FAILED',
     );
@@ -180,8 +180,8 @@ describe('email verification at sign-up', () => {
       await signUp({ name: 'The Owner', email, password: PASSWORD }, from('203.0.113.91')),
     ).toEqual({ userId: null, checkEmail: true });
     const [, second] = await mailTo(email, 2);
-    expect(second!.Subject).toBe('Confirm your email address for The Hub');
-    await expectHubError(
+    expect(second!.Subject).toBe('Confirm your email address for Playbook');
+    await expectPlaybookError(
       confirmEmail({ token: linkIn(second!).token, password: theirs }, from('203.0.113.90')),
       'VALIDATION_FAILED',
     );
@@ -192,7 +192,7 @@ describe('email verification at sign-up', () => {
     expect(confirmed).toMatchObject({ signedIn: true });
 
     // Only the owner's password signs in; the name is the owner's.
-    await expectHubError(
+    await expectPlaybookError(
       signIn({ email, password: theirs }, from('203.0.113.90')),
       'UNAUTHENTICATED',
     );
@@ -209,11 +209,11 @@ describe('email verification at sign-up', () => {
     await signUp({ name: 'Gus Guess', email, password: PASSWORD }, from('203.0.113.95'));
     const { token } = linkIn((await mailTo(email))[0]!);
     for (let i = 0; i < 5; i += 1)
-      await expectHubError(
+      await expectPlaybookError(
         confirmEmail({ token, password: `guess number ${i}` }, from('203.0.113.96')),
         'VALIDATION_FAILED',
       );
-    await expectHubError(
+    await expectPlaybookError(
       confirmEmail({ token, password: PASSWORD }, from('203.0.113.96')),
       'RATE_LIMITED',
     );
@@ -227,16 +227,16 @@ describe('email verification at sign-up', () => {
     const email = h.uniqueEmail('flood');
     await signUp({ name: 'Flo Flood', email, password: PASSWORD }, from('203.0.113.100'));
     for (let i = 0; i < 10; i += 1)
-      await expectHubError(
+      await expectPlaybookError(
         signIn({ email, password: PASSWORD }, from(`203.0.113.${101 + i}`)),
         'FORBIDDEN',
       );
     for (let i = 0; i < 3; i += 1)
       await signUp({ name: 'Flo Flood', email, password: PASSWORD }, from('203.0.113.120'));
     const mail = await settledMailTo(email);
-    expect(mail.filter((m) => m.Subject === 'Confirm your email address for The Hub')).toHaveLength(
-      CONFIRMATION_EMAILS_PER_EMAIL.max,
-    );
+    expect(
+      mail.filter((m) => m.Subject === 'Confirm your email address for Playbook'),
+    ).toHaveLength(CONFIRMATION_EMAILS_PER_EMAIL.max);
   });
 
   it('limits new sign-ups from one visitor address to SIGN_UPS_PER_HOUR', async () => {
@@ -248,7 +248,7 @@ describe('email verification at sign-up', () => {
           { name: 'Many', email: h.uniqueEmail(`many-${i}`), password: PASSWORD },
           from('203.0.113.130'),
         );
-      const refused = await expectHubError(
+      const refused = await expectPlaybookError(
         signUp(
           { name: 'Many', email: h.uniqueEmail('many-3'), password: PASSWORD },
           from('203.0.113.130'),
@@ -279,12 +279,15 @@ describe('email verification at sign-up', () => {
       `${head}.${body}`,
       'not-a-link',
     ]) {
-      const error = await expectHubError(confirmEmail({ token: bad }), 'VALIDATION_FAILED');
+      const error = await expectPlaybookError(confirmEmail({ token: bad }), 'VALIDATION_FAILED');
       expect(error.details?.issues?.[0]).toMatchObject({ field: '/token' });
     }
-    await expectHubError(confirmEmail({}), 'VALIDATION_FAILED');
+    await expectPlaybookError(confirmEmail({}), 'VALIDATION_FAILED');
     // Still unconfirmed.
-    await expectHubError(signIn({ email, password: PASSWORD }, from('203.0.113.80')), 'FORBIDDEN');
+    await expectPlaybookError(
+      signIn({ email, password: PASSWORD }, from('203.0.113.80')),
+      'FORBIDDEN',
+    );
   });
 
   it('reads EMAIL_VERIFICATION, required unless set to off, and refuses to start with anything else', () => {

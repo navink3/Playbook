@@ -7,7 +7,7 @@
  */
 import { useId } from 'react';
 import Link from 'next/link';
-import type { AutomationInput } from '@hub/contracts';
+import type { AutomationInput } from '@playbook/contracts';
 import { Button, Checkbox, Field, Input, Select, Textarea } from '../../ui';
 import { issuesFor } from '../identity/form-state';
 import { FormFeedback } from '../identity/form-feedback';

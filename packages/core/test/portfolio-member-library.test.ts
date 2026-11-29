@@ -5,10 +5,10 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'drizzle-orm';
-import type { Actor } from '@hub/contracts';
-import { withActor } from '@hub/db';
+import type { Actor } from '@playbook/contracts';
+import { withActor } from '@playbook/db';
 import { listPortfolioLibrary, removeGroupMember } from '../src/index.js';
-import { expectHubError } from './fixtures.js';
+import { expectPlaybookError } from './fixtures.js';
 import { publishSource } from './forks-fixtures.js';
 import { createPortfolioHarness, type PortfolioHarness } from './portfolio-fixtures.js';
 
@@ -53,7 +53,10 @@ describe('the portfolio library for members', () => {
 
   it('a company outside the portfolio and an invited one get nothing', async () => {
     for (const actor of [h.bystander.owner, h.invited.owner]) {
-      await expectHubError(listPortfolioLibrary(h.db, actor, { groupId: h.group.id }), 'NOT_FOUND');
+      await expectPlaybookError(
+        listPortfolioLibrary(h.db, actor, { groupId: h.group.id }),
+        'NOT_FOUND',
+      );
       expect(await helperRows(actor)).toEqual([]);
     }
   });
@@ -64,7 +67,10 @@ describe('the portfolio library for members', () => {
     await removeGroupMember(h.db, left.owner, { groupId: h.group.id, memberOrgId: left.id });
     await removeGroupMember(h.db, h.org.owner, { groupId: h.group.id, memberOrgId: removed.id });
     for (const actor of [left.owner, removed.owner]) {
-      await expectHubError(listPortfolioLibrary(h.db, actor, { groupId: h.group.id }), 'NOT_FOUND');
+      await expectPlaybookError(
+        listPortfolioLibrary(h.db, actor, { groupId: h.group.id }),
+        'NOT_FOUND',
+      );
       expect(await helperRows(actor)).toEqual([]);
     }
   });

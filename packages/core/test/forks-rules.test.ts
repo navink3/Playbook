@@ -13,7 +13,7 @@ import {
   setVisibility,
   updateRepository,
 } from '../src/index.js';
-import { expectHubError } from './fixtures.js';
+import { expectPlaybookError } from './fixtures.js';
 import {
   contentCounts,
   customise,
@@ -74,7 +74,7 @@ describe('declining a change', () => {
       { entryId: s, decision: 'decline' as const },
       { entryId: n!, decision: 'accept' as const },
     ];
-    const contradiction = await expectHubError(
+    const contradiction = await expectPlaybookError(
       applyUpdate(h.db, h.outside.editor, {
         repositoryId: forked.id,
         updateId: preview.updateId,
@@ -136,7 +136,7 @@ describe('decisions and resolutions', () => {
     const base = { repositoryId: forked.id, updateId: preview.updateId };
     const counts = await contentCounts(h, forked.id);
 
-    const missing = await expectHubError(
+    const missing = await expectPlaybookError(
       applyUpdate(h.db, h.outside.editor, {
         ...base,
         decisions: [{ entryId: p, decision: 'accept' }],
@@ -146,7 +146,7 @@ describe('decisions and resolutions', () => {
     expect(missing.details?.issues).toEqual([
       expect.objectContaining({ field: '/decisions', code: 'required' }),
     ]);
-    const wrong = await expectHubError(
+    const wrong = await expectPlaybookError(
       applyUpdate(h.db, h.outside.editor, {
         ...base,
         decisions: [
@@ -168,7 +168,7 @@ describe('decisions and resolutions', () => {
       { entryId: s, decision: 'accept' as const },
     ];
     // An edited value must pass the entry's type: a statement must be text.
-    const invalid = await expectHubError(
+    const invalid = await expectPlaybookError(
       applyUpdate(h.db, h.outside.editor, {
         ...base,
         decisions,
@@ -212,10 +212,10 @@ describe('who may update, and stale updates', () => {
       updateId: preview.updateId,
       decisions: preview.incoming.map((c) => ({ entryId: c.entryId, decision: 'accept' })),
     };
-    await expectHubError(applyUpdate(h.db, h.outside.viewer, input), 'FORBIDDEN');
+    await expectPlaybookError(applyUpdate(h.db, h.outside.viewer, input), 'FORBIDDEN');
     const agent = await h.agentFor(h.outside.owner);
-    await expectHubError(applyUpdate(h.db, agent, input), 'AGENT_NOT_ALLOWED');
-    await expectHubError(
+    await expectPlaybookError(applyUpdate(h.db, agent, input), 'AGENT_NOT_ALLOWED');
+    await expectPlaybookError(
       applyUpdate(h.db, h.outside.editor, {
         ...input,
         expectedVersionId: source.r10.commitId.replace(/^./, (c) => (c === 'a' ? 'b' : 'a')),
@@ -224,8 +224,8 @@ describe('who may update, and stale updates', () => {
     );
 
     await applyUpdate(h.db, h.outside.editor, input);
-    await expectHubError(applyUpdate(h.db, h.outside.editor, input), 'CONFLICT_STALE');
-    await expectHubError(
+    await expectPlaybookError(applyUpdate(h.db, h.outside.editor, input), 'CONFLICT_STALE');
+    await expectPlaybookError(
       previewUpdate(h.db, h.outside.editor, { repositoryId: forked.id }),
       'VALIDATION_FAILED',
     );
@@ -250,7 +250,7 @@ describe('who may update, and stale updates', () => {
       toReleaseId: r11.id,
     });
     expect(first.incoming).toHaveLength(1);
-    await expectHubError(
+    await expectPlaybookError(
       previewUpdate(h.db, h.outside.editor, {
         repositoryId: forked.id,
         toReleaseId: source.r10.id,
@@ -282,7 +282,7 @@ describe('repository rules on the updated result', () => {
     const preview = await previewUpdate(h.db, h.outside.editor, { repositoryId: forked.id });
     expect(preview.conflicts).toEqual([]);
     const counts = await contentCounts(h, forked.id);
-    await expectHubError(
+    await expectPlaybookError(
       applyUpdate(h.db, h.outside.editor, {
         repositoryId: forked.id,
         updateId: preview.updateId,
@@ -318,7 +318,7 @@ describe('forking', () => {
       name: 'Not yet released',
       visibility: 'public',
     });
-    await expectHubError(
+    await expectPlaybookError(
       forkRepository(h.db, h.outside.editor, {
         repositoryId: unreleased.id,
         releaseId: source.r10.id,

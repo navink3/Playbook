@@ -1,14 +1,14 @@
 /**
  * The history screens, as server components: the version timeline, one version exactly as it was,
  * compare, the releases list and the history of one entry. Route files under app/ only render
- * these. Every read goes through @hub/core with the request's actor; anything the actor cannot see
+ * these. Every read goes through @playbook/core with the request's actor; anything the actor cannot see
  * is the not-found screen, never "forbidden". Outside the owning organisation history is the list
  * of releases and compare works between releases only (VISIBILITY_RULES).
  */
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { HubError, TERMS, decisionFor, type Comparison } from '@hub/contracts';
+import { PlaybookError, TERMS, decisionFor, type Comparison } from '@playbook/contracts';
 import {
   appDatabase,
   compareRepositoryVersions,
@@ -22,7 +22,7 @@ import {
   type EntryView as EntryRecord,
   type ReleaseSummary,
   type VersionSummary,
-} from '@hub/core';
+} from '@playbook/core';
 import {
   Badge,
   ButtonLink,
@@ -33,7 +33,7 @@ import {
   Section,
   Timeline,
   formatDateTime,
-  toHubErrorShape,
+  toPlaybookErrorShape,
   type Breadcrumb,
   type TimelineItem,
 } from '../../ui';
@@ -524,7 +524,7 @@ export async function CompareScreen({
   }
 
   let comparison: Comparison | null = null;
-  let problem: ReturnType<typeof toHubErrorShape> | null = null;
+  let problem: ReturnType<typeof toPlaybookErrorShape> | null = null;
   let fromEntries = new Map<string, EntrySnapshot>();
   let toEntries = new Map<string, EntrySnapshot>();
   try {
@@ -536,9 +536,9 @@ export async function CompareScreen({
     fromEntries = snapshots(before.entries);
     toEntries = snapshots(after.entries);
   } catch (error) {
-    if (error instanceof HubError && error.code === 'NOT_FOUND') notFound();
-    if (!(error instanceof HubError && error.code === 'VALIDATION_FAILED')) throw error;
-    problem = toHubErrorShape(error);
+    if (error instanceof PlaybookError && error.code === 'NOT_FOUND') notFound();
+    if (!(error instanceof PlaybookError && error.code === 'VALIDATION_FAILED')) throw error;
+    problem = toPlaybookErrorShape(error);
   }
 
   // A release number or "main" in the address is shown as the version it stands for.

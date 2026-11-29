@@ -3,7 +3,7 @@
  * (its sources, resolved for the reader by getEntry), and where to edit it.
  */
 import Link from 'next/link';
-import { appDatabase, getEntry, listDrafts, listEntries } from '@hub/core';
+import { appDatabase, getEntry, listDrafts, listEntries } from '@playbook/core';
 import { AuthorLine, ButtonLink, EntryView, Panel, Section } from '../../ui';
 import { roleAllows } from './labels';
 import { StartDraftForm } from './repository-forms';

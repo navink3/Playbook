@@ -5,8 +5,8 @@
  * needs them.
  */
 import { and, eq, inArray, isNotNull } from 'drizzle-orm';
-import { HubError, type CredentialStore, type Credentials } from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
+import { PlaybookError, type CredentialStore, type Credentials } from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
 import type { Keyring } from './keyring.js';
 
 function contextFor(orgId: string, connectionId: string): string {
@@ -16,7 +16,7 @@ function contextFor(orgId: string, connectionId: string): string {
 function parseCredentials(plaintext: Buffer): Credentials {
   const value = JSON.parse(plaintext.toString('utf8')) as Credentials;
   if (!value || typeof value !== 'object' || !('kind' in value))
-    throw new HubError('INTERNAL', { message: 'Stored credentials could not be read.' });
+    throw new PlaybookError('INTERNAL', { message: 'Stored credentials could not be read.' });
   return value;
 }
 
@@ -43,7 +43,7 @@ export function createCredentialStore(tx: Transaction, keyring: Keyring): Creden
         })
         .where(row(orgId, connectionId))
         .returning({ id: schema.connections.id });
-      if (updated.length === 0) throw new HubError('NOT_FOUND');
+      if (updated.length === 0) throw new PlaybookError('NOT_FOUND');
     },
 
     async get(orgId, connectionId) {

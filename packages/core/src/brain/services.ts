@@ -10,16 +10,16 @@ import { randomUUID } from 'node:crypto';
 import {
   AI_INVOLVEMENT,
   BASES,
-  HubError,
+  PlaybookError,
   PATTERNS,
   validationError,
   type Actor,
   type Entry,
   type EntryProvenance,
   type ValidationIssue,
-} from '@hub/contracts';
-import type { Database } from '@hub/db';
-import { sameAttestation } from '@hub/vcs';
+} from '@playbook/contracts';
+import type { Database } from '@playbook/db';
+import { sameAttestation } from '@playbook/vcs';
 import { provenanceIssues } from '../provenance/index.js';
 import {
   checkEntries,
@@ -77,7 +77,7 @@ async function findOrCreateBrain(
     return { repository, created: true };
   } catch (error) {
     // Someone else started it at the same moment: use theirs.
-    if (error instanceof HubError && error.code === 'SINGLETON_EXISTS') {
+    if (error instanceof PlaybookError && error.code === 'SINGLETON_EXISTS') {
       const again = await find();
       if (again) return { repository: again, created: false };
     }
@@ -118,14 +118,14 @@ async function readStartingBrain<O>(
   try {
     return await read(db, actor, raw, options);
   } catch (error) {
-    if (!(error instanceof HubError) || error.code !== 'NOT_FOUND') throw error;
+    if (!(error instanceof PlaybookError) || error.code !== 'NOT_FOUND') throw error;
     if (!asksOwnOrganisation(actor, raw)) throw error;
     let created: boolean;
     try {
       created = (await findOrCreateBrain(db, actor, options)).created;
     } catch (refused) {
       if (
-        refused instanceof HubError &&
+        refused instanceof PlaybookError &&
         ['NOT_FOUND', 'FORBIDDEN', 'AGENT_NOT_ALLOWED'].includes(refused.code)
       )
         throw error;
@@ -364,7 +364,7 @@ export const checkBrainEntry = defineService<
     let state: VersionState;
     if (input.draftId) {
       const draft = await loadDraft(tx, resource.id, input.draftId);
-      if (!draft) throw new HubError('NOT_FOUND');
+      if (!draft) throw new PlaybookError('NOT_FOUND');
       state = await readBrainDraft(tx, resource.id, draft.ref.name, draft.ref.commitId);
     } else state = (await readBrainMain(tx, resource.id)).state;
 
@@ -397,7 +397,7 @@ export const checkBrainEntry = defineService<
     } catch (error) {
       // Repository rules (type not allowed here, one profile) stand alone; data and link issues
       // are listed with everything else.
-      if (!(error instanceof HubError) || error.code !== 'VALIDATION_FAILED') throw error;
+      if (!(error instanceof PlaybookError) || error.code !== 'VALIDATION_FAILED') throw error;
       issues.push(...(error.details?.issues ?? []));
     }
     issues.push(...provenance.issues);
@@ -500,7 +500,7 @@ const readBrainFact = defineService<
     let pending: EntryProvenance | undefined;
     if (input.draftId) {
       const draft = await loadDraft(tx, resource.id, input.draftId);
-      if (!draft) throw new HubError('NOT_FOUND');
+      if (!draft) throw new PlaybookError('NOT_FOUND');
       const state = await readDraftState(tx, resource.id, draft.ref.name, draft.ref.commitId);
       head = draft.ref.commitId;
       entry = state.state.get(input.entryId);
@@ -510,7 +510,7 @@ const readBrainFact = defineService<
       head = main.versionId;
       entry = main.state.get(input.entryId);
     }
-    if (!entry) throw new HubError('NOT_FOUND', { field: '/entryId' });
+    if (!entry) throw new PlaybookError('NOT_FOUND', { field: '/entryId' });
     const provenance =
       pending ??
       entryProvenanceOf(await loadHistoryIndex(tx, resource.id, head), 'brain')[input.entryId]!;

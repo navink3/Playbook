@@ -15,8 +15,8 @@ import {
   type CommitKind,
   type EntryProvenance,
   type TreeObject,
-} from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
+} from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
 import { hashCommit, isHash } from '../hashing/index.js';
 import { currentProvenance, sameAttestation } from '../history/attestation.js';
 import { Issues, isPlainRecord, notFound } from '../objects/issues.js';

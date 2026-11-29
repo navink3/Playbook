@@ -2,12 +2,12 @@
  * Browser tests for cited answers. People sign up through the screens, in organisations named with
  * "Quillmere", a word no other test file uses. There is no AI key, so questions asked in the
  * browser give the matching entries; an AI answer is asked in the test process through
- * @hub/core with the scripted provider, then opened in the browser.
+ * @playbook/core with the scripted provider, then opened in the browser.
  */
 import { createRequire } from 'node:module';
 import { test, type Page } from '@playwright/test';
-import { ScriptedProvider, createAiGateway } from '@hub/ai';
-import { findBannedTerms, type Actor } from '@hub/contracts';
+import { ScriptedProvider, createAiGateway } from '@playbook/ai';
+import { findBannedTerms, type Actor } from '@playbook/contracts';
 import {
   ANSWER_PURPOSE,
   appDatabase,
@@ -21,7 +21,7 @@ import {
   putDraftEntry,
   saveVersion,
   setAiGateway,
-} from '@hub/core';
+} from '@playbook/core';
 import { actorOf, expect, run, signUpWithOrganisation, visit } from './history-fixtures.js';
 
 function address(label: string): string {

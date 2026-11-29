@@ -13,8 +13,8 @@ import {
   type Step,
   type ToolDefinition,
   type Value,
-} from '@hub/contracts';
-import type { TypeRegistry } from '@hub/ontology';
+} from '@playbook/contracts';
+import type { TypeRegistry } from '@playbook/ontology';
 import { analyseFormula, type FormulaContext } from '../formulas/analyse.js';
 import { IssueList, type SpecIssue } from './issues.js';
 import { checkSchedule } from './schedule.js';
@@ -602,10 +602,10 @@ function consequenceOf(step: Step, tools: ToolAccess | undefined): string {
   if (step.kind === 'connector-tool') {
     const found = tools?.find(step.config.connectionId, step.config.toolId);
     if (found && 'tool' in found && found.tool)
-      return `uses "${found.tool.name}", which has consequences outside the Hub (such as payments, messages to customers or deletions)`;
-    return 'uses an app action whose consequences cannot be checked, so it is treated as one with consequences outside the Hub';
+      return `uses "${found.tool.name}", which has consequences outside Playbook (such as payments, messages to customers or deletions)`;
+    return 'uses an app action whose consequences cannot be checked, so it is treated as one with consequences outside Playbook';
   }
-  return 'has consequences outside the Hub';
+  return 'has consequences outside Playbook';
 }
 
 /**

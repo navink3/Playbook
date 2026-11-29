@@ -12,7 +12,7 @@ import {
   replyToReview,
   saveMyReview,
   showReview,
-} from '@hub/core';
+} from '@playbook/core';
 import { operations } from '../types';
 import { paged } from '../wire';
 

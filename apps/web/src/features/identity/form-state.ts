@@ -1,9 +1,9 @@
 /** What a form's server action hands back, and helpers to show it. Safe for client components. */
-import type { HubErrorShape } from '@hub/contracts';
+import type { PlaybookErrorShape } from '@playbook/contracts';
 import { issueMessage } from '../../ui';
 
 export interface FormState {
-  error?: HubErrorShape;
+  error?: PlaybookErrorShape;
   /** A short confirmation, shown after a successful action that stays on the screen. */
   done?: string;
   /** Increases on every success, so forms can reset. */

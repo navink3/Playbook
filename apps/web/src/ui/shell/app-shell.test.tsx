@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { AppShell } from './app-shell';
 import { HiddenNavSections } from './hidden-sections';
-import { ErrorMessage, toHubErrorShape } from '../primitives/error-message';
+import { ErrorMessage, toPlaybookErrorShape } from '../primitives/error-message';
 
 afterEach(cleanup);
 
@@ -137,12 +137,12 @@ describe('ErrorMessage', () => {
   });
 
   it('turns unknown failures into the standard internal error', () => {
-    expect(toHubErrorShape(new Error('socket hang up'))).toEqual({
+    expect(toPlaybookErrorShape(new Error('socket hang up'))).toEqual({
       code: 'INTERNAL',
       message: 'Something went wrong on our side. Nothing was changed.',
     });
-    expect(toHubErrorShape({ code: 'NOT_FOUND', message: 'We could not find that.' }).code).toBe(
-      'NOT_FOUND',
-    );
+    expect(
+      toPlaybookErrorShape({ code: 'NOT_FOUND', message: 'We could not find that.' }).code,
+    ).toBe('NOT_FOUND');
   });
 });

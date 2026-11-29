@@ -133,7 +133,7 @@ test('browser test: owners read the audit log under Settings; an editor cannot',
       .getByRole('link', { name: 'Audit log' }),
   ).toHaveCount(0);
   await visit(editorPage, '/settings/audit');
-  // "Not found", in the Hub's own words, and no audit rows.
+  // "Not found", in Playbook's own words, and no audit rows.
   await expect(editorPage.getByRole('main').getByText('We could not find that.')).toBeVisible();
   await expect(editorPage.getByRole('table')).toHaveCount(0);
   await editor.close();

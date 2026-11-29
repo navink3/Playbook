@@ -4,8 +4,8 @@
  * AI through the gateway with the scripted provider.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import type { Actor, AutomationSpec } from '@hub/contracts';
-import { ScriptedProvider, createAiGateway } from '@hub/ai';
+import type { Actor, AutomationSpec } from '@playbook/contracts';
+import { ScriptedProvider, createAiGateway } from '@playbook/ai';
 import {
   GENERATION_PURPOSE,
   generateAutomation,
@@ -14,7 +14,7 @@ import {
   setAiGateway,
   stopJobQueue,
 } from '../src/index.js';
-import { expectHubError } from './fixtures.js';
+import { expectPlaybookError } from './fixtures.js';
 import {
   generationCompany,
   publishGenerationPlaybook,
@@ -97,12 +97,12 @@ describe('automation generation: rules', () => {
       forkRepositoryId: linked.forkId,
       recipeEntryId: playbook.ids.chase,
     };
-    await expectHubError(generateAutomation(h.db, unlinked.org.editor, recipe), 'NOT_FOUND');
-    await expectHubError(generateAutomation(h.db, h.org.owner, recipe), 'NOT_FOUND');
-    await expectHubError(generateAutomation(h.db, linked.org.viewer, recipe), 'FORBIDDEN');
+    await expectPlaybookError(generateAutomation(h.db, unlinked.org.editor, recipe), 'NOT_FOUND');
+    await expectPlaybookError(generateAutomation(h.db, h.org.owner, recipe), 'NOT_FOUND');
+    await expectPlaybookError(generateAutomation(h.db, linked.org.viewer, recipe), 'FORBIDDEN');
     // A description into another organisation's repository is NOT_FOUND before any AI is asked.
     const provider = model(answer(debtorReport(linked.datasetId)));
-    await expectHubError(
+    await expectPlaybookError(
       generateAutomation(h.db, unlinked.org.editor, {
         from: 'description',
         forkRepositoryId: linked.forkId,
@@ -112,7 +112,7 @@ describe('automation generation: rules', () => {
     );
     expect(provider.requests).toHaveLength(0);
     // A recipe is read only from a fork: the expert's own playbook is not adapted.
-    await expectHubError(
+    await expectPlaybookError(
       generateAutomation(h.db, h.org.editor, {
         from: 'recipe',
         forkRepositoryId: playbook.repositoryId,
@@ -121,7 +121,7 @@ describe('automation generation: rules', () => {
       'NOT_FOUND',
     );
     // Recommendations: only one's own organisation.
-    await expectHubError(
+    await expectPlaybookError(
       listAutomationRecommendations(h.db, unlinked.org.editor, { orgId: linked.org.id }),
       'NOT_FOUND',
     );
@@ -132,7 +132,7 @@ describe('automation generation: rules', () => {
   it('without AI a description is AI_NOT_CONNECTED and nothing is saved; a complete recipe still works', async () => {
     const company = await generationCompany(h, playbook, { linked: true });
     const before = await count(company.org.editor);
-    await expectHubError(
+    await expectPlaybookError(
       generateAutomation(h.db, company.org.editor, {
         from: 'description',
         description: 'A monthly debtor review.',
@@ -140,7 +140,7 @@ describe('automation generation: rules', () => {
       'AI_NOT_CONNECTED',
     );
     // A recipe with no workflow template needs AI too.
-    await expectHubError(
+    await expectPlaybookError(
       generateAutomation(h.db, company.org.editor, {
         from: 'recipe',
         forkRepositoryId: company.forkId,
@@ -249,7 +249,7 @@ describe('automation generation: rules', () => {
   });
 
   it('names every problem with a request at its field', async () => {
-    const refused = await expectHubError(
+    const refused = await expectPlaybookError(
       generateAutomation(h.db, linked.org.editor, { from: 'recipe' }),
       'VALIDATION_FAILED',
     );
@@ -257,7 +257,7 @@ describe('automation generation: rules', () => {
       '/forkRepositoryId',
       '/recipeEntryId',
     ]);
-    const described = await expectHubError(
+    const described = await expectPlaybookError(
       generateAutomation(h.db, linked.org.editor, {
         from: 'description',
         description: '   ',
@@ -269,12 +269,12 @@ describe('automation generation: rules', () => {
       '/description',
       '/forkRepositoryId',
     ]);
-    const unknown = await expectHubError(
+    const unknown = await expectPlaybookError(
       generateAutomation(h.db, linked.org.editor, { from: 'anything' }),
       'VALIDATION_FAILED',
     );
     expect(unknown.details!.issues!.map((i) => i.field)).toEqual(['/from']);
-    const notRecipe = await expectHubError(
+    const notRecipe = await expectPlaybookError(
       generateAutomation(h.db, linked.org.editor, {
         from: 'recipe',
         forkRepositoryId: linked.forkId,

@@ -3,8 +3,8 @@
  * only turns the request into one core service call (or a few reads to fill in an API shape) and
  * its result into the API response. Authorisation, validation and auditing stay in the service.
  */
-import type { Actor, TokenScope } from '@hub/contracts';
-import type { appDatabase, SignedInPerson, TokenCaller } from '@hub/core';
+import type { Actor, TokenScope } from '@playbook/contracts';
+import type { appDatabase, SignedInPerson, TokenCaller } from '@playbook/core';
 import type { ApiOperation } from './openapi';
 
 export type ApiDatabase = ReturnType<typeof appDatabase>;

@@ -1,7 +1,7 @@
 /**
  * Change requests (cr.*): propose a saved draft for review, list and read requests, see what one
  * changes and where it overlaps the main version, edit its title, close it, and accept it.
- * Accepting moves the main version with @hub/vcs commitMerge, checks the repository's rules on the
+ * Accepting moves the main version with @playbook/vcs commitMerge, checks the repository's rules on the
  * merged result and records its provenance, all in one transaction; it is refused without the
  * approvals the repository requires (ReviewPolicy) and while any overlap is unresolved.
  *
@@ -10,13 +10,13 @@
 import { randomUUID } from 'node:crypto';
 import { and, desc, eq, lt } from 'drizzle-orm';
 import {
-  HubError,
+  PlaybookError,
   validationError,
   type Actor,
   type ChangeRequestStatus,
   type Resolution,
-} from '@hub/contracts';
-import { schema, withActor, type CrossOrgOperationName, type Database } from '@hub/db';
+} from '@playbook/contracts';
+import { schema, withActor, type CrossOrgOperationName, type Database } from '@playbook/db';
 import {
   changedEntryIds,
   commitMerge,
@@ -29,7 +29,7 @@ import {
   mergeTrees,
   openRepository,
   readVersion,
-} from '@hub/vcs';
+} from '@playbook/vcs';
 import { authorize } from '../access/index.js';
 import { returnAutomationsToDraft } from '../automations/invalidate.js';
 import { recordCommitProvenance } from '../provenance/index.js';
@@ -319,7 +319,7 @@ export const getChangeRequestChanges = defineService<
   input: REQUEST_INPUT,
   load: (tx, input, actor) => loadChangeRequest(tx, actor, input.repositoryId, input.number),
   act: async ({ tx, resource }) => {
-    if (!resource.inTarget) throw new HubError('NOT_FOUND');
+    if (!resource.inTarget) throw new PlaybookError('NOT_FOUND');
     const repositoryId = resource.row.targetRepositoryId;
     const registry = await registryFor(tx);
     const titleOf = (e: Parameters<typeof entryTitle>[1]) => entryTitle(registry, e);
@@ -507,11 +507,11 @@ export const acceptChangeRequest = defineService<
         orgId: repository.orgId,
       });
     if (input.expectedVersionId && input.expectedVersionId !== resource.head)
-      throw new HubError('CONFLICT_STALE');
+      throw new PlaybookError('CONFLICT_STALE');
 
     const approval = await approvalStateOf(tx, resource);
     if (approval.changesRequestedBy.length > 0 || approval.approvals < approval.required)
-      throw new HubError('APPROVALS_MISSING', {
+      throw new PlaybookError('APPROVALS_MISSING', {
         message:
           approval.changesRequestedBy.length > 0
             ? 'A reviewer has asked for changes to this change request.'
@@ -525,7 +525,7 @@ export const acceptChangeRequest = defineService<
 
     const main = (await refHead(tx, repository.id, 'main'))!;
     if (input.expectedMainVersionId && input.expectedMainVersionId !== main)
-      throw new HubError('CONFLICT_STALE');
+      throw new PlaybookError('CONFLICT_STALE');
     if (await isAncestor(tx, repository.id, resource.head, main))
       throw validationError([
         {

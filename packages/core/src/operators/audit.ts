@@ -5,7 +5,7 @@
  * is never shown here.
  */
 import { and, desc, eq, gte, isNull, lt, type SQL } from 'drizzle-orm';
-import { schema } from '@hub/db';
+import { schema } from '@playbook/db';
 import type { AuditResult } from '../audit/index.js';
 import { defineService } from '../service/index.js';
 import {

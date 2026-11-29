@@ -4,7 +4,7 @@
  * Failed before the fix: both were accepted and the approval record contradicted what the run did.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { cancelRun, decideApproval, getRun, listPendingApprovals, startRun } from '@hub/core';
+import { cancelRun, decideApproval, getRun, listPendingApprovals, startRun } from '@playbook/core';
 import { createRunner } from '../src/index.js';
 import {
   approval,

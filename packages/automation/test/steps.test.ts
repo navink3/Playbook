@@ -4,9 +4,9 @@
  * invalid input is tested in steps-executors.test.ts.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { HubError, type Step, type StepResult } from '@hub/contracts';
-import { ScriptedProvider, createAiGateway } from '@hub/ai';
-import { hubTestApp } from '@hub/connectors';
+import { PlaybookError, type Step, type StepResult } from '@playbook/contracts';
+import { ScriptedProvider, createAiGateway } from '@playbook/ai';
+import { playbookTestApp } from '@playbook/connectors';
 import {
   createDataset,
   createDraft,
@@ -20,7 +20,7 @@ import {
   sendRunEmail,
   sendRunMessage,
   setAiGateway,
-} from '@hub/core';
+} from '@playbook/core';
 import {
   AI_GENERATED_KEY,
   AI_INPUTS_LABEL,
@@ -76,7 +76,7 @@ describe('built-in steps with the real services', () => {
     const before = {
       reports: await countFor('reports', h.bakery.id),
       notifications: await countFor('notifications', h.bakery.id),
-      records: hubTestApp.records(h.connectionId).length,
+      records: playbookTestApp.records(h.connectionId).length,
     };
     const steps: Step[] = [
       step('sales', 'read-data', { source: { kind: 'dataset', datasetId: h.datasetId } }),
@@ -135,7 +135,7 @@ describe('built-in steps with the real services', () => {
     // Nothing was saved, told, sent or written to the app.
     expect(await countFor('reports', h.bakery.id)).toBe(before.reports);
     expect(await countFor('notifications', h.bakery.id)).toBe(before.notifications);
-    expect(hubTestApp.records(h.connectionId)).toHaveLength(before.records);
+    expect(playbookTestApp.records(h.connectionId)).toHaveLength(before.records);
     expect(await emailCount(outside)).toBe(0);
     expect(await emailCount(h.bakery.admin.email)).toBe(0);
 
@@ -234,7 +234,7 @@ describe('built-in steps with the real services', () => {
 
   it('A connector call with invalid input is rejected', async () => {
     const { run, services } = await runFor('live');
-    const before = hubTestApp.records(h.connectionId).length;
+    const before = playbookTestApp.records(h.connectionId).length;
     const bad = (await runStep(
       step('record', 'connector-tool', {
         connectionId: h.connectionId,
@@ -250,7 +250,7 @@ describe('built-in steps with the real services', () => {
     expect(bad.error.message).toMatch(/Title/);
     expect(bad.error.message).toMatch(/not part of/);
     expect(bad.error.message).toMatch(/unit/i);
-    expect(hubTestApp.records(h.connectionId)).toHaveLength(before);
+    expect(playbookTestApp.records(h.connectionId)).toHaveLength(before);
 
     // A tool the connection was not allowed to use is refused too.
     const ungranted = (await runStep(
@@ -263,7 +263,7 @@ describe('built-in steps with the real services', () => {
       { runId: run.id },
     )) as Failed;
     expect(ungranted.error.code).toBe('TOOL_NOT_PERMITTED');
-    expect(hubTestApp.records(h.ungrantedConnectionId)).toHaveLength(0);
+    expect(playbookTestApp.records(h.ungrantedConnectionId)).toHaveLength(0);
 
     // Valid input is sent, and the step records where its data came from.
     const good = (await runStep(
@@ -276,7 +276,7 @@ describe('built-in steps with the real services', () => {
       { runId: run.id },
     )) as Succeeded;
     expect(good.status).toBe('succeeded');
-    expect(hubTestApp.records(h.connectionId).map((r) => r.title)).toContain('Rent for March');
+    expect(playbookTestApp.records(h.connectionId).map((r) => r.title)).toContain('Rent for March');
     expect(good.sources).toEqual([
       expect.objectContaining({
         kind: 'connector',
@@ -441,7 +441,7 @@ describe('built-in steps with the real services', () => {
       step('mail', 'email', {
         to: { roles: ['admin'], addresses: [outside] },
         subject: 'Margin review',
-        body: 'Margins are below target.\n\nSee the report in The Hub.',
+        body: 'Margins are below target.\n\nSee the report in Playbook.',
       }),
       services,
       { runId: run.id },
@@ -471,7 +471,7 @@ describe('built-in steps with the real services', () => {
   it("reads only the run's own organisation's data", async () => {
     const { run } = await runFor('live');
     // Services for a run of another organisation cannot be made.
-    expect(() => createStepServices(h.db, h.foundry.owner, run)).toThrow(HubError);
+    expect(() => createStepServices(h.db, h.foundry.owner, run)).toThrow(PlaybookError);
     const { dataset } = await createDataset(h.db, h.foundry.owner, {
       name: 'Foundry sales',
       fileName: 'foundry.csv',

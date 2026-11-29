@@ -4,8 +4,8 @@
  * organization_settings by the organisation itself (hub_app, row-level security).
  */
 import { asc, eq, sql } from 'drizzle-orm';
-import { HubError, validationError, type Actor } from '@hub/contracts';
-import { schema, withActor, type Database, type Transaction } from '@hub/db';
+import { PlaybookError, validationError, type Actor } from '@playbook/contracts';
+import { schema, withActor, type Database, type Transaction } from '@playbook/db';
 import type { AccessResource } from '../access/index.js';
 import { recordAudit } from '../audit/index.js';
 import { organisationPauseOf } from '../runs/checks.js';
@@ -141,7 +141,7 @@ export async function createOrganization(
   raw: unknown,
 ): Promise<Organisation> {
   const input = parseCreate(raw);
-  if (person.kind !== 'user') throw new HubError('AGENT_NOT_ALLOWED');
+  if (person.kind !== 'user') throw new PlaybookError('AGENT_NOT_ALLOWED');
   const store = await organizationStore();
   if (await store.findOrganizationBySlug(input.slug))
     throw validationError([
@@ -166,7 +166,7 @@ export async function createOrganization(
           message: 'Another organisation already uses this address.',
         },
       ]);
-    throw new HubError('INTERNAL', { cause: error });
+    throw new PlaybookError('INTERNAL', { cause: error });
   }
 
   try {
@@ -188,13 +188,13 @@ export async function createOrganization(
         details: { role: 'owner' },
       });
       const organisation = await readOrganisation(tx, created.id);
-      if (!organisation) throw new HubError('INTERNAL');
+      if (!organisation) throw new PlaybookError('INTERNAL');
       return organisation;
     });
   } catch (error) {
     // Nothing half-made is left behind: the organisation goes, and its member row with it.
     await store.deleteOrganization(created.id).catch(() => undefined);
-    throw error instanceof HubError ? error : new HubError('INTERNAL', { cause: error });
+    throw error instanceof PlaybookError ? error : new PlaybookError('INTERNAL', { cause: error });
   }
 }
 
@@ -216,7 +216,7 @@ export const getOrganization = defineService<
   load: (tx, input) => loadOrganisation(tx, input.organizationId),
   act: async ({ tx, resource }) => {
     const organisation = await readOrganisation(tx, resource.id);
-    if (!organisation) throw new HubError('NOT_FOUND');
+    if (!organisation) throw new PlaybookError('NOT_FOUND');
     return organisation;
   },
 });
@@ -277,7 +277,7 @@ export const updateOrganization = defineService<
       await (await organizationStore()).updateOrganization(resource.id, profile);
 
     const organisation = await readOrganisation(tx, resource.id);
-    if (!organisation) throw new HubError('NOT_FOUND');
+    if (!organisation) throw new PlaybookError('NOT_FOUND');
     return organisation;
   },
   auditDetails: (_output, { input }) => ({

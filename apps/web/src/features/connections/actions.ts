@@ -1,7 +1,7 @@
 'use server';
 
 /**
- * Server actions for the connected-app screens. Each one calls one @hub/connectors service with
+ * Server actions for the connected-app screens. Each one calls one @playbook/connectors service with
  * the person's actor: connecting an app, checking or renewing its sign-in, disconnecting it,
  * renaming it and choosing what automations may do in it. Every check (only owners and admins,
  * only available apps) is made by the services.
@@ -15,9 +15,9 @@ import {
   grantTools,
   testConnection,
   updateConnection,
-} from '@hub/connectors';
-import { appDatabase } from '@hub/core';
-import { toHubErrorShape } from '../../ui';
+} from '@playbook/connectors';
+import { appDatabase } from '@playbook/core';
+import { toPlaybookErrorShape } from '../../ui';
 import type { FormState } from '../identity/form-state';
 import { requireOrganisation } from '../identity/server';
 import { accountFrom, credentialsFrom } from './labels';
@@ -30,7 +30,7 @@ function text(form: FormData, name: string): string {
 }
 
 function failed(error: unknown): FormState {
-  const shape = toHubErrorShape(error);
+  const shape = toPlaybookErrorShape(error);
   if (shape.code === 'INTERNAL') console.error(error);
   return { error: shape };
 }

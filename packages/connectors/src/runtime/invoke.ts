@@ -1,20 +1,20 @@
 /** Calling one tool, and checking a connection's sign-in works, through builtin handlers or http. */
 import {
-  HubError,
+  PlaybookError,
   type BuiltinToolHandler,
   type Connection,
   type ConnectorDefinition,
   type Credentials,
   type ToolDefinition,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 import type { ConnectorEnvironment } from '../environment.js';
 import { callHttpTool } from './http-operation.js';
 
 function handlerFor(env: ConnectorEnvironment, name: string): BuiltinToolHandler {
   const handler = env.handlers.get(name);
   if (!handler)
-    throw new HubError('CONNECTION_FAILED', {
-      message: 'This app is not fully set up on this Hub yet.',
+    throw new PlaybookError('CONNECTION_FAILED', {
+      message: 'This app is not fully set up on this Playbook yet.',
     });
   return handler;
 }

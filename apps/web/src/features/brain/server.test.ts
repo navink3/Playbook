@@ -5,8 +5,8 @@
  */
 import { randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { Actor, ConnectorDefinition } from '@hub/contracts';
-import { createConnection, seedCatalogue } from '@hub/connectors';
+import type { Actor, ConnectorDefinition } from '@playbook/contracts';
+import { createConnection, seedCatalogue } from '@playbook/connectors';
 import {
   createDataset,
   deleteDraft,
@@ -15,8 +15,8 @@ import {
   putBrainEntry,
   saveVersion,
   uploadFile,
-} from '@hub/core';
-import { createDatabase } from '@hub/db';
+} from '@playbook/core';
+import { createDatabase } from '@playbook/db';
 import { createApiHarness, type ApiHarness, type Organisation } from '../../api/testing/harness';
 import { connectionDefinition } from '../connections/server';
 import { brainFacts, connectionChoices, documentList } from './server';

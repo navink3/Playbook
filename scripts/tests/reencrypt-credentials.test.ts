@@ -6,9 +6,9 @@ import { execFile } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { TEST_CONNECTOR_ID } from '@hub/contracts';
-import { createCredentialStore, createKeyring } from '@hub/connectors';
-import { withActor } from '@hub/db';
+import { TEST_CONNECTOR_ID } from '@playbook/contracts';
+import { createCredentialStore, createKeyring } from '@playbook/connectors';
+import { withActor } from '@playbook/db';
 import { createHarness, type Harness } from '../../packages/connectors/test/fixtures.js';
 
 const SCRIPT = resolve(import.meta.dirname, '../reencrypt-credentials.mjs');

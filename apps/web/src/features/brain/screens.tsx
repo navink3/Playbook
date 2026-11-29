@@ -8,12 +8,12 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Brain, CircleAlert, Link2 } from 'lucide-react';
 import {
-  HubError,
+  PlaybookError,
   TERMS,
   type Actor,
   type EntryTypeDefinition,
   type ResolvedSource,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 import {
   BRAIN_PROFILE_TYPE,
   BRAIN_RELATIONSHIP_TYPE,
@@ -28,7 +28,7 @@ import {
   type IndustryKnowledge,
   type MissingItem,
   type Relationship,
-} from '@hub/core';
+} from '@playbook/core';
 import {
   AuthorLine,
   BasisBadge,
@@ -246,7 +246,7 @@ async function industryKnowledge(actor: Actor): Promise<IndustryKnowledge[]> {
     });
     return page.items;
   } catch (error) {
-    if (error instanceof HubError && error.code === 'NOT_FOUND') return [];
+    if (error instanceof PlaybookError && error.code === 'NOT_FOUND') return [];
     throw error;
   }
 }
@@ -864,7 +864,8 @@ export async function OnboardingScreen() {
     );
   const types = await brainTypes(actor);
   const type = types.find((t) => t.id === BRAIN_PROFILE_TYPE);
-  if (!type) throw new HubError('INTERNAL', { message: 'The company profile type is missing.' });
+  if (!type)
+    throw new PlaybookError('INTERNAL', { message: 'The company profile type is missing.' });
   const db = appDatabase();
   const [{ units, industries }, facts, choices, details] = await Promise.all([
     catalogue(actor),

@@ -7,8 +7,8 @@
  * organisation, and row-level security still hides private tenant content from them.
  */
 import { sql } from 'drizzle-orm';
-import { validationError, type Action, type Actor } from '@hub/contracts';
-import { withActor, type Database, type Transaction } from '@hub/db';
+import { validationError, type Action, type Actor } from '@playbook/contracts';
+import { withActor, type Database, type Transaction } from '@playbook/db';
 import type { AccessResource } from '../access/index.js';
 import { recordAudit } from '../audit/index.js';
 
@@ -17,7 +17,7 @@ export interface PlatformResource extends AccessResource {
   orgId: null;
 }
 
-/** Whether the actor's organisation is a Hub operator, read in the caller's transaction. */
+/** Whether the actor's organisation is a Playbook operator, read in the caller's transaction. */
 export async function actorIsOperator(tx: Transaction): Promise<boolean> {
   const result = await tx.execute<{ operator: boolean }>(
     sql`select public.rls_is_operator() as operator`,
@@ -26,10 +26,10 @@ export async function actorIsOperator(tx: Transaction): Promise<boolean> {
 }
 
 /**
- * Whether the actor works in a Hub operator organisation. For screens deciding whether the
+ * Whether the actor works in a Playbook operator organisation. For screens deciding whether the
  * operator console exists for the person: everyone else gets "not found". Not audited.
  */
-export async function isHubOperator(db: Database, actor: Actor): Promise<boolean> {
+export async function isPlaybookOperator(db: Database, actor: Actor): Promise<boolean> {
   if (actor.kind === 'system') return false;
   return withActor(db, actor, (tx) => actorIsOperator(tx));
 }

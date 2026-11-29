@@ -1,11 +1,11 @@
 /**
  * Fixtures for the history browser tests: people sign up through the screens, then their
- * repositories and versions are made through the @hub/core services as that person, using the
+ * repositories and versions are made through the @playbook/core services as that person, using the
  * session cookie the browser holds. Nothing here touches the database except through core.
  */
 import { randomBytes } from 'node:crypto';
 import { expect as baseExpect, type BrowserContext, type Page } from '@playwright/test';
-import type { Actor, Visibility } from '@hub/contracts';
+import type { Actor, Visibility } from '@playbook/contracts';
 import {
   appDatabase,
   createDraft,
@@ -16,7 +16,7 @@ import {
   putDraftEntry,
   removeDraftEntry,
   saveVersion,
-} from '@hub/core';
+} from '@playbook/core';
 import { confirmSignUp } from './email-confirmation.js';
 
 /** The development server compiles each screen on first visit, which can take a while. */

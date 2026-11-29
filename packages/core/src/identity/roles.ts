@@ -1,5 +1,5 @@
 /** Screen words for the five permission roles, used in emails. The web app has the same labels. */
-import type { OrgRole } from '@hub/contracts';
+import type { OrgRole } from '@playbook/contracts';
 
 export const ROLE_LABELS: Record<OrgRole, string> = {
   owner: 'Owner',

@@ -135,7 +135,7 @@ export function ConnectForm({
   keyFields: readonly KeyField[];
   /** What the app needs to know about the account before the person signs in to it. */
   accountFields?: readonly AccountField[];
-  /** The app is connected by signing in to it, away from The Hub. */
+  /** The app is connected by signing in to it, away from Playbook. */
   signsIn: boolean;
 }) {
   const id = useId();
@@ -147,7 +147,7 @@ export function ConnectForm({
       <Field
         id={`${id}-name`}
         label="Name"
-        hint="How this connection is named in The Hub, for example the company or account it is for."
+        hint="How this connection is named in Playbook, for example the company or account it is for."
         required
         issues={nameIssues}
       >
@@ -219,7 +219,7 @@ export function DisconnectForm({ connectionId }: { connectionId: string }) {
     <form {...formProps} className="space-y-2">
       <input type="hidden" name="connectionId" value={connectionId} />
       <p className="text-sm text-ink-muted">
-        The Hub forgets its sign-in, and automations may no longer use it. Its history is kept.
+        Playbook forgets its sign-in, and automations may no longer use it. Its history is kept.
       </p>
       <Button type="submit" variant="secondary" disabled={pending}>
         Disconnect

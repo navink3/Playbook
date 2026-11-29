@@ -1,6 +1,6 @@
 /** Prompt layout, output checks, prices and screen-safe messages (no database). */
 import { describe, expect, it } from 'vitest';
-import { ERROR_CODES, findBannedTerms, type HubError } from '@hub/contracts';
+import { ERROR_CODES, findBannedTerms, type PlaybookError } from '@playbook/contracts';
 import {
   SOURCE_RULES,
   checkOutput,
@@ -123,7 +123,7 @@ describe('messages people may see', () => {
       try {
         fn();
       } catch (error) {
-        const e = error as HubError;
+        const e = error as PlaybookError;
         messages.push(e.message, ...(e.details?.issues ?? []).map((i) => i.message));
       }
     };

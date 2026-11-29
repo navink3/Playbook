@@ -4,8 +4,8 @@
  */
 import { createHash } from 'node:crypto';
 import { and, eq, isNull } from 'drizzle-orm';
-import { HubError, type Actor } from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
+import { PlaybookError, type Actor } from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
 import type { DetectedFile } from './detect.js';
 import type { FileTextStatus } from './limits.js';
 import { fileStorage, newStorageKey } from './storage.js';
@@ -33,7 +33,7 @@ export interface FileRecord {
 export function personOf(actor: Actor): string {
   if (actor.kind === 'user') return actor.id;
   if (actor.kind === 'agent' && actor.onBehalfOf) return actor.onBehalfOf;
-  throw new HubError('FORBIDDEN');
+  throw new PlaybookError('FORBIDDEN');
 }
 
 export function toFileRecord(row: FileRow): FileRecord {

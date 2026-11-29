@@ -13,7 +13,7 @@ import {
   scopeFor,
 } from '../src/permissions.js';
 import { AUTOMATION_STATES, AUTOMATION_TRANSITIONS } from '../src/automation.js';
-import { ERROR_CODES, HubError, ISSUE_CODES, validationError } from '../src/errors.js';
+import { ERROR_CODES, PlaybookError, ISSUE_CODES, validationError } from '../src/errors.js';
 import { EVENTS } from '../src/events.js';
 import { SCREEN_AREAS, SCREENS } from '../src/screens.js';
 import { STATUS_LABELS, STEP_KIND_LABELS, TERMS, findBannedTerms } from '../src/vocabulary.js';
@@ -170,11 +170,11 @@ describe('vocabulary, errors and screens', () => {
     for (const s of SCREENS) expect(SCREEN_AREAS).toContain(s.area);
   });
 
-  it('HubError carries code, status, field and issues', () => {
+  it('PlaybookError carries code, status, field and issues', () => {
     const e = validationError([
       { field: '/unit', code: 'unknown-unit', message: ISSUE_CODES['unknown-unit'] },
     ]);
-    expect(e).toBeInstanceOf(HubError);
+    expect(e).toBeInstanceOf(PlaybookError);
     expect(e.status).toBe(422);
     expect(e.toJSON()).toEqual({
       code: 'VALIDATION_FAILED',

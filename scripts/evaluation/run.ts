@@ -8,9 +8,9 @@ import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import pg from 'pg';
-import type { Actor } from '@hub/contracts';
-import { createAiGateway, isAiConnected, listAiCalls, type AiCall } from '@hub/ai';
-import { seedCatalogue } from '@hub/connectors';
+import type { Actor } from '@playbook/contracts';
+import { createAiGateway, isAiConnected, listAiCalls, type AiCall } from '@playbook/ai';
+import { seedCatalogue } from '@playbook/connectors';
 import {
   addCaptureMaterial,
   closeIdentity,
@@ -36,9 +36,9 @@ import {
   stopJobQueue,
   suggestSlug,
   uploadFile,
-} from '@hub/core';
-import { createDatabase, migrate, withActor } from '@hub/db';
-import { seedPlatformData } from '@hub/ontology';
+} from '@playbook/core';
+import { createDatabase, migrate, withActor } from '@playbook/db';
+import { seedPlatformData } from '@playbook/ontology';
 
 const HUB_ROOT = resolve(import.meta.dirname, '..', '..');
 const args = process.argv.slice(2);
@@ -348,7 +348,7 @@ try {
       await stage(`Generation from the recipe "${r.title}"`, async (notes) => {
         if (!r.ready)
           notes.push(
-            `Data still to link: ${r.missing.join(', ')}. The Hub refuses until it is linked.`,
+            `Data still to link: ${r.missing.join(', ')}. Playbook refuses until it is linked.`,
           );
         const generated = await generateAutomation(db, generator, {
           from: 'recipe',

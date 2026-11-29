@@ -20,7 +20,7 @@ import {
   RUN_STATUSES,
   STEP_RUN_STATUSES,
   VISIBILITIES,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 
 /** Every id is a UUID string. Better Auth is configured to generate UUIDs too. */
 export const id = (name = 'id') =>

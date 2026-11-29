@@ -3,8 +3,8 @@
  * hosted copy, and can say whether its database answers.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createDatabase } from '@hub/db';
-import { createTestDatabase, type TestDatabase } from '@hub/db/testing';
+import { createDatabase } from '@playbook/db';
+import { createTestDatabase, type TestDatabase } from '@playbook/db/testing';
 import { checkStartupSettings, databaseReady, startupProblems } from '../src/index.js';
 
 describe('unsafe settings stop the server starting', () => {

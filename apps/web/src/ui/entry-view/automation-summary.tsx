@@ -1,4 +1,4 @@
-import { STEP_KIND_LABELS } from '@hub/contracts';
+import { STEP_KIND_LABELS } from '@playbook/contracts';
 import { Badge } from '../primitives/badge';
 
 interface SpecLike {
@@ -25,7 +25,7 @@ function triggerText(trigger: SpecLike['trigger']): string {
         ? `Runs on a schedule (${trigger.timezone} time)`
         : 'Runs on a schedule';
     case 'event':
-      return 'Runs when something happens in The Hub';
+      return 'Runs when something happens in Playbook';
     default:
       return 'No start set';
   }

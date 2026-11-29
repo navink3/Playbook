@@ -6,7 +6,7 @@
  * contributor under contribution.deliver, who cannot read the other requests.
  */
 import { sql } from 'drizzle-orm';
-import { schema, type Transaction } from '@hub/db';
+import { schema, type Transaction } from '@playbook/db';
 
 type NewChangeRequest = typeof schema.changeRequests.$inferInsert;
 

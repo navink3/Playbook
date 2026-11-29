@@ -3,7 +3,7 @@
  * organisation's own forks of a playbook.
  */
 import { SlidersHorizontal } from 'lucide-react';
-import { TERMS } from '@hub/contracts';
+import { TERMS } from '@playbook/contracts';
 import { ButtonLink } from '../../ui';
 import { forkSourceOf } from '../collaboration/server';
 import { repositoryContext } from '../repository/server';

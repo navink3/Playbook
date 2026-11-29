@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import type { NavSection } from '@hub/contracts';
-import { actorFor, appDatabase, isHubOperator, listMyOrganizations } from '@hub/core';
+import type { NavSection } from '@playbook/contracts';
+import { actorFor, appDatabase, isPlaybookOperator, listMyOrganizations } from '@playbook/core';
 import { OrganisationFrame } from '../features/identity/organisation-frame';
 import { currentOrganisation, currentPerson } from '../features/identity/server';
 import { ToastProvider, type OrganisationOption } from '../ui';
@@ -10,12 +10,12 @@ import { ROLE_LABELS } from '../features/identity/roles';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: { default: 'The Hub', template: '%s · The Hub' },
+  title: { default: 'Playbook', template: '%s · Playbook' },
   description: 'Business knowledge, versioned, adapted and put to work.',
 };
 
 /**
- * The navigation sections to leave out for the person: Operators unless they work in a Hub operator
+ * The navigation sections to leave out for the person: Operators unless they work in a Playbook operator
  * organisation (the console is visible only to them).
  */
 async function hiddenSectionsFor(
@@ -25,7 +25,7 @@ async function hiddenSectionsFor(
   if (!userId || !organisationId) return ['operators'];
   const db = appDatabase();
   const actor = await actorFor(db, { userId, activeOrganizationId: organisationId });
-  return actor && (await isHubOperator(db, actor)) ? [] : ['operators'];
+  return actor && (await isPlaybookOperator(db, actor)) ? [] : ['operators'];
 }
 
 /**

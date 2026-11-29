@@ -1,13 +1,13 @@
 /**
- * Against real PostgreSQL as hub_app: which playbooks fit a company, worked out from what the Hub
+ * Against real PostgreSQL as hub_app: which playbooks fit a company, worked out from what Playbook
  * knows about it, read as the company and stored nowhere; nothing of one company reaches another or
  * the publisher; suggested links for a fork; and AI's reason, each statement citing its sources,
  * with the prompt holding only this company's sources and the playbook.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import pg from 'pg';
-import { createAiGateway, listAiCalls, ScriptedProvider } from '@hub/ai';
-import { withActor } from '@hub/db';
+import { createAiGateway, listAiCalls, ScriptedProvider } from '@playbook/ai';
+import { withActor } from '@playbook/db';
 import {
   OPPORTUNITY_PURPOSE,
   createRelease,
@@ -24,7 +24,7 @@ import {
 import { forgetReleaseNeeds } from '../src/opportunities/load.js';
 import { AnsweringProvider, publishPlaybook, type Playbook } from './adaptation-fixtures.js';
 import { freshOrganisation, insertDataset, writeBrain } from './brain-fixtures.js';
-import { expectHubError } from './fixtures.js';
+import { expectPlaybookError } from './fixtures.js';
 import {
   createRepositoryHarness,
   type Organisation,
@@ -218,12 +218,15 @@ describe('the opportunity scan', () => {
     });
     const scan = await scanOpportunities(h.db, c.org.viewer, {});
     expect(scan.some((o) => o.repository.id === hidden.id)).toBe(false);
-    await expectHubError(
+    await expectPlaybookError(
       getOpportunity(h.db, c.org.viewer, { repositoryId: hidden.id }),
       'NOT_FOUND',
     );
     // Reading another organisation's opportunities is refused.
-    await expectHubError(scanOpportunities(h.db, c.org.viewer, { orgId: other.id }), 'NOT_FOUND');
+    await expectPlaybookError(
+      scanOpportunities(h.db, c.org.viewer, { orgId: other.id }),
+      'NOT_FOUND',
+    );
   });
 
   it('for a fork, suggests the company data for each requirement not linked yet, ready to link', async () => {
@@ -258,7 +261,7 @@ describe('the opportunity scan', () => {
     expect(left.map((s) => s.title)).toEqual(['Payment terms']);
 
     // Outside the forking organisation the fork is not found.
-    await expectHubError(
+    await expectPlaybookError(
       listSuggestedLinks(h.db, h.org.owner, { repositoryId: fork.id }),
       'NOT_FOUND',
     );
@@ -266,12 +269,12 @@ describe('the opportunity scan', () => {
 
   it('AI’s reason cites the playbook and the company’s own entries; anything citing nothing is dropped', async () => {
     const c = await companyWithData();
-    await expectHubError(
+    await expectPlaybookError(
       explainOpportunity(h.db, c.org.viewer, { repositoryId: playbook.repositoryId }),
       'AI_NOT_CONNECTED',
     );
     setAiGateway(createAiGateway({ provider: new ScriptedProvider({ connected: false }) }));
-    await expectHubError(
+    await expectPlaybookError(
       explainOpportunity(h.db, c.org.viewer, { repositoryId: playbook.repositoryId }),
       'AI_NOT_CONNECTED',
     );

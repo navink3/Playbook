@@ -6,7 +6,7 @@ import type * as ChildProcess from 'node:child_process';
 import type * as Fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { HubError, findBannedTerms } from '@hub/contracts';
+import { PlaybookError, findBannedTerms } from '@playbook/contracts';
 import {
   ALLOWED_FUNCTIONS,
   FORMULA_LIMITS,
@@ -21,15 +21,15 @@ const require = createRequire(import.meta.url);
 const fs = require('node:fs') as typeof Fs;
 const childProcess = require('node:child_process') as typeof ChildProcess;
 
-async function failure(promise: Promise<unknown>): Promise<HubError> {
+async function failure(promise: Promise<unknown>): Promise<PlaybookError> {
   const outcome = await promise.then(
     (value) => ({ value }),
     (error: unknown) => ({ error }),
   );
   if (!('error' in outcome))
     throw new Error(`Expected the formula to fail, got ${JSON.stringify(outcome.value)}`);
-  expect(outcome.error).toBeInstanceOf(HubError);
-  return outcome.error as HubError;
+  expect(outcome.error).toBeInstanceOf(PlaybookError);
+  return outcome.error as PlaybookError;
 }
 
 const scope = {
@@ -333,7 +333,7 @@ describe('formulas: no way out', () => {
       );
       if ('error' in result) {
         // Refused or stopped: always the standard error, never the engine's own.
-        expect(result.error, formula).toBeInstanceOf(HubError);
+        expect(result.error, formula).toBeInstanceOf(PlaybookError);
         expect(JSON.stringify(result.error), formula).not.toContain(canary);
         expect((result.error as Error).message, formula).not.toContain(canary);
         outcomes.push(`${formula}: refused`);

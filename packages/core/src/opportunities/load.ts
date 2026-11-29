@@ -12,9 +12,9 @@ import type {
   Entry,
   FieldDefinition,
   QuantityValue,
-} from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
-import { readVersion } from '@hub/vcs';
+} from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
+import { readVersion } from '@playbook/vcs';
 import { readBrain } from '../adaptation/load.js';
 import { referenceIds } from '../adaptation/analyse.js';
 import { ADAPTATION_TYPES } from '../adaptation/model.js';
@@ -247,7 +247,7 @@ async function appCandidates(tx: Transaction, orgId: string): Promise<Candidate[
   return out;
 }
 
-/** What the Hub knows about the actor's company, described only. */
+/** What Playbook knows about the actor's company, described only. */
 export async function readInventory(tx: Transaction, actor: Actor): Promise<CompanyInventory> {
   const [brain, industry, datasets, apps] = await Promise.all([
     readBrain(tx, actor),

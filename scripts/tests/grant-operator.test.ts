@@ -5,7 +5,7 @@ import { hostname, userInfo } from 'node:os';
 import { resolve } from 'node:path';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createTestDatabase, type TestDatabase } from '@hub/db/testing';
+import { createTestDatabase, type TestDatabase } from '@playbook/db/testing';
 
 const SCRIPT = resolve(import.meta.dirname, '../grant-operator.mjs');
 let db: TestDatabase;
@@ -37,10 +37,10 @@ describe('grant-operator command', () => {
   it('refuses to run without --by, and records the name, the computer user and the reason', async () => {
     const id = randomUUID();
     const slug = `staff-${id.slice(0, 8)}`;
-    await owner.query(`insert into organization (id, name, slug) values ($1, 'Hub staff', $2)`, [
-      id,
-      slug,
-    ]);
+    await owner.query(
+      `insert into organization (id, name, slug) values ($1, 'Playbook staff', $2)`,
+      [id, slug],
+    );
 
     const nameless = await run([slug]);
     expect(nameless.code).not.toBe(0);
@@ -50,7 +50,7 @@ describe('grant-operator command', () => {
     const granted = await run([slug, '--by', 'Test Owner', '--reason', 'Runs the console']);
     expect(granted.stderr).toBe('');
     expect(granted.code).toBe(0);
-    expect(granted.stdout).toContain('is now a Hub operator organisation');
+    expect(granted.stdout).toContain('is now a Playbook operator organisation');
     const { rows } = await owner.query<{ actor_id: string; details: Record<string, unknown> }>(
       `select actor_id, details from audit_log where action = 'operator.grant' and resource_id = $1`,
       [id],

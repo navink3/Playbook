@@ -2,7 +2,7 @@
  * Industry intelligence to core/industry: the industry list, the industry knowledge relevant to a
  * company (always labelled industry knowledge), and operators' changes to the list.
  */
-import { listIndustries, listIndustryKnowledge, upsertIndustry } from '@hub/core';
+import { listIndustries, listIndustryKnowledge, upsertIndustry } from '@playbook/core';
 import { operations } from '../types';
 
 function pageInput(query: Record<string, unknown>) {

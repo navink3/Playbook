@@ -5,7 +5,7 @@
  * out, and anything that blocks sending until it is edited.
  */
 import Link from 'next/link';
-import { HubError, TERMS, type SourceRef } from '@hub/contracts';
+import { PlaybookError, TERMS, type SourceRef } from '@playbook/contracts';
 import {
   appDatabase,
   compareRepositoryVersions,
@@ -13,7 +13,7 @@ import {
   listEntries,
   previewContribution,
   type ContributionPreview,
-} from '@hub/core';
+} from '@playbook/core';
 import {
   Badge,
   BasisBadge,
@@ -25,7 +25,7 @@ import {
   Section,
   StatusBadge,
   formatDate,
-  toHubErrorShape,
+  toPlaybookErrorShape,
   type BadgeTone,
 } from '../../ui';
 import type { ValueContext } from '../history/field-value';
@@ -297,8 +297,8 @@ export async function ContributeScreen({
           entryIds: selected,
         });
       } catch (error) {
-        if (!(error instanceof HubError)) throw error;
-        problem = toHubErrorShape(error);
+        if (!(error instanceof PlaybookError)) throw error;
+        problem = toPlaybookErrorShape(error);
       }
     const ctx: ValueContext = { ...(await valueContext(actor)) };
     const titles = new Map(candidates.map((c) => [c.entryId, c.title]));

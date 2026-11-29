@@ -1,27 +1,27 @@
 /**
  * The built-in test app (TEST_CONNECTOR_ID): an in-memory app with one read tool and one write
  * tool, signed in to with an access key, so the whole connector path can be exercised with no
- * outside service. It stores records per connection and touches nothing outside the Hub.
+ * outside service. It stores records per connection and touches nothing outside Playbook.
  */
 import { randomUUID } from 'node:crypto';
 import {
-  HubError,
+  PlaybookError,
   type BuiltinToolHandler,
   type Credentials,
   type QuantityValue,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 
-export interface HubTestRecord {
+export interface PlaybookTestRecord {
   id: string;
   title: string;
   amount?: QuantityValue;
 }
 
-export interface HubTestApp {
+export interface PlaybookTestApp {
   /** The builtin handlers: hub-test.list-records and hub-test.create-record. */
   handlers: BuiltinToolHandler[];
   /** A copy of the records stored for a connection. */
-  records(connectionId: string): HubTestRecord[];
+  records(connectionId: string): PlaybookTestRecord[];
   /** Adds records directly, as the app itself would hold them, for tests and demonstrations. */
   seed(connectionId: string, records: readonly object[]): void;
   /** Forgets every record. */
@@ -34,14 +34,14 @@ export const HUB_TEST_MIN_KEY_LENGTH = 8;
 function checkKey(credentials: Credentials): void {
   const key = credentials.kind === 'api-key' ? credentials.values.apiKey : undefined;
   if (!key || key.length < HUB_TEST_MIN_KEY_LENGTH)
-    throw new HubError('CONNECTION_FAILED', {
+    throw new PlaybookError('CONNECTION_FAILED', {
       message: `The test app did not accept the access key. Use any value of ${HUB_TEST_MIN_KEY_LENGTH} characters or more.`,
     });
 }
 
 /** A new, empty test app with its own in-memory store. */
-export function createHubTestApp(): HubTestApp {
-  const store = new Map<string, HubTestRecord[]>();
+export function createPlaybookTestApp(): PlaybookTestApp {
+  const store = new Map<string, PlaybookTestRecord[]>();
   const recordsOf = (connectionId: string) => {
     let list = store.get(connectionId);
     if (!list) {
@@ -67,7 +67,7 @@ export function createHubTestApp(): HubTestApp {
     handler: 'hub-test.create-record',
     async call(input, ctx) {
       checkKey(ctx.credentials);
-      const record: HubTestRecord = { id: randomUUID(), title: String(input.title) };
+      const record: PlaybookTestRecord = { id: randomUUID(), title: String(input.title) };
       if (input.amount) record.amount = structuredClone(input.amount as QuantityValue);
       recordsOf(ctx.connection.id).push(record);
       return { id: record.id };
@@ -79,10 +79,10 @@ export function createHubTestApp(): HubTestApp {
     handlers: [listRecords, createRecord],
     records: (connectionId) => structuredClone(store.get(connectionId) ?? []),
     seed: (connectionId, records) =>
-      recordsOf(connectionId).push(...(structuredClone(records) as HubTestRecord[])),
+      recordsOf(connectionId).push(...(structuredClone(records) as PlaybookTestRecord[])),
     reset: () => store.clear(),
   };
 }
 
 /** The test app the default connector environment uses. */
-export const hubTestApp: HubTestApp = createHubTestApp();
+export const playbookTestApp: PlaybookTestApp = createPlaybookTestApp();

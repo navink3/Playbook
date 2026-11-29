@@ -20,9 +20,9 @@ import {
   createRunner,
   createStepServices,
   type AnyStepExecutor,
-} from '@hub/automation';
-import { findBannedTerms } from '@hub/contracts';
-import { appDatabase, stopJobQueue } from '@hub/core';
+} from '@playbook/automation';
+import { findBannedTerms } from '@playbook/contracts';
+import { appDatabase, stopJobQueue } from '@playbook/core';
 import { actorOf, expect, run, signUpWithOrganisation, visit } from './history-fixtures.js';
 
 const MAILPIT = 'http://localhost:8025';
@@ -274,7 +274,7 @@ test('the full journey, from an empty database, through the screens', async ({
   await expect(cpage.getByRole('heading', { level: 2, name: /^Fork into/ })).toBeVisible();
   await cpage.waitForLoadState('networkidle');
   await cpage.getByLabel('Name of your fork').fill(FORK);
-  await cpage.getByLabel(/^I accept the Hub standard licence on behalf of/).check();
+  await cpage.getByLabel(/^I accept the Playbook standard licence on behalf of/).check();
   await cpage.getByRole('button', { name: 'Fork this release' }).click();
   await expect(cpage).toHaveURL(/\/repositories\/[0-9a-f-]{36}$/);
   const forkPath = new URL(cpage.url()).pathname;

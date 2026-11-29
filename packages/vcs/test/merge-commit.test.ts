@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { Entry, EntryProvenance } from '@hub/contracts';
+import type { Entry, EntryProvenance } from '@playbook/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   applyResolutions,
@@ -16,7 +16,13 @@ import {
   readTreeAt,
   readVersion,
 } from '../src/index.js';
-import { createHarness, draftName, expectHubError, type Harness, type Member } from './fixtures.js';
+import {
+  createHarness,
+  draftName,
+  expectPlaybookError,
+  type Harness,
+  type Member,
+} from './fixtures.js';
 import { commitEntries, countRows, principle, registry } from './merge-fixtures.js';
 
 const id = () => randomUUID();
@@ -102,7 +108,7 @@ describe('commitMerge', () => {
       });
       expect(merge.conflicts.map((c) => c.id)).toEqual([`${p}/name`]);
       expect(merge.tree).toBeUndefined();
-      await expectHubError(applyResolutions(merge, [], registry), 'VALIDATION_FAILED');
+      await expectPlaybookError(applyResolutions(merge, [], registry), 'VALIDATION_FAILED');
 
       const input = {
         ref: 'main',
@@ -112,12 +118,12 @@ describe('commitMerge', () => {
         author: author.actor,
         message: 'Accept the draft',
       };
-      const unresolved = await expectHubError(
+      const unresolved = await expectPlaybookError(
         commitMerge(tx, scope, { ...input, resolutions: [] }),
         'MERGE_CONFLICTS',
       );
       expect(unresolved.details?.conflicts).toMatchObject([{ id: `${p}/name`, kind: 'field' }]);
-      await expectHubError(
+      await expectPlaybookError(
         commitMerge(tx, scope, {
           ...input,
           resolutions: [
@@ -127,7 +133,7 @@ describe('commitMerge', () => {
         }),
         'VALIDATION_FAILED',
       );
-      await expectHubError(
+      await expectPlaybookError(
         commitMerge(tx, scope, {
           ...input,
           resolutions: [{ conflictId: `${p}/name`, choice: 'edited', value: '' }],
@@ -304,7 +310,7 @@ describe('commitMerge', () => {
     await h.as(author, async (tx) => {
       const scope = await openRepository(tx, repositoryId);
       const before = await countRows(tx, repositoryId);
-      await expectHubError(
+      await expectPlaybookError(
         commitMerge(tx, scope, {
           ref: 'main',
           ours: theirs,

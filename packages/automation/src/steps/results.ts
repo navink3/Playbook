@@ -3,7 +3,12 @@
  * message that includes every validation problem, and whether trying again could help. The runner
  * decides what happens next from the step's onError: retry, carry on, go to another step, or fail.
  */
-import { HubError, type ErrorCode, type StepContext, type StepResult } from '@hub/contracts';
+import {
+  PlaybookError,
+  type ErrorCode,
+  type StepContext,
+  type StepResult,
+} from '@playbook/contracts';
 
 /** Codes for failures that may pass if the step is tried again later. */
 export const RETRYABLE_CODES: ReadonlySet<ErrorCode> = new Set<ErrorCode>([
@@ -17,14 +22,14 @@ export const RETRYABLE_CODES: ReadonlySet<ErrorCode> = new Set<ErrorCode>([
 /** Longest failure message a step records. */
 export const MAX_FAILURE_MESSAGE_LENGTH = 2_000;
 
-/** A failed StepResult for any thrown value: HubErrors keep their code; anything else is INTERNAL. */
+/** A failed StepResult for any thrown value: PlaybookErrors keep their code; anything else is INTERNAL. */
 export function failed(error: unknown): Extract<StepResult, { status: 'failed' }> {
   const hub =
-    error instanceof HubError
+    error instanceof PlaybookError
       ? error
-      : isForeignHubError(error)
-        ? new HubError(error.code, { message: error.message, details: error.details })
-        : new HubError('INTERNAL', { cause: error });
+      : isForeignPlaybookError(error)
+        ? new PlaybookError(error.code, { message: error.message, details: error.details })
+        : new PlaybookError('INTERNAL', { cause: error });
   const issues = (hub.details?.issues ?? [])
     .map((i) => i.message)
     .filter((m): m is string => typeof m === 'string' && m.length > 0);
@@ -42,13 +47,13 @@ export function failed(error: unknown): Extract<StepResult, { status: 'failed' }
   };
 }
 
-/** A HubError from another loaded copy of @hub/contracts (the AI gateway's, in a bundled app). */
-function isForeignHubError(
+/** A PlaybookError from another loaded copy of @playbook/contracts (the AI gateway's, in a bundled app). */
+function isForeignPlaybookError(
   error: unknown,
-): error is { code: ErrorCode; message: string; details?: HubError['details'] } {
+): error is { code: ErrorCode; message: string; details?: PlaybookError['details'] } {
   return (
     error instanceof Error &&
-    error.name === 'HubError' &&
+    error.name === 'PlaybookError' &&
     typeof (error as { code?: unknown }).code === 'string'
   );
 }

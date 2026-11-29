@@ -1,5 +1,5 @@
 /**
- * @hub/vcs: Versioning engine: objects, commits, refs, history; compare, merge, describe.
+ * @playbook/vcs: Versioning engine: objects, commits, refs, history; compare, merge, describe.
  * Every function that touches the database takes a Transaction from withActor and never opens its
  * own.
  */

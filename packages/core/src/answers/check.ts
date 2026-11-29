@@ -4,7 +4,7 @@
  * version they were read at. A model's statements that cite nothing usable are dropped; an answer
  * that still holds an unsourced statement fails validation and is never stored or shown.
  */
-import { SOURCE_KINDS, validationError, type ValidationIssue } from '@hub/contracts';
+import { SOURCE_KINDS, validationError, type ValidationIssue } from '@playbook/contracts';
 import {
   MAX_STATEMENTS,
   type AnswerStatement,

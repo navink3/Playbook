@@ -4,8 +4,8 @@
  * (brain-private), and anyone else gets NOT_FOUND.
  */
 import { and, desc, eq, inArray, isNull, lt, or } from 'drizzle-orm';
-import { validationError, type Actor, type SourceLocation } from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
+import { validationError, type Actor, type SourceLocation } from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
 import type { AccessResource } from '../access/index.js';
 import { excerptAt } from '../provenance/index.js';
 import { defineService, inputSchema } from '../service/index.js';

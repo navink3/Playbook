@@ -13,7 +13,7 @@ export {
   PASSWORD_RESET_LIFETIME_SECONDS,
   SESSION_COOKIE_PREFIX,
   WEB_AUTH_PATHS,
-  type HubAuth,
+  type PlaybookAuth,
   type Identity,
   type EmailVerificationMode,
   type IdentityOptions,

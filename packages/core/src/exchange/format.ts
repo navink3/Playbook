@@ -29,7 +29,7 @@ import {
   type EntryTypeDefinition,
   type SourceRef,
   type ValidationIssue,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 import { parseDocument, stringify } from 'yaml';
 
 /** The format named in hub.yaml. */
@@ -100,7 +100,7 @@ const HEADER_KEYS = new Set([
   'data',
 ]);
 const NOTE =
-  '<!-- Written by the Hub. The header above and the text between hub:field markers are the entry; the rest is for reading. -->';
+  '<!-- Written by Playbook. The header above and the text between hub:field markers are the entry; the rest is for reading. -->';
 
 // ---------------------------------------------------------------- paths and pointers
 
@@ -194,9 +194,9 @@ export function writeReadme(manifest: ExportManifest): string {
     `# ${oneLine(manifest.repository.name)}`,
     '',
     ...(manifest.repository.summary ? [oneLine(manifest.repository.summary), ''] : []),
-    `Exported from the Hub on ${manifest.exportedAt.slice(0, 10)}: ${at}, ${manifest.entries} ${manifest.entries === 1 ? 'entry' : 'entries'}.`,
+    `Exported from Playbook on ${manifest.exportedAt.slice(0, 10)}: ${at}, ${manifest.entries} ${manifest.entries === 1 ? 'entry' : 'entries'}.`,
     '',
-    `Each file in \`${ENTRIES_FOLDER}/\` is one entry. Its header (between the \`---\` lines) and the text between \`hub:field\` markers are the entry itself; edit them and import the folder into a draft on the Hub, where every entry is checked against its type before anything is saved.`,
+    `Each file in \`${ENTRIES_FOLDER}/\` is one entry. Its header (between the \`---\` lines) and the text between \`hub:field\` markers are the entry itself; edit them and import the folder into a draft on Playbook, where every entry is checked against its type before anything is saved.`,
     '',
   ].join('\n');
 }
@@ -321,7 +321,7 @@ export function parseEntryFile(
       path,
       '/format',
       'not-an-option',
-      `This file is in a format the Hub does not read (${String(header.format)}).`,
+      `This file is in a format Playbook does not read (${String(header.format)}).`,
     );
   if (
     header.id !== undefined &&
@@ -410,7 +410,7 @@ export function parseManifest(
       MANIFEST_FILE,
       '/format',
       'not-an-option',
-      `This folder is in a format the Hub does not read (${String(value.format)}).`,
+      `This folder is in a format Playbook does not read (${String(value.format)}).`,
     );
     return undefined;
   }

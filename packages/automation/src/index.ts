@@ -1,4 +1,4 @@
-/** @hub/automation: Automation validator, formulas, explain; runner; steps. */
+/** @playbook/automation: Automation validator, formulas, explain; runner; steps. */
 
 // ------------------------------------------------------------ formulas (the sandbox)
 export {
@@ -199,7 +199,7 @@ export {
 export {
   /** A runner: advances runs step by step through registered step executors, recording everything. */
   createRunner,
-  /** What a run record says for a step that acts outside the Hub and was under way when its worker stopped. */
+  /** What a run record says for a step that acts outside Playbook and was under way when its worker stopped. */
   STEP_INTERRUPTED_MESSAGE,
   /** A registry of one step executor per kind. */
   createStepRegistry,

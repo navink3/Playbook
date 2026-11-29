@@ -7,7 +7,7 @@
  * With no AI connected the step fails with AI_NOT_CONNECTED, which cannot be helped by trying
  * again, so the run takes the step's error path (onError) at once.
  */
-import type { StepExecutor } from '@hub/contracts';
+import type { StepExecutor } from '@playbook/contracts';
 import { guarded } from './results.js';
 import { AI_GENERATED_KEY, resolveValues, type AiGeneratedMark } from './values.js';
 

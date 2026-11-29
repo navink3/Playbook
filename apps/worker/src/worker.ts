@@ -4,15 +4,15 @@
  * the hourly housekeeping (maintenance.ts: the audit log copy and the limit sweep). It reaches the
  * database only through core services and the job queue core gives it.
  */
-import { createAiGateway } from '@hub/ai';
+import { createAiGateway } from '@playbook/ai';
 import {
   createRunner,
   startAutomationWorker,
   type AnyStepExecutor,
   type CreateStepServices,
   type Runner,
-} from '@hub/automation';
-import { appDatabase, setAiGateway, type JobWorkOptions } from '@hub/core';
+} from '@playbook/automation';
+import { appDatabase, setAiGateway, type JobWorkOptions } from '@playbook/core';
 import { startMaintenance, type MaintenanceOptions } from './maintenance.js';
 import { stepExecutors, stepServices } from './steps.js';
 

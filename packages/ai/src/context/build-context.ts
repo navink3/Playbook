@@ -3,9 +3,9 @@
  * actor's own transaction by the reader registered for its kind. One source the actor cannot read
  * fails the whole call with NOT_FOUND, so nothing partial is ever sent.
  */
-import { HubError, type Actor, type SourceRef } from '@hub/contracts';
-import type { Transaction } from '@hub/db';
-import { canonicalize } from '@hub/vcs';
+import { PlaybookError, type Actor, type SourceRef } from '@playbook/contracts';
+import type { Transaction } from '@playbook/db';
+import { canonicalize } from '@playbook/vcs';
 import { renderContext } from './prompt.js';
 import { sourceReaders, type SourceReaders } from './readers.js';
 
@@ -56,7 +56,7 @@ export async function buildContext(
   for (const [index, source] of unique.entries()) {
     const reader = readers.get(source.kind);
     if (!reader)
-      throw new HubError('INTERNAL', {
+      throw new PlaybookError('INTERNAL', {
         message: `No reader is registered for sources of kind "${source.kind}".`,
       });
     const content = await reader(tx, actor, source);

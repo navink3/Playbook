@@ -5,8 +5,8 @@
  * and a new version of a dataset. Problems appear beside the fields they belong to.
  */
 import { startTransition, useActionState, useEffect, useId, useState, type FormEvent } from 'react';
-import type { HubErrorShape, UnitsRegistry } from '@hub/contracts';
-import type { DatasetColumn } from '@hub/core';
+import type { PlaybookErrorShape, UnitsRegistry } from '@playbook/contracts';
+import type { DatasetColumn } from '@playbook/core';
 import {
   Button,
   ErrorMessage,
@@ -38,7 +38,7 @@ const SPREADSHEET_HINT =
   'A CSV or Excel (.xlsx) file of up to 10 MB. The first row names the columns.';
 
 /** The problems of an error that belong to one field, as text. */
-function problemsAt(error: HubErrorShape | undefined, field: string): string[] {
+function problemsAt(error: PlaybookErrorShape | undefined, field: string): string[] {
   if (!error) return [];
   const issues = error.details?.issues ?? [];
   if (issues.length === 0) return error.field === field ? [error.message] : [];
@@ -46,7 +46,7 @@ function problemsAt(error: HubErrorShape | undefined, field: string): string[] {
 }
 
 /** Problems with the file itself (too large, not a spreadsheet, unreadable) belong beside it. */
-function fileProblems(error: HubErrorShape | undefined): string[] {
+function fileProblems(error: PlaybookErrorShape | undefined): string[] {
   if (!error) return [];
   if (error.code === 'FILE_TOO_LARGE' || error.code === 'FILE_TYPE_NOT_ALLOWED')
     return [error.message];
@@ -54,7 +54,10 @@ function fileProblems(error: HubErrorShape | undefined): string[] {
 }
 
 /** Whether every problem of an error is shown beside a field. */
-function allBeside(error: HubErrorShape | undefined, fields: (field: string) => boolean): boolean {
+function allBeside(
+  error: PlaybookErrorShape | undefined,
+  fields: (field: string) => boolean,
+): boolean {
   if (!error) return true;
   if (error.code === 'FILE_TOO_LARGE' || error.code === 'FILE_TYPE_NOT_ALLOWED') return true;
   const issues = error.details?.issues ?? [];
@@ -89,7 +92,7 @@ function ColumnChoices({
   columns: readonly DatasetColumn[];
   onChange: (columns: DatasetColumn[]) => void;
   units: UnitsRegistry;
-  error: HubErrorShape | undefined;
+  error: PlaybookErrorShape | undefined;
   disabled: boolean;
 }) {
   const set = (index: number, change: Partial<DatasetColumn>) =>

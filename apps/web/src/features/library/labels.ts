@@ -2,7 +2,7 @@
  * Words and addresses for the library screens: what a search matched, fork counts, and turning the
  * address's query into the search the library service takes, and back.
  */
-import type { MatchedPart, SearchLibraryInput } from '@hub/core';
+import type { MatchedPart, SearchLibraryInput } from '@playbook/core';
 
 type Params = Record<string, string | string[] | undefined>;
 

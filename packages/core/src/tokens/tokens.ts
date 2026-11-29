@@ -14,15 +14,15 @@
 import { and, asc, desc, eq, isNull, or } from 'drizzle-orm';
 import {
   AGENT_TOKEN_SCOPES,
-  HubError,
+  PlaybookError,
   TOKEN_SCOPES,
   validationError,
   type Actor,
   type OrgRole,
   type TokenScope,
   type ValidationIssue,
-} from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
+} from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
 import { can, type AccessResource } from '../access/index.js';
 import { defineService } from '../service/index.js';
 import { hashTokenSecret, newTokenSecret, tokenPrefixOf } from './secret.js';
@@ -143,7 +143,7 @@ function toAgent(row: AgentRow): AgentAccount {
 function personOf(actor: Actor): string {
   if (actor.kind === 'user') return actor.id;
   if (actor.kind === 'agent' && actor.onBehalfOf) return actor.onBehalfOf;
-  throw new HubError('FORBIDDEN');
+  throw new PlaybookError('FORBIDDEN');
 }
 
 /**
@@ -355,7 +355,7 @@ export const revokeToken = defineService<
   act: async ({ tx, actor, resource }) => {
     const own = resource.ownedBy !== undefined && resource.ownedBy === personOf(actor);
     if (!own && !(await managesEveryonesTokens(tx, actor, resource)))
-      throw new HubError('NOT_FOUND', { cause: { reason: 'Another person’s access token.' } });
+      throw new PlaybookError('NOT_FOUND', { cause: { reason: 'Another person’s access token.' } });
     const [row] = await tx
       .update(schema.accessTokens)
       .set({ revokedAt: new Date().toISOString() })

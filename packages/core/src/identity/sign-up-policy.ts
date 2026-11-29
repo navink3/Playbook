@@ -1,5 +1,5 @@
 /**
- * Who may create an account. By default anyone who reaches the Hub may: any organisation can
+ * Who may create an account. By default anyone who reaches Playbook may: any organisation can
  * publish and consume. A hosted copy for design partners can set SIGN_UP=invited, and then only two
  * kinds of address may:
  *
@@ -10,7 +10,7 @@
  * People who already have accounts are not affected, and nor is accepting an invitation.
  */
 import { and, eq, gt, sql } from 'drizzle-orm';
-import { schema } from '@hub/db';
+import { schema } from '@playbook/db';
 import { identity } from './auth.js';
 import { setting } from './environment.js';
 

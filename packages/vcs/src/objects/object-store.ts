@@ -4,9 +4,9 @@
  * published: the release service does.
  */
 import { and, eq, inArray, sql } from 'drizzle-orm';
-import type { Entry, EntryObject, TreeObject } from '@hub/contracts';
-import { HubError } from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
+import type { Entry, EntryObject, TreeObject } from '@playbook/contracts';
+import { PlaybookError } from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
 import { hashEntry, hashTree, isHash } from '../hashing/index.js';
 import { Issues, isPlainRecord, notFound, pointerSegment } from './issues.js';
 import type { RepositoryScope } from './repository-scope.js';
@@ -189,14 +189,14 @@ export function createObjectStore(
       checkEntryObject(entry, '', issues);
       issues.throwIfAny();
       if (!options.isCompanyPrivate)
-        throw new HubError('INTERNAL', {
+        throw new PlaybookError('INTERNAL', {
           details: { reason: 'createObjectStore needs isCompanyPrivate to store entries.' },
         });
       const body = toEntryObject(entry);
       const hash = hashEntry(body);
       const companyPrivate = await options.isCompanyPrivate(body);
       if (typeof companyPrivate !== 'boolean')
-        throw new HubError('INTERNAL', {
+        throw new PlaybookError('INTERNAL', {
           details: { reason: 'isCompanyPrivate must return true or false.' },
         });
       await tx

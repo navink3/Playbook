@@ -1,6 +1,6 @@
 /**
  * And 4, and the MCP endpoint's own behaviour. Every request goes through handleMcpRequest as the
- * /mcp route sends it, speaking JSON-RPC the way Claude Code does (streamable HTTP, protocol
+ * /mcp route sends it, speaking JSON-RPC the way MCP tools do (streamable HTTP, protocol
  * 2025-06-18, one fresh server per request), against a real PostgreSQL Database as hub_app. Tool
  * calls go on through the REST handler and the core services. Export and import are tested in
  * packages/core/test/exchange.test.ts.
@@ -11,7 +11,7 @@ import {
   FAILED_TOKEN_SIGN_INS_PER_ADDRESS,
   resetApiRateLimits,
   setTrustedProxyHops,
-} from '@hub/core';
+} from '@playbook/core';
 import { createApiHarness, type ApiHarness, type Organisation } from '../api/testing/harness';
 import type { ApiDatabase } from '../api/types';
 import { handleMcpRequest } from './handler';
@@ -169,7 +169,7 @@ describe('the MCP endpoint', () => {
   it('signs in with an access token only, and refuses other websites', async () => {
     const none = await mcp(null, 'tools/list');
     expect(none.status).toBe(401);
-    expect(none.headers.get('www-authenticate')).toBe('Bearer realm="The Hub"');
+    expect(none.headers.get('www-authenticate')).toBe('Bearer realm="Playbook"');
     expect(none.body).toMatchObject({ code: 'UNAUTHENTICATED' });
     const bad = await mcp('hub_not-a-real-token-at-all-000000000000', 'tools/list');
     expect(bad.status).toBe(401);
@@ -461,7 +461,7 @@ describe('"propose change" creates a change request that needs human review', ()
     const draft = valueOf<{ id: string }>(
       await callTool(token, 'create_draft', {
         repositoryId,
-        body: { title: 'Suggested by Claude Code' },
+        body: { title: 'Suggested by a coding assistant' },
       }),
     );
     const entryId = randomUUID();

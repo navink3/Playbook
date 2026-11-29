@@ -3,7 +3,7 @@
  * is linked, what is missing, which conditions the company is not shown to meet, and which
  * automation recipes its linked data makes possible.
  */
-import type { Basis, SourceRef } from '@hub/contracts';
+import type { Basis, SourceRef } from '@playbook/contracts';
 import type { Industry } from '../industry/index.js';
 import type { EntryView } from '../repositories/index.js';
 

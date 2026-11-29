@@ -11,15 +11,15 @@
  */
 import { randomBytes, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { AutomationSpec, ConnectorDefinition } from '@hub/contracts';
-import { seedCatalogue } from '@hub/connectors';
-import { ScriptedProvider, createAiGateway } from '@hub/ai';
+import type { AutomationSpec, ConnectorDefinition } from '@playbook/contracts';
+import { seedCatalogue } from '@playbook/connectors';
+import { ScriptedProvider, createAiGateway } from '@playbook/ai';
 import {
   builtInStepExecutors,
   createRunner,
   createStepServices,
   type AnyStepExecutor,
-} from '@hub/automation';
+} from '@playbook/automation';
 import {
   ADAPTATION_PURPOSE,
   EXTRACTION_PURPOSE,
@@ -45,8 +45,8 @@ import {
   stopJobQueue,
   testRunAutomation,
   updateRepository,
-} from '@hub/core';
-import { createDatabase } from '@hub/db';
+} from '@playbook/core';
+import { createDatabase } from '@playbook/db';
 import { MAPPED_OPERATIONS } from './areas';
 import { handleApiRequest } from './handler';
 import { apiOperations, deref, operationById, type ApiOperation } from './openapi';
@@ -311,7 +311,7 @@ const SCENARIOS: Scenario[] = [
     operationId: 'createAgent',
     as: 'aOwner',
     path: (w) => ({ orgId: w.a.id }),
-    body: () => ({ name: 'Claude Code', description: 'Drafts playbook changes' }),
+    body: () => ({ name: 'Coding assistant', description: 'Drafts playbook changes' }),
     then: (body, w) => {
       w.ids.agent = body.id as string;
     },
@@ -322,7 +322,7 @@ const SCENARIOS: Scenario[] = [
     as: 'aOwner',
     path: (w) => ({ orgId: w.a.id }),
     body: (w) => ({
-      name: 'Claude Code on my laptop',
+      name: 'Coding assistant on my laptop',
       scopes: ['read', 'write'],
       agentId: w.ids.agent,
     }),
@@ -2002,7 +2002,7 @@ beforeAll(async () => {
   }
   world.a = await h.organisation({ name: 'Northwind Finance' });
   world.b = await h.organisation({ name: 'Brightwater Foods' });
-  world.operator = await h.organisation({ operator: true, name: 'Hub operators' });
+  world.operator = await h.organisation({ operator: true, name: 'Playbook operators' });
   world.spareMemberUserId = (await h.member(world.a.id, 'editor', 'Spare Person')).id;
   world.tokens = {
     aOwner: await h.token(world.a.owner),

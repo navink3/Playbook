@@ -5,9 +5,9 @@
  * organisation the event belongs to. Every word here is product text: British English, no banned
  * terms.
  */
-import { EVENTS, type EventName, type HubEvent } from '@hub/contracts';
+import { EVENTS, type EventName, type PlaybookEvent } from '@playbook/contracts';
 
-type Payload = HubEvent['payload'];
+type Payload = PlaybookEvent['payload'];
 
 /** Events a person can receive: every event with an API audience. */
 export const NOTIFIABLE_EVENTS: readonly EventName[] = (Object.keys(EVENTS) as EventName[]).filter(
@@ -120,7 +120,7 @@ const EMAIL_TEXT: Record<EventName, string> = {
   'change-request.closed': 'Your change request has been closed without being accepted.',
   'change-request.commented': 'There is a new comment on your change request.',
   'contribution.received': 'Another organisation has offered changes to your repository.',
-  'member.invited': 'You have been invited to join an organisation on The Hub.',
+  'member.invited': 'You have been invited to join an organisation on Playbook.',
   'group.invited': 'Your organisation has been invited to join a portfolio.',
   'portfolio.update-recommended': 'Your portfolio recommends taking a new release.',
   'dataset.updated': 'A dataset has new data.',
@@ -230,7 +230,11 @@ function text(payload: Payload, field: string): string | null {
  * The screen a notification opens (routes), as a path. Built from the subject and payload the
  * recipient holds, so it only ever names things they can open.
  */
-export function linkFor(name: EventName, subject: HubEvent['subject'], payload: Payload): string {
+export function linkFor(
+  name: EventName,
+  subject: PlaybookEvent['subject'],
+  payload: Payload,
+): string {
   const repositoryId = text(payload, 'repositoryId');
   const number = text(payload, 'number');
   switch (name) {

@@ -1,8 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { expect as baseExpect, test, type Page } from '@playwright/test';
-import type { EntryTypeDefinition } from '@hub/contracts';
-import { loadBaseTypes } from '@hub/contracts/data';
+import type { EntryTypeDefinition } from '@playbook/contracts';
+import { loadBaseTypes } from '@playbook/contracts/data';
 import { confirmSignUp } from './email-confirmation.js';
 
 /** The development server compiles each screen on first visit, which can take a while. */

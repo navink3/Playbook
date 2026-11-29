@@ -5,7 +5,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'drizzle-orm';
-import { withActor } from '@hub/db';
+import { withActor } from '@playbook/db';
 import { createRelease } from '../src/index.js';
 import {
   createRepositoryHarness,

@@ -7,8 +7,14 @@
  * automationTrigger is queued (withAutomationTriggers wraps the notification delivery), and the
  * worker matches it against the organisation's active automations.
  */
-import { EVENTS, HubError, type Actor, type HubEvent, type Trigger } from '@hub/contracts';
-import { withActor, type Database } from '@hub/db';
+import {
+  EVENTS,
+  PlaybookError,
+  type Actor,
+  type PlaybookEvent,
+  type Trigger,
+} from '@playbook/contracts';
+import { withActor, type Database } from '@playbook/db';
 import { recordAudit } from '../audit/index.js';
 import type { EventDelivery } from '../service/index.js';
 import { runnerIn } from './checks.js';
@@ -47,7 +53,7 @@ async function startAsActivator(
   try {
     return await startRun(db, actor, { automationId: automation.id, mode: 'live', trigger });
   } catch (error) {
-    const code = error instanceof HubError ? error.code : 'INTERNAL';
+    const code = error instanceof PlaybookError ? error.code : 'INTERNAL';
     if (LOST_ACTOR_CODES.has(code)) {
       await withActor(db, runnerIn(automation.orgId), (tx) =>
         pauseAutomationAsRunner(tx, automation.orgId, automation.id, 'actor-not-allowed', {
@@ -59,7 +65,7 @@ async function startAsActivator(
       return null;
     }
     // Paused, not approved, over a limit, missing inputs: the refusal is already audited.
-    if (error instanceof HubError) return null;
+    if (error instanceof PlaybookError) return null;
     throw error;
   }
 }
@@ -112,13 +118,16 @@ export async function startScheduledRun(
   });
 }
 
-function payloadText(event: HubEvent, field: string): string | undefined {
+function payloadText(event: PlaybookEvent, field: string): string | undefined {
   const value = event.payload[field];
   return typeof value === 'string' && value ? value : undefined;
 }
 
 /** Whether an event trigger's filter matches the event (payload fields, or the event's subject). */
-function filterMatches(trigger: Extract<Trigger, { kind: 'event' }>, event: HubEvent): boolean {
+function filterMatches(
+  trigger: Extract<Trigger, { kind: 'event' }>,
+  event: PlaybookEvent,
+): boolean {
   const filter = trigger.filter ?? {};
   const fieldOf = (key: 'datasetId' | 'repositoryId' | 'entryId' | 'automationId', kind: string) =>
     payloadText(event, key) ?? (event.subject.kind === kind ? event.subject.id : undefined);
@@ -137,7 +146,7 @@ function filterMatches(trigger: Extract<Trigger, { kind: 'event' }>, event: HubE
  * one level deeper in the chain; startRun stops a chain past DEFAULT_LIMITS.maxTriggerChainDepth
  * and records where.
  */
-export async function startTriggeredRuns(db: Database, event: HubEvent): Promise<RunView[]> {
+export async function startTriggeredRuns(db: Database, event: PlaybookEvent): Promise<RunView[]> {
   if (!(event.name in EVENTS) || !EVENTS[event.name].automationTrigger) return [];
   const started: RunView[] = [];
   for (const automation of await activeAutomations(db, event.orgId)) {
@@ -184,7 +193,7 @@ export function withAutomationTriggers(deliver: EventDelivery): EventDelivery {
               result: 'failed',
               details: {
                 event: event.name,
-                code: error instanceof HubError ? error.code : 'INTERNAL',
+                code: error instanceof PlaybookError ? error.code : 'INTERNAL',
               },
             }),
           );

@@ -29,8 +29,8 @@ import {
   startRun,
   stopJobQueue,
   uploadFile,
-} from '@hub/core';
-import { createDatabase } from '@hub/db';
+} from '@playbook/core';
+import { createDatabase } from '@playbook/db';
 import {
   calc,
   createRunnerHarness,

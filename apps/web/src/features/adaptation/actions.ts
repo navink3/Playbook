@@ -1,16 +1,21 @@
 'use server';
 
 /**
- * Server actions for the adaptation screen. Each resolves the actor through @hub/core, calls
+ * Server actions for the adaptation screen. Each resolves the actor through @playbook/core, calls
  * core/adaptation (or the writes in writes.ts, which call core services), and returns a FormState
  * so the screen stays put and shows what happened. Every check of what the person may do is made
  * by the services; the screen only decides what to offer.
  */
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
-import { validationError, type DataSourceValue } from '@hub/contracts';
-import { appDatabase, linkRequirement, proposeCustomisations, unlinkRequirement } from '@hub/core';
-import { toHubErrorShape } from '../../ui';
+import { validationError, type DataSourceValue } from '@playbook/contracts';
+import {
+  appDatabase,
+  linkRequirement,
+  proposeCustomisations,
+  unlinkRequirement,
+} from '@playbook/core';
+import { toPlaybookErrorShape } from '../../ui';
 import type { FormState } from '../identity/form-state';
 import { requireOrganisation } from '../identity/server';
 import {
@@ -33,7 +38,7 @@ function optional(form: FormData, name: string): string | undefined {
 }
 
 function failed(error: unknown): FormState {
-  const shape = toHubErrorShape(error);
+  const shape = toPlaybookErrorShape(error);
   if (shape.code === 'INTERNAL') console.error(error);
   return { error: shape };
 }

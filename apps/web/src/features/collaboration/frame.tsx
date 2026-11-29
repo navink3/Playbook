@@ -6,8 +6,8 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { GitFork } from 'lucide-react';
-import { TERMS } from '@hub/contracts';
-import type { ForkSourceDetails } from '@hub/core';
+import { TERMS } from '@playbook/contracts';
+import type { ForkSourceDetails } from '@playbook/core';
 import { Badge, ButtonLink } from '../../ui';
 import { roleAllows } from '../repository/labels';
 import type { RepositoryTab } from '../repository/repository-tabs';

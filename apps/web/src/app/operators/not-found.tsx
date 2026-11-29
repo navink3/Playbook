@@ -1,4 +1,4 @@
-import { ERROR_CODES } from '@hub/contracts';
+import { ERROR_CODES } from '@playbook/contracts';
 import { ButtonLink, EmptyState } from '../../ui';
 
 /** The operator console for anyone outside an operator organisation, or something it cannot find. */

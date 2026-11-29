@@ -1,9 +1,9 @@
 /** Checking a spec against the JSON Schema, with every problem named by step and field. */
 import { Ajv2020, type ErrorObject, type ValidateFunction } from 'ajv/dist/2020.js';
 import addFormatsModule from 'ajv-formats';
-import { AUTOMATION_SPEC_SCHEMA_ID, ISSUE_CODES, type Step } from '@hub/contracts';
-import { loadSchemas } from '@hub/contracts/data';
-import { mapAjvErrors } from '@hub/ontology';
+import { AUTOMATION_SPEC_SCHEMA_ID, ISSUE_CODES, type Step } from '@playbook/contracts';
+import { loadSchemas } from '@playbook/contracts/data';
+import { mapAjvErrors } from '@playbook/ontology';
 import { IssueList, type SpecIssue } from './issues.js';
 import { indexSteps } from './steps.js';
 

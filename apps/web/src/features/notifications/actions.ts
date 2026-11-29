@@ -2,7 +2,7 @@
 
 /**
  * Server actions for the inbox, notification settings and the Watch button. Each resolves the
- * actor through the identity feature and calls one @hub/core service.
+ * actor through the identity feature and calls one @playbook/core service.
  */
 import { revalidatePath } from 'next/cache';
 import {
@@ -14,8 +14,8 @@ import {
   updateNotificationPreferences,
   watchRepository,
   type NotificationChannel,
-} from '@hub/core';
-import { toHubErrorShape } from '../../ui';
+} from '@playbook/core';
+import { toPlaybookErrorShape } from '../../ui';
 import type { FormState } from '../identity/form-state';
 import { requireOrganisation } from '../identity/server';
 
@@ -27,7 +27,7 @@ function text(form: FormData, name: string): string {
 }
 
 function failed(error: unknown): FormState {
-  const shape = toHubErrorShape(error);
+  const shape = toPlaybookErrorShape(error);
   if (shape.code === 'INTERNAL') console.error(error);
   return { error: shape };
 }

@@ -4,9 +4,9 @@
  * the actor's own organisation, and row-level security hides it underneath (brain-private).
  */
 import { and, eq } from 'drizzle-orm';
-import type { Actor, Entry } from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
-import { readRef, readVersion } from '@hub/vcs';
+import type { Actor, Entry } from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
+import { readRef, readVersion } from '@playbook/vcs';
 import { loadRepository, type RepositoryResource } from '../repositories/index.js';
 import { readDraftState, stateOf, type VersionState } from '../repositories/entries.js';
 

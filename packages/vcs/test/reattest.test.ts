@@ -1,10 +1,10 @@
 /**
- * In @hub/vcs: re-attested provenance records (a version that changes only an entry's provenance)
+ * In @playbook/vcs: re-attested provenance records (a version that changes only an entry's provenance)
  * in createCommit and saveDraft, and commitMerge's declined and provenanceOf options for an update
  * from source. Real PostgreSQL, as hub_app.
  */
 import { randomUUID } from 'node:crypto';
-import type { Commit, EntryProvenance } from '@hub/contracts';
+import type { Commit, EntryProvenance } from '@playbook/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   commitMerge,
@@ -19,7 +19,13 @@ import {
   sameAttestation,
   saveDraft,
 } from '../src/index.js';
-import { createHarness, draftName, expectHubError, type Harness, type Member } from './fixtures.js';
+import {
+  createHarness,
+  draftName,
+  expectPlaybookError,
+  type Harness,
+  type Member,
+} from './fixtures.js';
 import { commitEntries, isCompanyPrivate, principle, registry } from './merge-fixtures.js';
 
 const id = () => randomUUID();
@@ -86,7 +92,7 @@ describe('re-attested provenance', () => {
 
       // The same record again says nothing new; a record for an entry not in the version is wrong.
       for (const record of [verified(p), verified(id())]) {
-        const error = await expectHubError(
+        const error = await expectPlaybookError(
           createCommit(tx, scope, {
             tree,
             parents: [confirm.id],
@@ -124,7 +130,7 @@ describe('re-attested provenance', () => {
         provenance: assumption(p),
         updatedBy: member.userId,
       });
-      await expectHubError(
+      await expectPlaybookError(
         saveDraft(tx, scope, { refName: draft, author: member.actor, message: 'Nothing new' }),
         'VALIDATION_FAILED',
       );
@@ -240,7 +246,7 @@ describe('commitMerge declined and provenanceOf', () => {
         [principle(p, 'Cash before profit')],
         [base.id],
       );
-      await expectHubError(
+      await expectPlaybookError(
         commitMerge(tx, scope, {
           ref: 'main',
           ours: ours.id,

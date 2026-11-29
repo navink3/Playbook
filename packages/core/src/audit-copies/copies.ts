@@ -13,7 +13,7 @@
  */
 import { createHash } from 'node:crypto';
 import pg from 'pg';
-import { HubError } from '@hub/contracts';
+import { PlaybookError } from '@playbook/contracts';
 import { fileStorage, type FileStorage } from '../files/storage.js';
 
 /** The format a copy's header names. */
@@ -123,7 +123,7 @@ export async function copyAuditLog(options: AuditCopyOptions = {}): Promise<Audi
     } catch (error) {
       // A copy of these rows was stored before its record was written (a crash between the two):
       // keep that one if it is the same, record it, and go on.
-      if (!(error instanceof HubError && error.code === 'CONFLICT_STALE')) throw error;
+      if (!(error instanceof PlaybookError && error.code === 'CONFLICT_STALE')) throw error;
       const stored = new TextDecoder().decode(await storage.get(storageKey));
       const storedHeader = JSON.parse(stored.slice(0, stored.indexOf('\n'))) as CopyHeader;
       if (

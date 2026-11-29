@@ -9,7 +9,7 @@ import {
   type IndustryList,
   type ReferenceValue,
   type UnitsRegistry,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 import {
   AiBadge,
   BasisBadge,

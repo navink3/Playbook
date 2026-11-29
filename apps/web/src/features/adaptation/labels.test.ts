@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findBannedTerms } from '@hub/contracts';
+import { findBannedTerms } from '@playbook/contracts';
 import {
   PROPOSAL_SCOPE_CHOICES,
   REQUIREMENT_STATUS_LABELS,

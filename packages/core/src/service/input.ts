@@ -4,8 +4,8 @@
  */
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import addFormatsModule from 'ajv-formats';
-import { validationError } from '@hub/contracts';
-import { mapAjvErrors } from '@hub/ontology';
+import { validationError } from '@playbook/contracts';
+import { mapAjvErrors } from '@playbook/ontology';
 
 const addFormats = addFormatsModule as unknown as (ajv: Ajv2020) => Ajv2020;
 

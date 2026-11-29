@@ -3,7 +3,7 @@
  * reads go through the permission services; the person's own details and their organisations are
  * read for the person behind the session or token.
  */
-import { HubError } from '@hub/contracts';
+import { PlaybookError } from '@playbook/contracts';
 import {
   changeMemberRole,
   createGroup,
@@ -21,7 +21,7 @@ import {
   respondToGroupInvitation,
   updateOrganization,
   type MyOrganisation,
-} from '@hub/core';
+} from '@playbook/core';
 import { operations, type ApiContext } from '../types';
 import { paged } from '../wire';
 
@@ -30,7 +30,7 @@ function personId(context: ApiContext): string {
   const { caller } = context;
   if (caller.kind === 'session') return caller.person.userId;
   if (caller.kind === 'token') return caller.token.userId;
-  throw new HubError('UNAUTHENTICATED');
+  throw new PlaybookError('UNAUTHENTICATED');
 }
 
 /**
@@ -60,7 +60,7 @@ export const identityOperations = operations({
         context.options,
       );
       const me = members.find((m) => m.userId === id);
-      if (!me) throw new HubError('NOT_FOUND');
+      if (!me) throw new PlaybookError('NOT_FOUND');
       return {
         id,
         name: me.name,
@@ -84,7 +84,7 @@ export const identityOperations = operations({
     scope: 'admin',
     handle: async (context) => {
       if (context.caller.kind === 'token' && context.caller.token.holderKind === 'agent')
-        throw new HubError('AGENT_NOT_ALLOWED');
+        throw new PlaybookError('AGENT_NOT_ALLOWED');
       return createOrganization(context.db, { kind: 'user', id: personId(context) }, context.body);
     },
   },

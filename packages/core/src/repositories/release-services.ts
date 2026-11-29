@@ -6,7 +6,7 @@
  */
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import {
-  HubError,
+  PlaybookError,
   REPOSITORY_KIND_RULES,
   compareReleaseVersions,
   parseReleaseVersion,
@@ -15,11 +15,11 @@ import {
   type Entry,
   type EntryProvenance,
   type Release,
-} from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
-import type { TypeRegistry } from '@hub/ontology';
+} from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
+import type { TypeRegistry } from '@playbook/ontology';
 import { registryFor } from './registry.js';
-import { listHistory, readRef, readVersion } from '@hub/vcs';
+import { listHistory, readRef, readVersion } from '@playbook/vcs';
 import { defineService } from '../service/index.js';
 import { indexRepository } from '../discovery/indexing.js';
 import { authorshipOf, entryProvenanceOf, loadHistoryIndex } from './authorship.js';
@@ -164,7 +164,7 @@ export const createRelease = defineService<CreateReleaseInput, RepositoryResourc
     const row = (await readRepositoryRow(tx, resource.id, { forUpdate: true }))!;
     assertActive(row);
     if (!REPOSITORY_KIND_RULES[row.kind].releases)
-      throw new HubError('FORBIDDEN', { message: 'A Company Brain has no releases.' });
+      throw new PlaybookError('FORBIDDEN', { message: 'A Company Brain has no releases.' });
     const parsed = parseReleaseVersion(input.version);
     if (!parsed)
       throw validationError([
@@ -176,7 +176,7 @@ export const createRelease = defineService<CreateReleaseInput, RepositoryResourc
       ]);
     const latest = (await readReleaseRows(tx, row.id))[0];
     if (latest && compareReleaseVersions(input.version, latest.version) <= 0)
-      throw new HubError('RELEASE_VERSION_NOT_HIGHER', {
+      throw new PlaybookError('RELEASE_VERSION_NOT_HIGHER', {
         field: '/version',
         message: `The release number must be higher than the last release, ${latest.version}.`,
         details: { latestVersion: latest.version },
@@ -219,7 +219,7 @@ export const createRelease = defineService<CreateReleaseInput, RepositoryResourc
         .returning();
     } catch (error) {
       if (isUniqueViolation(error))
-        throw new HubError('RELEASE_VERSION_NOT_HIGHER', { field: '/version', cause: error });
+        throw new PlaybookError('RELEASE_VERSION_NOT_HIGHER', { field: '/version', cause: error });
       throw error;
     }
     // The library lists the repository at this release.
@@ -315,6 +315,6 @@ export const updateRelease = defineService<UpdateReleaseInput, ReleaseResource, 
   },
   load: (tx, input) => loadRelease(tx, input),
   act: async () => {
-    throw new HubError('RELEASE_IMMUTABLE');
+    throw new PlaybookError('RELEASE_IMMUTABLE');
   },
 });

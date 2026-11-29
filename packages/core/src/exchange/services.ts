@@ -16,15 +16,15 @@ import { randomUUID } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
 import {
   DEFAULT_BASIS,
-  HubError,
+  PlaybookError,
   validationError,
   type Actor,
   type Entry,
   type EntryProvenance,
   type SourceRef,
   type ValidationIssue,
-} from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
+} from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
 import {
   createRef,
   entryTitle,
@@ -34,7 +34,7 @@ import {
   putDraftChange,
   readRef,
   readVersion,
-} from '@hub/vcs';
+} from '@playbook/vcs';
 import { provenanceIssues } from '../provenance/index.js';
 import { entryProvenanceOf, loadHistoryIndex } from '../repositories/authorship.js';
 import { checkEntries, type VersionState } from '../repositories/entries.js';
@@ -78,7 +78,7 @@ const UUID = { type: 'string', format: 'uuid' } as const;
 
 /** Refuses when the publisher has turned off export and outside AI tools (EXPORT_DISABLED). */
 function assertExportAllowed(row: RepositoryRow): void {
-  if (!row.allowExportAndAgents) throw new HubError('EXPORT_DISABLED');
+  if (!row.allowExportAndAgents) throw new PlaybookError('EXPORT_DISABLED');
 }
 
 // ---------------------------------------------------------------- the switch
@@ -341,7 +341,7 @@ function readFolder(input: ImportRepositoryInput): ImportPlan {
 
 /** Puts the file into every issue of a check that knows only entry ids, field paths and messages. */
 function inFiles(error: unknown, pathOfEntry: Map<string, string>): unknown {
-  if (!(error instanceof HubError)) return error;
+  if (!(error instanceof PlaybookError)) return error;
   const fileOf = (field: string | undefined) => {
     for (const path of pathOfEntry.values()) if (field?.startsWith(filePointer(path))) return path;
     return undefined;
@@ -354,7 +354,7 @@ function inFiles(error: unknown, pathOfEntry: Map<string, string>): unknown {
     ...i,
     message: named(i.field, i.message),
   }));
-  return new HubError(error.code, {
+  return new PlaybookError(error.code, {
     message: issues ? error.message : named(error.field, error.message),
     ...(error.field !== undefined ? { field: error.field } : {}),
     ...(error.details !== undefined
@@ -477,7 +477,11 @@ export const importRepository = defineService<
         provenancePathOf: (entryId) => pointerOf(entryId),
       });
     } catch (error) {
-      if (error instanceof HubError && error.code === 'VALIDATION_FAILED' && problems.length > 0)
+      if (
+        error instanceof PlaybookError &&
+        error.code === 'VALIDATION_FAILED' &&
+        problems.length > 0
+      )
         throw inFiles(
           validationError([...(error.details?.issues ?? []), ...problems]),
           pathOfEntry,

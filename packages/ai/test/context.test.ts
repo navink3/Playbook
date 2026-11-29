@@ -1,7 +1,7 @@
 /** The context builder and source readers, against real PostgreSQL. */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { HubError, type Actor, type SourceRef } from '@hub/contracts';
-import { withActor } from '@hub/db';
+import { PlaybookError, type Actor, type SourceRef } from '@playbook/contracts';
+import { withActor } from '@playbook/db';
 import {
   buildContext,
   createSourceReaders,
@@ -9,7 +9,7 @@ import {
   registerSourceReader,
   sourceReaders,
 } from '../src/index.js';
-import { createHarness, entry, expectHubError, type Harness } from './fixtures.js';
+import { createHarness, entry, expectPlaybookError, type Harness } from './fixtures.js';
 
 let h: Harness;
 let actor: Actor;
@@ -70,7 +70,7 @@ describe('buildContext', () => {
 
   it('refuses the whole context when any source is unreadable', async () => {
     for (const source of [entrySource, fileSource])
-      await expectHubError(
+      await expectPlaybookError(
         withActor(h.db, outsider, (tx) =>
           buildContext(tx, outsider, [{ kind: 'external', title: 'Fine' }, source]),
         ),
@@ -95,10 +95,10 @@ describe('buildContext', () => {
 
     // The shared registry: what the services use.
     registerSourceReader('run', async () => {
-      throw new HubError('NOT_FOUND');
+      throw new PlaybookError('NOT_FOUND');
     });
     try {
-      await expectHubError(
+      await expectPlaybookError(
         withActor(h.db, actor, (tx) => buildContext(tx, actor, [{ kind: 'run', runId: 'r1' }])),
         'NOT_FOUND',
       );

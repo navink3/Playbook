@@ -9,7 +9,7 @@
  *    A recipe with no template is proposed by AI from the recipe and the data links.
  * 2. **From a description**: AI proposes the workflow, through the AI gateway, from the
  *    organisation's own sources only (sources.ts).
- * 3. **Every proposal passes the automation spec validator** (@hub/automation/validate, as the
+ * 3. **Every proposal passes the automation spec validator** (@playbook/automation/validate, as the
  * actor, against the organisation's app actions and the sources given) before it is saved or shown.
  * A proposal from AI that fails is AI_OUTPUT_INVALID listing every problem, audited, and never
  * stored.
@@ -21,7 +21,7 @@
  */
 import { and, eq, isNotNull } from 'drizzle-orm';
 import {
-  HubError,
+  PlaybookError,
   STATUS_LABELS,
   validationError,
   type Actor,
@@ -30,13 +30,13 @@ import {
   type Entry,
   type SourceRef,
   type ValidationIssue,
-} from '@hub/contracts';
-import { schema, type Database, type Transaction } from '@hub/db';
-import type { TypeRegistry } from '@hub/ontology';
-import { entryTitle, readRef, readVersion } from '@hub/vcs';
-import { specInvalidError, validateSpecAsActor } from '@hub/automation/validate';
-import { loadToolAccess } from '@hub/automation/validate/tools';
-import { explain } from '@hub/automation/explain';
+} from '@playbook/contracts';
+import { schema, type Database, type Transaction } from '@playbook/db';
+import type { TypeRegistry } from '@playbook/ontology';
+import { entryTitle, readRef, readVersion } from '@playbook/vcs';
+import { specInvalidError, validateSpecAsActor } from '@playbook/automation/validate';
+import { loadToolAccess } from '@playbook/automation/validate/tools';
+import { explain } from '@playbook/automation/explain';
 import { analyseAdaptation, type Analysis } from '../adaptation/analyse.js';
 import { brainReader, checkLinks, linkSource } from '../adaptation/load.js';
 import { ADAPTATION_TYPES } from '../adaptation/model.js';
@@ -536,7 +536,7 @@ function reviewFor(db: Database, resolveBinding: ResolveBinding) {
       const validation = await validateSpecAsActor(db, actor, input.spec, { resolveBinding });
       if (!validation.ok) {
         if (!input.ai) throw specInvalidError(validation.issues);
-        throw new HubError('AI_OUTPUT_INVALID', {
+        throw new PlaybookError('AI_OUTPUT_INVALID', {
           message:
             'The AI proposed an automation that does not pass the safety checks, so nothing was saved. Describe it again, or build it by hand.',
           details: {

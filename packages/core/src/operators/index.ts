@@ -2,7 +2,7 @@ export {
   actorIsOperator,
   decodeCursor,
   encodeCursor,
-  isHubOperator,
+  isPlaybookOperator,
   operatorConsole,
   recordPlatformAudit,
   type OperatorPage,

@@ -2,8 +2,8 @@
  * The fork screen: a company takes its own private copy of a released repository. It chooses the
  * release, names its fork and accepts the licence; the fork then records its source and release.
  */
-import { TERMS } from '@hub/contracts';
-import { appDatabase, listReleases } from '@hub/core';
+import { TERMS } from '@playbook/contracts';
+import { appDatabase, listReleases } from '@playbook/core';
 import { EmptyState, Panel, Section, formatDate } from '../../ui';
 import { LICENCE_OPTIONS, licenceLabel, roleAllows } from '../repository/labels';
 import { orNotFound, repositoryContext } from '../repository/server';

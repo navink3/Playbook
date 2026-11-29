@@ -7,7 +7,7 @@ import {
   findBannedTerms,
   type AutomationSpec,
   type Step,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 import { END_ID, START_ID, layoutWorkflow } from './diagram-layout';
 import {
   INVALIDATION_LABELS,

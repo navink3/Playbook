@@ -7,7 +7,7 @@
  * In a test run the runtime calls read tools as usual, and does not call write or consequential
  * ones: it returns what the call would have sent, which this step reports as simulated.
  */
-import type { StepExecutor } from '@hub/contracts';
+import type { StepExecutor } from '@playbook/contracts';
 import { guarded } from './results.js';
 import { resolveValues } from './values.js';
 
@@ -49,7 +49,7 @@ export const connectorToolStep: StepExecutor<'connector-tool'> = {
           output,
           description: `Test run: would use the app action "${step.label}" (${toolId}, which ${
             output.risk === 'consequential'
-              ? 'has consequences outside the Hub'
+              ? 'has consequences outside Playbook'
               : 'changes data in the app'
           }) with ${fieldsInWords(output.input)}. The app was not called.`,
         };

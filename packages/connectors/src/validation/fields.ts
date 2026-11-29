@@ -11,8 +11,13 @@ import {
   type ToolDefinition,
   type TypeRef,
   type ValidationIssue,
-} from '@hub/contracts';
-import { mapAjvErrors, validateEntry, type ResolveEntry, type TypeRegistry } from '@hub/ontology';
+} from '@playbook/contracts';
+import {
+  mapAjvErrors,
+  validateEntry,
+  type ResolveEntry,
+  type TypeRegistry,
+} from '@playbook/ontology';
 import type { ValidateFunction } from 'ajv/dist/2020.js';
 import { connectorAjv } from './ajv.js';
 

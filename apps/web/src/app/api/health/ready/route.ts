@@ -3,7 +3,7 @@
  * server that cannot serve anyone is not shown as healthy. /api/health stays the liveness check:
  * the server process is up.
  */
-import { databaseReady } from '@hub/core';
+import { databaseReady } from '@playbook/core';
 
 export const dynamic = 'force-dynamic';
 

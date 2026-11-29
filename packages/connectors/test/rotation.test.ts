@@ -1,8 +1,8 @@
 /** Finishing a change of the credentials encryption key. */
 import { randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { TEST_CONNECTOR_ID, type Actor } from '@hub/contracts';
-import { withActor } from '@hub/db';
+import { TEST_CONNECTOR_ID, type Actor } from '@playbook/contracts';
+import { withActor } from '@playbook/db';
 import {
   REENCRYPT_ACTOR_ID,
   REENCRYPT_AUDIT_ACTION,

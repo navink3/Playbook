@@ -1,7 +1,7 @@
-/** `npm run seed -w @hub/connectors`: loads the connector catalogue into the database as hub_owner. */
+/** `npm run seed -w @playbook/connectors`: loads the connector catalogue into the database as hub_owner. */
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { createDatabase } from '@hub/db';
+import { createDatabase } from '@playbook/db';
 import { seedCatalogue } from './catalogue/catalogue.js';
 
 /** Loads the nearest .env above the working directory, as the app does; settings already set are kept. */

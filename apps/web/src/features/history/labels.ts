@@ -8,7 +8,7 @@ import {
   type CommitKind,
   type EntryTypeDefinition,
   type FieldDefinition,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 
 /** How each kind of version is described on screen. A plain save has no label of its own. */
 export const VERSION_KIND_LABELS: Record<CommitKind, string> = {
@@ -98,7 +98,7 @@ export function actorNamer(
     names.get(id) ??
     (options.insider ? 'A former member' : 'A member of the publishing organisation');
   return (actor) => {
-    if (actor.kind === 'system') return 'The Hub';
+    if (actor.kind === 'system') return 'Playbook';
     if (actor.kind === 'agent')
       return actor.onBehalfOf
         ? `${TERMS.agent.label} working for ${person(actor.onBehalfOf)}`

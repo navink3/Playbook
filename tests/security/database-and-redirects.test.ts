@@ -13,7 +13,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { isNonPublicAddress } from '@hub/connectors';
+import { isNonPublicAddress } from '@playbook/connectors';
 import {
   closeIdentity,
   configureIdentity,
@@ -24,8 +24,8 @@ import {
   resetApiRateLimits,
   resolveAccessToken,
   tokenSignInsBlocked,
-} from '@hub/core';
-import { schema, withActor } from '@hub/db';
+} from '@playbook/core';
+import { schema, withActor } from '@playbook/db';
 import { safeNext } from '../../apps/web/src/features/identity/form-state.js';
 import { createHarness, type Harness } from '../../packages/core/test/fixtures.js';
 

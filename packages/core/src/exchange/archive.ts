@@ -2,7 +2,7 @@
  * The exchange folder as one file: a ZIP archive (fflate), with limits checked before anything is
  * unpacked. A single Markdown file is accepted too, as a folder of one entry.
  */
-import { HubError, validationError } from '@hub/contracts';
+import { PlaybookError, validationError } from '@playbook/contracts';
 import { strToU8, unzipSync, zipSync, type Zippable } from 'fflate';
 import type { ExportedFile } from './format.js';
 
@@ -33,7 +33,7 @@ function isClutter(path: string): boolean {
   return parts.some((p) => p === '__MACOSX' || p.startsWith('.'));
 }
 
-function badArchive(message: string): HubError {
+function badArchive(message: string): PlaybookError {
   return validationError([{ field: '/file', code: 'invalid-format', message }]);
 }
 
@@ -52,11 +52,11 @@ const TEXT_FILE = /\.(md|ya?ml)$/i;
  */
 export function readUpload(bytes: Uint8Array, fileName = ''): UploadedText[] {
   if (bytes.byteLength > IMPORT_LIMITS.archiveBytes)
-    throw new HubError('FILE_TOO_LARGE', { message: 'This file is larger than 25 MB.' });
+    throw new PlaybookError('FILE_TOO_LARGE', { message: 'This file is larger than 25 MB.' });
   if (!isZip(bytes)) {
     if (!/\.md$/i.test(fileName))
       throw badArchive(
-        'Choose a ZIP file exported from the Hub, or a single Markdown (.md) entry file.',
+        'Choose a ZIP file exported from Playbook, or a single Markdown (.md) entry file.',
       );
     return [{ path: fileName.split(/[\\/]/).pop()!, text: decode(bytes, fileName) }];
   }
@@ -70,18 +70,18 @@ export function readUpload(bytes: Uint8Array, fileName = ''): UploadedText[] {
         count += 1;
         total += file.originalSize;
         if (count > IMPORT_LIMITS.files)
-          throw new HubError('FILE_TOO_LARGE', {
+          throw new PlaybookError('FILE_TOO_LARGE', {
             message: `This archive holds more than ${IMPORT_LIMITS.files} files.`,
           });
         if (file.originalSize > IMPORT_LIMITS.fileBytes || total > IMPORT_LIMITS.unpackedBytes)
-          throw new HubError('FILE_TOO_LARGE', {
-            message: 'This archive unpacks to more than the Hub reads in one import.',
+          throw new PlaybookError('FILE_TOO_LARGE', {
+            message: 'This archive unpacks to more than Playbook reads in one import.',
           });
         return true;
       },
     });
   } catch (error) {
-    if (error instanceof HubError) throw error;
+    if (error instanceof PlaybookError) throw error;
     throw badArchive('This ZIP file could not be opened. Export the repository again.');
   }
   const names = Object.keys(unpacked);
@@ -102,7 +102,7 @@ function decode(bytes: Uint8Array, name: string): string {
       {
         field: '/file',
         code: 'invalid-format',
-        message: `${name}: this is not a text file the Hub can read (UTF-8).`,
+        message: `${name}: this is not a text file Playbook can read (UTF-8).`,
       },
     ]);
   }

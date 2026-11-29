@@ -4,8 +4,8 @@
 import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { REPOSITORY_KIND_RULES } from '@hub/contracts';
-import { schema, withActor } from '@hub/db';
+import { REPOSITORY_KIND_RULES } from '@playbook/contracts';
+import { schema, withActor } from '@playbook/db';
 import {
   BRAIN_EXPECTED_TYPES,
   addShare,
@@ -30,7 +30,7 @@ import {
   updateRepository,
   type MissingItem,
 } from '../src/index.js';
-import { expectHubError } from './fixtures.js';
+import { expectPlaybookError } from './fixtures.js';
 import { createRepositoryHarness, type RepositoryHarness } from './repositories-fixtures.js';
 import {
   freshOrganisation,
@@ -62,11 +62,11 @@ describe('Company Brain', () => {
     expect((await ensureBrain(h.db, org.owner)).id).toBe(brain.id);
 
     // Only one, and never anything but private.
-    await expectHubError(
+    await expectPlaybookError(
       createRepository(h.db, org.owner, { kind: 'brain', name: 'Second brain' }),
       'SINGLETON_EXISTS',
     );
-    await expectHubError(
+    await expectPlaybookError(
       createRepository(h.db, org.owner, {
         kind: 'brain',
         name: 'Public brain',
@@ -77,11 +77,11 @@ describe('Company Brain', () => {
 
     // Not public, not shared.
     for (const visibility of ['public', 'shared'] as const)
-      await expectHubError(
+      await expectPlaybookError(
         setVisibility(h.db, org.owner, { repositoryId: brain.id, visibility }),
         'VISIBILITY_NOT_ALLOWED',
       );
-    await expectHubError(
+    await expectPlaybookError(
       addShare(h.db, org.owner, {
         repositoryId: brain.id,
         granteeKind: 'organisation',
@@ -103,20 +103,20 @@ describe('Company Brain', () => {
     // takes no contributions; and no other organisation can even see it to fork it.
     expect(REPOSITORY_KIND_RULES.brain.forkable).toBe(false);
     await writeBrain(h, org.editor, [profile('Fork Test Ltd')]);
-    await expectHubError(
+    await expectPlaybookError(
       createRelease(h.db, org.owner, { repositoryId: brain.id, version: '1.0', notes: 'No' }),
       'FORBIDDEN',
     );
     expect(await listReleases(h.db, org.owner, { repositoryId: brain.id })).toEqual([]);
-    await expectHubError(
+    await expectPlaybookError(
       updateRepository(h.db, org.owner, { repositoryId: brain.id, acceptsContributions: true }),
       'VALIDATION_FAILED',
     );
-    await expectHubError(
+    await expectPlaybookError(
       getRepository(h.db, h.outside.owner, { repositoryId: brain.id }),
       'NOT_FOUND',
     );
-    await expectHubError(
+    await expectPlaybookError(
       listEntries(h.db, h.outside.owner, { repositoryId: brain.id }),
       'NOT_FOUND',
     );
@@ -135,7 +135,7 @@ describe('Company Brain', () => {
     const brain = await ensureBrain(h.db, org.editor);
     const fact = { typeId: 'hub.company.fact', data: { name: 'Margin', statement: 'It is 12%.' } };
 
-    const none = await expectHubError(
+    const none = await expectPlaybookError(
       putBrainEntry(h.db, org.editor, { entry: fact }),
       'VALIDATION_FAILED',
     );
@@ -145,7 +145,7 @@ describe('Company Brain', () => {
         expect.objectContaining({ field: '/provenance/sources', code: 'required' }),
       ]),
     );
-    const noSource = await expectHubError(
+    const noSource = await expectPlaybookError(
       putBrainEntry(h.db, org.editor, {
         entry: fact,
         provenance: { basis: 'verified-fact', sources: [] },
@@ -155,7 +155,7 @@ describe('Company Brain', () => {
     expect(issuesOf(noSource)).toEqual([
       expect.objectContaining({ field: '/provenance/sources', code: 'required' }),
     ]);
-    const noBasis = await expectHubError(
+    const noBasis = await expectPlaybookError(
       putBrainEntry(h.db, org.editor, {
         entry: fact,
         provenance: { sources: [stated(org.editor)] },
@@ -165,7 +165,7 @@ describe('Company Brain', () => {
     expect(issuesOf(noBasis)).toEqual([
       expect.objectContaining({ field: '/provenance/basis', code: 'required' }),
     ]);
-    const fromTheAuthor = await expectHubError(
+    const fromTheAuthor = await expectPlaybookError(
       putBrainEntry(h.db, org.editor, {
         entry: fact,
         provenance: { basis: 'expert-knowledge', sources: [stated(org.editor)] },
@@ -178,7 +178,7 @@ describe('Company Brain', () => {
 
     // Through the repository service directly, an empty source list is refused too.
     const draft = await createDraft(h.db, org.editor, { repositoryId: brain.id });
-    await expectHubError(
+    await expectPlaybookError(
       putDraftEntry(h.db, org.editor, {
         repositoryId: brain.id,
         draftId: draft.id,
@@ -228,7 +228,7 @@ describe('Company Brain', () => {
         () => putBrainEntry(h.db, outsider, { draftId: written.draftId, entry: role('Spy') }),
       ];
       for (const refusal of refusals) {
-        const error = await expectHubError(refusal(), 'NOT_FOUND');
+        const error = await expectPlaybookError(refusal(), 'NOT_FOUND');
         expect(JSON.stringify(error)).not.toContain(secret);
       }
     }
@@ -264,7 +264,7 @@ describe('Company Brain', () => {
     const elsewhere = await writeBrain(h, h.outside.editor, [system('Their ledger')]);
 
     for (const missing of [randomUUID(), elsewhere.entryIds[0]!]) {
-      const error = await expectHubError(
+      const error = await expectPlaybookError(
         putBrainEntry(h.db, org.editor, {
           entry: relationship('Finance uses it', roleId, missing),
           provenance: { basis: 'assumption', sources: [stated(org.editor)] },
@@ -300,7 +300,7 @@ describe('Company Brain', () => {
       draftId: draft.id,
       entryId: systemId,
     });
-    const error = await expectHubError(
+    const error = await expectPlaybookError(
       saveVersion(h.db, org.editor, {
         repositoryId: linked.repositoryId,
         draftId: draft.id,

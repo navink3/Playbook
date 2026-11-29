@@ -5,12 +5,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   AUTOMATION_RULES,
-  HubError,
+  PlaybookError,
   STEP_KINDS,
   findBannedTerms,
   type AutomationSpec,
   type Step,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 import {
   AUTOMATION_RULE_IDS,
   NO_TOOLS,
@@ -138,12 +138,12 @@ describe('validate: valid specs', () => {
   it('requireValidSpec throws AUTOMATION_INVALID listing every issue', async () => {
     const spec = specWith([pay(), emailOutside()]);
     const result = await validateSpec(spec, { mode: 'concrete', tools: TOOLS });
-    expect(() => requireValidSpec(result)).toThrow(HubError);
+    expect(() => requireValidSpec(result)).toThrow(PlaybookError);
     try {
       requireValidSpec(result);
     } catch (error) {
       expect(error).toMatchObject({ code: 'AUTOMATION_INVALID' });
-      expect((error as HubError).details?.issues).toHaveLength(2);
+      expect((error as PlaybookError).details?.issues).toHaveLength(2);
     }
   });
 });
@@ -403,7 +403,7 @@ const INVALID: {
     stepId: 'pay',
     field: '/steps/0',
     reason:
-      /Step 1 \("Pay the supplier"\): It uses "Pay a supplier", which has consequences outside the Hub .* needs an approval before it on every path/,
+      /Step 1 \("Pay the supplier"\): It uses "Pay a supplier", which has consequences outside Playbook .* needs an approval before it on every path/,
     spec: () => specWith([pay()]),
   },
   {

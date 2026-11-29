@@ -4,8 +4,8 @@
  */
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { REPOSITORY_KIND_RULES, TERMS } from '@hub/contracts';
-import { appDatabase, compareRepositoryVersions, listEntries } from '@hub/core';
+import { REPOSITORY_KIND_RULES, TERMS } from '@playbook/contracts';
+import { appDatabase, compareRepositoryVersions, listEntries } from '@playbook/core';
 import { EmptyState, Panel, Section } from '../../ui';
 import { roleAllows, suggestReleaseNumber } from './labels';
 import { ReleaseForm } from './release-form';

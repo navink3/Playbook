@@ -63,7 +63,7 @@ export default defineConfig({
   webServer: {
     command: useDevServer
       ? 'npm run dev'
-      : 'npm run build -w @hub/web && npm run start -w @hub/web',
+      : 'npm run build -w @playbook/web && npm run start -w @playbook/web',
     url: `${appUrl}/api/health`,
     // Every browser test signs up from this machine's one address, so the hourly limit on new
     // accounts from one address (SIGN_UPS_PER_HOUR, 10 by default) is raised for them.

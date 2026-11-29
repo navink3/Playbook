@@ -3,7 +3,7 @@
  * the service decides, and anyone else gets NOT_FOUND. Platform rows are read by operators through
  * queryPlatformAudit (operators.ts).
  */
-import { queryAuditLog } from '@hub/core';
+import { queryAuditLog } from '@playbook/core';
 import { operations } from '../types';
 
 export const auditOperations = operations({

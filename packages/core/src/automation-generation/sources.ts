@@ -12,14 +12,14 @@
  */
 import { and, eq, inArray } from 'drizzle-orm';
 import {
-  HubError,
+  PlaybookError,
   type Actor,
   type ConnectorDefinition,
   type Entry,
   type SourceRef,
-} from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
-import { readEntryAt } from '@hub/vcs';
+} from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
+import { readEntryAt } from '@playbook/vcs';
 import type { AiSourceReader, AiSourceReaderMap } from '../ai-gateway/index.js';
 import { resolveSources } from '../provenance/index.js';
 
@@ -36,7 +36,7 @@ export type PromptSource =
 
 async function labelOf(tx: Transaction, actor: Actor, source: SourceRef): Promise<string> {
   const [resolved] = await resolveSources(tx, actor, [source]);
-  if (!resolved?.accessible) throw new HubError('NOT_FOUND');
+  if (!resolved?.accessible) throw new PlaybookError('NOT_FOUND');
   return resolved.label;
 }
 
@@ -61,13 +61,13 @@ const readDataset: AiSourceReader<'dataset'> = async (tx, actor, source) => {
     .from(d)
     .where(eq(d.id, source.datasetId))
     .limit(1);
-  if (!dataset || dataset.orgId !== actor.orgId) throw new HubError('NOT_FOUND');
+  if (!dataset || dataset.orgId !== actor.orgId) throw new PlaybookError('NOT_FOUND');
   const [version] = await tx
     .select({ columns: v.columns })
     .from(v)
     .where(and(eq(v.datasetId, dataset.id), eq(v.version, source.version)))
     .limit(1);
-  if (!version) throw new HubError('NOT_FOUND');
+  if (!version) throw new PlaybookError('NOT_FOUND');
   const text = JSON.stringify(
     {
       datasetId: dataset.id,
@@ -87,7 +87,7 @@ const readTool: AiSourceReader<'connector'> = async (tx, actor, source) => {
   const found = (await usableTools(tx, actor, [source.connectionId])).find(
     (t) => t.connectionId === source.connectionId && t.tool.id === source.toolId,
   );
-  if (!found) throw new HubError('NOT_FOUND');
+  if (!found) throw new PlaybookError('NOT_FOUND');
   const { tool } = found;
   const text = JSON.stringify(
     {

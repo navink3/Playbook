@@ -11,21 +11,21 @@
  * The address is the definition's baseUrl, or its baseUrlTemplate filled in from the account values
  * and then checked: https, and a host the definition names in baseUrlHosts. Every request goes to a
  * public https address, for every app. The built-in test app is no exception: its own tools are
- * builtin and run inside the Hub, so it never needs a local address, and a new version of it with
+ * builtin and run inside Playbook, so it never needs a local address, and a new version of it with
  * web tools gets the same checks as any other app.
  *
  * A list is read page by page when the operation declares `paging`, and an app that says "slow
  * down" (429, or 503 to a read) is waited for and asked again.
  */
 import {
-  HubError,
+  PlaybookError,
   validationError,
   type ConnectorDefinition,
   type Credentials,
   type ToolDefinition,
   type ToolOperation,
   type ToolPaging,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 import type { ConnectorEnvironment } from '../environment.js';
 import { checkOutgoingUrl } from '../network/address-guard.js';
 import type { HttpRequest, HttpResponse } from '../network/transport.js';
@@ -57,9 +57,9 @@ function valueOf(values: Values, account: string | undefined, key: string): unkn
   return account ? values.account[key] : values.input[key];
 }
 
-function missing(account: string | undefined, key: string): HubError {
+function missing(account: string | undefined, key: string): PlaybookError {
   if (account)
-    return new HubError('CONNECTION_FAILED', {
+    return new PlaybookError('CONNECTION_FAILED', {
       message: 'This connection does not say which account it is for. Connect it again.',
     });
   return validationError([{ field: `/${key}`, code: 'required', message: 'This is required.' }]);
@@ -146,16 +146,16 @@ export function resolveBaseUrl(
   account: Record<string, string>,
 ): URL {
   if (definition.baseUrl) return new URL(definition.baseUrl);
-  if (!definition.baseUrlTemplate) throw new HubError('CONNECTION_FAILED');
+  if (!definition.baseUrlTemplate) throw new PlaybookError('CONNECTION_FAILED');
   const refused = () =>
-    new HubError('CONNECTION_FAILED', {
+    new PlaybookError('CONNECTION_FAILED', {
       message: 'This connection’s account details do not give an address the app allows.',
     });
   let url: URL;
   try {
     url = new URL(interpolate(definition.baseUrlTemplate, { input: {}, account }, false));
   } catch (error) {
-    if (error instanceof HubError) throw error;
+    if (error instanceof PlaybookError) throw error;
     throw refused();
   }
   if (
@@ -179,7 +179,7 @@ function authHeaders(
   if (credentials.kind === 'oauth2') return { authorization: `Bearer ${credentials.accessToken}` };
   if (credentials.kind === 'api-key' && auth?.kind === 'api-key' && auth.header) {
     const value = credentials.values[auth.header.field];
-    if (!value) throw new HubError('CONNECTION_FAILED');
+    if (!value) throw new PlaybookError('CONNECTION_FAILED');
     return { [auth.header.name.toLowerCase()]: `${auth.header.prefix ?? ''}${value}` };
   }
   return {};
@@ -235,7 +235,7 @@ export async function buildHttpRequest(
   const base = resolveBaseUrl(definition, values.account);
   const url = new URL(base.toString());
   url.pathname = `${base.pathname.replace(/\/$/, '')}${interpolate(operation.path, values, true)}`;
-  if (url.origin !== base.origin) throw new HubError('CONNECTION_FAILED');
+  if (url.origin !== base.origin) throw new PlaybookError('CONNECTION_FAILED');
   for (const [name, template] of Object.entries(operation.query ?? {})) {
     const value = substitute(template, values);
     if (value !== undefined) url.searchParams.set(name, text(value));
@@ -292,7 +292,7 @@ function pick(value: unknown, path: string | undefined): unknown {
   return current;
 }
 
-/** How long an app asks the Hub to wait (Retry-After: seconds or a date), in milliseconds. */
+/** How long an app asks Playbook to wait (Retry-After: seconds or a date), in milliseconds. */
 function retryAfterMs(response: HttpResponse, now: Date): number | undefined {
   const raw = response.headers['retry-after']?.trim();
   if (!raw) return undefined;
@@ -322,18 +322,18 @@ export async function sendPatiently(
   }
 }
 
-function failure(response: HttpResponse): HubError {
+function failure(response: HttpResponse): PlaybookError {
   if (response.status === 401 || response.status === 403)
-    return new HubError('CONNECTION_FAILED', {
+    return new PlaybookError('CONNECTION_FAILED', {
       message: 'The app did not accept the stored sign-in. Connect it again.',
       details: { status: response.status },
     });
   if (response.status === 429)
-    return new HubError('CONNECTION_FAILED', {
+    return new PlaybookError('CONNECTION_FAILED', {
       message: 'The app is limiting how often it can be asked. Try again in a few minutes.',
       details: { status: response.status },
     });
-  return new HubError('CONNECTION_FAILED', { details: { status: response.status } });
+  return new PlaybookError('CONNECTION_FAILED', { details: { status: response.status } });
 }
 
 function parse(response: HttpResponse): unknown {
@@ -342,8 +342,8 @@ function parse(response: HttpResponse): unknown {
   try {
     return JSON.parse(response.body) as unknown;
   } catch {
-    throw new HubError('CONNECTION_FAILED', {
-      message: 'The app sent a reply the Hub cannot read.',
+    throw new PlaybookError('CONNECTION_FAILED', {
+      message: 'The app sent a reply Playbook cannot read.',
     });
   }
 }
@@ -365,9 +365,9 @@ function nextLink(response: HttpResponse, current: URL): URL | undefined {
   return undefined;
 }
 
-function tooMuch(pages: number): HubError {
-  return new HubError('CONNECTION_FAILED', {
-    message: `The app has more than the Hub reads in one go (${pages} pages). Ask for less at a time.`,
+function tooMuch(pages: number): PlaybookError {
+  return new PlaybookError('CONNECTION_FAILED', {
+    message: `The app has more than Playbook reads in one go (${pages} pages). Ask for less at a time.`,
     details: { reason: 'too-many-pages', pages },
   });
 }
@@ -383,7 +383,9 @@ async function readPages(
 ): Promise<unknown> {
   const maxPages = paging.maxPages ?? DEFAULT_MAX_PAGES;
   const badList = () =>
-    new HubError('CONNECTION_FAILED', { message: 'The app sent a reply the Hub cannot read.' });
+    new PlaybookError('CONNECTION_FAILED', {
+      message: 'The app sent a reply Playbook cannot read.',
+    });
   const itemsOf = (reply: unknown): unknown[] => {
     const items = pick(reply, paging.itemsPath);
     if (items === undefined || items === null) return [];

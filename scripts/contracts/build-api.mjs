@@ -2493,7 +2493,7 @@ const ops = [
       media: 'text/html',
       resDescription: 'Connected, or why not, as a page',
       description:
-        'The browser arrives here from the app. Every ordinary outcome is a page in plain words with a link back to connected apps: connected; the sign-in was cancelled or refused; the sign-in link was used already or has expired; or the person is not signed in to the Hub. Only an address without a state is refused as data (VALIDATION_FAILED). Anything else the app adds to the address is read only where its definition names it as an account value "from callback".',
+        'The browser arrives here from the app. Every ordinary outcome is a page in plain words with a link back to connected apps: connected; the sign-in was cancelled or refused; the sign-in link was used already or has expired; or the person is not signed in to Playbook. Only an address without a state is refused as data (VALIDATION_FAILED). Anything else the app adds to the address is read only where its definition names it as an account value "from callback".',
       errors: ['422', '500'],
       query: [{ ...q('state', str()), required: true }, q('code', str()), q('error', str())],
       security: [],
@@ -2598,7 +2598,7 @@ const ops = [
       res: 'OpportunitySummaryPage',
       query: [q('fit', en('strong', 'partial', 'low')), Q.cursor, Q.limit],
       description:
-        'The latest release of every playbook the company can see in the Library, apart from its own organisation’s, at most 200, best fit first. Read from what the Hub knows about the company (the Company Brain, dataset columns and units, connected apps’ read tools), never dataset rows or calls to apps. Rule-based, with no AI. Nothing is stored, and no publisher or other organisation learns of it.',
+        'The latest release of every playbook the company can see in the Library, apart from its own organisation’s, at most 200, best fit first. Read from what Playbook knows about the company (the Company Brain, dataset columns and units, connected apps’ read tools), never dataset rows or calls to apps. Rule-based, with no AI. Nothing is stored, and no publisher or other organisation learns of it.',
     },
   ],
   [
@@ -3345,11 +3345,11 @@ const TAGS = {
   Adaptation: 'Fitting a forked playbook to the company.',
   Authoring: 'Capturing expertise with AI help.',
   Answers: 'Questions answered with cited sources.',
-  Opportunities: 'Which playbooks fit the company, worked out from what the Hub knows about it.',
+  Opportunities: 'Which playbooks fit the company, worked out from what Playbook knows about it.',
   Reviews: 'Ratings and reviews of playbooks by the companies that use them.',
   Automations: 'Automations, runs and approvals.',
   Notifications: 'Inbox and preferences.',
-  Operators: 'Platform administration by Hub staff.',
+  Operators: 'Platform administration by Playbook staff.',
 };
 
 const paramSchema = (name) => {
@@ -3446,7 +3446,7 @@ const errorResponse = (description) => ({
 const doc = {
   openapi: '3.1.0',
   info: {
-    title: 'The Hub API',
+    title: 'Playbook API',
     version: '1.15.0',
     description:
       'Every operation calls the same core service as the screens, with the same permission and review rules. People sign in with a session cookie; programs and AI agents use an access token. Reading something you cannot see returns 404, not 403. Errors always use the Error shape with a code from the contracts.',
@@ -3624,7 +3624,7 @@ const tools = [
     'scan_opportunities',
     'scanOpportunities',
     'read',
-    "Which playbooks fit the user's company, from what the Hub knows about its systems and data. Playbooks whose author has turned off outside AI tools are left out, and it is refused when the company has turned them off for its Company Brain.",
+    "Which playbooks fit the user's company, from what Playbook knows about its systems and data. Playbooks whose author has turned off outside AI tools are left out, and it is refused when the company has turned them off for its Company Brain.",
   ],
   ['list_automations', 'listAutomations', 'read', "Automations in the user's organisation."],
   ['get_automation', 'getAutomation', 'read', 'One automation with its workflow.'],

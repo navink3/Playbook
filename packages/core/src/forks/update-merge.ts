@@ -6,11 +6,11 @@
  * Declining works on the merge's inputs, not its output: a declined change is put back to the
  * base in the source's tree before the three-way merge, so the merge keeps the fork's version of
  * that entry, every customisation included, and the declined change raises no overlap. Everything
- * else is the ordinary @hub/vcs merge, so every overlap on an accepted change still needs a
+ * else is the ordinary @playbook/vcs merge, so every overlap on an accepted change still needs a
  * resolution, and nothing is resolved automatically (MERGE_RULES never-auto-resolve).
  */
 import {
-  HubError,
+  PlaybookError,
   validationError,
   type Conflict,
   type EntryChange,
@@ -19,8 +19,8 @@ import {
   type TreeObject,
   type UpdateDecision,
   type ValidationIssue,
-} from '@hub/contracts';
-import type { TypeRegistry } from '@hub/ontology';
+} from '@playbook/contracts';
+import type { TypeRegistry } from '@playbook/ontology';
 import {
   applyResolutions,
   compareTrees,
@@ -30,7 +30,7 @@ import {
   type ResolvedMerge,
   type TreeMergeResult,
   type Version,
-} from '@hub/vcs';
+} from '@playbook/vcs';
 import type { IncomingChange } from './model.js';
 
 /** The three versions an update is made from. */
@@ -176,7 +176,7 @@ export function resolutionsFor(
 
 /** Moves /resolutions/<n> issue paths from the kept list back to the caller's list. */
 function remapResolutionIssues(error: unknown, positions: readonly number[]): unknown {
-  if (!(error instanceof HubError) || error.code !== 'VALIDATION_FAILED') return error;
+  if (!(error instanceof PlaybookError) || error.code !== 'VALIDATION_FAILED') return error;
   const issues = error.details?.issues;
   if (!issues) return error;
   return validationError(
@@ -228,7 +228,7 @@ export async function buildUpdate(
   const answered = new Set(kept.map((r) => r.conflictId));
   const open = merge.conflicts.filter((c) => !answered.has(c.id));
   if (open.length > 0)
-    throw new HubError('MERGE_CONFLICTS', {
+    throw new PlaybookError('MERGE_CONFLICTS', {
       message: `${open.length === 1 ? 'One change overlaps' : `${open.length} changes overlap`} with your own. Choose which version to keep for each before applying the update.`,
       details: { conflicts: open },
     });

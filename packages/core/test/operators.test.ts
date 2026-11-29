@@ -7,8 +7,8 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'drizzle-orm';
-import { findBannedTerms, type ConnectorDefinition } from '@hub/contracts';
-import { withActor } from '@hub/db';
+import { findBannedTerms, type ConnectorDefinition } from '@playbook/contracts';
+import { withActor } from '@playbook/db';
 import {
   addUnit,
   createDraft,
@@ -20,7 +20,7 @@ import {
   getEntry,
   getRepository,
   getUsage,
-  isHubOperator,
+  isPlaybookOperator,
   listEntries,
   listEntryTypes,
   listEntryTypeVersions,
@@ -40,7 +40,7 @@ import {
   upsertIndustry,
   type Publisher,
 } from '../src/index.js';
-import { expectHubError } from './fixtures.js';
+import { expectPlaybookError } from './fixtures.js';
 import {
   createRepositoryHarness,
   principle,
@@ -121,7 +121,7 @@ describe('operator console', () => {
 
     // Before: the company cannot use the type, and it is not offered.
     expect((await listEntryTypes(h.db, h.org.editor, {})).map((t) => t.id)).not.toContain(typeId);
-    await expectHubError(put({ name: 'Premium' }), 'VALIDATION_FAILED');
+    await expectPlaybookError(put({ name: 'Premium' }), 'VALIDATION_FAILED');
 
     const published = await publishEntryType(h.db, h.operator.owner, definition);
     expect(published).toMatchObject({ id: typeId, version: 1, sharingClass: 'knowledge' });
@@ -136,7 +136,7 @@ describe('operator console', () => {
     const written = await h.write(h.org.owner, repository.id, [
       { typeId, data: { name: 'Standard', price: { value: 19, unit: 'GBP' } } },
     ]);
-    const missing = await expectHubError(
+    const missing = await expectPlaybookError(
       put({ price: { value: 49, unit: 'GBP' } }),
       'VALIDATION_FAILED',
     );
@@ -144,7 +144,7 @@ describe('operator console', () => {
 
     // A unit added in the console is accepted at once too.
     const unit = `TOK${run.toUpperCase()}`;
-    await expectHubError(
+    await expectPlaybookError(
       put({ name: 'Token tier', price: { value: 1, unit } }),
       'VALIDATION_FAILED',
     );
@@ -152,9 +152,9 @@ describe('operator console', () => {
       await addUnit(h.db, h.operator.owner, {
         code: unit,
         dimension: 'currency',
-        label: 'Hub token',
+        label: 'Playbook token',
       }),
-    ).toEqual({ code: unit, dimension: 'currency', label: 'Hub token' });
+    ).toEqual({ code: unit, dimension: 'currency', label: 'Playbook token' });
     expect(
       (await listUnits(h.db, h.org.editor, { dimension: 'currency' })).units.map((u) => u.code),
     ).toContain(unit);
@@ -214,7 +214,7 @@ describe('operator console', () => {
   it('entry type, unit and connector definitions are checked, listing every problem', async () => {
     const op = h.operator.owner;
     // Not readable as a definition at all.
-    const unreadable = await expectHubError(
+    const unreadable = await expectPlaybookError(
       Promise.resolve().then(() => parseDefinitionText('id: [unclosed')),
       'VALIDATION_FAILED',
     );
@@ -224,27 +224,27 @@ describe('operator console', () => {
       serviceTierText(`acme.leaky-${run}`).replace('sharingClass: knowledge\n', '') +
         '  - { key: source, label: Source, kind: dataSource }\n',
     );
-    await expectHubError(publishEntryType(h.db, op, leaky), 'VALIDATION_FAILED');
+    await expectPlaybookError(publishEntryType(h.db, op, leaky), 'VALIDATION_FAILED');
     // The same version twice.
     const typeId = `acme.once-${run}`;
     await publishEntryType(h.db, op, parseDefinitionText(serviceTierText(typeId)));
-    await expectHubError(
+    await expectPlaybookError(
       publishEntryType(h.db, op, parseDefinitionText(serviceTierText(typeId))),
       'VALIDATION_FAILED',
     );
     // Base types are part of the contracts.
-    const base = await expectHubError(
+    const base = await expectPlaybookError(
       setEntryTypeStatus(h.db, op, { typeId: 'hub.principle', version: 1, status: 'deprecated' }),
       'VALIDATION_FAILED',
     );
     expect(base.details).toMatchObject({ issues: [{ field: '/typeId' }] });
-    await expectHubError(
+    await expectPlaybookError(
       setEntryTypeStatus(h.db, op, { typeId: 'acme.nothing', version: 1, status: 'deprecated' }),
       'NOT_FOUND',
     );
 
     // Units: an unknown dimension and a code already taken, both listed.
-    const unit = await expectHubError(
+    const unit = await expectPlaybookError(
       addUnit(h.db, op, { code: 'GBP', dimension: 'happiness', label: 'Pounds' }),
       'VALIDATION_FAILED',
     );
@@ -253,7 +253,7 @@ describe('operator console', () => {
     ).toEqual(['/code', '/dimension']);
 
     // Connector definitions: the connector schema, unique tools, a base address for web requests.
-    const bad = await expectHubError(
+    const bad = await expectPlaybookError(
       publishConnectorDefinition(h.db, op, {
         ...connector(`bad-${run}`),
         status: 'available',
@@ -284,7 +284,7 @@ describe('operator console', () => {
     expect(
       (bad.details as { issues: { field: string }[] }).issues.map((i) => i.field).sort(),
     ).toEqual(['/baseUrl', '/tools/1/id']);
-    await expectHubError(
+    await expectPlaybookError(
       publishConnectorDefinition(h.db, op, {
         ...connector(`worse-${run}`),
         category: 'nonsense',
@@ -294,7 +294,7 @@ describe('operator console', () => {
     // A version must be higher than every one already published.
     const id = `versions-${run}`;
     await publishConnectorDefinition(h.db, op, connector(id, 2));
-    const stale = await expectHubError(
+    const stale = await expectPlaybookError(
       publishConnectorDefinition(h.db, op, connector(id, 1)),
       'VALIDATION_FAILED',
     );
@@ -313,7 +313,7 @@ describe('operator console', () => {
       clientSecretSetting,
     });
     const id = `oauth-${run}`;
-    const refused = await expectHubError(
+    const refused = await expectPlaybookError(
       publishConnectorDefinition(
         h.db,
         op,
@@ -328,7 +328,7 @@ describe('operator console', () => {
       ],
     });
     // Another app's settings are refused too.
-    await expectHubError(
+    await expectPlaybookError(
       publishConnectorDefinition(
         h.db,
         op,
@@ -348,8 +348,8 @@ describe('operator console', () => {
     );
     expect(row?.details).toMatchObject({ change: 'published', definition });
 
-    // The built-in test app comes with the Hub; nobody publishes a version of it.
-    const testApp = await expectHubError(
+    // The built-in test app comes with Playbook; nobody publishes a version of it.
+    const testApp = await expectPlaybookError(
       publishConnectorDefinition(h.db, op, connector('hub-test', 99)),
       'VALIDATION_FAILED',
     );
@@ -364,12 +364,12 @@ describe('operator console', () => {
     const brain = await ensureBrain(h.db, h.org.owner);
 
     for (const operator of [h.operator.owner, h.operator.admin, h.operator.viewer]) {
-      expect(await isHubOperator(h.db, operator)).toBe(true);
+      expect(await isPlaybookOperator(h.db, operator)).toBe(true);
       for (const repositoryId of [repository.id, brain.id]) {
-        await expectHubError(getRepository(h.db, operator, { repositoryId }), 'NOT_FOUND');
-        await expectHubError(listEntries(h.db, operator, { repositoryId }), 'NOT_FOUND');
+        await expectPlaybookError(getRepository(h.db, operator, { repositoryId }), 'NOT_FOUND');
+        await expectPlaybookError(listEntries(h.db, operator, { repositoryId }), 'NOT_FOUND');
       }
-      await expectHubError(getBrain(h.db, operator, { orgId: h.org.id }), 'NOT_FOUND');
+      await expectPlaybookError(getBrain(h.db, operator, { orgId: h.org.id }), 'NOT_FOUND');
       const search = await searchLibrary(h.db, operator, { q: secret });
       expect(search.items).toEqual([]);
 
@@ -451,18 +451,18 @@ describe('operator console', () => {
       // Hidden everywhere outside the publisher: the repository, its contents, the library, the
       // author's page and forking it.
       for (const outsider of [reader, h.outside.viewer, h.operator.owner]) {
-        await expectHubError(
+        await expectPlaybookError(
           getRepository(h.db, outsider, { repositoryId: repository.id }),
           'NOT_FOUND',
         );
-        await expectHubError(
+        await expectPlaybookError(
           listEntries(h.db, outsider, { repositoryId: repository.id }),
           'NOT_FOUND',
         );
         expect((await searchLibrary(h.db, outsider, { q: name })).items).toEqual([]);
-        await expectHubError(getCreator(h.db, outsider, { orgSlug: slug }), 'NOT_FOUND');
+        await expectPlaybookError(getCreator(h.db, outsider, { orgSlug: slug }), 'NOT_FOUND');
       }
-      await expectHubError(
+      await expectPlaybookError(
         forkRepository(h.db, h.outside.owner, {
           repositoryId: repository.id,
           releaseId: release.id,
@@ -492,27 +492,27 @@ describe('operator console', () => {
   });
 
   it('publisher curation: operators only, never their own organisation, and searchable by name', async () => {
-    await expectHubError(
+    await expectPlaybookError(
       setPublisherStatus(h.db, h.operator.owner, { orgId: h.operator.id, status: 'featured' }),
       'FORBIDDEN',
     );
-    await expectHubError(
+    await expectPlaybookError(
       setPublisherStatus(h.db, h.org.owner, { orgId: h.outside.id, status: 'suspended' }),
       'NOT_FOUND',
     );
-    await expectHubError(
+    await expectPlaybookError(
       setPublisherStatus(h.db, h.org.owner, { orgId: h.org.id, status: 'verified' }),
       'FORBIDDEN',
     );
-    await expectHubError(listPublishers(h.db, h.org.owner, {}), 'NOT_FOUND');
+    await expectPlaybookError(listPublishers(h.db, h.org.owner, {}), 'NOT_FOUND');
     const agent = await h.agentFor(h.operator.owner, 'admin');
-    await expectHubError(listPublishers(h.db, agent, {}), 'AGENT_NOT_ALLOWED');
-    await expectHubError(
+    await expectPlaybookError(listPublishers(h.db, agent, {}), 'AGENT_NOT_ALLOWED');
+    await expectPlaybookError(
       setPublisherStatus(h.db, agent, { orgId: h.org.id, status: 'featured' }),
       'AGENT_NOT_ALLOWED',
     );
-    expect(await isHubOperator(h.db, h.org.owner)).toBe(false);
-    expect(await isHubOperator(h.db, agent)).toBe(true);
+    expect(await isPlaybookOperator(h.db, h.org.owner)).toBe(false);
+    expect(await isPlaybookOperator(h.db, agent)).toBe(true);
 
     const name = `Findable Holdings ${run}`;
     const orgId = await h.createOrganisation({ name });
@@ -536,7 +536,7 @@ describe('operator console', () => {
       cursor: first.nextCursor,
     });
     expect(second.items[0]!.organisation.id).not.toBe(first.items[0]!.organisation.id);
-    await expectHubError(
+    await expectPlaybookError(
       listPublishers(h.db, h.operator.owner, { cursor: 'nonsense' }),
       'VALIDATION_FAILED',
     );
@@ -570,11 +570,11 @@ describe('operator console', () => {
         (o) => o.orgId,
       ),
     ).not.toContain(h.org.id);
-    await expectHubError(
+    await expectPlaybookError(
       getUsage(h.db, h.operator.owner, { period: '2026-13' }),
       'VALIDATION_FAILED',
     );
-    await expectHubError(getUsage(h.db, h.org.owner, { period }), 'NOT_FOUND');
+    await expectPlaybookError(getUsage(h.db, h.org.owner, { period }), 'NOT_FOUND');
 
     // Limits: replaced as a whole, read by the company's AI spending check, 0 runs pauses.
     expect(
@@ -598,15 +598,18 @@ describe('operator console', () => {
     ).toEqual({
       aiMonthlyLimitUsd: 30,
     });
-    await expectHubError(
+    await expectPlaybookError(
       setLimits(h.db, h.org.owner, { orgId: h.org.id, aiMonthlyLimitUsd: 1000 }),
       'FORBIDDEN',
     );
-    await expectHubError(
+    await expectPlaybookError(
       setLimits(h.db, h.operator.owner, { orgId: h.org.id, aiMonthlyLimitUsd: -1 }),
       'VALIDATION_FAILED',
     );
-    await expectHubError(setLimits(h.db, h.operator.owner, { orgId: randomUUID() }), 'NOT_FOUND');
+    await expectPlaybookError(
+      setLimits(h.db, h.operator.owner, { orgId: randomUUID() }),
+      'NOT_FOUND',
+    );
     await setLimits(h.db, h.operator.owner, { orgId: h.org.id });
   });
 

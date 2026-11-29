@@ -1,5 +1,5 @@
 /** Screen words for access tokens and AI agents. Safe for client components. */
-import { TOKEN_SCOPES, type TokenScope } from '@hub/contracts';
+import { TOKEN_SCOPES, type TokenScope } from '@playbook/contracts';
 
 export const SCOPE_LABELS: Record<TokenScope, string> = {
   read: 'Read',

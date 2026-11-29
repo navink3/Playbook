@@ -1,5 +1,5 @@
 {
-  "name": "@hub/ontology",
+  "name": "@playbook/ontology",
   "license": "UNLICENSED",
   "version": "1.0.0",
   "private": true,
@@ -13,8 +13,8 @@
     "seed": "tsx src/seed-cli.ts"
   },
   "dependencies": {
-    "@hub/contracts": "1.0.0",
-    "@hub/db": "1.0.0",
+    "@playbook/contracts": "1.0.0",
+    "@playbook/db": "1.0.0",
     "ajv": "8.20.0",
     "ajv-formats": "3.0.1",
     "drizzle-orm": "0.45.4"

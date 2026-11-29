@@ -4,8 +4,8 @@
  * longer run it. Never a decision a person must make; everything else is done as the run's actor.
  */
 import { and, eq } from 'drizzle-orm';
-import type { Actor, PausedReason, RunMode, RunTrigger } from '@hub/contracts';
-import { schema, withActor, type Database, type Transaction } from '@hub/db';
+import type { Actor, PausedReason, RunMode, RunTrigger } from '@playbook/contracts';
+import { schema, withActor, type Database, type Transaction } from '@playbook/db';
 import { recordAudit } from '../audit/index.js';
 import { notify } from '../notifications/deliver.js';
 import { runnerIn } from './checks.js';
@@ -140,7 +140,7 @@ export async function stopRunForLostActor(
 
 /** What a run record says when the worker gave up on the run after trying many times. */
 export const RUN_ABANDONED_MESSAGE =
-  'The Hub tried many times to carry this run on and could not, so it stopped. Nothing more will happen in this run. Run the automation again; if it keeps happening, contact support.';
+  'Playbook tried many times to carry this run on and could not, so it stopped. Nothing more will happen in this run. Run the automation again; if it keeps happening, contact support.';
 
 /**
  * Ends a run the worker could not carry on, on the last try the job queue allows. Without this the

@@ -2,8 +2,8 @@
  * Screen words for the organisation's audit log. Action and resource names are internal (some hold
  * words the screens never show, such as "repo"); every one is shown in plain words.
  */
-import { ACTIONS, TERMS } from '@hub/contracts';
-import type { AuditEvent } from '@hub/core';
+import { ACTIONS, TERMS } from '@playbook/contracts';
+import type { AuditEvent } from '@playbook/core';
 
 /**
  * The internal prefix of the permission matrix's actions on repositories, which is a word screens

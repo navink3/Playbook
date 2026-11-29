@@ -3,7 +3,7 @@
  * then read as the owner, so the tests see exactly what was stored in each organisation.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { SCREENS } from '@hub/contracts';
+import { SCREENS } from '@playbook/contracts';
 import {
   OUTSIDE_FIELDS,
   acceptChangeRequest,

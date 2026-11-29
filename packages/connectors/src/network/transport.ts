@@ -6,7 +6,7 @@
 import { lookup as dnsLookup, type LookupAddress, type LookupOptions } from 'node:dns';
 import http from 'node:http';
 import https from 'node:https';
-import { HubError } from '@hub/contracts';
+import { PlaybookError } from '@playbook/contracts';
 import { addressRefused, isNonPublicAddress } from './address-guard.js';
 
 export interface HttpRequest {
@@ -70,7 +70,9 @@ export const defaultTransport: HttpTransport = (request) =>
           size += chunk.length;
           if (size > MAX_RESPONSE_BYTES) {
             req.destroy();
-            reject(new HubError('CONNECTION_FAILED', { message: 'The app sent too much data.' }));
+            reject(
+              new PlaybookError('CONNECTION_FAILED', { message: 'The app sent too much data.' }),
+            );
             return;
           }
           chunks.push(chunk);
@@ -86,11 +88,11 @@ export const defaultTransport: HttpTransport = (request) =>
             body: Buffer.concat(chunks).toString('utf8'),
           });
         });
-        res.on('error', () => reject(new HubError('CONNECTION_FAILED')));
+        res.on('error', () => reject(new PlaybookError('CONNECTION_FAILED')));
       },
     );
     req.on('error', (error: NodeJS.ErrnoException) =>
-      reject(error.code === 'EREFUSED' ? addressRefused() : new HubError('CONNECTION_FAILED')),
+      reject(error.code === 'EREFUSED' ? addressRefused() : new PlaybookError('CONNECTION_FAILED')),
     );
     if (request.body !== undefined) req.write(request.body);
     req.end();

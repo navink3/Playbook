@@ -5,8 +5,8 @@
  */
 import { sql, type SQL } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createDatabase, withActor, type ActorContext, type Database } from '@hub/db';
-import { createTestDatabase, type TestDatabase } from '@hub/db/testing';
+import { createDatabase, withActor, type ActorContext, type Database } from '@playbook/db';
+import { createTestDatabase, type TestDatabase } from '@playbook/db/testing';
 import { seedScenario, type OrgFixture, type Scenario } from './fixtures.js';
 
 let tdb: TestDatabase;

@@ -3,9 +3,9 @@
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { findBannedTerms, type Actor, type ValidationIssue } from '@hub/contracts';
-import { loadTypeExamples } from '@hub/contracts/data';
-import { loadRegistry, registerType, validateEntry } from '@hub/ontology';
+import { findBannedTerms, type Actor, type ValidationIssue } from '@playbook/contracts';
+import { loadTypeExamples } from '@playbook/contracts/data';
+import { loadRegistry, registerType, validateEntry } from '@playbook/ontology';
 import {
   addShare,
   compareRepositoryVersions,
@@ -29,7 +29,7 @@ import {
   updateRelease,
   updateRepository,
 } from '../src/index.js';
-import { expectHubError } from './fixtures.js';
+import { expectPlaybookError } from './fixtures.js';
 import {
   createRepositoryHarness,
   principle,
@@ -73,7 +73,7 @@ describe('repository service', () => {
       const draft = { id: drafts.get(repository.id)! };
       for (const invalid of example.invalid) {
         const entryId = randomUUID();
-        const error = await expectHubError(
+        const error = await expectPlaybookError(
           putDraftEntry(h.db, h.org.owner, {
             repositoryId: repository.id,
             draftId: draft.id,
@@ -132,11 +132,11 @@ describe('repository service', () => {
     });
 
     for (const version of ['1.0', '1.0.0', '0.9', '0.10.5'])
-      await expectHubError(
+      await expectPlaybookError(
         createRelease(h.db, h.org.approver, { repositoryId: repo.id, version }),
         'RELEASE_VERSION_NOT_HIGHER',
       );
-    await expectHubError(
+    await expectPlaybookError(
       createRelease(h.db, h.org.approver, { repositoryId: repo.id, version: 'version two' }),
       'VALIDATION_FAILED',
     );
@@ -145,7 +145,7 @@ describe('repository service', () => {
       { version: '1.5' },
       { versionId: 'a'.repeat(64) },
     ])
-      await expectHubError(
+      await expectPlaybookError(
         updateRelease(h.db, h.org.owner, { repositoryId: repo.id, release: '1.0', ...change }),
         'RELEASE_IMMUTABLE',
       );
@@ -281,7 +281,7 @@ describe('repository service', () => {
         draftId: draft.id,
         message: 'Proposed',
       });
-      await expectHubError(
+      await expectPlaybookError(
         publishDraft(h.db, actor, { repositoryId: repo.id, draftId: draft.id }),
         'REVIEW_REQUIRED',
       );
@@ -368,7 +368,7 @@ describe('repository service', () => {
 
     const repo = await h.newRepository(h.org.owner, { name: 'Tiers' });
     const draft = await createDraft(h.db, h.org.editor, { repositoryId: repo.id });
-    const error = await expectHubError(
+    const error = await expectPlaybookError(
       putDraftEntry(h.db, h.org.editor, {
         repositoryId: repo.id,
         draftId: draft.id,
@@ -428,8 +428,8 @@ describe('repository service', () => {
     expect((await getRepository(h.db, outsider, { repositoryId: repo.id })).name).toBe(
       'Public playbook',
     );
-    await expectHubError(listEntries(h.db, outsider, { repositoryId: repo.id }), 'NOT_FOUND');
-    await expectHubError(
+    await expectPlaybookError(listEntries(h.db, outsider, { repositoryId: repo.id }), 'NOT_FOUND');
+    await expectPlaybookError(
       getVersion(h.db, outsider, { repositoryId: repo.id, versionId: v1.version.id }),
       'NOT_FOUND',
     );
@@ -458,8 +458,11 @@ describe('repository service', () => {
     expect(await listEntries(h.db, outsider, { repositoryId: repo.id, at: 'main' })).toEqual(seen);
     expect(await listEntries(h.db, outsider, { repositoryId: repo.id, at: '1.0' })).toEqual(seen);
     for (const at of [v2.version.id, `draft:${openDraft.id}`])
-      await expectHubError(listEntries(h.db, outsider, { repositoryId: repo.id, at }), 'NOT_FOUND');
-    await expectHubError(
+      await expectPlaybookError(
+        listEntries(h.db, outsider, { repositoryId: repo.id, at }),
+        'NOT_FOUND',
+      );
+    await expectPlaybookError(
       compareRepositoryVersions(h.db, outsider, {
         repositoryId: repo.id,
         from: '1.0',
@@ -467,7 +470,7 @@ describe('repository service', () => {
       }),
       'NOT_FOUND',
     );
-    await expectHubError(
+    await expectPlaybookError(
       getEntry(h.db, outsider, { repositoryId: repo.id, entryId: v2.entryIds[0]! }),
       'NOT_FOUND',
     );
@@ -502,7 +505,7 @@ describe('repository service', () => {
       typeId: 'hub.private-note',
       data: { name: 'Our margin', about: { entryId: v1.entryIds[0]! }, body: 'We run at 12%.' },
     };
-    await expectHubError(
+    await expectPlaybookError(
       putDraftEntry(h.db, h.org.editor, { repositoryId: repo.id, draftId: draft.id, entry: note }),
       'VISIBILITY_NOT_ALLOWED',
     );
@@ -515,11 +518,11 @@ describe('repository service', () => {
       (await getRepository(h.db, h.org.owner, { repositoryId: fork.id })).containsPrivateClass,
     ).toBe(true);
     for (const visibility of ['public', 'shared'] as const)
-      await expectHubError(
+      await expectPlaybookError(
         setVisibility(h.db, h.org.owner, { repositoryId: fork.id, visibility }),
         'VISIBILITY_NOT_ALLOWED',
       );
-    await expectHubError(
+    await expectPlaybookError(
       addShare(h.db, h.org.owner, {
         repositoryId: fork.id,
         granteeKind: 'organisation',
@@ -527,7 +530,10 @@ describe('repository service', () => {
       }),
       'VISIBILITY_NOT_ALLOWED',
     );
-    await expectHubError(getRepository(h.db, outsider, { repositoryId: fork.id }), 'NOT_FOUND');
+    await expectPlaybookError(
+      getRepository(h.db, outsider, { repositoryId: fork.id }),
+      'NOT_FOUND',
+    );
   });
 
   it('an agent writes only to its own draft and cannot save to the main version or release', async () => {
@@ -551,7 +557,7 @@ describe('repository service', () => {
 
     for (const person of [h.org.owner, h.org.approver]) {
       const other = await createDraft(h.db, person, { repositoryId: repo.id });
-      await expectHubError(
+      await expectPlaybookError(
         putDraftEntry(h.db, agent, {
           repositoryId: repo.id,
           draftId: other.id,
@@ -559,17 +565,17 @@ describe('repository service', () => {
         }),
         'FORBIDDEN',
       );
-      await expectHubError(
+      await expectPlaybookError(
         saveVersion(h.db, agent, { repositoryId: repo.id, draftId: other.id, message: 'x' }),
         'FORBIDDEN',
       );
     }
 
-    await expectHubError(
+    await expectPlaybookError(
       publishDraft(h.db, agent, { repositoryId: repo.id, draftId: own.id }),
       'AGENT_NOT_ALLOWED',
     );
-    await expectHubError(
+    await expectPlaybookError(
       createRelease(h.db, agent, { repositoryId: repo.id, version: '1.0' }),
       'AGENT_NOT_ALLOWED',
     );

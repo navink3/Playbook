@@ -1,5 +1,5 @@
 /** Finding steps in a spec: every step with where it sits, its number on screen and its parent. */
-import type { Step } from '@hub/contracts';
+import type { Step } from '@playbook/contracts';
 
 export interface StepInfo {
   step: Step;

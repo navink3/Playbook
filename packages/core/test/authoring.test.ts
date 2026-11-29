@@ -7,9 +7,9 @@
  */
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { INACCESSIBLE_SOURCE_LABEL, type Actor, type SourceRef } from '@hub/contracts';
-import { withActor, schema } from '@hub/db';
-import { ScriptedProvider, createAiGateway, generateStructured, listAiCalls } from '@hub/ai';
+import { INACCESSIBLE_SOURCE_LABEL, type Actor, type SourceRef } from '@playbook/contracts';
+import { withActor, schema } from '@playbook/db';
+import { ScriptedProvider, createAiGateway, generateStructured, listAiCalls } from '@playbook/ai';
 import {
   CAPTURE_QUESTIONS,
   EXTRACTION_PURPOSE,
@@ -43,7 +43,7 @@ import {
   type CaptureSession,
   type Proposal,
 } from '../src/index.js';
-import { expectHubError } from './fixtures.js';
+import { expectPlaybookError } from './fixtures.js';
 import { temporaryStorageRoot } from './files-fixtures.js';
 import { createRepositoryHarness, type RepositoryHarness } from './repositories-fixtures.js';
 
@@ -231,7 +231,7 @@ describe('guided capture', () => {
     ]);
     expect(second.questions.find((q) => q.key === 'steps')!.answered).toBe(true);
 
-    const bad = await expectHubError(
+    const bad = await expectPlaybookError(
       answerCaptureQuestion(h.db, expert, {
         sessionId: session.id,
         questionKey: 'favourite-colour',
@@ -242,11 +242,11 @@ describe('guided capture', () => {
     expect(bad.details?.issues?.map((i) => i.field).sort()).toEqual(['/answer', '/questionKey']);
 
     // A viewer cannot start an interview; a colleague can read one but not answer it.
-    await expectHubError(createCaptureSession(h.db, viewer, { repositoryId }), 'FORBIDDEN');
+    await expectPlaybookError(createCaptureSession(h.db, viewer, { repositoryId }), 'FORBIDDEN');
     expect((await getCaptureSession(h.db, colleague, { sessionId: session.id })).id).toBe(
       session.id,
     );
-    await expectHubError(
+    await expectPlaybookError(
       answerCaptureQuestion(h.db, colleague, {
         sessionId: session.id,
         questionKey: 'steps',
@@ -260,7 +260,7 @@ describe('guided capture', () => {
 
   it('only playbooks of the organisation take an interview, and documents need readable text', async () => {
     const brain = await h.newRepository(h.org.owner, { name: 'Our brain', kind: 'brain' });
-    await expectHubError(
+    await expectPlaybookError(
       createCaptureSession(h.db, expert, { repositoryId: brain.id }),
       'VALIDATION_FAILED',
     );
@@ -269,7 +269,7 @@ describe('guided capture', () => {
       fileName: 'theirs.txt',
       bytes: new Uint8Array(Buffer.from('Their own pricing notes.', 'utf8')),
     });
-    const refused = await expectHubError(
+    const refused = await expectPlaybookError(
       addCaptureMaterial(h.db, expert, { sessionId: session.id, fileId: theirs.id }),
       'VALIDATION_FAILED',
     );
@@ -415,25 +415,25 @@ describe('extraction', () => {
     expect((await listEntries(h.db, expert, { repositoryId })).versionId).toBe(before.versionId);
     expect((await listDrafts(h.db, expert, { repositoryId })).length).toBe(draftsBefore);
     // With nothing accepted there is nothing to put into a draft.
-    await expectHubError(createDraftFromProposal(h.db, expert, ids), 'VALIDATION_FAILED');
+    await expectPlaybookError(createDraftFromProposal(h.db, expert, ids), 'VALIDATION_FAILED');
 
     const rule = byName(proposal, 'Approve large discounts');
     const step = byName(proposal, 'Export invoices');
     const principle = byName(proposal, 'Protect the margin');
     // Nobody but the interviewer decides, and an AI agent never accepts.
-    await expectHubError(
+    await expectPlaybookError(
       decideProposalItem(h.db, colleague, { ...ids, itemId: rule.id, decision: 'accepted' }),
       'FORBIDDEN',
     );
     const agent = await h.agentFor(h.org.editor);
-    await expectHubError(
+    await expectPlaybookError(
       decideProposalItem(h.db, agent, { ...ids, itemId: rule.id, decision: 'accepted' }),
       'AGENT_NOT_ALLOWED',
     );
-    await expectHubError(createDraftFromProposal(h.db, agent, ids), 'AGENT_NOT_ALLOWED');
+    await expectPlaybookError(createDraftFromProposal(h.db, agent, ids), 'AGENT_NOT_ALLOWED');
 
     // Accepting checks the entry; an edit that breaks it is refused beside its field.
-    const broken = await expectHubError(
+    const broken = await expectPlaybookError(
       decideProposalItem(h.db, expert, {
         ...ids,
         itemId: step.id,
@@ -485,7 +485,7 @@ describe('extraction', () => {
     expect(stepEntry.provenance).toMatchObject({ ai: 'ai-proposed-edited', acceptedBy: expert.id });
     expect(stepEntry.data.name).toBe('Export the invoices');
     expect(stepEntry.sources[0]!.excerpt).toContain('export last quarter’s invoices');
-    await expectHubError(
+    await expectPlaybookError(
       getEntry(h.db, expert, { repositoryId, entryId: principle.id }),
       'NOT_FOUND',
     );
@@ -494,7 +494,7 @@ describe('extraction', () => {
     const { proposal: newer } = await extracted(session);
     expect((await listProposals(h.db, expert, { sessionId: session.id }))[0]!.id).toBe(newer.id);
     expect((await getProposal(h.db, expert, ids)).status).toBe('superseded');
-    await expectHubError(
+    await expectPlaybookError(
       decideProposalItem(h.db, expert, { ...ids, itemId: rule.id, decision: 'rejected' }),
       'CONFLICT_STALE',
     );
@@ -517,10 +517,13 @@ describe('extraction', () => {
     });
 
     for (const actor of [outsider, h.outside.editor, outsiderAgent]) {
-      await expectHubError(getCaptureSession(h.db, actor, { sessionId: session.id }), 'NOT_FOUND');
-      await expectHubError(listProposals(h.db, actor, { sessionId: session.id }), 'NOT_FOUND');
-      await expectHubError(getProposal(h.db, actor, ids), 'NOT_FOUND');
-      await expectHubError(
+      await expectPlaybookError(
+        getCaptureSession(h.db, actor, { sessionId: session.id }),
+        'NOT_FOUND',
+      );
+      await expectPlaybookError(listProposals(h.db, actor, { sessionId: session.id }), 'NOT_FOUND');
+      await expectPlaybookError(getProposal(h.db, actor, ids), 'NOT_FOUND');
+      await expectPlaybookError(
         answerCaptureQuestion(h.db, actor, {
           sessionId: session.id,
           questionKey: 'steps',
@@ -528,19 +531,22 @@ describe('extraction', () => {
         }),
         'NOT_FOUND',
       );
-      await expectHubError(
+      await expectPlaybookError(
         addCaptureMaterial(h.db, actor, { sessionId: session.id, fileId: theirFile.id }),
         'NOT_FOUND',
       );
       const provider = new ScriptedProvider().queue(EXTRACTION_PURPOSE, { output: SCRIPTED });
       setAiGateway(createAiGateway({ provider }));
-      await expectHubError(extractProposals(h.db, actor, { sessionId: session.id }), 'NOT_FOUND');
+      await expectPlaybookError(
+        extractProposals(h.db, actor, { sessionId: session.id }),
+        'NOT_FOUND',
+      );
       expect(provider.requests).toHaveLength(0);
-      await expectHubError(
+      await expectPlaybookError(
         decideProposalItem(h.db, actor, { ...ids, itemId: item.id, decision: 'accepted' }),
         'NOT_FOUND',
       );
-      await expectHubError(
+      await expectPlaybookError(
         writeProposalItem(h.db, actor, {
           sessionId: session.id,
           typeId: 'hub.principle',
@@ -548,10 +554,10 @@ describe('extraction', () => {
         }),
         'NOT_FOUND',
       );
-      await expectHubError(createDraftFromProposal(h.db, actor, ids), 'NOT_FOUND');
+      await expectPlaybookError(createDraftFromProposal(h.db, actor, ids), 'NOT_FOUND');
       // Their AI cannot read the answers either.
       const other = new ScriptedProvider().queue('test.read', { output: { ok: true } });
-      await expectHubError(
+      await expectPlaybookError(
         generateStructured(
           h.db,
           actor,
@@ -567,7 +573,7 @@ describe('extraction', () => {
         'NOT_FOUND',
       );
       expect(other.requests).toHaveLength(0);
-      await expectHubError(
+      await expectPlaybookError(
         withActor(h.db, actor, (tx) =>
           readCaptureAnswerSource(
             tx,
@@ -617,13 +623,13 @@ describe('extraction', () => {
     // No key: extraction refuses, the call is logged, nothing is proposed.
     const offline = new ScriptedProvider({ connected: false });
     setAiGateway(createAiGateway({ provider: offline }));
-    await expectHubError(
+    await expectPlaybookError(
       extractProposals(h.db, expert, { sessionId: session.id }),
       'AI_NOT_CONNECTED',
     );
     // The environment has no key either, so the default provider refuses the same way.
     setAiGateway(createAiGateway());
-    await expectHubError(
+    await expectPlaybookError(
       extractProposals(h.db, expert, { sessionId: session.id }),
       'AI_NOT_CONNECTED',
     );
@@ -635,7 +641,7 @@ describe('extraction', () => {
 
     // The person writes entries beside their answers.
     const decisions = answerId(session, 'decisions');
-    const bad = await expectHubError(
+    const bad = await expectPlaybookError(
       writeProposalItem(h.db, expert, {
         sessionId: session.id,
         typeId: 'hub.decision-rule',
@@ -645,7 +651,7 @@ describe('extraction', () => {
       'VALIDATION_FAILED',
     );
     expect(bad.details?.issues?.map((i) => i.field).sort()).toEqual(['/data/then', '/data/when']);
-    await expectHubError(
+    await expectPlaybookError(
       writeProposalItem(h.db, expert, {
         sessionId: session.id,
         typeId: 'hub.company.fact',

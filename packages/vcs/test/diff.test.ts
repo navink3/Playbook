@@ -1,5 +1,5 @@
 import fc from 'fast-check';
-import type { EntryObject } from '@hub/contracts';
+import type { EntryObject } from '@playbook/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   compareTrees,
@@ -9,7 +9,7 @@ import {
   tokenizeWords,
   wordDiff,
 } from '../src/index.js';
-import { createHarness, expectHubError, type Harness, type Member } from './fixtures.js';
+import { createHarness, expectPlaybookError, type Harness, type Member } from './fixtures.js';
 import {
   card,
   commitEntries,
@@ -202,7 +202,7 @@ describe('compareVersions', () => {
     });
     // A version the repository does not hold is not found.
     await h.as(member, (tx) =>
-      expectHubError(
+      expectPlaybookError(
         compareVersions(tx, repositoryId, result.v1.id, '0'.repeat(64), { registry }),
         'NOT_FOUND',
       ),

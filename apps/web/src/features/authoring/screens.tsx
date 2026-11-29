@@ -6,7 +6,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { FileText, MessageSquareText, Sparkles } from 'lucide-react';
-import { ERROR_CODES, type EntryTypeDefinition } from '@hub/contracts';
+import { ERROR_CODES, type EntryTypeDefinition } from '@playbook/contracts';
 import {
   UNCITED_LABEL,
   appDatabase,
@@ -16,7 +16,7 @@ import {
   type CaptureSession,
   type Proposal,
   type ProposedItem,
-} from '@hub/core';
+} from '@playbook/core';
 import {
   Badge,
   ButtonLink,

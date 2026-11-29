@@ -15,7 +15,7 @@
 import { randomUUID } from 'node:crypto';
 import { and, asc, desc, eq, lt, or } from 'drizzle-orm';
 import {
-  HubError,
+  PlaybookError,
   ORG_ROLES,
   SOURCE_KINDS,
   validationError,
@@ -25,8 +25,8 @@ import {
   type SourceRef,
   type StepRunRecord,
   type ValidationIssue,
-} from '@hub/contracts';
-import { schema, type Database, type Transaction } from '@hub/db';
+} from '@playbook/contracts';
+import { schema, type Database, type Transaction } from '@playbook/db';
 import type { AccessResource } from '../access/index.js';
 import { composeEmail, sendEmail } from '../email/index.js';
 import { emailsOf } from '../identity/members.js';
@@ -212,7 +212,7 @@ async function loadRun(tx: Transaction, actor: Actor, runId: string): Promise<Ru
 /** Throws unless the run is live: a test run saves, tells and sends nothing. */
 function requireLive(resource: RunResource): void {
   if (resource.row.mode !== 'live')
-    throw new HubError('FORBIDDEN', {
+    throw new PlaybookError('FORBIDDEN', {
       message:
         'This is a test run. In a test run nothing is saved, sent or changed; each step only says what it would do.',
       cause: { reason: 'test-run' },
@@ -245,7 +245,7 @@ async function sourceIssues(
       issues.push({
         field: `/sources/${index}`,
         code: 'invalid',
-        message: 'This is not a source the Hub knows how to open.',
+        message: 'This is not a source Playbook knows how to open.',
       });
     else shaped.push({ index, source: source as unknown as SourceRef });
   });
@@ -402,7 +402,7 @@ export const saveReport = defineService<SaveReportInput, RunResource, Report>({
         sources,
       })
       .returning();
-    if (!row) throw new HubError('INTERNAL');
+    if (!row) throw new PlaybookError('INTERNAL');
     return toReport(row);
   },
   auditDetails: (report) => ({
@@ -722,7 +722,7 @@ export const sendRunEmail = defineService<
         .split(/\n\s*\n/)
         .map((p) => p.trim())
         .filter(Boolean),
-      footer: `Sent by the automation "${resource.automationName}" in The Hub.`,
+      footer: `Sent by the automation "${resource.automationName}" in Playbook.`,
     });
     const failed: number[] = [];
     for (const [i, address] of to.entries()) {
@@ -733,7 +733,7 @@ export const sendRunEmail = defineService<
       }
     }
     if (failed.length > 0)
-      throw new HubError('CONNECTION_FAILED', {
+      throw new PlaybookError('CONNECTION_FAILED', {
         message: `The mail server did not accept ${failed.length} of ${to.length} emails. Try again later.`,
         details: { sent: to.length - failed.length, failed: failed.length },
       });

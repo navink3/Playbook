@@ -7,8 +7,8 @@ import {
   type Commit,
   type EntryProvenance,
   type SourceRef,
-} from '@hub/contracts';
-import { withActor } from '@hub/db';
+} from '@playbook/contracts';
+import { withActor } from '@playbook/db';
 import {
   MAX_EXCERPT_LENGTH,
   checkProvenance,
@@ -18,7 +18,7 @@ import {
   recordCommitProvenance,
   resolveSources,
 } from '../src/index.js';
-import { createHarness, expectHubError, type Harness } from './fixtures.js';
+import { createHarness, expectPlaybookError, type Harness } from './fixtures.js';
 
 const hash = () => randomBytes(32).toString('hex');
 
@@ -362,7 +362,7 @@ describe('provenance table', () => {
       await withActor(h.db, readerB, (tx) => readProvenance(tx, publicRepository, entryId)),
     ).toHaveLength(1);
 
-    await expectHubError(
+    await expectPlaybookError(
       withActor(h.db, editorA, (tx) =>
         recordCommitProvenance(tx, scope, { ...commit, id: hash() }),
       ),

@@ -3,8 +3,8 @@
  * database rows. Source material (answers and documents) never leaves its organisation; proposed
  * items hold their citations as source pointers only.
  */
-import type { ResolvedSource, SourceRef } from '@hub/contracts';
-import type { schema } from '@hub/db';
+import type { ResolvedSource, SourceRef } from '@playbook/contracts';
+import type { schema } from '@playbook/db';
 import type { FileRecord } from '../files/store.js';
 import type { CaptureQuestion } from './questions.js';
 

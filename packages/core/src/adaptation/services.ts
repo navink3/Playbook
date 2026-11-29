@@ -12,7 +12,7 @@
 import { randomUUID } from 'node:crypto';
 import { eq, max, sql } from 'drizzle-orm';
 import {
-  HubError,
+  PlaybookError,
   PATTERNS,
   validationError,
   type Actor,
@@ -22,10 +22,10 @@ import {
   type EntryProvenance,
   type SourceRef,
   type ValidationIssue,
-} from '@hub/contracts';
-import { schema, type Database, type Transaction } from '@hub/db';
-import { validateEntry } from '@hub/ontology';
-import { entryTitle } from '@hub/vcs';
+} from '@playbook/contracts';
+import { schema, type Database, type Transaction } from '@playbook/db';
+import { validateEntry } from '@playbook/ontology';
+import { entryTitle } from '@playbook/vcs';
 import { brainLinkIssues } from '../links/index.js';
 import {
   createDraft,
@@ -200,11 +200,11 @@ export function assertWritable(
   assertActive(resource.row);
   if (draftId !== undefined) return;
   if (actor.kind !== 'user')
-    throw new HubError('AGENT_NOT_ALLOWED', {
+    throw new PlaybookError('AGENT_NOT_ALLOWED', {
       message: `An AI agent writes ${what} in a draft it owns. Name the draft; a person then saves it.`,
     });
   if (resource.row.reviewRequired)
-    throw new HubError('REVIEW_REQUIRED', {
+    throw new PlaybookError('REVIEW_REQUIRED', {
       message:
         'This fork requires review. Make the change in a draft and propose it as a change request.',
     });
@@ -257,7 +257,7 @@ export async function writeToMain<T>(
 
 /** Validation issues of a repository write, at the paths of this service's input. */
 export function remapped(error: unknown, from: string, to: string): unknown {
-  if (!(error instanceof HubError) || error.code !== 'VALIDATION_FAILED') return error;
+  if (!(error instanceof PlaybookError) || error.code !== 'VALIDATION_FAILED') return error;
   const issues = (error.details as { issues?: ValidationIssue[] } | undefined)?.issues;
   if (!issues) return error;
   return validationError(
@@ -319,7 +319,9 @@ export function canonical(value: unknown): string {
 function requirementIn(fork: ForkState, requirementId: string): Entry {
   const requirement = fork.state.get(requirementId);
   if (!requirement || requirement.typeId !== ADAPTATION_TYPES.requirement)
-    throw new HubError('NOT_FOUND', { message: 'This playbook has no such data requirement.' });
+    throw new PlaybookError('NOT_FOUND', {
+      message: 'This playbook has no such data requirement.',
+    });
   return requirement;
 }
 
@@ -430,7 +432,8 @@ const planLink = defineService<LinkRequirementInput, ForkResource, LinkPlan>({
     const requirement = requirementIn(fork, input.requirementId);
     const requirementTitle = entryTitle(fork.registry, requirement);
     const type = fork.registry.latestType(ADAPTATION_TYPES.link);
-    if (!type) throw new HubError('INTERNAL', { message: 'The data link type is not installed.' });
+    if (!type)
+      throw new PlaybookError('INTERNAL', { message: 'The data link type is not installed.' });
     const existing = linksOf(fork, requirement.id)[0];
     const data: Record<string, unknown> = {
       name: requirementTitle.slice(0, 200) || 'Data link',
@@ -596,7 +599,9 @@ const planUnlink = defineService<UnlinkRequirementInput, ForkResource, UnlinkPla
     const requirement = requirementIn(fork, input.requirementId);
     const linkIds = linksOf(fork, requirement.id).map((e) => e.id);
     if (linkIds.length === 0)
-      throw new HubError('NOT_FOUND', { message: 'This requirement is not linked to any data.' });
+      throw new PlaybookError('NOT_FOUND', {
+        message: 'This requirement is not linked to any data.',
+      });
     return {
       repositoryId: resource.id,
       ...(input.draftId !== undefined ? { draftId: input.draftId } : {}),

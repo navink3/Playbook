@@ -4,13 +4,19 @@
  */
 import { eq, sql } from 'drizzle-orm';
 import {
-  HubError,
+  PlaybookError,
   validationError,
   type EntryTypeDefinition,
   type IndustryList,
   type UnitsRegistry,
-} from '@hub/contracts';
-import { schema, withActor, type ActorContext, type Database, type Transaction } from '@hub/db';
+} from '@playbook/contracts';
+import {
+  schema,
+  withActor,
+  type ActorContext,
+  type Database,
+  type Transaction,
+} from '@playbook/db';
 import { makeIssue } from './issues.js';
 import { loadPlatformData, type PlatformData } from './platform-data.js';
 import { TypeRegistry } from './registry.js';
@@ -120,7 +126,7 @@ export async function seedPlatformData(
     for (const t of data.types) {
       const existing = byKey.get(`${t.id}@${t.version}`);
       if (existing && canonical(existing) !== canonical(t))
-        throw new HubError('INTERNAL', {
+        throw new PlaybookError('INTERNAL', {
           message: `Base type ${t.id} version ${t.version} differs from the stored version. Type versions never change: publish a new version.`,
         });
     }
@@ -197,14 +203,14 @@ export async function registerTypeInTransaction(
   actor: ActorContext,
   definition: unknown,
 ): Promise<RegisteredType> {
-  if (actor.kind === 'agent') throw new HubError('AGENT_NOT_ALLOWED');
+  if (actor.kind === 'agent') throw new PlaybookError('AGENT_NOT_ALLOWED');
   const [platform] = await tx
     .select({ isOperator: schema.organizationPlatform.isOperator })
     .from(schema.organizationPlatform)
     .where(eq(schema.organizationPlatform.orgId, actor.orgId));
   if (!platform?.isOperator)
-    throw new HubError('FORBIDDEN', {
-      message: 'Only Hub operators can publish new kinds of entry.',
+    throw new PlaybookError('FORBIDDEN', {
+      message: 'Only Playbook operators can publish new kinds of entry.',
     });
 
   const registry = await loadRegistryInTransaction(tx);
@@ -249,6 +255,6 @@ export async function registerType(
   actor: ActorContext,
   definition: unknown,
 ): Promise<RegisteredType> {
-  if (actor.kind === 'agent') throw new HubError('AGENT_NOT_ALLOWED');
+  if (actor.kind === 'agent') throw new PlaybookError('AGENT_NOT_ALLOWED');
   return withActor(db, actor, (tx) => registerTypeInTransaction(tx, actor, definition));
 }

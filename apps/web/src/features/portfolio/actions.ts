@@ -2,12 +2,12 @@
 
 /**
  * Server actions for the portfolio screens and the member's sharing choices. Each resolves the
- * actor through the identity feature and calls one @hub/core service, which authorises,
+ * actor through the identity feature and calls one @playbook/core service, which authorises,
  * validates and audits.
  */
 import { revalidatePath } from 'next/cache';
-import { appDatabase, recommendUpdate, revokeSharedMetric, shareMetric } from '@hub/core';
-import { toHubErrorShape } from '../../ui';
+import { appDatabase, recommendUpdate, revokeSharedMetric, shareMetric } from '@playbook/core';
+import { toPlaybookErrorShape } from '../../ui';
 import type { FormState } from '../identity/form-state';
 import { requireOrganisation } from '../identity/server';
 
@@ -19,7 +19,7 @@ function text(form: FormData, name: string): string {
 }
 
 function failed(error: unknown): FormState {
-  const shape = toHubErrorShape(error);
+  const shape = toPlaybookErrorShape(error);
   if (shape.code === 'INTERNAL') console.error(error);
   return { error: shape };
 }

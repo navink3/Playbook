@@ -8,7 +8,7 @@
 // transaction, unpacks the uploaded files, and compares row counts with the backup's manifest.
 // If the restore fails, it drops only the database it created in this run.
 //
-// To bring the Hub up on the restored copy, point DATABASE_URL, DATABASE_MIGRATION_URL and
+// To bring Playbook up on the restored copy, point DATABASE_URL, DATABASE_MIGRATION_URL and
 // DATABASE_AUTH_URL at the new database and STORAGE_LOCAL_ROOT at the new folder (hosting.md).
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
@@ -30,7 +30,7 @@ import {
   tableCounts,
 } from './lib/operations.mjs';
 
-const HELP = `Restores a Hub backup into a new, empty database.
+const HELP = `Restores a Playbook backup into a new, empty database.
 
   node scripts/restore.mjs --from <backup folder> --database <new name> --storage <new folder>
 
@@ -63,7 +63,7 @@ if (PROTECTED_DATABASES.includes(target))
 // ------------------------------------------------------------ the backup itself
 const folder = resolve(options.from);
 const manifestFile = join(folder, 'manifest.json');
-if (!existsSync(manifestFile)) fail(`${folder} is not a Hub backup: it has no manifest.json.`);
+if (!existsSync(manifestFile)) fail(`${folder} is not a Playbook backup: it has no manifest.json.`);
 let manifest;
 try {
   manifest = JSON.parse(readFileSync(manifestFile, 'utf8'));
@@ -101,7 +101,7 @@ if (databaseExists(target))
 const missing = missingRoles();
 if (missing.length > 0)
   fail(
-    `The database server is missing the Hub's roles (${missing.join(', ')}). Create them first: docker compose exec -T postgres psql -U postgres -d postgres -f /hub/roles.sql`,
+    `The database server is missing Playbook's roles (${missing.join(', ')}). Create them first: docker compose exec -T postgres psql -U postgres -d postgres -f /hub/roles.sql`,
   );
 
 // ------------------------------------------------------------ restore
@@ -181,7 +181,7 @@ if (differences.length > 0) {
   const lines = differences.map(([t, n]) => `  ${t}: backup ${n}, restored ${counts[t]}`);
   if (manifest.changedDuringBackup)
     console.log(
-      `Some counts differ from the manifest, which is expected: the Hub was in use during the backup.\n${lines.join('\n')}`,
+      `Some counts differ from the manifest, which is expected: Playbook was in use during the backup.\n${lines.join('\n')}`,
     );
   else
     fail(
@@ -195,4 +195,4 @@ To use it, set in .env (or the host's settings):
   DATABASE_AUTH_URL=postgres://hub_auth:<password>@<host>:5432/${target}${
     filesTarget ? `\n  STORAGE_LOCAL_ROOT=${filesTarget}` : ''
   }
-and use the same CREDENTIALS_ENCRYPTION_KEY as the Hub the backup came from.`);
+and use the same CREDENTIALS_ENCRYPTION_KEY as Playbook the backup came from.`);

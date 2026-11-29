@@ -194,7 +194,7 @@ export const EVENTS = {
 
 export type EventName = keyof typeof EVENTS;
 
-export interface HubEvent<N extends EventName = EventName> {
+export interface PlaybookEvent<N extends EventName = EventName> {
   id: string;
   name: N;
   /** Organisation the event belongs to. Recipients outside it get only the payload fields listed for them. */

@@ -1,11 +1,11 @@
 /**
  * What every history screen needs on the server: the signed-in actor, the repository, the names
  * of the people who wrote it, and the entry types, units and industries for showing entries.
- * Everything is read through @hub/core with the request's actor.
+ * Everything is read through @playbook/core with the request's actor.
  */
 import { notFound } from 'next/navigation';
-import type { Actor, IndustryList, UnitsRegistry } from '@hub/contracts';
-import { appDatabase, getRepository, listMembers, type RepositoryDetails } from '@hub/core';
+import type { Actor, IndustryList, UnitsRegistry } from '@playbook/contracts';
+import { appDatabase, getRepository, listMembers, type RepositoryDetails } from '@playbook/core';
 import { requireOrganisation, type OrganisationContext } from '../identity/server';
 import { catalogue, typesFor } from '../repository/server';
 import { actorNamer, typeIndex, type TypeIndex } from './labels';

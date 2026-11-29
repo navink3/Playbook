@@ -7,14 +7,14 @@
  */
 import { and, desc, eq, gte, inArray, isNull, sql } from 'drizzle-orm';
 import {
-  HubError,
+  PlaybookError,
   validationError,
   type AutomationSpec,
   type RunStatus,
   type StepRunStatus,
-} from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
-import { nextScheduledTime } from '@hub/automation/validate';
+} from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
+import { nextScheduledTime } from '@playbook/automation/validate';
 import {
   currentSpecOf,
   loadAutomation,
@@ -436,8 +436,8 @@ function earliestDueDate(now: Date): string {
   return new Date(now.getTime() - 12 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
 
-function retired(): HubError {
-  return new HubError('AUTOMATION_NOT_APPROVED', {
+function retired(): PlaybookError {
+  return new PlaybookError('AUTOMATION_NOT_APPROVED', {
     message: 'This automation has been retired, so it has no goal.',
   });
 }

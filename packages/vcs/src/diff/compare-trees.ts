@@ -3,7 +3,7 @@
  * entries, top-level field by top-level field (FieldChange, EntryChange). Lists, groups and rich
  * text are compared as whole values, as the merge does.
  */
-import type { EntryChange, EntryObject, FieldChange, TreeObject } from '@hub/contracts';
+import type { EntryChange, EntryObject, FieldChange, TreeObject } from '@playbook/contracts';
 import {
   entryIdsOf,
   fieldKeysOf,

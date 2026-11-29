@@ -12,8 +12,8 @@
  */
 import { sql } from 'drizzle-orm';
 import { PgBoss, fromDrizzle, type Job, type JobWithMetadata, type SendOptions } from 'pg-boss';
-import type { HubEvent } from '@hub/contracts';
-import type { Database, Transaction } from '@hub/db';
+import type { PlaybookEvent } from '@playbook/contracts';
+import type { Database, Transaction } from '@playbook/db';
 
 /** The schema pg-boss lives in (migration 0005-job-queue.sql). */
 export const JOB_SCHEMA = 'hub_jobs';
@@ -50,7 +50,7 @@ export interface ScheduleJob {
 }
 
 /** An API event that may start automations in its organisation. */
-export type EventJob = HubEvent;
+export type EventJob = PlaybookEvent;
 
 export interface JobQueueOptions {
   /**

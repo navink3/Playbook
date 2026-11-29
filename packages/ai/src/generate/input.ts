@@ -8,8 +8,8 @@ import {
   validationError,
   type SourceRef,
   type ValidationIssue,
-} from '@hub/contracts';
-import { inputSchema } from '@hub/core';
+} from '@playbook/contracts';
+import { inputSchema } from '@playbook/core';
 import { MODEL_TIERS, type ModelTier } from '../models.js';
 import { compileOutputSchema } from '../output/validate.js';
 import type { OutputSchema } from '../provider/types.js';

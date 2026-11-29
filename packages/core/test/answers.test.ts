@@ -11,9 +11,9 @@ import {
   type AiProvider,
   type ProviderRequest,
   type ProviderResult,
-} from '@hub/ai';
-import type { Actor } from '@hub/contracts';
-import { schema, withActor } from '@hub/db';
+} from '@playbook/ai';
+import type { Actor } from '@playbook/contracts';
+import { schema, withActor } from '@playbook/db';
 import {
   ANSWER_PURPOSE,
   NOT_ENOUGH_INFORMATION,
@@ -32,7 +32,7 @@ import {
   termsOf,
   type AnswerView,
 } from '../src/index.js';
-import { expectHubError } from './fixtures.js';
+import { expectPlaybookError } from './fixtures.js';
 import {
   createRepositoryHarness,
   principle,
@@ -213,7 +213,7 @@ describe('cited answers', () => {
       ],
       insufficient: false,
     };
-    const error = await expectHubError(
+    const error = await expectPlaybookError(
       Promise.resolve().then(() => assertCitedAnswer(unsourced)),
       'VALIDATION_FAILED',
     );
@@ -338,20 +338,20 @@ describe('cited answers', () => {
     ]);
 
     // Another organisation's private repository and Company Brain cannot be asked at all.
-    await expectHubError(
+    await expectPlaybookError(
       ask(outsider, 'zebra', { kind: 'repository', repositoryId: privateId }),
       'NOT_FOUND',
     );
-    await expectHubError(
+    await expectPlaybookError(
       ask(outsider, 'zebra', { kind: 'brain', repositoryId: brainA.id }),
       'NOT_FOUND',
     );
-    await expectHubError(
+    await expectPlaybookError(
       ask(outsider, 'zebra', { kind: 'repository', repositoryId: brainA.id }),
       'NOT_FOUND',
     );
     for (const actor of [h.outside.owner, h.outside.viewer, await h.agentFor(h.outside.editor)])
-      await expectHubError(
+      await expectPlaybookError(
         ask(actor, 'zebra supplier', { kind: 'brain', repositoryId: brainA.id }),
         'NOT_FOUND',
       );
@@ -371,7 +371,7 @@ describe('cited answers', () => {
     });
     expect(mine.statements.map((s) => s.text)).toEqual(['Zebra supplier contract']);
     for (const actor of [outsider, h.outside.owner, h.org.viewer])
-      await expectHubError(getAnswer(h.db, actor, { answerId: mine.id }), 'NOT_FOUND');
+      await expectPlaybookError(getAnswer(h.db, actor, { answerId: mine.id }), 'NOT_FOUND');
     const seen = await withActor(h.db, outsider, (tx) => tx.select().from(schema.answerQueries));
     expect(seen.every((row) => row.orgId === h.outside.id)).toBe(true);
     expect(seen.map((row) => row.id)).not.toContain(mine.id);
@@ -533,17 +533,17 @@ describe('cited answers: rules', () => {
 
   it('refuses a question that is empty or too long, and a scope of the wrong kind', async () => {
     for (const question of ['', '   ', 'x'.repeat(2001)])
-      await expectHubError(askPlaybook(h.org.editor, question), 'VALIDATION_FAILED');
-    const error = await expectHubError(
+      await expectPlaybookError(askPlaybook(h.org.editor, question), 'VALIDATION_FAILED');
+    const error = await expectPlaybookError(
       ask(h.org.editor, 'cash', { kind: 'brain', repositoryId: playbook.id }),
       'VALIDATION_FAILED',
     );
     expect(error.details?.issues).toEqual([expect.objectContaining({ field: '/scope/kind' })]);
-    await expectHubError(
+    await expectPlaybookError(
       ask(h.org.editor, 'cash', { kind: 'repository', repositoryId: brainA.id }),
       'VALIDATION_FAILED',
     );
-    await expectHubError(
+    await expectPlaybookError(
       askQuestion(h.db, h.org.editor, { scope: { kind: 'repository' }, question: 'cash' }),
       'VALIDATION_FAILED',
     );
@@ -555,7 +555,7 @@ describe('cited answers: rules', () => {
       visibility: 'public',
     });
     await h.write(h.org.editor, unreleased.id, [principle('Cash first')]);
-    await expectHubError(
+    await expectPlaybookError(
       ask(h.outside.editor, 'cash', { kind: 'repository', repositoryId: unreleased.id }),
       'NOT_FOUND',
     );
@@ -574,7 +574,7 @@ describe('cited answers: rules', () => {
     const before = await withActor(h.db, h.org.approver, (tx) =>
       tx.select().from(schema.answerQueries),
     );
-    await expectHubError(askPlaybook(h.org.approver, 'cash'), 'AI_OUTPUT_INVALID');
+    await expectPlaybookError(askPlaybook(h.org.approver, 'cash'), 'AI_OUTPUT_INVALID');
     const after = await withActor(h.db, h.org.approver, (tx) =>
       tx.select().from(schema.answerQueries),
     );

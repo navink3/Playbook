@@ -22,7 +22,7 @@ export interface EmailMessage {
 export interface EmailSettings {
   host: string;
   port: number;
-  /** The sender, such as "The Hub <no-reply@hub.local>". */
+  /** The sender, such as "Playbook <no-reply@playbook.local>". */
   from: string;
   /** The mail service sign-in, if it needs one. */
   user?: string;
@@ -48,7 +48,7 @@ export function emailSettings(): EmailSettings {
   return {
     host: setting('SMTP_HOST', 'localhost'),
     port,
-    from: setting('EMAIL_FROM', 'The Hub <no-reply@hub.local>'),
+    from: setting('EMAIL_FROM', 'Playbook <no-reply@playbook.local>'),
     ...(user ? { user } : {}),
     ...(password ? { password } : {}),
     secure: secure === '' ? port === 465 : secure === 'true' || secure === '1',
@@ -91,7 +91,7 @@ export interface SmtpOptions {
 }
 
 /**
- * How the Hub connects to the mail server: signed in when SMTP_USER is set, encrypted from the
+ * How Playbook connects to the mail server: signed in when SMTP_USER is set, encrypted from the
  * start when secure, and otherwise requiring STARTTLS unless the server is on this machine.
  */
 export function smtpTransportOptions(settings: EmailSettings): SmtpOptions {

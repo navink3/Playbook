@@ -13,8 +13,8 @@ import {
   type Step,
   type StepRunRecord,
   type StepRunStatus,
-} from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
+} from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
 
 export type RunRow = typeof schema.automationRuns.$inferSelect;
 export type StepRow = typeof schema.automationRunSteps.$inferSelect;

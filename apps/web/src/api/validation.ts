@@ -5,8 +5,8 @@
  */
 import { Ajv2020, type ValidateFunction } from 'ajv/dist/2020.js';
 import addFormatsModule from 'ajv-formats';
-import { validationError, type ValidationIssue } from '@hub/contracts';
-import { mapAjvErrors } from '@hub/ontology';
+import { validationError, type ValidationIssue } from '@playbook/contracts';
+import { mapAjvErrors } from '@playbook/ontology';
 import { apiDocument, type ApiOperation, type Schema } from './openapi';
 
 const addFormats = addFormatsModule as unknown as (ajv: Ajv2020) => Ajv2020;

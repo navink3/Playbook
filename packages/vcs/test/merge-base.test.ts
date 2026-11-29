@@ -1,4 +1,4 @@
-import type { Entry } from '@hub/contracts';
+import type { Entry } from '@playbook/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   findMergeBase,

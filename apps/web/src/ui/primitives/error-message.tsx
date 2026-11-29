@@ -4,9 +4,9 @@ import {
   ERROR_CODES,
   ISSUE_CODES,
   type ErrorCode,
-  type HubErrorShape,
+  type PlaybookErrorShape,
   type ValidationIssue,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 import { cn } from '../cn';
 
 /** Errors that are information rather than a failure, shown calmly. */
@@ -23,7 +23,7 @@ const NEXT_STEPS: Partial<Record<ErrorCode, string>> = {
 };
 
 /** The message to show for an error, falling back to the standard one for its code. */
-export function errorMessage(error: Pick<HubErrorShape, 'code' | 'message'>): string {
+export function errorMessage(error: Pick<PlaybookErrorShape, 'code' | 'message'>): string {
   return error.message || ERROR_CODES[error.code]?.message || ERROR_CODES.INTERNAL.message;
 }
 
@@ -32,8 +32,8 @@ export function issueMessage(issue: Pick<ValidationIssue, 'code' | 'message'>): 
   return issue.message || ISSUE_CODES[issue.code] || ISSUE_CODES.invalid;
 }
 
-/** Turns anything caught into a HubErrorShape, so unknown failures still read plainly. */
-export function toHubErrorShape(error: unknown): HubErrorShape {
+/** Turns anything caught into a PlaybookErrorShape, so unknown failures still read plainly. */
+export function toPlaybookErrorShape(error: unknown): PlaybookErrorShape {
   if (
     error &&
     typeof error === 'object' &&
@@ -41,7 +41,7 @@ export function toHubErrorShape(error: unknown): HubErrorShape {
     typeof error.code === 'string' &&
     error.code in ERROR_CODES
   ) {
-    const e = error as HubErrorShape;
+    const e = error as PlaybookErrorShape;
     return {
       code: e.code,
       message: errorMessage(e),
@@ -53,7 +53,7 @@ export function toHubErrorShape(error: unknown): HubErrorShape {
 }
 
 export interface ErrorMessageProps {
-  error: HubErrorShape;
+  error: PlaybookErrorShape;
   /** Names fields in the list of problems, from a field path such as /steps/2/name. */
   fieldLabel?: (field: string) => string | undefined;
   /** Link each listed problem to its field, by element id. */
@@ -66,7 +66,7 @@ export interface ErrorMessageProps {
 }
 
 /**
- * A HubError in plain language: the message, what to do next, and for VALIDATION_FAILED the list
+ * A PlaybookError in plain language: the message, what to do next, and for VALIDATION_FAILED the list
  * of problems. Never shows codes or technical detail.
  */
 export function ErrorMessage({

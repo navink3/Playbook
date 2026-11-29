@@ -6,7 +6,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { sql, type SQL } from 'drizzle-orm';
-import { TABLE_ISOLATION, type Database } from '@hub/db';
+import { TABLE_ISOLATION, type Database } from '@playbook/db';
 
 export type Row = Record<string, unknown>;
 

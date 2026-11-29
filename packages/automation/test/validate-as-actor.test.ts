@@ -6,11 +6,16 @@
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { Actor, AutomationSpec, OrgRole, Step } from '@hub/contracts';
-import { createConnection, disconnectConnection, grantTools, seedCatalogue } from '@hub/connectors';
-import { createDatabase, type Database } from '@hub/db';
-import { createTestDatabase, type TestDatabase } from '@hub/db/testing';
-import { seedPlatformData } from '@hub/ontology';
+import type { Actor, AutomationSpec, OrgRole, Step } from '@playbook/contracts';
+import {
+  createConnection,
+  disconnectConnection,
+  grantTools,
+  seedCatalogue,
+} from '@playbook/connectors';
+import { createDatabase, type Database } from '@playbook/db';
+import { createTestDatabase, type TestDatabase } from '@playbook/db/testing';
+import { seedPlatformData } from '@playbook/ontology';
 import { explain, loadToolAccess, requireValidSpec, validateSpecAsActor } from '../src/index.js';
 import { PAYMENTS_APP, specWith, summarise } from './specs.js';
 

@@ -4,7 +4,7 @@
  */
 import { and, asc, count, eq, isNotNull, isNull, sql } from 'drizzle-orm';
 import {
-  HubError,
+  PlaybookError,
   LICENCES,
   REPOSITORY_KINDS,
   REPOSITORY_KIND_RULES,
@@ -14,11 +14,11 @@ import {
   type RepositoryKind,
   type ValidationIssue,
   type Visibility,
-} from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
-import type { TypeRegistry } from '@hub/ontology';
+} from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
+import type { TypeRegistry } from '@playbook/ontology';
 import { registryFor } from './registry.js';
-import { createCommit, createObjectStore, createRef, openRepository } from '@hub/vcs';
+import { createCommit, createObjectStore, createRef, openRepository } from '@playbook/vcs';
 import { authorize } from '../access/index.js';
 import { recordCommitProvenance } from '../provenance/index.js';
 import { defineService } from '../service/index.js';
@@ -71,8 +71,8 @@ interface Metadata {
   allowExportAndAgents?: boolean;
 }
 
-function refuseVisibility(message: string, field = '/visibility'): HubError {
-  return new HubError('VISIBILITY_NOT_ALLOWED', { field, message });
+function refuseVisibility(message: string, field = '/visibility'): PlaybookError {
+  return new PlaybookError('VISIBILITY_NOT_ALLOWED', { field, message });
 }
 
 /** Industry codes must come from the industry list, loaded as data. */
@@ -223,9 +223,9 @@ export const createRepository = defineService<
     const kind = input.kind ?? 'knowledge';
     const rules = REPOSITORY_KIND_RULES[kind];
     if (rules.operatorOwned && !decision.principal?.isOperator)
-      throw new HubError('FORBIDDEN', {
+      throw new PlaybookError('FORBIDDEN', {
         field: '/kind',
-        message: 'Only Hub operators can create industry packs.',
+        message: 'Only Playbook operators can create industry packs.',
       });
     const visibility =
       input.visibility ??
@@ -251,7 +251,7 @@ export const createRepository = defineService<
         .from(r)
         .where(and(eq(r.orgId, actor.orgId), eq(r.kind, kind)));
       if ((existing?.n ?? 0) >= rules.perOrganisation)
-        throw new HubError('SINGLETON_EXISTS', {
+        throw new PlaybookError('SINGLETON_EXISTS', {
           field: '/kind',
           message: 'Your organisation already has a Company Brain.',
         });
@@ -418,7 +418,7 @@ export const updateRepository = defineService<
     ) {
       const source = await forkSource(tx, row);
       if (!source || !source.allowExportAndAgents)
-        throw new HubError('FORBIDDEN', {
+        throw new PlaybookError('FORBIDDEN', {
           field: '/allowExportAndAgents',
           message:
             'The author of the original has turned off export and outside AI tools, so this copy cannot turn them on.',
@@ -571,7 +571,7 @@ export const removeShare = defineService<ShareInput, RepositoryResource, { remov
         ),
       )
       .returning({ granteeId: s.granteeId });
-    if (rows.length === 0) throw new HubError('NOT_FOUND');
+    if (rows.length === 0) throw new PlaybookError('NOT_FOUND');
     return { removed: true };
   },
   auditDetails: (_out, { input }) => ({

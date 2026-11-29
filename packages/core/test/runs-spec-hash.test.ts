@@ -5,7 +5,7 @@
  */
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import type { AutomationSpec } from '@hub/contracts';
+import type { AutomationSpec } from '@playbook/contracts';
 import { canonicalJson, specHash } from '../src/index.js';
 
 const sha256 = (text: string) => `sha256:${createHash('sha256').update(text).digest('hex')}`;

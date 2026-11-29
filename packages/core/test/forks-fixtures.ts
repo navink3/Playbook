@@ -3,7 +3,7 @@
  * organisation (h.org), forked and customised by another (h.outside). Everything runs through the
  * core services as hub_app.
  */
-import type { Actor, Release, Visibility } from '@hub/contracts';
+import type { Actor, Release, Visibility } from '@playbook/contracts';
 import {
   createDraft,
   createRelease,

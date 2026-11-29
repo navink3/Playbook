@@ -9,9 +9,9 @@
  * core/repositories can import it without a cycle.
  */
 import { and, eq, inArray, sql } from 'drizzle-orm';
-import type { Entry } from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
-import { readVersion } from '@hub/vcs';
+import type { Entry } from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
+import { readVersion } from '@playbook/vcs';
 import { readIndustries } from '../industry/industries.js';
 import { latestReleaseRow, readRepositoryRow } from '../repositories/load.js';
 

@@ -4,8 +4,8 @@
  * involvement differ from the record behind it). That is how an assumption is confirmed as a
  * verified fact without editing it.
  */
-import type { EntryProvenance, TreeObject } from '@hub/contracts';
-import type { Transaction } from '@hub/db';
+import type { EntryProvenance, TreeObject } from '@playbook/contracts';
+import type { Transaction } from '@playbook/db';
 import { canonicalize } from '../hashing/index.js';
 import { readObjectRows } from '../objects/object-store.js';
 import { listHistory } from './history.js';

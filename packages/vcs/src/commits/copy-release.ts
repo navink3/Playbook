@@ -4,8 +4,8 @@
  * updates from source. Nothing earlier is copied: the commit's parents are recorded in its body but
  * not brought across, so the target's history starts at this commit.
  */
-import { HubError, type Commit, type EntryObject, type TreeObject } from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
+import { PlaybookError, type Commit, type EntryObject, type TreeObject } from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
 import { hashCommit, hashEntry, hashTree } from '../hashing/index.js';
 import { invalid, notFound } from '../objects/issues.js';
 import { readObjectRows } from '../objects/object-store.js';
@@ -14,8 +14,8 @@ import { insertCommitRow, readCommitRows, toCommit } from './commits.js';
 
 const INSERT_BATCH = 1_000;
 
-function integrityError(what: string): HubError {
-  return new HubError('INTERNAL', {
+function integrityError(what: string): PlaybookError {
+  return new PlaybookError('INTERNAL', {
     details: { reason: `Stored ${what} does not match its identity.` },
   });
 }
@@ -56,7 +56,7 @@ export async function copyRelease(
   for (const hash of new Set(hashes)) {
     const row = entryRows.get(hash);
     if (row?.kind === 'entry' && row.companyPrivate)
-      throw new HubError('VISIBILITY_NOT_ALLOWED', {
+      throw new PlaybookError('VISIBILITY_NOT_ALLOWED', {
         message: 'This release holds company information, so it cannot be copied.',
       });
     if (!row || row.kind !== 'entry' || !row.published) throw notFound();

@@ -1,9 +1,9 @@
 /**
- * Connected apps (Connections) to @hub/connectors. Credentials go in and are never returned. The
+ * Connected apps (Connections) to @playbook/connectors. Credentials go in and are never returned. The
  * OAuth return (completeOAuth) needs the person's session: the state it carries is found through
  * their organisation.
  */
-import { HubError } from '@hub/contracts';
+import { PlaybookError } from '@playbook/contracts';
 import {
   completeAuthorisation,
   createConnection,
@@ -13,8 +13,8 @@ import {
   listConnectors,
   testConnection,
   updateConnection,
-} from '@hub/connectors';
-import { escapeHtml } from '@hub/core';
+} from '@playbook/connectors';
+import { escapeHtml } from '@playbook/core';
 import { operations } from '../types';
 import { paged, sameOrganisation } from '../wire';
 
@@ -44,7 +44,7 @@ function returnPage(to: string): Response {
  * The page shown when the sign-in could not be finished (cancelled, refused, expired or already
  * used). The browser came here from the app, so the reason is shown as a page, not as data.
  */
-function failurePage(error: HubError): Response {
+function failurePage(error: PlaybookError): Response {
   return htmlPage(
     'Not connected',
     `<p>${escapeHtml(error.message)}</p><p><a href="/connections">Back to connected apps</a></p>`,
@@ -117,8 +117,8 @@ export const connectionOperations = operations({
   completeOAuth: {
     caller: 'public',
     handle: async ({ db, caller, query, request }) => {
-      if (caller.kind !== 'session') return failurePage(new HubError('UNAUTHENTICATED'));
-      if (!caller.actor) return failurePage(new HubError('NOT_FOUND'));
+      if (caller.kind !== 'session') return failurePage(new PlaybookError('UNAUTHENTICATED'));
+      if (!caller.actor) return failurePage(new PlaybookError('NOT_FOUND'));
       try {
         const done = await completeAuthorisation(db, caller.actor, {
           state: query.state as string,
@@ -128,7 +128,7 @@ export const connectionOperations = operations({
         });
         return returnPage(done.redirectTo ?? `/connections/${done.connection.id}`);
       } catch (error) {
-        if (error instanceof HubError && error.code !== 'INTERNAL') return failurePage(error);
+        if (error instanceof PlaybookError && error.code !== 'INTERNAL') return failurePage(error);
         throw error;
       }
     },

@@ -4,7 +4,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { Actor } from '@hub/contracts';
+import type { Actor } from '@playbook/contracts';
 import {
   addShare,
   createDraft,
@@ -21,7 +21,7 @@ import {
   type LibraryResultPage,
   type RepositoryDetails,
 } from '../src/index.js';
-import { expectHubError } from './fixtures.js';
+import { expectPlaybookError } from './fixtures.js';
 import {
   createRepositoryHarness,
   principle,
@@ -259,15 +259,18 @@ describe('discovery acceptance', () => {
     // An organisation with nothing released for the reader is not a public directory entry.
     const quiet = await newOrganisation();
     await released(quiet.owner, { name: `Quiet ${tag}` });
-    await expectHubError(
+    await expectPlaybookError(
       getCreator(h.db, reader.viewer, { orgSlug: `org-${quiet.id}` }),
       'NOT_FOUND',
     );
-    await expectHubError(
+    await expectPlaybookError(
       getCreator(h.db, operatorReader, { orgSlug: `org-${quiet.id}` }),
       'NOT_FOUND',
     );
-    await expectHubError(getCreator(h.db, reader.viewer, { orgSlug: 'no-such-org' }), 'NOT_FOUND');
+    await expectPlaybookError(
+      getCreator(h.db, reader.viewer, { orgSlug: 'no-such-org' }),
+      'NOT_FOUND',
+    );
   });
 
   it('Drafts and unreleased changes are not searchable', async () => {
@@ -400,7 +403,7 @@ describe('discovery acceptance', () => {
     expect(filterCount(partnerFilters, 'functions')[`Fund ${tag}`]).toBeUndefined();
     const bystanderFilters = await listLibraryFilters(h.db, bystander.viewer, {});
     expect(filterCount(bystanderFilters, 'creators')[`org-${publisher.id}`]).toBeUndefined();
-    await expectHubError(
+    await expectPlaybookError(
       getCreator(h.db, bystander.viewer, { orgSlug: `org-${publisher.id}` }),
       'NOT_FOUND',
     );

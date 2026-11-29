@@ -1,7 +1,7 @@
 # API specification. Built by scripts/contracts/build-api.mjs: edit that, not this.
 openapi: 3.1.0
 info:
-  title: The Hub API
+  title: Playbook API
   version: 1.15.0
   description: Every operation calls the same core service as the screens, with the same permission and review rules. People sign in with a session cookie; programs and AI agents use an access token. Reading something you cannot see returns 404, not 403. Errors always use the Error shape with a code from the contracts.
   license:
@@ -53,7 +53,7 @@ tags:
   - name: Answers
     description: Questions answered with cited sources.
   - name: Opportunities
-    description: Which playbooks fit the company, worked out from what the Hub knows about it.
+    description: Which playbooks fit the company, worked out from what Playbook knows about it.
   - name: Reviews
     description: Ratings and reviews of playbooks by the companies that use them.
   - name: Automations
@@ -61,7 +61,7 @@ tags:
   - name: Notifications
     description: Inbox and preferences.
   - name: Operators
-    description: Platform administration by Hub staff.
+    description: Platform administration by Playbook staff.
 paths:
   /health:
     get:
@@ -4070,7 +4070,7 @@ paths:
       tags:
         - Connections
       summary: Return point after signing in to an app
-      description: 'The browser arrives here from the app. Every ordinary outcome is a page in plain words with a link back to connected apps: connected; the sign-in was cancelled or refused; the sign-in link was used already or has expired; or the person is not signed in to the Hub. Only an address without a state is refused as data (VALIDATION_FAILED). Anything else the app adds to the address is read only where its definition names it as an account value "from callback".'
+      description: 'The browser arrives here from the app. Every ordinary outcome is a page in plain words with a link back to connected apps: connected; the sign-in was cancelled or refused; the sign-in link was used already or has expired; or the person is not signed in to Playbook. Only an address without a state is refused as data (VALIDATION_FAILED). Anything else the app adds to the address is read only where its definition names it as an account value "from callback".'
       parameters:
         - name: state
           in: query
@@ -4439,7 +4439,7 @@ paths:
       tags:
         - Opportunities
       summary: Which playbooks fit the company
-      description: The latest release of every playbook the company can see in the Library, apart from its own organisation’s, at most 200, best fit first. Read from what the Hub knows about the company (the Company Brain, dataset columns and units, connected apps’ read tools), never dataset rows or calls to apps. Rule-based, with no AI. Nothing is stored, and no publisher or other organisation learns of it.
+      description: The latest release of every playbook the company can see in the Library, apart from its own organisation’s, at most 200, best fit first. Read from what Playbook knows about the company (the Company Brain, dataset columns and units, connected apps’ read tools), never dataset rows or calls to apps. Rule-based, with no AI. Nothing is stored, and no publisher or other organisation learns of it.
       parameters:
         - name: orgId
           in: path

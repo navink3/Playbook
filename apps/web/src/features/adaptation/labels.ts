@@ -9,8 +9,8 @@ import {
   type DataSourceValue,
   type QuantityValue,
   type ValidationIssue,
-} from '@hub/contracts';
-import type { WarningKind } from '@hub/core';
+} from '@playbook/contracts';
+import type { WarningKind } from '@playbook/core';
 
 /** Paths of the adaptation screen (screen map: /repositories/[id]/adapt). */
 export const adaptationPaths = {

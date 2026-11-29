@@ -4,7 +4,7 @@
  * Mailpit is shared, so every address is unique and emails are found by recipient.
  */
 import { randomBytes } from 'node:crypto';
-import type { Actor, OrgRole } from '@hub/contracts';
+import type { Actor, OrgRole } from '@playbook/contracts';
 import { closeIdentity, configureIdentity, type Identity } from '../src/identity/auth.js';
 import { acceptInvitation, inviteMember } from '../src/identity/invitations.js';
 import { createOrganization } from '../src/identity/organizations.js';

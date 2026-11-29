@@ -8,15 +8,15 @@
 import { and, desc, eq, ne, sql } from 'drizzle-orm';
 import {
   HASH_PATTERN,
-  HubError,
+  PlaybookError,
   compareReleaseVersions,
   validationError,
   type Entry,
   type Resolution,
   type UpdateDecision,
-} from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
-import type { TypeRegistry } from '@hub/ontology';
+} from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
+import type { TypeRegistry } from '@playbook/ontology';
 import {
   commitMerge,
   copyRelease,
@@ -25,7 +25,7 @@ import {
   readRef,
   readVersion,
   type Version,
-} from '@hub/vcs';
+} from '@playbook/vcs';
 import {
   NEEDS_APPROVAL_AGAIN_FROM,
   automationsAffectedBy,
@@ -77,13 +77,13 @@ function releasesFor(
 ): { current: ForkReleaseRow; target: ForkReleaseRow } {
   if (!view.source) throw sourceAccessRevoked();
   const current = view.releases.find((r) => r.id === view.currentReleaseId);
-  if (!current) throw new HubError('NOT_FOUND');
+  if (!current) throw new PlaybookError('NOT_FOUND');
   const target =
     toReleaseId === undefined
       ? (newerThan(view.releases, current).at(-1) ?? current)
       : view.releases.find((r) => r.id === toReleaseId);
   if (!target)
-    throw new HubError('NOT_FOUND', {
+    throw new PlaybookError('NOT_FOUND', {
       field: '/toReleaseId',
       message: 'We could not find that release of the original.',
     });
@@ -120,7 +120,7 @@ async function readSides(
 function refuseCompanyPrivate(registry: TypeRegistry, theirs: Version): void {
   for (const entry of Object.values(theirs.entries))
     if (isCompanyPrivateEntry(registry, entry as Entry))
-      throw new HubError('VISIBILITY_NOT_ALLOWED', {
+      throw new PlaybookError('VISIBILITY_NOT_ALLOWED', {
         message: 'This release holds company information, so it cannot be copied.',
       });
 }
@@ -262,7 +262,7 @@ export const applyUpdate = defineService<ApplyUpdateInput, ForkResource, Applied
     // One update at a time per fork.
     const row = await lockForkRow(tx, resource.id);
     if (row.status === 'archived')
-      throw new HubError('FORBIDDEN', {
+      throw new PlaybookError('FORBIDDEN', {
         message: 'This repository is archived. Restore it before making changes.',
       });
     const u = schema.forkUpdates;
@@ -273,25 +273,25 @@ export const applyUpdate = defineService<ApplyUpdateInput, ForkResource, Applied
       .limit(1)
       .for('update');
     if (!update)
-      throw new HubError('NOT_FOUND', {
+      throw new PlaybookError('NOT_FOUND', {
         field: '/updateId',
         message: 'We could not find that update.',
       });
     if (update.status !== 'previewed')
-      throw new HubError('CONFLICT_STALE', {
+      throw new PlaybookError('CONFLICT_STALE', {
         message: 'This update has already been applied or replaced. Preview the update again.',
       });
 
     const view = await readSource(tx, resource);
     if (!view.source) throw sourceAccessRevoked();
     if (update.fromReleaseId !== view.currentReleaseId)
-      throw new HubError('CONFLICT_STALE', {
+      throw new PlaybookError('CONFLICT_STALE', {
         message: 'Another update was applied since this one was prepared. Preview it again.',
       });
     const { current, target } = releasesFor(view, update.toReleaseId);
     const main = await readRef(tx, resource.id, 'main');
     if (input.expectedVersionId !== undefined && input.expectedVersionId !== main.commitId)
-      throw new HubError('CONFLICT_STALE');
+      throw new PlaybookError('CONFLICT_STALE');
 
     const registry = await registryFor(tx);
     const sides = await readSides(tx, resource, view.source.id, current, target, main.commitId);

@@ -85,7 +85,7 @@ test('browser test: sign up, create organisation, invite, accept from the email,
   // A signed-out visit to /settings goes to /sign-in, and comes back after signing in.
   await visit(page, '/settings');
   await expect(page).toHaveURL(/\/sign-in\?next=%2Fsettings$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Sign in to The Hub' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Sign in to Playbook' })).toBeVisible();
 
   // Sign up, then create an organisation.
   await page.getByRole('link', { name: 'Create an account' }).click();
@@ -226,7 +226,7 @@ test('browser test: sign-in limits, safe redirects, security headers and sign-up
   await signUp(page, 'Grace Guarded', email);
   await createOrganisation(page, `Guarded ${run}`);
 
-  // A crafted "next" address keeps a signed-in person on the Hub.
+  // A crafted "next" address keeps a signed-in person on Playbook.
   for (const crafted of ['/.//evil.example', '/%2e//evil.example/x']) {
     await visit(page, `/sign-in?next=${encodeURIComponent(crafted)}`);
     await expect(page).toHaveURL(`${baseURL}/`);

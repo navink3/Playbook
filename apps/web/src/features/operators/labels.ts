@@ -3,7 +3,7 @@
  * server components, tested in labels.test.ts. Internal names (actions, statuses, kinds) never
  * reach the screen without passing through one of these.
  */
-import type { AuditEvent, Publisher } from '@hub/core';
+import type { AuditEvent, Publisher } from '@playbook/core';
 
 /** The console's sections, in the order of its tabs. */
 export const SECTIONS = [

@@ -2,7 +2,7 @@
  * Formatting for screen text: British English dates, numbers and quantities.
  * Pure functions, safe on the server and in the browser.
  */
-import type { IndustryList, QuantityValue, UnitsRegistry } from '@hub/contracts';
+import type { IndustryList, QuantityValue, UnitsRegistry } from '@playbook/contracts';
 
 const LOCALE = 'en-GB';
 

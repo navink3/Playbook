@@ -1,7 +1,7 @@
 'use server';
 
 /**
- * Server actions for the repository screens. Each one resolves the actor through @hub/core,
+ * Server actions for the repository screens. Each one resolves the actor through @playbook/core,
  * calls core/repositories services, and returns a FormState or redirects. Every check of what
  * the person may do is made by the services; the screens only decide what to offer.
  */
@@ -11,11 +11,11 @@ import {
   LICENCES,
   VISIBILITIES,
   validationError,
-  type HubErrorShape,
+  type PlaybookErrorShape,
   type Licence,
   type Resolution,
   type Visibility,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 import {
   addShare,
   appDatabase,
@@ -33,8 +33,8 @@ import {
   setVisibility,
   updateRepository,
   type PutDraftEntryOutput,
-} from '@hub/core';
-import { toHubErrorShape } from '../../ui';
+} from '@playbook/core';
+import { toPlaybookErrorShape } from '../../ui';
 import type { FormState } from '../identity/form-state';
 import { requireOrganisation } from '../identity/server';
 import { listFromText } from './labels';
@@ -55,7 +55,7 @@ function checked(form: FormData, name: string): boolean {
 }
 
 function failed(error: unknown): FormState {
-  const shape = toHubErrorShape(error);
+  const shape = toPlaybookErrorShape(error);
   if (shape.code === 'INTERNAL') console.error(error);
   return { error: shape };
 }
@@ -226,7 +226,7 @@ export interface PutEntryInput {
 }
 
 export interface PutEntryResult {
-  error?: HubErrorShape;
+  error?: PlaybookErrorShape;
   entryId?: string;
   change?: PutDraftEntryOutput['change'];
 }
@@ -246,7 +246,7 @@ export async function putEntryAction(input: PutEntryInput): Promise<PutEntryResu
     revalidatePath(repositoryPath(input.repositoryId, `/drafts/${input.draftId}`));
     return { entryId: out.entryId, change: out.change };
   } catch (error) {
-    return { error: toHubErrorShape(error) };
+    return { error: toPlaybookErrorShape(error) };
   }
 }
 

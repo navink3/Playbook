@@ -1,4 +1,4 @@
-/** @hub/connectors: Connector framework and runtime. */
+/** @playbook/connectors: Connector framework and runtime. */
 import { createConnectionServices } from './connections/services.js';
 
 // ------------------------------------------------------------ catalogue
@@ -117,7 +117,7 @@ export {
   /** The audit log action recorded when an OAuth sign-in is renewed, or cannot be. */
   RENEW_SIGN_IN_AUDIT_ACTION,
   type CallToolOptions,
-  type HubConnectorRuntime,
+  type PlaybookConnectorRuntime,
   type SimulatedToolCall,
   type ToolCallResult,
 } from './runtime/runtime.js';
@@ -200,11 +200,11 @@ export {
 // ------------------------------------------------------------ the built-in test app
 export {
   /** A new in-memory test app with its list-records and create-record handlers. */
-  createHubTestApp,
+  createPlaybookTestApp,
   /** The test app the default environment uses. */
-  hubTestApp,
+  playbookTestApp,
   /** Shortest access key the test app accepts. */
   HUB_TEST_MIN_KEY_LENGTH,
-  type HubTestApp,
-  type HubTestRecord,
+  type PlaybookTestApp,
+  type PlaybookTestRecord,
 } from './hub-test/hub-test.js';

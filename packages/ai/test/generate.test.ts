@@ -1,6 +1,6 @@
 /** generateStructured against real PostgreSQL with the scripted provider. */
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import type { Actor, SourceRef } from '@hub/contracts';
+import type { Actor, SourceRef } from '@playbook/contracts';
 import {
   ScriptedProvider,
   SOURCE_RULES,
@@ -8,7 +8,7 @@ import {
   generateStructured,
   type OutputSchema,
 } from '../src/index.js';
-import { createHarness, entry, expectHubError, type Harness } from './fixtures.js';
+import { createHarness, entry, expectPlaybookError, type Harness } from './fixtures.js';
 
 const stepsSchema = {
   type: 'object',
@@ -97,8 +97,11 @@ describe('generateStructured', () => {
     const actor = await h.createMember(orgA, 'editor');
 
     // No provider given: the default is chosen from the environment, as in the product.
-    await expectHubError(generateStructured(h.db, actor, request([ownEntry])), 'AI_NOT_CONNECTED');
-    await expectHubError(
+    await expectPlaybookError(
+      generateStructured(h.db, actor, request([ownEntry])),
+      'AI_NOT_CONNECTED',
+    );
+    await expectPlaybookError(
       generateStructured(h.db, actor, request([ownEntry, ownFile], 'answers.ask')),
       'AI_NOT_CONNECTED',
     );
@@ -141,7 +144,7 @@ describe('generateStructured', () => {
 
     for (const refused of [otherEntry, otherFile, missing]) {
       // The readable source comes first: one unreadable source still fails the whole call.
-      await expectHubError(
+      await expectPlaybookError(
         generateStructured(h.db, actor, request([ownEntry, refused]), { provider }),
         'NOT_FOUND',
       );
@@ -221,7 +224,7 @@ describe('generateStructured', () => {
 
     // Now exactly at the limit (1.5 + 0.5).
     provider.queue('authoring.suggest-steps', { output: goodAnswer });
-    const error = await expectHubError(
+    const error = await expectPlaybookError(
       generateStructured(h.db, owner, request([source]), { provider }),
       'AI_LIMIT_REACHED',
     );
@@ -239,12 +242,12 @@ describe('generateStructured', () => {
 
     // Without its own limit the default applies (AI_DEFAULT_MONTHLY_LIMIT_USD).
     await h.setLimit(orgC, null);
-    await expectHubError(
+    await expectPlaybookError(
       generateStructured(h.db, owner, request([source]), { provider, defaultMonthlyLimitUsd: 1 }),
       'AI_LIMIT_REACHED',
     );
     vi.stubEnv('AI_DEFAULT_MONTHLY_LIMIT_USD', '1.99');
-    await expectHubError(
+    await expectPlaybookError(
       generateStructured(h.db, owner, request([source]), { provider }),
       'AI_LIMIT_REACHED',
     );
@@ -260,7 +263,7 @@ describe('generateStructured', () => {
       .queue('authoring.suggest-steps', { output: wrong, costUsd: 0.02 }, { text: '{"steps": [' })
       .queue('answers.ask', { output: { steps: [] } }, { output: goodAnswer });
 
-    const error = await expectHubError(
+    const error = await expectPlaybookError(
       generateStructured(h.db, actor, request([ownEntry]), { provider }),
       'AI_OUTPUT_INVALID',
     );
@@ -393,7 +396,7 @@ describe('generateStructured', () => {
     // Someone acting in an organisation they do not belong to sees nothing.
     const stranger: Actor = { kind: 'user', id: ownerB.id, orgId: orgA };
     provider.queue('authoring.suggest-steps', { output: goodAnswer });
-    await expectHubError(
+    await expectPlaybookError(
       generateStructured(h.db, stranger, request([ownEntry]), { provider }),
       'NOT_FOUND',
     );
@@ -429,7 +432,7 @@ describe('generateStructured', () => {
     });
     expect(provider.requests[0]!.context).toContain('Published rule');
     for (const refused of [at(draft.id, draftCommit), at(companyPrivate.id, releasedCommit)])
-      await expectHubError(
+      await expectPlaybookError(
         generateStructured(h.db, actor, request([refused]), { provider }),
         'NOT_FOUND',
       );
@@ -443,11 +446,11 @@ describe('generateStructured', () => {
       { refused: true, costUsd: 0.001 },
       { error: new Error('socket closed') },
     );
-    await expectHubError(
+    await expectPlaybookError(
       generateStructured(h.db, actor, request([ownEntry]), { provider }),
       'AI_OUTPUT_INVALID',
     );
-    await expectHubError(
+    await expectPlaybookError(
       generateStructured(h.db, actor, request([ownEntry]), { provider }),
       'INTERNAL',
     );
@@ -462,7 +465,7 @@ describe('generateStructured', () => {
   it('bad input is refused with every problem listed, before anything is read or logged', async () => {
     const actor = await h.createMember(orgA, 'editor');
     const provider = new ScriptedProvider();
-    const error = await expectHubError(
+    const error = await expectPlaybookError(
       generateStructured(
         h.db,
         actor,

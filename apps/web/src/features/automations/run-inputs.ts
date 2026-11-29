@@ -3,7 +3,7 @@
  * run form. Each input is sent as `input:<key>`, with its kind as `kind:<key>` and, for an amount,
  * its unit as `unit:<key>`. Safe for client and server.
  */
-import type { AutomationInput, AutomationSpec, ValueKind } from '@hub/contracts';
+import type { AutomationInput, AutomationSpec, ValueKind } from '@playbook/contracts';
 
 /** The inputs a person is asked for when it runs. */
 export function runTimeInputs(spec: AutomationSpec | undefined): AutomationInput[] {

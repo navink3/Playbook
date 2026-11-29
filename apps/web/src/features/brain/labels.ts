@@ -6,10 +6,10 @@ import {
   STATUS_LABELS,
   type Basis,
   type EntryTypeDefinition,
-  type HubErrorShape,
+  type PlaybookErrorShape,
   type SourceRef,
   type ValidationIssue,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 
 /** The bases a Company Brain fact may rest on, in the order offered, with what each means. */
 export const BRAIN_BASIS_OPTIONS: readonly { value: Basis; label: string; description: string }[] =
@@ -55,7 +55,7 @@ export interface SplitIssues {
  * Sorts the problems checkBrainEntry and putDraftEntry report (/entry/data/..., /provenance/...)
  * into the places the editor shows them.
  */
-export function splitIssues(error: HubErrorShape | null | undefined): SplitIssues {
+export function splitIssues(error: PlaybookErrorShape | null | undefined): SplitIssues {
   const out: SplitIssues = { data: [], basis: [], sources: [], other: [] };
   if (!error) return out;
   const issues =

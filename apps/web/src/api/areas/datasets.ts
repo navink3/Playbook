@@ -2,7 +2,7 @@
  * Documents and datasets (Data) to core/files and core/datasets. Uploads are multipart: the file's
  * bytes and name go to the service, which checks size, type and contents.
  */
-import { validationError } from '@hub/contracts';
+import { validationError } from '@playbook/contracts';
 import {
   createDataset,
   getDataset,
@@ -15,7 +15,7 @@ import {
   readFileContent,
   uploadDatasetVersion,
   uploadFile,
-} from '@hub/core';
+} from '@playbook/core';
 import { operations, type ApiContext, type UploadedFile } from '../types';
 
 function upload(context: ApiContext): UploadedFile {

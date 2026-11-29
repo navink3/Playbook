@@ -6,7 +6,7 @@
  * finding source ids by the titles in its source blocks.
  */
 import { randomUUID } from 'node:crypto';
-import type { ProviderRequest, ProviderResult, AiProvider } from '@hub/ai';
+import type { ProviderRequest, ProviderResult, AiProvider } from '@playbook/ai';
 import { createRelease, forkRepository, updateRepository } from '../src/index.js';
 import {
   freshOrganisation,

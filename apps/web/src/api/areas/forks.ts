@@ -1,6 +1,6 @@
 /** Forks and updates from source to core/forks. */
-import type { ReleaseSummary } from '@hub/core';
-import { applyUpdate, forkRepository, getForkSource, previewUpdate } from '@hub/core';
+import type { ReleaseSummary } from '@playbook/core';
+import { applyUpdate, forkRepository, getForkSource, previewUpdate } from '@playbook/core';
 import { operations } from '../types';
 import { wireRelease, wireRepository, wireVersion } from './convert';
 

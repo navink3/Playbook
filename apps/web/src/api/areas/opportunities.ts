@@ -1,6 +1,6 @@
 /**
  * Opportunities (Opportunities) to core/opportunities: which playbooks fit the company, worked out
- * on request from what the Hub knows about it. Read inside the organisation only: another
+ * on request from what Playbook knows about it. Read inside the organisation only: another
  * organisation's id is NOT_FOUND. listSuggestedLinks is under Adaptation, for a fork.
  */
 import {
@@ -9,7 +9,7 @@ import {
   listSuggestedLinks,
   scanOpportunities,
   type Fit,
-} from '@hub/core';
+} from '@playbook/core';
 import { operations } from '../types';
 import { paged, sameOrganisation } from '../wire';
 

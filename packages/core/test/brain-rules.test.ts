@@ -5,7 +5,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { registerType } from '@hub/ontology';
+import { registerType } from '@playbook/ontology';
 import {
   checkBrainEntry,
   ensureBrain,
@@ -19,7 +19,7 @@ import {
   putBrainEntry,
   saveVersion,
 } from '../src/index.js';
-import { expectHubError } from './fixtures.js';
+import { expectPlaybookError } from './fixtures.js';
 import { createRepositoryHarness, type RepositoryHarness } from './repositories-fixtures.js';
 import {
   freshOrganisation,
@@ -69,15 +69,15 @@ describe('starting the brain', () => {
 
   it('a viewer reads the brain but cannot start or write it', async () => {
     const org = await freshOrganisation(h);
-    await expectHubError(getBrain(h.db, org.viewer), 'NOT_FOUND');
-    await expectHubError(listMissingInformation(h.db, org.viewer), 'NOT_FOUND');
-    await expectHubError(ensureBrain(h.db, org.viewer), 'FORBIDDEN');
+    await expectPlaybookError(getBrain(h.db, org.viewer), 'NOT_FOUND');
+    await expectPlaybookError(listMissingInformation(h.db, org.viewer), 'NOT_FOUND');
+    await expectPlaybookError(ensureBrain(h.db, org.viewer), 'FORBIDDEN');
 
     await writeBrain(h, org.editor, [profile(), role('Buyer'), role('Planner')]);
     const brain = await getBrain(h.db, org.viewer);
     expect(brain.entryCounts).toEqual({ 'hub.company.profile': 1, 'hub.company.role': 2 });
     expect(brain.profileComplete).toBe(true);
-    await expectHubError(
+    await expectPlaybookError(
       putBrainEntry(h.db, org.viewer, {
         entry: role('Viewer role'),
         provenance: { basis: 'assumption', sources: [stated(org.viewer)] },
@@ -99,7 +99,7 @@ describe('starting the brain', () => {
       draftId: put.draftId,
       message: 'Suggested a role',
     });
-    await expectHubError(
+    await expectPlaybookError(
       publishDraft(h.db, agent, { repositoryId: brain.id, draftId: put.draftId }),
       'AGENT_NOT_ALLOWED',
     );
@@ -119,14 +119,14 @@ describe('starting the brain', () => {
     const org = await freshOrganisation(h);
     await writeBrain(h, org.editor, [profile()]);
     const provenance = { basis: 'assumption' as const, sources: [stated(org.editor)] };
-    await expectHubError(
+    await expectPlaybookError(
       putBrainEntry(h.db, org.editor, {
         entry: { typeId: 'hub.principle', data: { name: 'Cash first', statement: 'Why.' } },
         provenance,
       }),
       'TYPE_NOT_ALLOWED_HERE',
     );
-    await expectHubError(
+    await expectPlaybookError(
       putBrainEntry(h.db, org.editor, { entry: profile('Second Ltd'), provenance }),
       'SINGLETON_EXISTS',
     );
@@ -146,7 +146,7 @@ describe('links to company data', () => {
     const foreignConnection = await insertConnection(h, h.outside.id, h.outside.owner.id);
 
     const refused = async (source: Record<string, unknown>, detail: string) => {
-      const error = await expectHubError(
+      const error = await expectPlaybookError(
         putBrainEntry(h.db, org.editor, { entry: metric('Gross margin', source), provenance }),
         'VALIDATION_FAILED',
       );
@@ -198,7 +198,7 @@ describe('links to company data', () => {
       provenance,
     });
     expect(linked.change).toBe('added');
-    await expectHubError(
+    await expectPlaybookError(
       putBrainEntry(h.db, org.editor, {
         entry: metric('Margin field', {
           kind: 'brain-entry',
@@ -216,7 +216,7 @@ describe('links to company data', () => {
     const provenance = { basis: 'verified-fact' as const, sources: [stated(org.editor)] };
     const connectionId = await insertConnection(h, org.id, org.owner.id);
     const foreign = await insertConnection(h, h.outside.id, h.outside.owner.id);
-    const error = await expectHubError(
+    const error = await expectPlaybookError(
       putBrainEntry(h.db, org.editor, {
         entry: system('Ledger', { connectionId: foreign }),
         provenance,
@@ -238,7 +238,7 @@ describe('links to company data', () => {
     const foreignFile = await h.createFile(h.outside.id, h.outside.owner.id);
     const ownFile = await h.createFile(org.id, org.owner.id);
     const datasetId = await insertDataset(h, org.id, org.owner.id, ['margin']);
-    const error = await expectHubError(
+    const error = await expectPlaybookError(
       putBrainEntry(h.db, org.editor, {
         entry: { typeId: 'hub.company.fact', data: { name: 'Margin' } },
         provenance: {
@@ -287,7 +287,7 @@ describe('relationships', () => {
       system('Bank'),
     ]);
     const [financeId, ledgerId, bankId] = written.entryIds as [string, string, string];
-    const self = await expectHubError(
+    const self = await expectPlaybookError(
       putBrainEntry(h.db, org.editor, {
         entry: relationship('Itself', ledgerId, ledgerId),
         provenance,
@@ -323,7 +323,7 @@ describe('relationships', () => {
     });
     expect(second.nextCursor).toBeUndefined();
     expect([...first.items, ...second.items]).toEqual(all.items);
-    await expectHubError(
+    await expectPlaybookError(
       listRelationships(h.db, org.viewer, { cursor: 'not-a-cursor' }),
       'VALIDATION_FAILED',
     );

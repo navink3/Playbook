@@ -1,20 +1,20 @@
 /**
  * Browser tests: adapting a fork of a playbook to the company on screen. People sign up through the
  * screens; the expert's playbook, the company's dataset, its Company Brain fact and its forks are
- * made through the @hub/core services as those people (and, for test 3, the AI proposal, with a
+ * made through the @playbook/core services as those people (and, for test 3, the AI proposal, with a
  * provider for the tests behind a gateway registered in this process). Every link, setting and
  * decision the tests are about is made on screen. The server itself has no AI key.
  */
 import { createRequire } from 'node:module';
 import { randomBytes } from 'node:crypto';
 import { test, type BrowserContext, type Page } from '@playwright/test';
-import type { Actor } from '@hub/contracts';
+import type { Actor } from '@playbook/contracts';
 import {
   createAiGateway,
   type AiProvider,
   type ProviderRequest,
   type ProviderResult,
-} from '@hub/ai';
+} from '@playbook/ai';
 import {
   appDatabase,
   createDataset,
@@ -31,7 +31,7 @@ import {
   putDraftEntry,
   saveVersion,
   setAiGateway,
-} from '@hub/core';
+} from '@playbook/core';
 import { actorOf, expect, signUpWithOrganisation, visit } from './history-fixtures.js';
 
 const run = randomBytes(4).toString('hex');

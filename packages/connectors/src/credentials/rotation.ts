@@ -13,9 +13,9 @@
  * only), and the platform audit row with the final count.
  */
 import { and, isNotNull, ne, sql } from 'drizzle-orm';
-import type { Actor } from '@hub/contracts';
-import { recordAudit } from '@hub/core';
-import { schema, withActor, type Database } from '@hub/db';
+import type { Actor } from '@playbook/contracts';
+import { recordAudit } from '@playbook/core';
+import { schema, withActor, type Database } from '@playbook/db';
 import type { Keyring } from './keyring.js';
 import { reencryptCredentials } from './store.js';
 

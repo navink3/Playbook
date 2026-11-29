@@ -1,19 +1,19 @@
 /**
  * The repository screens, as server components: the list, a new repository, the repository frame
  * and its home (contents by type, drafts, releases and contributors). Route files under app/
- * only render these. Data comes from @hub/core services with the request's actor; anything the
+ * only render these. Data comes from @playbook/core services with the request's actor; anything the
  * actor cannot see is the not-found screen, never "forbidden".
  */
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { BookOpen, FilePen, Tag } from 'lucide-react';
 import {
-  HubError,
+  PlaybookError,
   REPOSITORY_KIND_RULES,
   TERMS,
   type EntryTypeDefinition,
   type IndustryList,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 import {
   appDatabase,
   listContributors,
@@ -24,7 +24,7 @@ import {
   type EntriesAtVersion,
   type EntryView as EntryRecord,
   type RepositoryDetails,
-} from '@hub/core';
+} from '@playbook/core';
 import {
   AuthorLine,
   Badge,
@@ -263,7 +263,8 @@ async function readContents(context: RepositoryContext): Promise<EntriesAtVersio
     });
   } catch (error) {
     // Outside the organisation, a repository with no release has no content to read.
-    if (context.outsider && error instanceof HubError && error.code === 'NOT_FOUND') return null;
+    if (context.outsider && error instanceof PlaybookError && error.code === 'NOT_FOUND')
+      return null;
     throw error;
   }
 }
@@ -391,7 +392,7 @@ export async function RepositoryHomeScreen({
     listDrafts(db, actor, { repositoryId: repository.id }),
     releasesAllowed ? listReleases(db, actor, { repositoryId: repository.id }) : [],
     listContributors(db, actor, { repositoryId: repository.id }).catch((error: unknown) => {
-      if (error instanceof HubError && error.code === 'NOT_FOUND') return [];
+      if (error instanceof PlaybookError && error.code === 'NOT_FOUND') return [];
       throw error;
     }),
     outsider ? Promise.resolve({}) : peopleNames(actor),

@@ -9,7 +9,7 @@ import type {
   InvalidationReason,
   PausedReason,
   RunStatus,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 import type { RunView } from '../runs/index.js';
 
 /** A short view of a run, for an automation's latest test run. */
