@@ -3,7 +3,7 @@
  * the approved version of an active automation only; run history shows every step, input, output
  * and decision. Runs are company-private: outside the organisation every operation is NOT_FOUND.
  */
-import { cancelRun, getRun, listRuns, startRun, type RunView } from '@hub/core';
+import { cancelRun, getRun, listRuns, startRun, type RunView } from '@playbook/core';
 import { operations } from '../types';
 
 /** Run: the version that ran is `specVersionId`. */

@@ -4,7 +4,7 @@ import {
   PRIVATE_TYPE,
   createHarness,
   entry,
-  expectHubError,
+  expectPlaybookError,
   isCompanyPrivate,
   type Harness,
   type Member,
@@ -41,11 +41,14 @@ describe('object store', () => {
       const other = createObjectStore(tx, await openRepository(tx, repoB), { isCompanyPrivate });
       expect(await other.has(entryHash)).toBe(false);
       expect(await other.has(treeHash)).toBe(false);
-      await expectHubError(other.getEntry(entryHash), 'NOT_FOUND');
-      await expectHubError(other.getTree(treeHash), 'NOT_FOUND');
-      await expectHubError(other.getEntries([entryHash]), 'NOT_FOUND');
+      await expectPlaybookError(other.getEntry(entryHash), 'NOT_FOUND');
+      await expectPlaybookError(other.getTree(treeHash), 'NOT_FOUND');
+      await expectPlaybookError(other.getEntries([entryHash]), 'NOT_FOUND');
       // A tree in B cannot point at an entry only A holds.
-      await expectHubError(other.putTree({ entries: { [e.id]: entryHash } }), 'VALIDATION_FAILED');
+      await expectPlaybookError(
+        other.putTree({ entries: { [e.id]: entryHash } }),
+        'VALIDATION_FAILED',
+      );
       // The same content stored in B has the same identity, as its own row.
       expect(await other.putEntry(e)).toBe(entryHash);
       expect(await other.getEntry(entryHash)).toEqual(e);
@@ -82,32 +85,41 @@ describe('object store', () => {
   it('refuses to store an entry without a sharing class callback', async () => {
     await h.as(member, async (tx) => {
       const store = createObjectStore(tx, await openRepository(tx, repoA));
-      await expectHubError(store.putEntry(entry()), 'INTERNAL');
+      await expectPlaybookError(store.putEntry(entry()), 'INTERNAL');
     });
   });
 
   it('refuses malformed entries and trees, listing every issue', async () => {
     await h.as(member, async (tx) => {
       const store = createObjectStore(tx, await openRepository(tx, repoA), { isCompanyPrivate });
-      const error = await expectHubError(
+      const error = await expectPlaybookError(
         store.putEntry({ id: '', typeId: '', typeVersion: 1.5, data: { a: 'x\u0000y' } }),
         'VALIDATION_FAILED',
       );
       expect(error.details?.issues?.map((i) => i.field).sort()).toEqual(
         ['/data/a', '/id', '/typeId', '/typeVersion'].sort(),
       );
-      await expectHubError(store.putTree({ entries: { x: 'not-a-hash' } }), 'VALIDATION_FAILED');
+      await expectPlaybookError(
+        store.putTree({ entries: { x: 'not-a-hash' } }),
+        'VALIDATION_FAILED',
+      );
       const e = entry();
       const hash = await store.putEntry(e);
       // A tree must name each entry by its own id.
-      await expectHubError(store.putTree({ entries: { 'another-id': hash } }), 'VALIDATION_FAILED');
+      await expectPlaybookError(
+        store.putTree({ entries: { 'another-id': hash } }),
+        'VALIDATION_FAILED',
+      );
       expect(await store.putTree({ entries: {} })).toBe(hashTree({ entries: {} }));
     });
   });
 
   it('opening a repository that does not exist is NOT_FOUND', async () => {
     await h.as(member, async (tx) => {
-      await expectHubError(openRepository(tx, '00000000-0000-0000-0000-000000000000'), 'NOT_FOUND');
+      await expectPlaybookError(
+        openRepository(tx, '00000000-0000-0000-0000-000000000000'),
+        'NOT_FOUND',
+      );
     });
   });
 });

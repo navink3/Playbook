@@ -7,7 +7,11 @@
  * again by the connector code when the settings are read, from a list holding only connector
  * settings.
  */
-import { TEST_CONNECTOR_ID, type ConnectorDefinition, type ValidationIssue } from '@hub/contracts';
+import {
+  TEST_CONNECTOR_ID,
+  type ConnectorDefinition,
+  type ValidationIssue,
+} from '@playbook/contracts';
 
 /** The form of every connector setting: CONNECTOR_<APP_ID>_CLIENT_ID or _CLIENT_SECRET. */
 export const CONNECTOR_SETTING_PATTERN = /^CONNECTOR_[A-Z][A-Z0-9_]*_CLIENT_(?:ID|SECRET)$/;
@@ -76,5 +80,5 @@ export function connectorSettingsFrom(
   return Object.freeze(settings);
 }
 
-/** The built-in test app comes with the Hub; it is never published from the operator console. */
+/** The built-in test app comes with Playbook; it is never published from the operator console. */
 export const UNPUBLISHABLE_CONNECTOR_IDS: readonly string[] = [TEST_CONNECTOR_ID];

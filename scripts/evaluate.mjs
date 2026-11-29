@@ -7,8 +7,8 @@
 // The material folder (nothing is generated; every input is the owner's own):
 //
 //   authoring/                 documents an expert wrote about how they work (.pdf .docx .txt .md)
-//   adaptation/playbook.zip    a playbook exported from the Hub (Export on the repository screen)
-//   adaptation/company-brain.zip   optional: a company's Company Brain exported from the Hub
+//   adaptation/playbook.zip    a playbook exported from Playbook (Export on the repository screen)
+//   adaptation/company-brain.zip   optional: a company's Company Brain exported from Playbook
 //   adaptation/instructions.txt    optional: what the company asks the AI to focus on
 //   generation/requests.txt    optional: automations described in plain language, separated by a
 //                              line with three dashes (---)
@@ -69,7 +69,7 @@ const generation = has('generation/requests.txt') || adaptation;
 if (!authoring && !adaptation && !generation)
   fail(`${material} holds no material the evaluation can use.
 
-Put an expert's documents in authoring/, a playbook exported from the Hub in
+Put an expert's documents in authoring/, a playbook exported from Playbook in
 adaptation/playbook.zip, or automation requests in generation/requests.txt.`);
 
 console.log(`Evaluating with the real AI model:

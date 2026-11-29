@@ -2,12 +2,12 @@
 
 /**
  * Server actions for the AI tools and access screen. Each resolves the person and organisation
- * through @hub/core, calls one core/tokens service and returns what the form shows.
+ * through @playbook/core, calls one core/tokens service and returns what the form shows.
  */
 import { revalidatePath } from 'next/cache';
-import { TOKEN_SCOPES, type TokenScope } from '@hub/contracts';
-import { appDatabase, createAgent, createToken, disableAgent, revokeToken } from '@hub/core';
-import { toHubErrorShape } from '../../ui';
+import { TOKEN_SCOPES, type TokenScope } from '@playbook/contracts';
+import { appDatabase, createAgent, createToken, disableAgent, revokeToken } from '@playbook/core';
+import { toPlaybookErrorShape } from '../../ui';
 import type { FormState } from '../identity/form-state';
 import { requireOrganisation } from '../identity/server';
 
@@ -25,7 +25,7 @@ function text(form: FormData, name: string): string {
 }
 
 function failed(error: unknown): FormState {
-  const shape = toHubErrorShape(error);
+  const shape = toPlaybookErrorShape(error);
   if (shape.code === 'INTERNAL') console.error(error);
   return { error: shape };
 }

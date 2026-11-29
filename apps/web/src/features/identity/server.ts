@@ -1,10 +1,10 @@
 /**
  * Who is asking, for server components and server actions. Every screen resolves the person and
- * actor through @hub/core (getSignedInPerson, actorFor), never the database.
+ * actor through @playbook/core (getSignedInPerson, actorFor), never the database.
  */
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import type { Actor } from '@hub/contracts';
+import type { Actor } from '@playbook/contracts';
 import {
   actorFor,
   appDatabase,
@@ -13,7 +13,7 @@ import {
   switchOrganization,
   type MyOrganisation,
   type SignedInPerson,
-} from '@hub/core';
+} from '@playbook/core';
 
 /** The signed-in person on this request, or null. */
 export async function currentPerson(): Promise<SignedInPerson | null> {

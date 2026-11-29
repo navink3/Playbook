@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 
 /**
- * Shown when the shell itself fails (the root layout), so nothing of the Hub's own design is
+ * Shown when the shell itself fails (the root layout), so nothing of Playbook's own design is
  * available: a whole document with its own plain styles. The wording matches the INTERNAL message
  * in the contracts; the contracts are not imported here, to keep this page free of anything that
  * could fail with the rest.
@@ -25,7 +25,7 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
       >
         <main style={{ maxWidth: '32rem', margin: '0 auto', padding: '6rem 1.5rem' }}>
           <h1 style={{ fontSize: '1.5rem', fontWeight: 600, margin: '0 0 0.75rem' }}>
-            The Hub could not be shown
+            Playbook could not be shown
           </h1>
           <p style={{ fontSize: '1rem', lineHeight: 1.6, margin: '0 0 1.5rem', color: '#334155' }}>
             Something went wrong on our side. Nothing was changed. Try again; if it keeps happening,

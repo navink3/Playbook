@@ -1,12 +1,12 @@
 /**
  * What the capture screens need on the server: the repository (through the repository frame's
  * context), whether the person may capture into it, and the interview they are looking at.
- * Everything goes through @hub/core.
+ * Everything goes through @playbook/core.
  */
 import { cache } from 'react';
 import { notFound } from 'next/navigation';
-import { HubError } from '@hub/contracts';
-import { appDatabase, getCaptureSession, isAuthoringAiConnected } from '@hub/core';
+import { PlaybookError } from '@playbook/contracts';
+import { appDatabase, getCaptureSession, isAuthoringAiConnected } from '@playbook/core';
 import { roleAllows } from '../repository/labels';
 import {
   orNotFound,
@@ -60,7 +60,7 @@ export const aiConnected = cache(async (): Promise<boolean> => {
   try {
     return await isAuthoringAiConnected();
   } catch (error) {
-    if (!(error instanceof HubError)) console.error(error);
+    if (!(error instanceof PlaybookError)) console.error(error);
     return false;
   }
 });

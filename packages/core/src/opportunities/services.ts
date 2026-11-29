@@ -5,9 +5,9 @@
  * matching is rule-based and needs no AI; explainOpportunity asks AI for a short reason, each
  * statement citing its sources.
  */
-import { HubError, type Actor, type SourceRef } from '@hub/contracts';
+import { PlaybookError, type Actor, type SourceRef } from '@playbook/contracts';
 import { and, eq } from 'drizzle-orm';
-import { schema, type Database, type Transaction } from '@hub/db';
+import { schema, type Database, type Transaction } from '@playbook/db';
 import { buildAdaptation } from '../adaptation/services.js';
 import {
   loadAdaptationFork,
@@ -37,7 +37,7 @@ import type {
   SuggestedLink,
 } from './model.js';
 import { FITS } from './model.js';
-import { readVersion } from '@hub/vcs';
+import { readVersion } from '@playbook/vcs';
 import { stateOf } from '../repositories/entries.js';
 
 /** The entry types that say what a playbook is about, given to AI beside what it needs. */
@@ -66,7 +66,7 @@ async function assertBrainOpenToOutsideTools(tx: Transaction, actor: Actor): Pro
     .from(r)
     .where(and(eq(r.orgId, actor.orgId), eq(r.kind, 'brain')))
     .limit(1);
-  if (brain && !brain.allowed) throw new HubError('EXPORT_DISABLED');
+  if (brain && !brain.allowed) throw new PlaybookError('EXPORT_DISABLED');
 }
 
 async function opportunitiesFor(
@@ -167,7 +167,7 @@ export const getOpportunity = defineService<GetOpportunityInput, OrganisationRes
     act: async ({ tx, actor, input }) => {
       const { opportunities } = await opportunitiesFor(tx, actor, { only: input.repositoryId });
       const found = opportunities[0];
-      if (!found) throw new HubError('NOT_FOUND');
+      if (!found) throw new PlaybookError('NOT_FOUND');
       return found;
     },
     auditDetails: (out) => ({ repositoryId: out.repository.id, fit: out.fit }),
@@ -280,7 +280,7 @@ const prepareExplanation = defineService<
       only: input.repositoryId,
     });
     const opportunity = opportunities[0];
-    if (!opportunity) throw new HubError('NOT_FOUND');
+    if (!opportunity) throw new PlaybookError('NOT_FOUND');
     const commitId = commits.get(opportunity.repository.id)!;
     const brain = await readBrain(tx, actor);
     const sources: SourceRef[] = [
@@ -383,7 +383,7 @@ export async function explainOpportunity(
 ): Promise<OpportunityExplanation> {
   const { opportunity, sources, task } = await prepareExplanation(db, actor, input, options);
   if (sources.length === 0)
-    throw new HubError('VALIDATION_FAILED', {
+    throw new PlaybookError('VALIDATION_FAILED', {
       message: 'This playbook has nothing in its release to explain.',
     });
   const result = await aiGateway().generateStructured<ModelAnswer>(

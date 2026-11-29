@@ -3,8 +3,8 @@
  * through the full history. When there are several (a criss-cross history), they are merged first
  * into a virtual base, in which anything they conflict on is left absent.
  */
-import type { EntryObject, TreeObject } from '@hub/contracts';
-import type { Transaction } from '@hub/db';
+import type { EntryObject, TreeObject } from '@playbook/contracts';
+import type { Transaction } from '@playbook/db';
 import { listHistory, readVersion } from '../history/history.js';
 import { entryObjectsOf } from '../diff/values.js';
 import { agreedState, mergeTrees } from './merge-trees.js';

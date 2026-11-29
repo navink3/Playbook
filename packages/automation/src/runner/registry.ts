@@ -3,7 +3,12 @@
  * packages/automation/src/steps and are registered by the worker; tests register their own.
  * Approval steps are not run by an executor: the runner pauses the run itself.
  */
-import { STEP_KINDS, type AnyStepExecutor, type StepExecutor, type StepKind } from '@hub/contracts';
+import {
+  STEP_KINDS,
+  type AnyStepExecutor,
+  type StepExecutor,
+  type StepKind,
+} from '@playbook/contracts';
 
 /** A step executor of any one kind: AnyStepExecutor (1.1.0). */
 export type { AnyStepExecutor };

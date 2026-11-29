@@ -4,7 +4,7 @@
  * the same month-to-date figure and all went through.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { SourceRef } from '@hub/contracts';
+import type { SourceRef } from '@playbook/contracts';
 import { ScriptedProvider, generateStructured, worstCaseCostUsd } from '../src/index.js';
 import { createHarness, entry, type Harness } from './fixtures.js';
 
@@ -82,7 +82,7 @@ describe('the monthly limit holds for calls started together', () => {
   });
 
   it('reserves the most a call can cost', () => {
-    // Claude Sonnet 5.5 at 2 and 10 dollars per million tokens, 32,000 output tokens, two attempts.
+    // A model at 2 and 10 dollars per million tokens, 32,000 output tokens, two attempts.
     expect(worstCaseCostUsd('standard', 3_000, 2)).toBeCloseTo(
       (2 * (1_000 * 2 + 32_000 * 10)) / 1e6,
     );

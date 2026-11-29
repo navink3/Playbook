@@ -5,7 +5,7 @@
  * ever, with nothing logged.
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { RUN_ABANDONED_MESSAGE, getRun, listPendingApprovals, startRun } from '@hub/core';
+import { RUN_ABANDONED_MESSAGE, getRun, listPendingApprovals, startRun } from '@playbook/core';
 import { automationJobHandlers, createRunner, type Runner } from '../src/index.js';
 import {
   approval,

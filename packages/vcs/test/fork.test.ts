@@ -1,4 +1,4 @@
-import type { Commit, Entry } from '@hub/contracts';
+import type { Commit, Entry } from '@playbook/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   copyRelease,
@@ -17,7 +17,7 @@ import {
   createHarness,
   draftName,
   entry,
-  expectHubError,
+  expectPlaybookError,
   isCompanyPrivate,
   provenanceFor,
   type Harness,
@@ -157,7 +157,7 @@ describe('copyRelease and forks', () => {
     });
     await h.markReleased(sourceId, withPrivate.id);
 
-    await expectHubError(
+    await expectPlaybookError(
       h.as(author, async (tx) =>
         copyRelease(
           tx,
@@ -168,7 +168,7 @@ describe('copyRelease and forks', () => {
       ),
       'VISIBILITY_NOT_ALLOWED',
     );
-    await expectHubError(
+    await expectPlaybookError(
       h.as(author, async (tx) =>
         copyRelease(
           tx,
@@ -179,7 +179,7 @@ describe('copyRelease and forks', () => {
       ),
       'NOT_FOUND',
     );
-    await expectHubError(
+    await expectPlaybookError(
       h.as(author, async (tx) => {
         const scope = await openRepository(tx, sourceId);
         return copyRelease(tx, scope, scope, withPrivate.id);

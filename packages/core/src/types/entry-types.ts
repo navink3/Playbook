@@ -10,15 +10,15 @@
  * withActor. The industry list is listIndustries in core/industry.
  */
 import {
-  HubError,
+  PlaybookError,
   PATTERNS,
   REPOSITORY_KINDS,
   type Actor,
   type EntryTypeDefinition,
   type RepositoryKind,
   type UnitsRegistry,
-} from '@hub/contracts';
-import { withActor, type Database } from '@hub/db';
+} from '@playbook/contracts';
+import { withActor, type Database } from '@playbook/db';
 import { registryFor } from '../repositories/registry.js';
 import { inputSchema } from '../service/index.js';
 
@@ -93,7 +93,7 @@ export async function getEntryType(
         ? registry.latestType(input.typeId)
         : registry.getType({ id: input.typeId, version: input.version });
     if (!found)
-      throw new HubError('NOT_FOUND', {
+      throw new PlaybookError('NOT_FOUND', {
         details: {
           typeId: input.typeId,
           ...(input.version !== undefined ? { version: input.version } : {}),

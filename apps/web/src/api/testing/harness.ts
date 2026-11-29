@@ -10,8 +10,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomBytes, randomUUID } from 'node:crypto';
 import pg from 'pg';
-import type { Actor, OrgRole, TokenScope } from '@hub/contracts';
-import { seedCatalogue } from '@hub/connectors';
+import type { Actor, OrgRole, TokenScope } from '@playbook/contracts';
+import { seedCatalogue } from '@playbook/connectors';
 import {
   closeIdentity,
   configureFileStorage,
@@ -21,10 +21,10 @@ import {
   createToken,
   resetApiRateLimits,
   type Identity,
-} from '@hub/core';
-import { createDatabase, type Database } from '@hub/db';
-import { createTestDatabase, type TestDatabase } from '@hub/db/testing';
-import { seedPlatformData } from '@hub/ontology';
+} from '@playbook/core';
+import { createDatabase, type Database } from '@playbook/db';
+import { createTestDatabase, type TestDatabase } from '@playbook/db/testing';
+import { seedPlatformData } from '@playbook/ontology';
 import { handleApiRequest } from '../handler';
 import type { ApiDatabase } from '../types';
 

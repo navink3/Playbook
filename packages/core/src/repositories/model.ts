@@ -13,8 +13,8 @@ import {
   type Repository,
   type ResolvedSource,
   type ReviewPolicy,
-} from '@hub/contracts';
-import type { schema } from '@hub/db';
+} from '@playbook/contracts';
+import type { schema } from '@playbook/db';
 
 export type RepositoryRow = typeof schema.repositories.$inferSelect;
 export type ReleaseRow = typeof schema.releases.$inferSelect;

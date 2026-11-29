@@ -16,7 +16,7 @@ import {
   setParameterValue,
   unlinkRequirement,
   type ProposeCustomisationsOutput,
-} from '@hub/core';
+} from '@playbook/core';
 import { operations } from '../types';
 
 /** ChangeRequest, with the customisations it holds, each with its basis and sources. */

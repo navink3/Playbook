@@ -5,7 +5,7 @@
  * top of that document: `inputs.revenue`, `steps.total.output`, `item.amount`.
  */
 import jsonata from 'jsonata';
-import { findBannedTerms, LIMITS, type IssueCode } from '@hub/contracts';
+import { findBannedTerms, LIMITS, type IssueCode } from '@playbook/contracts';
 import { JSONATA_FUNCTIONS, REFUSED_NAMES, ALLOWED_FUNCTIONS } from './limits.js';
 
 /** Why a formula was refused. */

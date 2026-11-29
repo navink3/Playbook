@@ -2,7 +2,7 @@
  * Helpers shared by compare and merge: looking entry objects up by identity, comparing field values
  * as whole values (MERGE_RULES field-granularity) and top-level field paths.
  */
-import { HubError, type EntryObject, type TreeObject } from '@hub/contracts';
+import { PlaybookError, type EntryObject, type TreeObject } from '@playbook/contracts';
 import { canonicalize } from '../hashing/index.js';
 import { pointerSegment } from '../objects/issues.js';
 
@@ -34,7 +34,7 @@ export function lookUpEntry(entries: EntryObjects, hash: string): EntryObject {
         ? (entries as Readonly<Record<string, EntryObject>>)[hash]
         : undefined;
   if (!entry)
-    throw new HubError('INTERNAL', {
+    throw new PlaybookError('INTERNAL', {
       details: { reason: 'An entry named by a tree was not supplied.', hash },
     });
   return entry;

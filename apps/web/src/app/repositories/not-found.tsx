@@ -1,4 +1,4 @@
-import { ERROR_CODES } from '@hub/contracts';
+import { ERROR_CODES } from '@playbook/contracts';
 import { ButtonLink, EmptyState } from '../../ui';
 
 /** Anything in a repository the person cannot see, or that does not exist. */

@@ -8,8 +8,8 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { copyAllAuditRows, createLocalFileStorage } from '@hub/core';
-import { createTestDatabase, type TestDatabase } from '@hub/db/testing';
+import { copyAllAuditRows, createLocalFileStorage } from '@playbook/core';
+import { createTestDatabase, type TestDatabase } from '@playbook/db/testing';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 let db: TestDatabase;

@@ -3,7 +3,7 @@
  * resolved for the reader. Real PostgreSQL as hub_app.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { INACCESSIBLE_SOURCE_LABEL } from '@hub/contracts';
+import { INACCESSIBLE_SOURCE_LABEL } from '@playbook/contracts';
 import { createRelease, getEntry, getRelease, listEntries, setVisibility } from '../src/index.js';
 import {
   createRepositoryHarness,

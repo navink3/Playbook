@@ -2,10 +2,10 @@
 
 /**
  * Server actions for the Reviews screen. Each resolves the actor through the identity feature and
- * calls one @hub/core service, which authorises, validates and audits.
+ * calls one @playbook/core service, which authorises, validates and audits.
  */
 import { revalidatePath } from 'next/cache';
-import { validationError } from '@hub/contracts';
+import { validationError } from '@playbook/contracts';
 import {
   appDatabase,
   deleteMyReview,
@@ -14,8 +14,8 @@ import {
   replyToReview,
   saveMyReview,
   showReview,
-} from '@hub/core';
-import { toHubErrorShape } from '../../ui';
+} from '@playbook/core';
+import { toPlaybookErrorShape } from '../../ui';
 import type { FormState } from '../identity/form-state';
 import { requireOrganisation } from '../identity/server';
 import { reviewsPath } from './labels';
@@ -26,7 +26,7 @@ function text(form: FormData, name: string): string {
 }
 
 function failed(error: unknown): FormState {
-  const shape = toHubErrorShape(error);
+  const shape = toPlaybookErrorShape(error);
   if (shape.code === 'INTERNAL') console.error(error);
   return { error: shape };
 }

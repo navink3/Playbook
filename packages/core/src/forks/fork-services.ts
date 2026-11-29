@@ -6,13 +6,13 @@
  */
 import { and, eq } from 'drizzle-orm';
 import {
-  HubError,
+  PlaybookError,
   REPOSITORY_KIND_RULES,
   compareReleaseVersions,
   type Actor,
-} from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
-import { copyRelease, createRef, openRepository } from '@hub/vcs';
+} from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
+import { copyRelease, createRef, openRepository } from '@playbook/vcs';
 import { recordCommitProvenance } from '../provenance/index.js';
 import {
   chooseSlug,
@@ -46,7 +46,7 @@ const SLUG_PATTERN = '^[a-z0-9][a-z0-9-]{1,62}$';
 export function personOf(actor: Actor): string {
   const person = actor.kind === 'agent' ? actor.onBehalfOf : actor.id;
   if (actor.kind === 'system' || !person)
-    throw new HubError('FORBIDDEN', {
+    throw new PlaybookError('FORBIDDEN', {
       message: 'Only a person, or an agent for a person, can do this.',
     });
   return person;
@@ -96,7 +96,7 @@ export const forkRepository = defineService<
   act: async ({ tx, actor, input, resource }) => {
     const source = resource.row;
     if (!REPOSITORY_KIND_RULES[source.kind].forkable)
-      throw new HubError('FORBIDDEN', {
+      throw new PlaybookError('FORBIDDEN', {
         message:
           source.kind === 'industry'
             ? 'Industry packs are used by reference, so they cannot be forked.'
@@ -104,12 +104,12 @@ export const forkRepository = defineService<
       });
     const release = (await readReleases(tx, source.id)).find((r) => r.id === input.releaseId);
     if (!release)
-      throw new HubError('NOT_FOUND', {
+      throw new PlaybookError('NOT_FOUND', {
         field: '/releaseId',
         message: 'We could not find that release.',
       });
     if (input.acceptLicence !== true)
-      throw new HubError('LICENCE_NOT_ACCEPTED', { field: '/acceptLicence' });
+      throw new PlaybookError('LICENCE_NOT_ACCEPTED', { field: '/acceptLicence' });
 
     const person = personOf(actor);
     const name = input.name ?? source.name;

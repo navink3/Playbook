@@ -7,7 +7,7 @@ import { existsSync } from 'node:fs';
 import { mkdir, readdir, readFile, symlink, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { Actor } from '@hub/contracts';
+import type { Actor } from '@playbook/contracts';
 import {
   MAX_DOCUMENT_BYTES,
   MAX_SPREADSHEET_BYTES,
@@ -24,7 +24,7 @@ import {
   uploadFile,
   type FileStorage,
 } from '../src/index.js';
-import { createHarness, expectHubError, type Harness } from './fixtures.js';
+import { createHarness, expectPlaybookError, type Harness } from './fixtures.js';
 import {
   ELF_EXECUTABLE,
   EXECUTABLE,
@@ -133,28 +133,28 @@ describe('storage', () => {
       'nul\u0000',
     ];
     for (const key of keys) {
-      await expectHubError(storage.put(key, bytesOf('x')), 'VALIDATION_FAILED');
-      await expectHubError(storage.get(key), 'VALIDATION_FAILED');
-      await expectHubError(storage.delete(key), 'VALIDATION_FAILED');
+      await expectPlaybookError(storage.put(key, bytesOf('x')), 'VALIDATION_FAILED');
+      await expectPlaybookError(storage.get(key), 'VALIDATION_FAILED');
+      await expectPlaybookError(storage.delete(key), 'VALIDATION_FAILED');
     }
     expect(await readFile(join(outside, 'secret.txt'), 'utf8')).toBe('not for you');
 
     // A symbolic link inside the root cannot lead out of it, as a folder or as the file itself.
     await symlink(outside, join(root, 'escape-folder'));
     await symlink(join(outside, 'secret.txt'), join(root, 'escape-file'));
-    await expectHubError(storage.put('escape-folder/new', bytesOf('x')), 'VALIDATION_FAILED');
-    await expectHubError(storage.get('escape-folder/secret'), 'VALIDATION_FAILED');
-    await expectHubError(storage.get('escape-file'), 'VALIDATION_FAILED');
-    await expectHubError(storage.put('escape-file', bytesOf('overwritten')), 'CONFLICT_STALE');
+    await expectPlaybookError(storage.put('escape-folder/new', bytesOf('x')), 'VALIDATION_FAILED');
+    await expectPlaybookError(storage.get('escape-folder/secret'), 'VALIDATION_FAILED');
+    await expectPlaybookError(storage.get('escape-file'), 'VALIDATION_FAILED');
+    await expectPlaybookError(storage.put('escape-file', bytesOf('overwritten')), 'CONFLICT_STALE');
     expect(await readdir(outside)).toEqual(['secret.txt']);
     expect(await readFile(join(outside, 'secret.txt'), 'utf8')).toBe('not for you');
 
     // A good key round-trips, and an existing key is never overwritten.
     await storage.put('reports/2026', bytesOf('first'));
-    await expectHubError(storage.put('reports/2026', bytesOf('second')), 'CONFLICT_STALE');
+    await expectPlaybookError(storage.put('reports/2026', bytesOf('second')), 'CONFLICT_STALE');
     expect(Buffer.from(await storage.get('reports/2026')).toString()).toBe('first');
     await storage.delete('reports/2026');
-    await expectHubError(storage.get('reports/2026'), 'NOT_FOUND');
+    await expectPlaybookError(storage.get('reports/2026'), 'NOT_FOUND');
   });
 });
 
@@ -163,7 +163,7 @@ describe('upload checks', () => {
     const before = (await storedFiles(orgA)).length;
     const onDiskBefore = (await filesOnDisk()).length;
 
-    const tooBig = await expectHubError(
+    const tooBig = await expectPlaybookError(
       uploadFile(h.db, editorA, {
         fileName: 'board-pack.pdf',
         bytes: new Uint8Array(MAX_DOCUMENT_BYTES + 1),
@@ -173,7 +173,7 @@ describe('upload checks', () => {
     expect(tooBig.message).toMatch(/too large.*25 MB/);
     expect(tooBig.details).toMatchObject({ maxBytes: MAX_DOCUMENT_BYTES });
 
-    const sheetTooBig = await expectHubError(
+    const sheetTooBig = await expectPlaybookError(
       createDataset(h.db, editorA, {
         fileName: 'sales.csv',
         bytes: new Uint8Array(MAX_SPREADSHEET_BYTES + 1).fill(0x31),
@@ -182,7 +182,7 @@ describe('upload checks', () => {
     );
     expect(sheetTooBig.message).toMatch(/10 MB/);
 
-    const tooManyRows = await expectHubError(
+    const tooManyRows = await expectPlaybookError(
       createDataset(h.db, editorA, {
         fileName: 'orders.csv',
         bytes: bytesOf(`count\n${'1\n'.repeat(MAX_DATASET_ROWS + 1)}`),
@@ -191,20 +191,20 @@ describe('upload checks', () => {
     );
     expect(tooManyRows.message).toMatch(/100,000 rows/);
 
-    const wrongExtension = await expectHubError(
+    const wrongExtension = await expectPlaybookError(
       uploadFile(h.db, editorA, { fileName: 'setup.exe', bytes: EXECUTABLE }),
       'FILE_TYPE_NOT_ALLOWED',
     );
     expect(wrongExtension.message).toMatch(/PDF, Word \(\.docx\), plain text/);
-    await expectHubError(
+    await expectPlaybookError(
       uploadFile(h.db, editorA, { fileName: 'no-extension', bytes: bytesOf('hello') }),
       'FILE_TYPE_NOT_ALLOWED',
     );
-    await expectHubError(
+    await expectPlaybookError(
       uploadFile(h.db, editorA, { fileName: 'sales.csv', bytes: bytesOf('a,b\n1,2') }),
       'FILE_TYPE_NOT_ALLOWED',
     );
-    await expectHubError(
+    await expectPlaybookError(
       createDataset(h.db, editorA, { fileName: 'notes.txt', bytes: bytesOf('a,b\n1,2') }),
       'FILE_TYPE_NOT_ALLOWED',
     );
@@ -218,24 +218,24 @@ describe('upload checks', () => {
       ['script.txt', bytesOf('#!/bin/sh\nrm -rf /\n')],
     ];
     for (const [fileName, bytes] of renamed) {
-      const error = await expectHubError(
+      const error = await expectPlaybookError(
         uploadFile(h.db, editorA, { fileName, bytes }),
         'FILE_TYPE_NOT_ALLOWED',
       );
       expect(error.message).toMatch(/not a (valid PDF|valid Word file|text file)/);
     }
     for (const fileName of ['sales.csv', 'sales.xlsx'])
-      await expectHubError(
+      await expectPlaybookError(
         createDataset(h.db, editorA, { fileName, bytes: EXECUTABLE }),
         'FILE_TYPE_NOT_ALLOWED',
       );
 
     // A Word file must really be one; macro-enabled files are refused.
-    await expectHubError(
+    await expectPlaybookError(
       uploadFile(h.db, editorA, { fileName: 'policy.docx', bytes: makeXlsx([['a']]) }),
       'FILE_TYPE_NOT_ALLOWED',
     );
-    const macros = await expectHubError(
+    const macros = await expectPlaybookError(
       uploadFile(h.db, editorA, {
         fileName: 'policy.docx',
         bytes: makeDocx(['Hello'], { 'word/vbaProject.bin': new Uint8Array([1, 2, 3]) }),
@@ -243,7 +243,7 @@ describe('upload checks', () => {
       'FILE_TYPE_NOT_ALLOWED',
     );
     expect(macros.message).toMatch(/macros/);
-    await expectHubError(
+    await expectPlaybookError(
       uploadFile(h.db, editorA, { fileName: 'empty.txt', bytes: new Uint8Array() }),
       'VALIDATION_FAILED',
     );
@@ -260,12 +260,12 @@ describe('upload checks', () => {
 
   it('refuses uploads from viewers and into other organisations, and records agents for their person', async () => {
     const viewer = await h.createMember(orgA, 'viewer');
-    await expectHubError(
+    await expectPlaybookError(
       uploadFile(h.db, viewer, { fileName: 'notes.txt', bytes: bytesOf('Hi') }),
       'FORBIDDEN',
     );
     const orgB = await h.createOrganisation({ name: 'Bravo' });
-    await expectHubError(
+    await expectPlaybookError(
       uploadFile(h.db, editorA, { orgId: orgB, fileName: 'notes.txt', bytes: bytesOf('Hi') }),
       'NOT_FOUND',
     );
@@ -276,7 +276,7 @@ describe('upload checks', () => {
     expect(file.mediaType).toBe('text/markdown');
     const [audit] = await h.auditRows({ action: 'file.upload', actorId: agentId });
     expect(audit).toMatchObject({ result: 'allowed', on_behalf_of: editorA.id });
-    await expectHubError(
+    await expectPlaybookError(
       uploadFile(h.db, editorA, {
         fileName: 'notes.txt',
         bytes: bytesOf('Hi'),
@@ -284,7 +284,10 @@ describe('upload checks', () => {
       }),
       'VALIDATION_FAILED',
     );
-    await expectHubError(uploadFile(h.db, editorA, { fileName: 'x.txt' }), 'VALIDATION_FAILED');
+    await expectPlaybookError(
+      uploadFile(h.db, editorA, { fileName: 'x.txt' }),
+      'VALIDATION_FAILED',
+    );
   });
 });
 
@@ -341,7 +344,7 @@ describe('text extraction', () => {
     const feesAt = TEXT_FILE_TEXT.indexOf(fees);
     expect(await excerpt(text.id, { start: feesAt, end: feesAt + fees.length })).toBe(fees);
 
-    await expectHubError(
+    await expectPlaybookError(
       readFileExcerpt(h.db, editorA, { fileId: pdf.id, location: { page: 3 } }),
       'VALIDATION_FAILED',
     );
@@ -414,9 +417,9 @@ describe('listing documents', () => {
     expect(second.items.map((f) => f.id)).toEqual([uploaded[1]]);
     expect(second).not.toHaveProperty('nextCursor');
 
-    await expectHubError(listFiles(h.db, editorA, { orgId: org }), 'NOT_FOUND');
+    await expectPlaybookError(listFiles(h.db, editorA, { orgId: org }), 'NOT_FOUND');
     expect((await listFiles(h.db, editorA, {})).items.map((f) => f.orgId)).not.toContain(org);
-    await expectHubError(listFiles(h.db, viewer, { cursor: 'nonsense' }), 'VALIDATION_FAILED');
+    await expectPlaybookError(listFiles(h.db, viewer, { cursor: 'nonsense' }), 'VALIDATION_FAILED');
     const [audit] = await h.auditRows({ action: 'file.view', actorId: viewer.id });
     expect(audit).toMatchObject({ result: 'allowed' });
   });

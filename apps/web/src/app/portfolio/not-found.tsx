@@ -1,4 +1,4 @@
-import { ERROR_CODES } from '@hub/contracts';
+import { ERROR_CODES } from '@playbook/contracts';
 import { ButtonLink, EmptyState } from '../../ui';
 
 /** A portfolio the organisation does not run or belong to, or one that does not exist. */

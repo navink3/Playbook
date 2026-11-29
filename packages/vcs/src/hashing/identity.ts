@@ -9,7 +9,7 @@ import {
   type CommitBody,
   type EntryObject,
   type TreeObject,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 import { canonicalize } from './canonical-json.js';
 
 export type HashDomain = keyof typeof HASH_DOMAINS;

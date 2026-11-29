@@ -2,13 +2,13 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
-  HubError,
+  PlaybookError,
   TEST_CONNECTOR_ID,
   type Actor,
   type BuiltinToolHandler,
   type ConnectorDefinition,
-} from '@hub/contracts';
-import { withActor } from '@hub/db';
+} from '@playbook/contracts';
+import { withActor } from '@playbook/db';
 import {
   createCredentialStore,
   createKeyring,
@@ -17,7 +17,7 @@ import {
   reencryptCredentials,
   safeError,
 } from '../src/index.js';
-import { createHarness, expectHubError, type Harness } from './fixtures.js';
+import { createHarness, expectPlaybookError, type Harness } from './fixtures.js';
 
 const SECRET = `hub-test-secret-${randomUUID()}`;
 
@@ -26,7 +26,7 @@ const leakyHandlers: BuiltinToolHandler[] = [
     handler: 'leaky-app.echo-key',
     async call(_input, ctx) {
       const key = ctx.credentials.kind === 'api-key' ? ctx.credentials.values.apiKey : '';
-      throw new HubError('CONNECTION_FAILED', {
+      throw new PlaybookError('CONNECTION_FAILED', {
         message: `The app rejected key ${key}`,
         details: { sentKey: key, nested: { header: `Bearer ${key}` } },
         cause: new Error(`cause with ${key}`),
@@ -150,7 +150,7 @@ describe('credentials', () => {
     );
     expect(stored).toEqual({ kind: 'api-key', values: { apiKey: SECRET } });
     const otherKeyring = createKeyring(randomBytes(32).toString('base64'));
-    const wrongKey = await expectHubError(
+    const wrongKey = await expectPlaybookError(
       withActor(h.db, owner, (tx) =>
         createCredentialStore(tx, otherKeyring).get(orgId, created.connection.id),
       ),
@@ -162,7 +162,7 @@ describe('credentials', () => {
       `update connections set credential_ciphertext = $1, credential_key_id = $2 where id = $3`,
       [raw.rows[0]!.ciphertext, raw.rows[0]!.key_id, leaky.connection.id],
     );
-    await expectHubError(
+    await expectPlaybookError(
       withActor(h.db, owner, (tx) =>
         createCredentialStore(tx, h.keyring).get(orgId, leaky.connection.id),
       ),
@@ -187,12 +187,12 @@ describe('credentials', () => {
 
     // Absent from errors: an app that quotes the key in its error, and one that crashes with it.
     const runtime = h.runtime(owner);
-    const quoted = await expectHubError(
+    const quoted = await expectPlaybookError(
       runtime.callTool(orgId, leaky.connection.id, 'echo-key', {}),
       'CONNECTION_FAILED',
     );
     expect(quoted.message).toContain('[hidden]');
-    const crashed = await expectHubError(
+    const crashed = await expectPlaybookError(
       runtime.callTool(orgId, leaky.connection.id, 'crash', {}),
       'CONNECTION_FAILED',
     );
@@ -223,7 +223,7 @@ describe('credentials', () => {
 
   it('safeError hides secrets and drops causes', () => {
     const error = safeError(
-      new HubError('VALIDATION_FAILED', {
+      new PlaybookError('VALIDATION_FAILED', {
         message: `bad ${SECRET}`,
         field: `/${SECRET}`,
         details: { issues: [{ field: '/a', code: 'invalid', message: SECRET }] },
@@ -267,20 +267,22 @@ describe('keys', () => {
       [connection.id],
     );
     expect(row.rows[0]!.key_id).toBe(newRing.currentKeyId);
-    await expectHubError(
+    await expectPlaybookError(
       withActor(h.db, owner, (tx) => createCredentialStore(tx, oldRing).get(orgId, connection.id)),
       'INTERNAL',
     );
   });
 
   it('refuses keys that are not 32 bytes, and tampered ciphertext', () => {
-    expect(() => createKeyring(randomBytes(16).toString('base64'))).toThrow(HubError);
+    expect(() => createKeyring(randomBytes(16).toString('base64'))).toThrow(PlaybookError);
     const ring = createKeyring(randomBytes(32).toString('base64'));
     const sealed = ring.encrypt(Buffer.from('value'), 'context');
     expect(ring.decrypt(sealed, 'context').toString()).toBe('value');
     const tampered = Buffer.from(sealed.ciphertext);
     tampered[tampered.length - 1]! ^= 1;
-    expect(() => ring.decrypt({ ...sealed, ciphertext: tampered }, 'context')).toThrow(HubError);
-    expect(() => ring.decrypt(sealed, 'other context')).toThrow(HubError);
+    expect(() => ring.decrypt({ ...sealed, ciphertext: tampered }, 'context')).toThrow(
+      PlaybookError,
+    );
+    expect(() => ring.decrypt(sealed, 'other context')).toThrow(PlaybookError);
   });
 });

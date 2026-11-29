@@ -33,7 +33,7 @@ import {
   publish,
   type ChangeHarness,
 } from './change-requests-fixtures.js';
-import { expectHubError } from './fixtures.js';
+import { expectPlaybookError } from './fixtures.js';
 
 let h: ChangeHarness;
 
@@ -95,13 +95,13 @@ describe('change requests', () => {
       cursor: page.nextCursor,
     });
     expect(next.items.map((r) => r.number)).toEqual([3, 2]);
-    await expectHubError(
+    await expectPlaybookError(
       getChangeRequest(h.db, h.outside.editor, { repositoryId, number: 1 }),
       'NOT_FOUND',
     );
     // A third organisation, which can read the public repository, sees none of them.
     expect((await listChangeRequests(h.db, h.operator.owner, { repositoryId })).items).toEqual([]);
-    await expectHubError(
+    await expectPlaybookError(
       getChangeRequest(h.db, h.operator.owner, { repositoryId, number: 4 }),
       'NOT_FOUND',
     );
@@ -116,7 +116,7 @@ describe('change requests', () => {
     const source = await h.source([principle('Stock less')]);
     const repositoryId = source.repository.id;
     const draft = await createDraft(h.db, h.org.editor, { repositoryId, title: 'Empty' });
-    await expectHubError(
+    await expectPlaybookError(
       createChangeRequest(h.db, h.org.editor, { repositoryId, draftId: draft.id, title: 'Empty' }),
       'VALIDATION_FAILED',
     );
@@ -125,14 +125,14 @@ describe('change requests', () => {
       draftId: draft.id,
       entry: principle('Unsaved'),
     });
-    const unsaved = await expectHubError(
+    const unsaved = await expectPlaybookError(
       createChangeRequest(h.db, h.org.editor, { repositoryId, draftId: draft.id, title: 'x' }),
       'VALIDATION_FAILED',
     );
     expect(unsaved.details?.issues?.[0]?.message).toMatch(/unsaved changes/);
 
     const saved = await h.draft(h.org.editor, repositoryId, [principle('Saved')]);
-    await expectHubError(
+    await expectPlaybookError(
       createChangeRequest(h.db, h.org.viewer, {
         repositoryId,
         draftId: saved.draftId,
@@ -140,7 +140,7 @@ describe('change requests', () => {
       }),
       'FORBIDDEN',
     );
-    await expectHubError(
+    await expectPlaybookError(
       createChangeRequest(h.db, h.org.approver, {
         repositoryId,
         draftId: saved.draftId,
@@ -148,7 +148,7 @@ describe('change requests', () => {
       }),
       'FORBIDDEN',
     );
-    await expectHubError(
+    await expectPlaybookError(
       createChangeRequest(h.db, h.outside.owner, {
         repositoryId,
         draftId: saved.draftId,
@@ -173,7 +173,7 @@ describe('change requests', () => {
       upToDate: true,
       reviewPolicy: { requiredApprovals: 1, approverRoles: ['owner', 'admin', 'approver'] },
     });
-    await expectHubError(
+    await expectPlaybookError(
       createChangeRequest(h.db, h.org.editor, {
         repositoryId,
         draftId: saved.draftId,
@@ -206,15 +206,15 @@ describe('change requests', () => {
       decision: 'request-changes',
       body: 'Say why weekly.',
     });
-    const blocked = await expectHubError(
+    const blocked = await expectPlaybookError(
       acceptChangeRequest(h.db, h.org.owner, ref),
       'APPROVALS_MISSING',
     );
     expect(blocked.message).toMatch(/asked for changes/);
     // A review comment neither approves nor withdraws a request for changes.
     await createReview(h.db, h.org.approver, { ...ref, decision: 'comment', body: 'Thinking.' });
-    await expectHubError(acceptChangeRequest(h.db, h.org.owner, ref), 'APPROVALS_MISSING');
-    await expectHubError(
+    await expectPlaybookError(acceptChangeRequest(h.db, h.org.owner, ref), 'APPROVALS_MISSING');
+    await expectPlaybookError(
       createReview(h.db, h.org.approver, {
         ...ref,
         decision: 'approve',
@@ -243,8 +243,8 @@ describe('change requests', () => {
     expect(accepted.changeRequest.approvedBy.sort()).toEqual(
       [h.org.admin.id, h.org.approver.id].sort(),
     );
-    await expectHubError(acceptChangeRequest(h.db, h.org.owner, ref), 'VALIDATION_FAILED');
-    await expectHubError(
+    await expectPlaybookError(acceptChangeRequest(h.db, h.org.owner, ref), 'VALIDATION_FAILED');
+    await expectPlaybookError(
       createReview(h.db, h.org.admin, { ...ref, decision: 'approve' }),
       'VALIDATION_FAILED',
     );
@@ -274,7 +274,7 @@ describe('change requests', () => {
     }
     await acceptChangeRequest(h.db, h.org.owner, { repositoryId, number: numbers[0]! });
     const before = await listEntries(h.db, h.org.owner, { repositoryId });
-    await expectHubError(
+    await expectPlaybookError(
       acceptChangeRequest(h.db, h.org.owner, { repositoryId, number: numbers[1]! }),
       'SINGLETON_EXISTS',
     );
@@ -304,16 +304,16 @@ describe('change requests', () => {
       title: 'Pay on the due date',
     });
     expect(edited.title).toBe('Pay on the due date');
-    await expectHubError(
+    await expectPlaybookError(
       updateChangeRequest(h.db, h.org.viewer, { ...ref, title: 'Viewer edit' }),
       'FORBIDDEN',
     );
 
-    await expectHubError(
+    await expectPlaybookError(
       createComment(h.db, h.org.viewer, { ...ref, body: 'About what?', fieldPath: '/statement' }),
       'VALIDATION_FAILED',
     );
-    await expectHubError(
+    await expectPlaybookError(
       createComment(h.db, h.org.viewer, { ...ref, body: 'Wrong one', entryId: draft.draftId }),
       'VALIDATION_FAILED',
     );
@@ -340,11 +340,11 @@ describe('change requests', () => {
     ]);
 
     // The editor closes their own request; viewers cannot; a closed request cannot be accepted.
-    await expectHubError(closeChangeRequest(h.db, h.org.viewer, ref), 'FORBIDDEN');
+    await expectPlaybookError(closeChangeRequest(h.db, h.org.viewer, ref), 'FORBIDDEN');
     const closed = await closeChangeRequest(h.db, h.org.editor, ref);
     expect(closed.status).toBe('closed');
     expect(closed.closedAt).toBeDefined();
-    await expectHubError(acceptChangeRequest(h.db, h.org.owner, ref), 'VALIDATION_FAILED');
+    await expectPlaybookError(acceptChangeRequest(h.db, h.org.owner, ref), 'VALIDATION_FAILED');
     const closedList = await listChangeRequests(h.db, h.org.viewer, {
       repositoryId,
       status: 'closed',
@@ -369,7 +369,7 @@ describe('contributions', () => {
 
     const theirs = await getChangeRequest(h.db, h.outside.viewer, ref);
     expect(theirs).toMatchObject({ status: 'open', upToDate: null, approvals: 0 });
-    await expectHubError(getChangeRequestChanges(h.db, h.outside.viewer, ref), 'NOT_FOUND');
+    await expectPlaybookError(getChangeRequestChanges(h.db, h.outside.viewer, ref), 'NOT_FOUND');
 
     const question = await createComment(h.db, h.org.approver, { ...ref, body: 'Why quarterly?' });
     const answer = await createComment(h.db, h.outside.editor, {
@@ -387,7 +387,7 @@ describe('contributions', () => {
     ]);
     const seenByContributor = await listComments(h.db, h.outside.viewer, ref);
     expect(seenByContributor.map((c) => c.author.orgId)).toEqual([h.org.id, h.outside.id]);
-    await expectHubError(
+    await expectPlaybookError(
       resolveComment(h.db, h.outside.editor, { ...ref, commentId: question.id }),
       'FORBIDDEN',
     );
@@ -396,12 +396,12 @@ describe('contributions', () => {
     expect((await listReviews(h.db, h.outside.viewer, ref)).map((r) => r.decision)).toEqual([
       'request-changes',
     ]);
-    await expectHubError(
+    await expectPlaybookError(
       createReview(h.db, h.outside.owner, { ...ref, decision: 'approve' }),
       'FORBIDDEN',
     );
-    await expectHubError(acceptChangeRequest(h.db, h.outside.owner, ref), 'FORBIDDEN');
-    await expectHubError(
+    await expectPlaybookError(acceptChangeRequest(h.db, h.outside.owner, ref), 'FORBIDDEN');
+    await expectPlaybookError(
       updateChangeRequest(h.db, h.outside.editor, {
         ...ref,
         title: `Ideas from ${CONTRIBUTOR_NAME}`,
@@ -416,7 +416,7 @@ describe('contributions', () => {
 
   it('refuses a contribution the source does not accept, from a viewer, from a repository that is not a fork, and with nothing to send', async () => {
     const closedSource = await sourceWithFork({ acceptsContributions: false });
-    await expectHubError(
+    await expectPlaybookError(
       previewContribution(h.db, h.outside.editor, {
         repositoryId: closedSource.forkId,
         entryIds: closedSource.entryIds,
@@ -425,21 +425,21 @@ describe('contributions', () => {
     );
 
     const { source, forkId, entryIds } = await sourceWithFork();
-    await expectHubError(
+    await expectPlaybookError(
       createContribution(h.db, h.outside.viewer, { repositoryId: forkId, entryIds }),
       'FORBIDDEN',
     );
-    await expectHubError(
+    await expectPlaybookError(
       createContribution(h.db, h.org.owner, { repositoryId: forkId, entryIds }),
       'NOT_FOUND',
     );
     const own = await h.newRepository(h.outside.owner, { name: 'Not a fork' });
-    await expectHubError(
+    await expectPlaybookError(
       previewContribution(h.db, h.outside.editor, { repositoryId: own.id, entryIds }),
       'VALIDATION_FAILED',
     );
     const [unchangedId] = source.entryIds as [string];
-    const nothing = await expectHubError(
+    const nothing = await expectPlaybookError(
       previewContribution(h.db, h.outside.editor, {
         repositoryId: forkId,
         entryIds: [unchangedId],
@@ -452,7 +452,7 @@ describe('contributions', () => {
       repositoryId: forkId,
       entryIds,
     });
-    await expectHubError(
+    await expectPlaybookError(
       createContribution(h.db, h.outside.editor, {
         repositoryId: forkId,
         entryIds,
@@ -467,7 +467,7 @@ describe('contributions', () => {
       repositoryId: source.repository.id,
       visibility: 'private',
     });
-    await expectHubError(
+    await expectPlaybookError(
       previewContribution(h.db, h.outside.editor, { repositoryId: forkId, entryIds }),
       'SOURCE_ACCESS_REVOKED',
     );
@@ -492,7 +492,7 @@ describe('contributions', () => {
       [entryIds[0], '/statement', 'company-name'],
       ['', '/title', 'company-name'],
     ]);
-    const error = await expectHubError(
+    const error = await expectPlaybookError(
       createContribution(h.db, h.outside.editor, { repositoryId: forkId, entryIds }),
       'CONTRIBUTION_CONTAINS_PRIVATE',
     );
@@ -511,7 +511,7 @@ describe('contributions', () => {
       `select count(*)::int as n from objects where repository_id = $1`,
       [source.repository.id],
     );
-    await expectHubError(
+    await expectPlaybookError(
       createContribution(h.db, h.outside.editor, { repositoryId: forkId, entryIds }),
       'CONTRIBUTIONS_NOT_ACCEPTED',
     );

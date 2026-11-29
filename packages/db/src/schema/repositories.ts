@@ -22,7 +22,7 @@ import type {
   TreeObject,
   UpdateDecision,
   Resolution,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 import {
   actorKind,
   commitKind,

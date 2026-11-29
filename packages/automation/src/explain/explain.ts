@@ -17,7 +17,7 @@ import {
   type Step,
   type StepKind,
   type Trigger,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 import { analyseFormula } from '../formulas/analyse.js';
 import { describeSchedule } from '../validate/schedule.js';
 import { indexSteps, stepName, stepsById, type StepInfo } from '../validate/steps.js';
@@ -293,7 +293,7 @@ function describeStep(names: Names, info: StepInfo, risk: RiskClass): string {
           ? 'It only reads data'
           : risk === 'write'
             ? 'It changes data in the app'
-            : 'It has consequences outside the Hub, such as payments, messages or deletions, so it needs an approval before it',
+            : 'It has consequences outside Playbook, such as payments, messages or deletions, so it needs an approval before it',
       );
     }
     case 'for-each': {

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import fc from 'fast-check';
-import { HASH_DOMAINS } from '@hub/contracts';
+import { HASH_DOMAINS } from '@playbook/contracts';
 import { describe, expect, it } from 'vitest';
 import {
   CanonicalJsonError,

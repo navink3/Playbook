@@ -3,7 +3,7 @@
  * for the navigation and the Settings tabs. Worked out once per request (React cache).
  */
 import { cache } from 'react';
-import { listMyOrganizations } from '@hub/core';
+import { listMyOrganizations } from '@playbook/core';
 import { currentOrganisation, currentPerson } from '../identity/server';
 import { mayReadAuditLog } from './access';
 

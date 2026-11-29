@@ -6,8 +6,8 @@
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { Actor } from '@hub/contracts';
-import { schema, withActor } from '@hub/db';
+import type { Actor } from '@playbook/contracts';
+import { schema, withActor } from '@playbook/db';
 import {
   createDraft,
   createRelease,
@@ -28,7 +28,7 @@ import {
   type IndustryKnowledgePage,
   type RepositoryDetails,
 } from '../src/index.js';
-import { expectHubError } from './fixtures.js';
+import { expectPlaybookError } from './fixtures.js';
 import {
   createRepositoryHarness,
   type EntrySpec,
@@ -200,7 +200,7 @@ describe('acceptance', () => {
     expect(stored.provenance?.basis).toBe('industry-knowledge');
     const draft = await createDraft(h.db, h.operator.editor, { repositoryId: pack.repo.id });
     for (const basis of ['assumption', 'expert-knowledge', 'verified-fact'] as const) {
-      const error = await expectHubError(
+      const error = await expectPlaybookError(
         putDraftEntry(h.db, h.operator.editor, {
           repositoryId: pack.repo.id,
           draftId: draft.id,
@@ -233,7 +233,7 @@ describe('acceptance', () => {
     // One at a time gives the same entries in the same order.
     const paged = await allKnowledge(company.viewer, company.id, 1);
     expect(paged.items.map((i) => i.entry.id)).toEqual(items.map((i) => i.entry.id));
-    await expectHubError(
+    await expectPlaybookError(
       listIndustryKnowledge(h.db, company.viewer, { organizationId: company.id, cursor: 'nope' }),
       'VALIDATION_FAILED',
     );
@@ -271,17 +271,17 @@ describe('acceptance', () => {
     for (const outsider of [stranger, h.outside]) {
       expect(await withActor(h.db, outsider.owner, (tx) => industryOf(tx, company.id))).toBeNull();
       expect(await readSettings(outsider.owner)).toEqual([]);
-      await expectHubError(
+      await expectPlaybookError(
         listIndustryKnowledge(h.db, outsider.owner, { organizationId: company.id }),
         'NOT_FOUND',
       );
-      await expectHubError(
+      await expectPlaybookError(
         getOrganization(h.db, outsider.owner, { organizationId: company.id }),
         'NOT_FOUND',
       );
     }
     // The same answer as for an organisation that does not exist.
-    await expectHubError(
+    await expectPlaybookError(
       listIndustryKnowledge(h.db, stranger.owner, { organizationId: randomUUID() }),
       'NOT_FOUND',
     );
@@ -292,7 +292,7 @@ describe('acceptance', () => {
     // here, and cannot list the company's knowledge.
     expect(await readSettings(h.operator.owner)).toEqual([]);
     expect(await withActor(h.db, h.operator.owner, (tx) => industryOf(tx, company.id))).toBeNull();
-    await expectHubError(
+    await expectPlaybookError(
       listIndustryKnowledge(h.db, h.operator.owner, { organizationId: company.id }),
       'NOT_FOUND',
     );
@@ -314,7 +314,7 @@ describe('acceptance', () => {
     expect(
       await withActor(h.db, portfolio.owner, (tx) => industryOf(tx, company.id)),
     ).toMatchObject({ code: 'construction.residential' });
-    await expectHubError(
+    await expectPlaybookError(
       listIndustryKnowledge(h.db, portfolio.owner, { organizationId: company.id }),
       'NOT_FOUND',
     );
@@ -330,11 +330,11 @@ describe('acceptance', () => {
     const code = `retail.vintage-${randomUUID().slice(0, 8)}`;
 
     // Before the operator adds it, nothing accepts the code.
-    await expectHubError(
+    await expectPlaybookError(
       updateOrganization(h.db, company.owner, { organizationId: company.id, industryCode: code }),
       'VALIDATION_FAILED',
     );
-    await expectHubError(
+    await expectPlaybookError(
       createRepository(h.db, h.operator.owner, {
         name: 'Vintage clothing',
         kind: 'industry',
@@ -417,16 +417,16 @@ describe('acceptance', () => {
 
     for (const actor of [h.org.owner, h.org.admin, h.outside.editor]) {
       // No new pack.
-      await expectHubError(
+      await expectPlaybookError(
         createRepository(h.db, actor, { name: 'Our pack', kind: 'industry', industryCodes: [] }),
         'FORBIDDEN',
       );
       // No change to the operator's pack, its drafts, settings, visibility or releases.
-      await expectHubError(
+      await expectPlaybookError(
         createDraft(h.db, actor, { repositoryId: pack.repo.id, title: 'Edit' }),
         'FORBIDDEN',
       );
-      await expectHubError(
+      await expectPlaybookError(
         putDraftEntry(h.db, actor, {
           repositoryId: pack.repo.id,
           draftId: operatorDraft.id,
@@ -434,27 +434,27 @@ describe('acceptance', () => {
         }),
         'NOT_FOUND',
       );
-      await expectHubError(
+      await expectPlaybookError(
         updateRepository(h.db, actor, { repositoryId: pack.repo.id, summary: 'Changed' }),
         'FORBIDDEN',
       );
-      await expectHubError(
+      await expectPlaybookError(
         setVisibility(h.db, actor, { repositoryId: pack.repo.id, visibility: 'private' }),
         'FORBIDDEN',
       );
-      await expectHubError(
+      await expectPlaybookError(
         createRelease(h.db, actor, { repositoryId: pack.repo.id, version: '9.0' }),
         'FORBIDDEN',
       );
       // Nor the industry list.
-      await expectHubError(
+      await expectPlaybookError(
         upsertIndustry(h.db, actor, { code: 'logistics', label: 'Changed' }),
         'FORBIDDEN',
       );
     }
     // An agent acting for an operator may not change the industry list either.
     const agent = await h.agentFor(h.operator.owner, 'owner');
-    await expectHubError(
+    await expectPlaybookError(
       upsertIndustry(h.db, agent, { code: 'logistics', label: 'Changed' }),
       'AGENT_NOT_ALLOWED',
     );
@@ -502,14 +502,21 @@ describe('the industry list', () => {
     expect(new Set(codes).size).toBe(codes.length);
     expect(codes).toEqual(expect.arrayContaining(['agriculture', 'agriculture.crops', 'retail']));
     expect(codes.length).toBeGreaterThanOrEqual(95);
-    await expectHubError(listIndustries(h.db, h.org.viewer, { limit: 0 }), 'VALIDATION_FAILED');
+    await expectPlaybookError(
+      listIndustries(h.db, h.org.viewer, { limit: 0 }),
+      'VALIDATION_FAILED',
+    );
   });
 
   it('refuses an industry with a bad code, an unknown parent or a parent beneath it', async () => {
     const issues = async (input: unknown) =>
       (
-        (await expectHubError(upsertIndustry(h.db, h.operator.owner, input), 'VALIDATION_FAILED'))
-          .details as { issues: { field: string }[] }
+        (
+          await expectPlaybookError(
+            upsertIndustry(h.db, h.operator.owner, input),
+            'VALIDATION_FAILED',
+          )
+        ).details as { issues: { field: string }[] }
       ).issues.map((i) => i.field);
     expect(await issues({ code: 'Not A Code', label: '' })).toEqual(
       expect.arrayContaining(['/code', '/label']),

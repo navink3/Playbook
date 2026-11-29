@@ -8,7 +8,7 @@ export {
   SERVER_NAME,
   SERVER_VERSION,
   callTool,
-  createHubMcpServer,
+  createPlaybookMcpServer,
   type McpSession,
 } from './server';
 export {

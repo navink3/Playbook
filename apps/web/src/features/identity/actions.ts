@@ -2,7 +2,7 @@
 
 /**
  * Server actions for the identity screens. Each one resolves the person or actor through
- * @hub/core, calls one core service, and returns a FormState or redirects. Sign-in cookies are
+ * @playbook/core, calls one core service, and returns a FormState or redirects. Sign-in cookies are
  * set and cleared by Better Auth's nextCookies plugin inside these actions.
  */
 import { headers } from 'next/headers';
@@ -30,8 +30,8 @@ import {
   suggestSlug,
   switchOrganization,
   updateOrganization,
-} from '@hub/core';
-import { toHubErrorShape } from '../../ui';
+} from '@playbook/core';
+import { toPlaybookErrorShape } from '../../ui';
 import { safeNext, type FormState } from './form-state';
 import { currentPerson, requireOrganisation, requirePerson } from './server';
 
@@ -42,7 +42,7 @@ function text(form: FormData, name: string): string {
 
 /** Turns a failure into a FormState. Unexpected failures are logged here and shown plainly. */
 function failed(error: unknown): FormState {
-  const shape = toHubErrorShape(error);
+  const shape = toPlaybookErrorShape(error);
   if (shape.code === 'INTERNAL') console.error(error);
   return { error: shape };
 }

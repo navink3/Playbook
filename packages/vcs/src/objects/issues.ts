@@ -1,11 +1,11 @@
 /** Internal helpers for building standard validation errors. */
 import {
-  HubError,
+  PlaybookError,
   ISSUE_CODES,
   validationError,
   type IssueCode,
   type ValidationIssue,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 
 export class Issues {
   readonly list: ValidationIssue[] = [];
@@ -25,8 +25,8 @@ export function invalid(field: string, code: IssueCode, message: string = ISSUE_
   return validationError([{ field, code, message }]);
 }
 
-export function notFound(message?: string): HubError {
-  return new HubError('NOT_FOUND', message ? { message } : {});
+export function notFound(message?: string): PlaybookError {
+  return new PlaybookError('NOT_FOUND', message ? { message } : {});
 }
 
 /** JSON Pointer segment escaping (RFC 6901). */

@@ -3,7 +3,7 @@
  * numbers charted, and how far a goal has come.
  */
 import { describe, expect, it } from 'vitest';
-import type { AutomationSpec, Step, StepRunRecord } from '@hub/contracts';
+import type { AutomationSpec, Step, StepRunRecord } from '@playbook/contracts';
 import {
   countActions,
   countRuns,

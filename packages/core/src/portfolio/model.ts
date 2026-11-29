@@ -3,7 +3,7 @@
  * portfolio owner sees which members forked which release and the metrics a member chose to share,
  * never fork content, the Company Brain, data or runs (portfolio-limits).
  */
-import type { QuantityValue } from '@hub/contracts';
+import type { QuantityValue } from '@playbook/contracts';
 import type { ReleaseSummary, RepositoryDetails } from '../repositories/index.js';
 
 /** One repository in a portfolio's library: the owner's, shared with the portfolio. */

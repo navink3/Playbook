@@ -9,9 +9,9 @@
  */
 import { join } from 'node:path';
 import type pg from 'pg';
-import type { Actor, OrgRole, TokenScope } from '@hub/contracts';
-import type { Database } from '@hub/db';
-import type { TestDatabase } from '@hub/db/testing';
+import type { Actor, OrgRole, TokenScope } from '@playbook/contracts';
+import type { Database } from '@playbook/db';
+import type { TestDatabase } from '@playbook/db/testing';
 
 export type Person = Actor & { kind: 'user'; name: string; email: string };
 
@@ -86,7 +86,7 @@ export interface ToolResult {
 
 let rpcId = 0;
 
-/** One JSON-RPC message to /mcp, as Claude Code sends it; the JSON-RPC answer and its raw text. */
+/** One JSON-RPC message to /mcp, as an MCP tool sends it; the JSON-RPC answer and its raw text. */
 export async function mcp(
   db: Database,
   token: string,

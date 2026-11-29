@@ -2,7 +2,7 @@
  * The visitor's network address, worked out in one place for core's sign-in limits, the REST API
  * and the MCP endpoint, and handed to Better Auth.
  *
- * TRUSTED_PROXY_HOPS says how many web servers in front of the Hub add the address they saw to
+ * TRUSTED_PROXY_HOPS says how many web servers in front of Playbook add the address they saw to
  * the end of X-Forwarded-For (Caddy, nginx with $proxy_add_x_forwarded_for, a load balancer).
  * With N hops, the visitor is the N-th address from the right: everything to its left was
  * written by the visitor and is never trusted.
@@ -37,12 +37,12 @@ function parseHops(raw: string): number {
   const hops = Number(raw);
   if (!Number.isInteger(hops) || hops < 0 || hops > 10)
     throw new Error(
-      `TRUSTED_PROXY_HOPS must be a whole number from 0 to 10 (the web servers in front of the Hub), not "${raw}".`,
+      `TRUSTED_PROXY_HOPS must be a whole number from 0 to 10 (the web servers in front of Playbook), not "${raw}".`,
     );
   return hops;
 }
 
-/** How many proxies in front of the Hub add to X-Forwarded-For (TRUSTED_PROXY_HOPS, default 0). */
+/** How many proxies in front of Playbook add to X-Forwarded-For (TRUSTED_PROXY_HOPS, default 0). */
 export function trustedProxyHops(): number {
   return override ?? parseHops(setting('TRUSTED_PROXY_HOPS', '0'));
 }

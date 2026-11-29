@@ -3,11 +3,11 @@
  * are adapted), the version being adapted (the main version, or a draft for a fork that changes
  * only through review), the company data a requirement can be linked to, and the latest
  * customisations AI proposed, each with what it rests on and where it comes from. Everything is
- * read through @hub/core and @hub/connectors with the request's actor.
+ * read through @playbook/core and @playbook/connectors with the request's actor.
  */
 import { notFound } from 'next/navigation';
 import {
-  HubError,
+  PlaybookError,
   type Actor,
   type Basis,
   type AiInvolvement,
@@ -15,7 +15,7 @@ import {
   type EntryTypeDefinition,
   type FieldChange,
   type ResolvedSource,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 import {
   appDatabase,
   getBrain,
@@ -27,7 +27,7 @@ import {
   type ChangeRequestDetails,
   type EntryView as EntryRecord,
   type LastProposal,
-} from '@hub/core';
+} from '@playbook/core';
 import { brainFacts, connectionChoices, datasetChoices } from '../brain/server';
 import { requireFork, type ForkContext } from '../collaboration/server';
 import { roleAllows } from '../repository/labels';
@@ -57,7 +57,7 @@ export async function adaptContext(id: string, draftParam?: string): Promise<Ada
         draftId,
       });
     } catch (error) {
-      if (error instanceof HubError && error.code === 'NOT_FOUND') notFound();
+      if (error instanceof PlaybookError && error.code === 'NOT_FOUND') notFound();
       throw error;
     }
   }
@@ -93,7 +93,9 @@ export interface DataChoiceGroup {
 }
 
 function isRefusal(error: unknown): boolean {
-  return error instanceof HubError && (error.code === 'NOT_FOUND' || error.code === 'FORBIDDEN');
+  return (
+    error instanceof PlaybookError && (error.code === 'NOT_FOUND' || error.code === 'FORBIDDEN')
+  );
 }
 
 /**
@@ -104,7 +106,10 @@ export async function dataChoices(actor: Actor): Promise<DataChoiceGroup[]> {
   const brainId = await getBrain(appDatabase(), actor).then(
     (brain) => brain.repository.id,
     (error: unknown) => {
-      if (isRefusal(error) || (error instanceof HubError && error.code === 'AGENT_NOT_ALLOWED'))
+      if (
+        isRefusal(error) ||
+        (error instanceof PlaybookError && error.code === 'AGENT_NOT_ALLOWED')
+      )
         return null;
       throw error;
     },

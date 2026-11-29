@@ -4,8 +4,8 @@
  * member, the resource is the member organisation's own membership, so its roles decide.
  */
 import { and, eq, inArray } from 'drizzle-orm';
-import type { GroupKind } from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
+import type { GroupKind } from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
 import type { AccessResource } from '../access/index.js';
 import type { GroupMemberStatus } from '../identity/types.js';
 

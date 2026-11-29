@@ -6,8 +6,8 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { ScriptedProvider, createAiGateway } from '@hub/ai';
-import { API_FILES } from '@hub/contracts/data';
+import { ScriptedProvider, createAiGateway } from '@playbook/ai';
+import { API_FILES } from '@playbook/contracts/data';
 import {
   ANSWER_PURPOSE,
   API_REQUESTS_PER_TOKEN,
@@ -25,7 +25,7 @@ import {
   setAiGateway,
   setTrustedProxyHops,
   takeTokenRequest,
-} from '@hub/core';
+} from '@playbook/core';
 import { ADAPTATION_MCP_TOOLS, adaptationOperations } from './areas/adaptation';
 import { ANSWER_MCP_TOOLS, answerOperations } from './areas/answers';
 import { API_BODY_LIMITS, handleApiRequest } from './handler';
@@ -119,7 +119,7 @@ describe('the API framework', () => {
     const yaml = await h.call('GET', '/openapi.yaml');
     expect(yaml.text).toBe(root.text);
     const json = await h.call('GET', '/openapi.json');
-    expect(json.body).toMatchObject({ openapi: '3.1.0', info: { title: 'The Hub API' } });
+    expect(json.body).toMatchObject({ openapi: '3.1.0', info: { title: 'Playbook API' } });
   });
 
   it('answers unknown addresses with NOT_FOUND and unsigned requests with UNAUTHENTICATED', async () => {
@@ -178,7 +178,7 @@ describe('the API framework', () => {
       body: body(),
     });
     expect(neither).toMatchObject({ status: 403, body: { code: 'FORBIDDEN' } });
-    // A Referer from the Hub's own pages is enough when there is no Origin.
+    // A Referer from Playbook's own pages is enough when there is no Origin.
     const referred = await h.call('POST', '/repositories', {
       cookie,
       headers: { origin: '', referer: 'http://localhost:3000/repositories/new' },
@@ -636,7 +636,7 @@ describe('actions by an AI agent obey the same review rules as people', () => {
 
     const draft = await h.call('POST', `/repositories/${repositoryId}/drafts`, {
       token: agentToken,
-      body: { title: 'Suggested by Claude Code' },
+      body: { title: 'Suggested by a coding assistant' },
     });
     expect(draft.status).toBe(201);
     const draftId = (draft.body as { id: string; ownerUserId: string }).id;
@@ -1574,7 +1574,7 @@ describe('asking questions through the API', () => {
 
 describe('operator tools through the API', () => {
   it('a company gets NOT_FOUND from the operator reads and is refused every change; an operator token needs the admin scope', async () => {
-    const operator = await h.organisation({ operator: true, name: 'Hub operations' });
+    const operator = await h.organisation({ operator: true, name: 'Playbook operations' });
     const reads: [string, string][] = [
       ['GET', '/operators/publishers'],
       ['GET', '/operators/usage'],

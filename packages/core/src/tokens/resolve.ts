@@ -14,8 +14,8 @@
  * malformed secret is not recorded: it names no token at all.
  */
 import { and, eq, isNull, lt, or, sql } from 'drizzle-orm';
-import { TOKEN_SCOPES, type Actor, type TokenScope } from '@hub/contracts';
-import { schema, withActor, withTokenResolution, type Database } from '@hub/db';
+import { TOKEN_SCOPES, type Actor, type TokenScope } from '@playbook/contracts';
+import { schema, withActor, withTokenResolution, type Database } from '@playbook/db';
 import { recordAudit } from '../audit/index.js';
 import { addressKey } from '../identity/client-address.js';
 import { hashTokenSecret, looksLikeTokenSecret, tokenPrefixOf } from './secret.js';

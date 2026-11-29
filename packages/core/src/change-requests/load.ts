@@ -7,13 +7,13 @@
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import {
   DEFAULT_REVIEW_POLICY,
-  HubError,
+  PlaybookError,
   validationError,
   type Actor,
   type ReviewPolicy,
-} from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
-import { listHistory } from '@hub/vcs';
+} from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
+import { listHistory } from '@playbook/vcs';
 import type { AccessResource } from '../access/index.js';
 import { loadRepository, type RepositoryResource } from '../repositories/index.js';
 import {
@@ -295,7 +295,7 @@ export function assertOpen(row: ChangeRequestRow): void {
 /** Refuses changes to an archived repository. */
 export function assertActive(repository: RepositoryRow): void {
   if (repository.status === 'archived')
-    throw new HubError('FORBIDDEN', {
+    throw new PlaybookError('FORBIDDEN', {
       message: 'This repository is archived. Restore it before making changes.',
     });
 }

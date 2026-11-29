@@ -4,7 +4,7 @@
  */
 import type { Ajv2020, ValidateFunction } from 'ajv/dist/2020.js';
 import {
-  HubError,
+  PlaybookError,
   METAMODEL_SCHEMA_ID,
   compileEntrySchema,
   lintTypeDefinition,
@@ -14,7 +14,7 @@ import {
   type TypeRef,
   type UnitsRegistry,
   type ValidationIssue,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 import { createAjv } from './ajv.js';
 import { issueMessage, locateField, describeLocation, makeIssue, mapAjvErrors } from './issues.js';
 import type { LabelledField } from './issues.js';
@@ -93,7 +93,7 @@ export class TypeRegistry {
       this.versionsById.set(def.id, versions);
     }
     if (versions.has(def.version))
-      throw new HubError('INTERNAL', {
+      throw new PlaybookError('INTERNAL', {
         message: `Entry type ${def.id} version ${def.version} was given twice.`,
       });
     const frozen = deepFreeze(structuredClone(def));
@@ -116,7 +116,7 @@ export class TypeRegistry {
   requireType(ref: TypeRef): EntryTypeDefinition {
     const def = this.getType(ref);
     if (!def)
-      throw new HubError('NOT_FOUND', { details: { typeId: ref.id, version: ref.version } });
+      throw new PlaybookError('NOT_FOUND', { details: { typeId: ref.id, version: ref.version } });
     return def;
   }
 
@@ -164,7 +164,7 @@ export class TypeRegistry {
    */
   checkDefinition(definition: unknown): ValidationIssue[] {
     const metamodel = this.ajv.getSchema(METAMODEL_SCHEMA_ID);
-    if (!metamodel) throw new HubError('INTERNAL');
+    if (!metamodel) throw new PlaybookError('INTERNAL');
     if (!metamodel(definition))
       return mapAjvErrors(metamodel.errors, definition, DEFINITION_LABELS);
 
@@ -177,7 +177,7 @@ export class TypeRegistry {
       add(
         '/id',
         'invalid',
-        `Ids starting with "${RESERVED_TYPE_PREFIX}" are kept for Hub base types.`,
+        `Ids starting with "${RESERVED_TYPE_PREFIX}" are kept for Playbook base types.`,
       );
 
     const versions = this.typeVersions(def.id);

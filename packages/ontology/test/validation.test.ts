@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   findBannedTerms,
-  HubError,
+  PlaybookError,
   type EntryTypeDefinition,
   type FieldDefinition,
   type ValidationIssue,
-} from '@hub/contracts';
-import { loadTypeExamples } from '@hub/contracts/data';
+} from '@playbook/contracts';
+import { loadTypeExamples } from '@playbook/contracts/data';
 import {
   assertValidEntry,
   canConvert,
@@ -314,9 +314,9 @@ describe('validateEntry', () => {
       {},
       { resolveEntry: noEntries },
     ).catch((e: unknown) => e);
-    expect(error).toBeInstanceOf(HubError);
-    expect((error as HubError).code).toBe('VALIDATION_FAILED');
-    const listed = (error as HubError).details?.issues as ValidationIssue[];
+    expect(error).toBeInstanceOf(PlaybookError);
+    expect((error as PlaybookError).code).toBe('VALIDATION_FAILED');
+    const listed = (error as PlaybookError).details?.issues as ValidationIssue[];
     expect(listed.map((i) => i.field)).toEqual(['/name', '/description', '/industry']);
   });
 });
@@ -386,7 +386,7 @@ describe('registering a type (no database)', () => {
     expect(local.checkDefinition(scorecard({ id: 'hub.scorecard' }))).toEqual([
       expect.objectContaining({ field: '/id', code: 'invalid' }),
     ]);
-    expect(() => local.register(scorecard({ version: 2 }))).toThrow(HubError);
+    expect(() => local.register(scorecard({ version: 2 }))).toThrow(PlaybookError);
     expect(local.typeVersions('ops.supplier-scorecard')).toEqual([2]);
   });
 
@@ -444,7 +444,7 @@ describe('units', () => {
       try {
         convertQuantity(registry, { value: 1, unit: 'GBP' }, 'USD');
       } catch (e) {
-        return e as HubError;
+        return e as PlaybookError;
       }
     })();
     expect(error?.code).toBe('VALIDATION_FAILED');
@@ -462,7 +462,7 @@ describe('sharing', () => {
   it('gives the sharing class and where a type may be used', () => {
     expect(sharingClassOf(registry, { id: 'hub.principle', version: 1 })).toBe('knowledge');
     expect(sharingClassOf(registry, 'hub.data-link')).toBe('company-private');
-    expect(() => sharingClassOf(registry, 'ops.nothing')).toThrow(HubError);
+    expect(() => sharingClassOf(registry, 'ops.nothing')).toThrow(PlaybookError);
     expect(isAllowedIn(registry, { id: 'hub.principle', version: 1 }, 'knowledge')).toBe(true);
     expect(isAllowedIn(registry, { id: 'hub.principle', version: 1 }, 'brain')).toBe(false);
     expect(isAllowedIn(registry, 'hub.company.profile', 'brain')).toBe(true);

@@ -1,7 +1,7 @@
 /**
  * The local database, mailbox and file store are published on this Mac's loopback address only,
  * never the network; their images are pinned to exact versions; and Node is held to the major
- * version the Hub is tested on. Reads docker-compose.yml and package.json.
+ * version Playbook is tested on. Reads docker-compose.yml and package.json.
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';

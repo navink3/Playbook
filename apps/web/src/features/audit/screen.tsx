@@ -6,8 +6,14 @@
  */
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { HubError } from '@hub/contracts';
-import { appDatabase, listAgents, listMembers, queryAuditLog, type AuditEvent } from '@hub/core';
+import { PlaybookError } from '@playbook/contracts';
+import {
+  appDatabase,
+  listAgents,
+  listMembers,
+  queryAuditLog,
+  type AuditEvent,
+} from '@playbook/core';
 import {
   Badge,
   Button,
@@ -56,7 +62,7 @@ async function orNotFound<T>(read: Promise<T>): Promise<T> {
   try {
     return await read;
   } catch (error) {
-    if (error instanceof HubError && error.code === 'NOT_FOUND') notFound();
+    if (error instanceof PlaybookError && error.code === 'NOT_FOUND') notFound();
     throw error;
   }
 }
@@ -81,7 +87,7 @@ export async function AuditLogScreen({ searchParams }: { searchParams: SearchPar
     });
   } catch (error) {
     // A page link that no longer works starts again from the first page.
-    if (error instanceof HubError && error.code === 'VALIDATION_FAILED' && cursor)
+    if (error instanceof PlaybookError && error.code === 'VALIDATION_FAILED' && cursor)
       page = await orNotFound(
         queryAuditLog(db, actor, {
           organizationId: actor.orgId,
@@ -90,7 +96,7 @@ export async function AuditLogScreen({ searchParams }: { searchParams: SearchPar
           limit: 50,
         }),
       );
-    else if (error instanceof HubError && error.code === 'NOT_FOUND') notFound();
+    else if (error instanceof PlaybookError && error.code === 'NOT_FOUND') notFound();
     else throw error;
   }
   const [members, agents] = await Promise.all([
@@ -104,7 +110,7 @@ export async function AuditLogScreen({ searchParams }: { searchParams: SearchPar
     return name ? <span data-user-content>{name}</span> : 'Someone who has left';
   };
   const who = (e: AuditEvent): ReactNode => {
-    if (e.actor.kind === 'system') return 'The Hub';
+    if (e.actor.kind === 'system') return 'Playbook';
     if (e.actor.kind === 'agent') {
       const name = agentNames.get(e.actor.id);
       return (

@@ -1,7 +1,7 @@
 /**
  * Operator tools (Operators) to core/operators: publisher curation, entry types, units and
  * connector definitions published as data, usage by organisation, limits and the platform-level
- * audit log. Industries (upsertIndustry) are mapped with industry intelligence. Only Hub operators
+ * audit log. Industries (upsertIndustry) are mapped with industry intelligence. Only Playbook operators
  * may use these; the services decide, and reads answer NOT_FOUND to anyone else.
  */
 import {
@@ -14,7 +14,7 @@ import {
   setEntryTypeStatus,
   setLimits,
   setPublisherStatus,
-} from '@hub/core';
+} from '@playbook/core';
 import { operations } from '../types';
 
 function present(query: Record<string, unknown>, keys: readonly string[]) {

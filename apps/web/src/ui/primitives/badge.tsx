@@ -1,7 +1,7 @@
 import { cva, type VariantProps } from 'class-variance-authority';
 import type { ReactNode } from 'react';
 import { Globe, Lock, Sparkles, Users } from 'lucide-react';
-import { STATUS_LABELS, type AiInvolvement, type Basis } from '@hub/contracts';
+import { STATUS_LABELS, type AiInvolvement, type Basis } from '@playbook/contracts';
 import { cn } from '../cn';
 
 export const badgeVariants = cva(

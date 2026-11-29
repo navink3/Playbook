@@ -1,4 +1,4 @@
-/** @hub/core: Core services: one folder per module under src/. Every read and write goes through here. */
+/** @playbook/core: Core services: one folder per module under src/. Every read and write goes through here. */
 
 // ------------------------------------------------------------ access
 export {
@@ -10,7 +10,7 @@ export {
   can,
   /** Like can(), but throws NOT_FOUND, FORBIDDEN, AGENT_NOT_ALLOWED or SELF_APPROVAL_NOT_ALLOWED. */
   authorize,
-  /** The HubError a refused decision is reported as. */
+  /** The PlaybookError a refused decision is reported as. */
   accessError,
   /** Whether the actor can see a repository, using the row-level security helper. */
   canSeeRepository,
@@ -86,12 +86,12 @@ export {
   AI_MODEL_TIERS,
   /** The AI gateway core services call: the registered one, or the not-connected one. */
   aiGateway,
-  /** Registers the AI gateway (from @hub/ai createAiGateway) once at start-up; undefined removes it. */
+  /** Registers the AI gateway (from @playbook/ai createAiGateway) once at start-up; undefined removes it. */
   setAiGateway,
   /** The gateway used until one is registered: every call is AI_NOT_CONNECTED. */
   notConnectedAiGateway,
-  /** A HubError thrown by another loaded copy of @hub/contracts, rebuilt as this copy's. */
-  asHubError,
+  /** A PlaybookError thrown by another loaded copy of @playbook/contracts, rebuilt as this copy's. */
+  asPlaybookError,
   type AiCitedSource,
   type AiGateway,
   type AiModelTier,
@@ -140,7 +140,7 @@ export {
   configureFileStorage,
   /** The storage in use: the configured one, or STORAGE_DRIVER's (local disk or S3). */
   fileStorage,
-  /** STORAGE_LOCAL_ROOT as an absolute path; a relative one is taken from the Hub's own folder. */
+  /** STORAGE_LOCAL_ROOT as an absolute path; a relative one is taken from Playbook's own folder. */
   resolveStorageRoot,
   /** A new storage key: a random id, never derived from a file name. */
   newStorageKey,
@@ -407,7 +407,7 @@ export {
   connectionAddressesRead,
   /** The header readConnectionAddresses() sets to a request's connection address. */
   CONNECTION_ADDRESS_HEADER,
-  /** How many proxies in front of the Hub add to X-Forwarded-For (TRUSTED_PROXY_HOPS). */
+  /** How many proxies in front of Playbook add to X-Forwarded-For (TRUSTED_PROXY_HOPS). */
   trustedProxyHops,
   /** Overrides TRUSTED_PROXY_HOPS, or goes back to it with undefined. For tests only. */
   setTrustedProxyHops,
@@ -552,7 +552,7 @@ export {
   type GroupMemberSummary,
   type GroupResource,
   type HeaderSource,
-  type HubAuth,
+  type PlaybookAuth,
   type Identity,
   type IdentityOptions,
   type ConfirmEmailResult,
@@ -588,7 +588,7 @@ export {
   emailSettings,
   /** Overrides the SMTP settings. */
   configureEmail,
-  /** How the Hub connects to the mail server: signed in, and encrypted unless it is on this machine. */
+  /** How Playbook connects to the mail server: signed in, and encrypted unless it is on this machine. */
   smtpTransportOptions,
   /** Whether a mail server name is this machine (localhost), where encryption is not required. */
   isLocalMailHost,
@@ -1662,9 +1662,9 @@ export {
 
 // ------------------------------------------------------------ operator console (operators)
 export {
-  /** Whether the actor works in a Hub operator organisation; screens show the console only then. */
-  isHubOperator,
-  /** Whether the actor's organisation is a Hub operator, inside the caller's transaction. */
+  /** Whether the actor works in a Playbook operator organisation; screens show the console only then. */
+  isPlaybookOperator,
+  /** Whether the actor's organisation is a Playbook operator, inside the caller's transaction. */
   actorIsOperator,
   /** The resource of an operator read, present only for operators (everyone else NOT_FOUND). */
   operatorConsole,

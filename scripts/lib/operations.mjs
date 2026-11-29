@@ -1,19 +1,19 @@
 // Shared helpers for the operations scripts (backup, restore, evaluate). Plain Node, no packages
-// of the Hub, so backup and restore work even when the application cannot start.
+// of Playbook, so backup and restore work even when the application cannot start.
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createReadStream, existsSync, readFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { URL, fileURLToPath } from 'node:url';
 
-/** The Hub's own folder (the npm workspace root), whatever folder the script was started from. */
+/** Playbook's own folder (the npm workspace root), whatever folder the script was started from. */
 export const HUB_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 /** The PostgreSQL service in docker-compose.yml, and the superuser inside it. */
 export const POSTGRES_SERVICE = 'postgres';
 export const POSTGRES_SUPERUSER = 'postgres';
 
-/** The roles every Hub database needs on its server (docker/postgres/roles.sql). */
+/** The roles every Playbook database needs on its server (docker/postgres/roles.sql). */
 export const HUB_ROLES = ['hub_owner', 'hub_app', 'hub_auth', 'hub_rls', 'hub_auditor'];
 
 /** Databases no script here may ever restore into or drop. */
@@ -22,7 +22,7 @@ export const PROTECTED_DATABASES = ['hub', 'postgres', 'template0', 'template1']
 /** A plain PostgreSQL database name: lower-case letters, digits and underscores. */
 export const DATABASE_NAME = /^[a-z_][a-z0-9_]{0,62}$/;
 
-/** Loads .env from the Hub's folder without overriding settings already made. */
+/** Loads .env from Playbook's folder without overriding settings already made. */
 export function loadEnvironment() {
   const file = join(HUB_ROOT, '.env');
   if (!existsSync(file)) return;
@@ -76,8 +76,8 @@ export function checkDatabaseName(name, what = 'database') {
 }
 
 /**
- * The uploaded files folder, as the Hub resolves it (packages/core/src/files/storage.ts): an
- * absolute STORAGE_LOCAL_ROOT as it is, a relative one from the Hub's own folder.
+ * The uploaded files folder, as Playbook resolves it (packages/core/src/files/storage.ts): an
+ * absolute STORAGE_LOCAL_ROOT as it is, a relative one from Playbook's own folder.
  */
 export function storageRoot(value = process.env.STORAGE_LOCAL_ROOT) {
   const root = value?.trim() || './storage';
@@ -98,7 +98,7 @@ export function requirePostgres() {
   const result = compose(['ps', '--status', 'running', '--services']);
   if (result.error) fail('Docker is not available. Start Docker Desktop, then try again.');
   if (result.status !== 0 || !result.stdout.split('\n').includes(POSTGRES_SERVICE))
-    fail('The Hub database is not running. Start it with `npm run db:up`, then try again.');
+    fail('The Playbook database is not running. Start it with `npm run db:up`, then try again.');
 }
 
 /** Runs one SQL statement as the superuser inside the container and returns its text output. */
@@ -132,7 +132,7 @@ export function databaseExists(name) {
   return psql('postgres', `SELECT 1 FROM pg_database WHERE datname = '${name}'`) === '1';
 }
 
-/** The Hub roles missing on the server. */
+/** Playbook roles missing on the server. */
 export function missingRoles() {
   const list = HUB_ROLES.map((r) => `'${r}'`).join(', ');
   const found = psql('postgres', `SELECT rolname FROM pg_roles WHERE rolname IN (${list})`)
@@ -213,7 +213,7 @@ export function sha256Of(file) {
   });
 }
 
-/** The commit the Hub's folder is at, or null outside git. */
+/** The commit Playbook's folder is at, or null outside git. */
 export function gitCommit() {
   const result = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: HUB_ROOT, encoding: 'utf8' });
   return result.status === 0 ? result.stdout.trim() : null;

@@ -2,7 +2,7 @@
  * The automation screens, as server components: the organisation's automations with its pause
  * switch; one automation with its visual workflow, plain-language explanation, step editor, life
  * cycle, runs and versions; one run's record; and the approvals inbox. Route files under
- * app/automations and app/approvals only render these. Every read goes through @hub/core.
+ * app/automations and app/approvals only render these. Every read goes through @playbook/core.
  *
  * There is no way to run an automation before it is approved: "Run now" appears only on an
  * active automation, and core refuses a live run of anything else.
@@ -12,7 +12,7 @@ import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { CircleAlert, Workflow } from 'lucide-react';
 import {
-  HubError,
+  PlaybookError,
   STATUS_LABELS,
   TERMS,
   type Actor,
@@ -20,7 +20,7 @@ import {
   type RiskClass,
   type StepRunRecord,
   type StepRunStatus,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 import {
   appDatabase,
   explainAutomation,
@@ -35,7 +35,7 @@ import {
   type AutomationVersion,
   type AutomationView,
   type RunView,
-} from '@hub/core';
+} from '@playbook/core';
 import {
   Badge,
   ButtonLink,
@@ -103,7 +103,7 @@ async function optional<T>(read: Promise<T>): Promise<T | undefined> {
   try {
     return await read;
   } catch (error) {
-    if (error instanceof HubError && error.code !== 'INTERNAL') return undefined;
+    if (error instanceof PlaybookError && error.code !== 'INTERNAL') return undefined;
     throw error;
   }
 }

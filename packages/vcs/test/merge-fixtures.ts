@@ -12,9 +12,9 @@ import type {
   EntryObject,
   EntryProvenance,
   TreeObject,
-} from '@hub/contracts';
-import type { Transaction } from '@hub/db';
-import { createBaseRegistry, sharingClassOf } from '@hub/ontology';
+} from '@playbook/contracts';
+import type { Transaction } from '@playbook/db';
+import { createBaseRegistry, sharingClassOf } from '@playbook/ontology';
 import {
   changedEntryIds,
   createCommit,

@@ -4,13 +4,13 @@
  * the change is a new version of its entry, and the person who made it counts among its authors.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { Actor, AutomationSpec, Step } from '@hub/contracts';
+import type { Actor, AutomationSpec, Step } from '@playbook/contracts';
 import {
   builtInStepExecutors,
   createRunner,
   createStepServices,
   type AnyStepExecutor,
-} from '@hub/automation';
+} from '@playbook/automation';
 import {
   activateAutomation,
   approveAutomation,
@@ -23,9 +23,9 @@ import {
   testRunAutomation,
   updateAutomation,
 } from '../src/index.js';
-import { withActor } from '@hub/db';
+import { withActor } from '@playbook/db';
 import { currentSpecOf, readAutomationRow, settleTested } from '../src/automations/load.js';
-import { expectHubError } from './fixtures.js';
+import { expectPlaybookError } from './fixtures.js';
 import { createRepositoryHarness, type RepositoryHarness } from './repositories-fixtures.js';
 
 let h: RepositoryHarness;
@@ -146,7 +146,7 @@ describe('an automation’s name and description', () => {
       automationId: created.id,
       description: 'Adds up the month.',
     });
-    await expectHubError(
+    await expectPlaybookError(
       approveAutomation(h.db, h.org.approver, { automationId: created.id }),
       'SELF_APPROVAL_NOT_ALLOWED',
     );
@@ -162,20 +162,20 @@ describe('an automation’s name and description', () => {
       name: 'Quarterly totals',
       spec: workflow('Quarterly totals'),
     });
-    await expectHubError(
+    await expectPlaybookError(
       updateAutomation(h.db, h.org.editor, { automationId: created.id, name: '   ' }),
       'VALIDATION_FAILED',
     );
-    await expectHubError(
+    await expectPlaybookError(
       updateAutomation(h.db, h.org.viewer, { automationId: created.id, name: 'Mine' }),
       'FORBIDDEN',
     );
-    await expectHubError(
+    await expectPlaybookError(
       updateAutomation(h.db, h.outside.owner, { automationId: created.id, name: 'Theirs' }),
       'NOT_FOUND',
     );
     await retireAutomation(h.db, h.org.owner, { automationId: created.id });
-    await expectHubError(
+    await expectPlaybookError(
       updateAutomation(h.db, h.org.editor, { automationId: created.id, name: 'Too late' }),
       'AUTOMATION_NOT_APPROVED',
     );

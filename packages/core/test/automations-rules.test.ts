@@ -1,5 +1,5 @@
 /**
- * The automation lifecycle's wider rules: how core reaches @hub/automation (the lint rule and the
+ * The automation lifecycle's wider rules: how core reaches @playbook/automation (the lint rule and the
  * import graph), checking specs before they are stored, isolation between organisations, the
  * Company Brain, retiring and pausing, and a workflow changed outside the life cycle.
  */
@@ -10,14 +10,14 @@ import { ESLint } from 'eslint';
 import ts from 'typescript';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { count } from 'drizzle-orm';
-import type { Actor, AutomationSpec, Step } from '@hub/contracts';
-import { schema, withActor } from '@hub/db';
+import type { Actor, AutomationSpec, Step } from '@playbook/contracts';
+import { schema, withActor } from '@playbook/db';
 import {
   builtInStepExecutors,
   createRunner,
   createStepServices,
   type AnyStepExecutor,
-} from '@hub/automation';
+} from '@playbook/automation';
 import {
   acceptChangeRequest,
   activateAutomation,
@@ -46,7 +46,7 @@ import {
   validateAutomation,
   type AutomationView,
 } from '../src/index.js';
-import { expectHubError } from './fixtures.js';
+import { expectPlaybookError } from './fixtures.js';
 import { createRepositoryHarness, type RepositoryHarness } from './repositories-fixtures.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -100,34 +100,34 @@ const automationRows = (actor: Actor) =>
     return row!.n;
   });
 
-describe('how core reaches @hub/automation', () => {
-  it('the lint rule lets core import only the validator subpaths of @hub/automation', async () => {
+describe('how core reaches @playbook/automation', () => {
+  it('the lint rule lets core import only the validator subpaths of @playbook/automation', async () => {
     const eslint = new ESLint({ cwd: ROOT });
     const lint = async (code: string, filePath = 'packages/core/src/automations/probe.ts') => {
       const [result] = await eslint.lintText(code, { filePath });
       return result!.messages.filter(
         (m) =>
           (m.ruleId === 'no-restricted-imports' || m.ruleId === 'no-restricted-syntax') &&
-          m.message.includes('@hub/automation'),
+          m.message.includes('@playbook/automation'),
       ).length;
     };
     const refused = [
-      "import { createRunner } from '@hub/automation';\nexport const x = createRunner;\n",
-      "import type { Runner } from '@hub/automation';\nexport type X = Runner;\n",
-      "export { createRunner } from '@hub/automation';\n",
-      "export * from '@hub/automation';\n",
-      "import { x } from '@hub/automation/runner';\nexport const y = x;\n",
-      "import { x } from '@hub/automation/validate/other';\nexport const y = x;\n",
-      "export const load = () => import('@hub/automation');\n",
-      "export const load = () => import('@hub/automation/steps');\n",
-      "export type R = typeof import('@hub/automation');\n",
+      "import { createRunner } from '@playbook/automation';\nexport const x = createRunner;\n",
+      "import type { Runner } from '@playbook/automation';\nexport type X = Runner;\n",
+      "export { createRunner } from '@playbook/automation';\n",
+      "export * from '@playbook/automation';\n",
+      "import { x } from '@playbook/automation/runner';\nexport const y = x;\n",
+      "import { x } from '@playbook/automation/validate/other';\nexport const y = x;\n",
+      "export const load = () => import('@playbook/automation');\n",
+      "export const load = () => import('@playbook/automation/steps');\n",
+      "export type R = typeof import('@playbook/automation');\n",
     ];
     for (const code of refused) expect(await lint(code), code).toBe(1);
     const allowed = [
-      "import { validateSpec } from '@hub/automation/validate';\nexport const x = validateSpec;\n",
-      "import { loadToolAccess } from '@hub/automation/validate/tools';\nexport const x = loadToolAccess;\n",
-      "import { explain } from '@hub/automation/explain';\nexport const x = explain;\n",
-      "export const load = () => import('@hub/automation/validate');\n",
+      "import { validateSpec } from '@playbook/automation/validate';\nexport const x = validateSpec;\n",
+      "import { loadToolAccess } from '@playbook/automation/validate/tools';\nexport const x = loadToolAccess;\n",
+      "import { explain } from '@playbook/automation/explain';\nexport const x = explain;\n",
+      "export const load = () => import('@playbook/automation/validate');\n",
     ];
     for (const code of allowed) expect(await lint(code), code).toBe(0);
     // Elsewhere the root is fine (the worker, the web app's tests).
@@ -137,12 +137,12 @@ describe('how core reaches @hub/automation', () => {
     expect(
       results
         .flatMap((r) => r.messages)
-        .filter((m) => m.message.includes('@hub/automation'))
+        .filter((m) => m.message.includes('@playbook/automation'))
         .map((m) => m.message),
     ).toEqual([]);
   });
 
-  it('has no load-order cycle: nothing core loads reaches @hub/core again or the runner', () => {
+  it('has no load-order cycle: nothing core loads reaches @playbook/core again or the runner', () => {
     const manifests = new Map(
       readdirSync(join(ROOT, 'packages')).flatMap((dir) => {
         const file = join(ROOT, 'packages', dir, 'package.json');
@@ -183,15 +183,15 @@ describe('how core reaches @hub/automation', () => {
       return out;
     };
 
-    const core = manifests.get('@hub/core')!;
-    const automation = manifests.get('@hub/automation')!;
-    // Declared: core depends on @hub/automation for its validator.
+    const core = manifests.get('@playbook/core')!;
+    const automation = manifests.get('@playbook/automation')!;
+    // Declared: core depends on @playbook/automation for its validator.
     expect(
       (
         JSON.parse(readFileSync(join(core.dir, 'package.json'), 'utf8')) as {
           dependencies: Record<string, string>;
         }
-      ).dependencies['@hub/automation'],
+      ).dependencies['@playbook/automation'],
     ).toBe('1.0.0');
     expect(automation.manifest.exports['./validate']).toBe('./src/validate/validate.ts');
 
@@ -202,13 +202,13 @@ describe('how core reaches @hub/automation', () => {
       if (seen.has(file)) return;
       seen.add(file);
       for (const spec of loadedBy(file)) {
-        if (spec === '@hub/core' || spec.startsWith('@hub/core/')) {
+        if (spec === '@playbook/core' || spec.startsWith('@playbook/core/')) {
           backToCore.push(file);
           continue;
         }
         const target = spec.startsWith('.')
           ? resolveLocal(file, spec)
-          : spec.startsWith('@hub/')
+          : spec.startsWith('@playbook/')
             ? resolvePackage(spec)
             : undefined;
         if (target) visit(target);
@@ -237,7 +237,7 @@ describe('automation rules', () => {
   it('refuses a spec with problems, listing every issue, and stores nothing', async () => {
     const before = await automationRows(h.org.owner);
     const versions = (await listVersions(h.db, h.org.owner, { repositoryId: home })).length;
-    const error = await expectHubError(
+    const error = await expectPlaybookError(
       createAutomation(h.db, h.org.editor, {
         repositoryId: home,
         name: 'Unsafe',
@@ -259,7 +259,7 @@ describe('automation rules', () => {
       name: 'Fine',
       spec: workflow('Fine'),
     });
-    await expectHubError(
+    await expectPlaybookError(
       updateAutomationSpec(h.db, h.org.editor, {
         automationId: fine.id,
         spec: workflow('Fine', [calc('total', 'inputs.missing')]),
@@ -297,15 +297,15 @@ describe('automation rules', () => {
       () => retireAutomation(h.db, outsider, id),
       () => updateAutomationSpec(h.db, outsider, { ...id, spec: workflow('Taken') }),
     ])
-      await expectHubError(call(), 'NOT_FOUND');
+      await expectPlaybookError(call(), 'NOT_FOUND');
     expect((await listAutomations(h.db, outsider, {})).map((a) => a.id)).not.toContain(own.id);
-    await expectHubError(listAutomations(h.db, outsider, { orgId: h.org.id }), 'NOT_FOUND');
+    await expectPlaybookError(listAutomations(h.db, outsider, { orgId: h.org.id }), 'NOT_FOUND');
     // Not into another organisation's repository either, even a public one.
     const open = await h.newRepository(h.org.owner, {
       name: 'Open playbook',
       visibility: 'public',
     });
-    await expectHubError(
+    await expectPlaybookError(
       createAutomation(h.db, outsider, {
         repositoryId: open.id,
         name: 'Planted',
@@ -314,7 +314,7 @@ describe('automation rules', () => {
       'NOT_FOUND',
     );
     // An automation holds company information, so a public repository cannot hold one.
-    await expectHubError(
+    await expectPlaybookError(
       createAutomation(h.db, h.org.editor, {
         repositoryId: open.id,
         name: 'Public',
@@ -324,7 +324,7 @@ describe('automation rules', () => {
     );
     // Viewers read automations but cannot build or test them.
     expect((await getAutomation(h.db, h.org.viewer, id)).id).toBe(own.id);
-    await expectHubError(
+    await expectPlaybookError(
       createAutomation(h.db, h.org.viewer, {
         repositoryId: home,
         name: 'Viewer',
@@ -332,12 +332,12 @@ describe('automation rules', () => {
       }),
       'FORBIDDEN',
     );
-    await expectHubError(testRunAutomation(h.db, h.org.viewer, id), 'FORBIDDEN');
+    await expectPlaybookError(testRunAutomation(h.db, h.org.viewer, id), 'FORBIDDEN');
   });
 
   it('names the recipe it was built from, and says which automations a change affects', async () => {
     // A recipe that is not in the repository is refused at the field the caller gave.
-    const missing = await expectHubError(
+    const missing = await expectPlaybookError(
       createAutomation(h.db, h.org.editor, {
         repositoryId: home,
         name: 'From a recipe',
@@ -403,7 +403,7 @@ describe('automation rules', () => {
       name: 'Not yet',
       spec: workflow('Not yet'),
     });
-    await expectHubError(
+    await expectPlaybookError(
       pauseAutomation(h.db, h.org.editor, { automationId: draft.id }),
       'CONFLICT_STALE',
     );
@@ -414,7 +414,7 @@ describe('automation rules', () => {
     const paused = await pauseAutomation(h.db, h.org.editor, { automationId: on.id });
     // Why it is paused is kept with it.
     expect(paused).toMatchObject({ state: 'paused', pausedReason: 'by-person' });
-    await expectHubError(
+    await expectPlaybookError(
       startRun(h.db, h.org.editor, { automationId: on.id, mode: 'live' }),
       'AUTOMATION_PAUSED',
     );
@@ -443,13 +443,16 @@ describe('automation rules', () => {
         organisationPaused: true,
         pausedReason: 'organisation-paused',
       });
-      await expectHubError(
+      await expectPlaybookError(
         startRun(h.db, h.org.editor, { automationId: on.id, mode: 'live' }),
         'AUTOMATION_PAUSED',
       );
       // Agents never use the switch.
       const agent = await h.agentFor(h.org.owner, 'admin');
-      await expectHubError(resumeOrganisationAutomations(h.db, agent, {}), 'AGENT_NOT_ALLOWED');
+      await expectPlaybookError(
+        resumeOrganisationAutomations(h.db, agent, {}),
+        'AGENT_NOT_ALLOWED',
+      );
     } finally {
       await resumeOrganisationAutomations(h.db, h.org.admin, {});
     }
@@ -463,7 +466,7 @@ describe('automation rules', () => {
     );
 
     // Only owners and admins retire.
-    await expectHubError(
+    await expectPlaybookError(
       retireAutomation(h.db, h.org.approver, { automationId: on.id }),
       'FORBIDDEN',
     );
@@ -479,7 +482,7 @@ describe('automation rules', () => {
           spec: workflow('Daily summary', [calc('total', '9 + 9')]),
         }),
     ])
-      await expectHubError(call(), 'AUTOMATION_NOT_APPROVED');
+      await expectPlaybookError(call(), 'AUTOMATION_NOT_APPROVED');
   });
 
   it('a workflow changed through the repository needs approval again', async () => {
@@ -502,11 +505,11 @@ describe('automation rules', () => {
     expect(seen).toMatchObject({ state: 'draft', invalidatedReason: 'edited', spec: changed });
     expect(seen.approvedVersionId).toBeUndefined();
     expect(seen.activatedBy).toBeUndefined();
-    await expectHubError(
+    await expectPlaybookError(
       startRun(h.db, h.org.editor, { automationId: on.id, mode: 'live' }),
       'AUTOMATION_NOT_APPROVED',
     );
-    await expectHubError(
+    await expectPlaybookError(
       activateAutomation(h.db, h.org.approver, { automationId: on.id }),
       'AUTOMATION_NOT_APPROVED',
     );

@@ -9,15 +9,15 @@
  */
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import {
-  HubError,
+  PlaybookError,
   type Actor,
   type Recipients,
   type RunMode,
   type SourceRef,
   type StepRunRecord,
   type StepRunStatus,
-} from '@hub/contracts';
-import { schema, type Database, type Transaction } from '@hub/db';
+} from '@playbook/contracts';
+import { schema, type Database, type Transaction } from '@playbook/db';
 import type { AccessResource } from '../access/index.js';
 import {
   defineService,
@@ -503,7 +503,7 @@ const requestApprovalServices = (db: Database) =>
       act: async ({ tx, input, resource, emit }) => {
         const run = resource.run;
         if (finished(run))
-          throw new HubError('CONFLICT_STALE', { message: 'This run has already ended.' });
+          throw new PlaybookError('CONFLICT_STALE', { message: 'This run has already ended.' });
         const hours = Math.min(input.timeoutHours ?? MAX_APPROVAL_HOURS, MAX_APPROVAL_HOURS);
         const expiresAt = new Date(Date.now() + hours * 3_600_000).toISOString();
         const [approval] = await tx
@@ -586,10 +586,10 @@ const checkApprovalServices = forModes((mode) =>
       const run = resource.run;
       const step = await stepRow(tx, run.id, input);
       const approvalId = (step?.record.output as { approvalId?: string } | undefined)?.approvalId;
-      if (!step || !approvalId) throw new HubError('NOT_FOUND');
+      if (!step || !approvalId) throw new PlaybookError('NOT_FOUND');
       const p = schema.automationApprovals;
       const [approval] = await tx.select().from(p).where(eq(p.id, approvalId)).limit(1);
-      if (!approval) throw new HubError('NOT_FOUND');
+      if (!approval) throw new PlaybookError('NOT_FOUND');
       if (approval.status !== 'pending') return { status: approval.status };
       if (!approval.expiresAt || Date.parse(approval.expiresAt) > Date.now())
         return {

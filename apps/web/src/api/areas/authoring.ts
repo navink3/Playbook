@@ -17,7 +17,7 @@ import {
   listCaptureSessions,
   listProposals,
   writeProposalItem,
-} from '@hub/core';
+} from '@playbook/core';
 import { operations } from '../types';
 import { paged } from '../wire';
 import { wireDraft } from './convert';

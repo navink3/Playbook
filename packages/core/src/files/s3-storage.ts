@@ -11,7 +11,7 @@ import {
   S3Client,
   S3ServiceException,
 } from '@aws-sdk/client-s3';
-import { HubError } from '@hub/contracts';
+import { PlaybookError } from '@playbook/contracts';
 import { assertStorageKey, type FileStorage } from './storage.js';
 
 export interface S3StorageOptions {
@@ -25,8 +25,8 @@ export interface S3StorageOptions {
   forcePathStyle?: boolean;
 }
 
-function storeError(error: unknown, action: string): HubError {
-  return new HubError('INTERNAL', {
+function storeError(error: unknown, action: string): PlaybookError {
+  return new PlaybookError('INTERNAL', {
     message: 'Something went wrong on our side. Nothing was changed.',
     cause: {
       reason: `The file store refused to ${action}.`,
@@ -61,7 +61,9 @@ export function createS3FileStorage(options: S3StorageOptions): FileStorage {
         // 412: something is already stored under the key; 409: another put of it is under way.
         const status = statusOf(error);
         if (status === 412 || status === 409)
-          throw new HubError('CONFLICT_STALE', { message: 'This storage key is already used.' });
+          throw new PlaybookError('CONFLICT_STALE', {
+            message: 'This storage key is already used.',
+          });
         throw storeError(error, 'store a file');
       }
     },
@@ -70,11 +72,11 @@ export function createS3FileStorage(options: S3StorageOptions): FileStorage {
       assertStorageKey(key);
       try {
         const object = await client.send(new GetObjectCommand({ Bucket, Key: key }));
-        if (!object.Body) throw new HubError('NOT_FOUND');
+        if (!object.Body) throw new PlaybookError('NOT_FOUND');
         return await object.Body.transformToByteArray();
       } catch (error) {
-        if (error instanceof HubError) throw error;
-        if (statusOf(error) === 404) throw new HubError('NOT_FOUND');
+        if (error instanceof PlaybookError) throw error;
+        if (statusOf(error) === 404) throw new PlaybookError('NOT_FOUND');
         throw storeError(error, 'read a file');
       }
     },

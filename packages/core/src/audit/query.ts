@@ -8,8 +8,8 @@
  * file, and this one imports services, so going through it would make a cycle.
  */
 import { and, desc, eq, gte, lt, type SQL } from 'drizzle-orm';
-import { validationError } from '@hub/contracts';
-import { schema } from '@hub/db';
+import { validationError } from '@playbook/contracts';
+import { schema } from '@playbook/db';
 import { loadOrganisation, type OrganisationResource } from '../identity/organizations.js';
 import type { AuditEvent } from '../operators/audit.js';
 import { defineService } from '../service/index.js';

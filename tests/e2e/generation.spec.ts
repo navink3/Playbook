@@ -1,6 +1,6 @@
 /**
  * Generating an automation on screen. People sign up through the screens; the expert's playbook,
- * the company's Company Brain fact, its fork and the data link are made through @hub/core as those
+ * the company's Company Brain fact, its fork and the data link are made through @playbook/core as those
  * people (linking on screen is tested in adaptation.spec.ts). Everything about generating is done
  * on screen. The server has no AI key, so only a recipe with a workflow template can be turned into
  * an automation; the AI paths say AI is not connected and offer the way to build it by hand.
@@ -8,7 +8,7 @@
 import { createRequire } from 'node:module';
 import { randomBytes } from 'node:crypto';
 import { test, type BrowserContext, type Page } from '@playwright/test';
-import { findBannedTerms, type Actor, type AutomationSpec } from '@hub/contracts';
+import { findBannedTerms, type Actor, type AutomationSpec } from '@playbook/contracts';
 import {
   appDatabase,
   createDraft,
@@ -23,7 +23,7 @@ import {
   putBrainEntry,
   putDraftEntry,
   saveVersion,
-} from '@hub/core';
+} from '@playbook/core';
 import { actorOf, expect, signUpWithOrganisation, visit } from './history-fixtures.js';
 
 const run = randomBytes(4).toString('hex');

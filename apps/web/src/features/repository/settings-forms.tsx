@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
-import { TERMS, type Licence, type Visibility } from '@hub/contracts';
+import { TERMS, type Licence, type Visibility } from '@playbook/contracts';
 import { Button, Checkbox, Field, Fieldset, Input, Select, Textarea, describedBy } from '../../ui';
 import { FormFeedback } from '../identity/form-feedback';
 import { EMPTY_FORM_STATE, issuesFor } from '../identity/form-state';

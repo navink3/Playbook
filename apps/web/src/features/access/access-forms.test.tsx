@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import axe from 'axe-core';
-import { findBannedTerms } from '@hub/contracts';
+import { findBannedTerms } from '@playbook/contracts';
 
 vi.mock('./actions', () => ({
   createTokenAction: vi.fn(),
@@ -31,7 +31,7 @@ describe('access forms', () => {
     const user = userEvent.setup();
     render(
       <CreateTokenForm
-        agents={[{ id: 'agent-1', name: 'Claude Code' }]}
+        agents={[{ id: 'agent-1', name: 'Coding assistant' }]}
         apiAddress="http://localhost:3000/api/v1"
       />,
     );
@@ -42,7 +42,7 @@ describe('access forms', () => {
     await user.click(admin);
     expect(admin.checked).toBe(true);
     await user.click(
-      screen.getByRole('radio', { name: 'Claude Code, an AI agent working for you' }),
+      screen.getByRole('radio', { name: 'Coding assistant, an AI agent working for you' }),
     );
     expect(admin.disabled).toBe(true);
     expect(admin.checked).toBe(false);

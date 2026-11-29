@@ -7,13 +7,13 @@
 import type {
   AutomationSpec,
   Binding,
-  HubErrorShape,
+  PlaybookErrorShape,
   Recipients,
   Step,
   StepKind,
   ValidationIssue,
   Value,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 
 /** A step as the editor holds it: any automation spec step. */
 export type DraftStep = Step;
@@ -317,14 +317,14 @@ export function newBinding(kind: Binding['kind']): Binding {
 
 /** Every problem core listed when it refused the workflow. */
 export function specIssues(
-  error: HubErrorShape | undefined,
+  error: PlaybookErrorShape | undefined,
 ): (ValidationIssue & { stepId?: string })[] {
   return (error?.details?.issues ?? []) as (ValidationIssue & { stepId?: string })[];
 }
 
 /** The problems core found in one step, by its id or its place in the workflow. */
 export function issuesForStep(
-  error: HubErrorShape | undefined,
+  error: PlaybookErrorShape | undefined,
   stepId: string,
   pointer: string,
 ): string[] {
@@ -334,7 +334,7 @@ export function issuesForStep(
 }
 
 /** The problems core found at or under a place in the workflow, not in a step. */
-export function issuesUnder(error: HubErrorShape | undefined, pointer: string): string[] {
+export function issuesUnder(error: PlaybookErrorShape | undefined, pointer: string): string[] {
   return specIssues(error)
     .filter((i) => !i.stepId && (i.field === pointer || i.field.startsWith(`${pointer}/`)))
     .map((i) => i.message);

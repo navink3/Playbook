@@ -4,8 +4,8 @@
  */
 import { randomBytes, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { Actor } from '@hub/contracts';
-import { schema, withActor } from '@hub/db';
+import type { Actor } from '@playbook/contracts';
+import { schema, withActor } from '@playbook/db';
 import { eq } from 'drizzle-orm';
 import {
   acceptInvitation,
@@ -35,7 +35,7 @@ import {
   switchOrganization,
   updateOrganization,
 } from '../src/index.js';
-import { expectHubError } from './fixtures.js';
+import { expectPlaybookError } from './fixtures.js';
 import { createIdentityHarness, emailTo, type IdentityHarness } from './identity-fixtures.js';
 
 let h: IdentityHarness;
@@ -109,7 +109,7 @@ describe('invitations', () => {
     expect(audit[0]).toMatchObject({ org_id: orgId, result: 'allowed' });
 
     // The link works once.
-    await expectHubError(
+    await expectPlaybookError(
       acceptInvitation(h.db, { kind: 'user', id: invitee.userId }, { invitationId: token }),
       'VALIDATION_FAILED',
     );
@@ -128,7 +128,7 @@ describe('invitations', () => {
       { invitationId: invitation.id },
     );
     expect(seen).toEqual({ id: invitation.id, forThisPerson: false });
-    await expectHubError(
+    await expectPlaybookError(
       acceptInvitation(
         h.db,
         { kind: 'user', id: stranger.userId },
@@ -136,7 +136,7 @@ describe('invitations', () => {
       ),
       'NOT_FOUND',
     );
-    await expectHubError(
+    await expectPlaybookError(
       getInvitationForPerson({ kind: 'user', id: stranger.userId }, { invitationId: randomUUID() }),
       'NOT_FOUND',
     );
@@ -151,7 +151,7 @@ describe('invitations', () => {
       role: 'viewer',
     });
     await declineInvitation({ kind: 'user', id: invitee.userId }, { invitationId: invitation.id });
-    await expectHubError(
+    await expectPlaybookError(
       acceptInvitation(h.db, { kind: 'user', id: invitee.userId }, { invitationId: invitation.id }),
       'VALIDATION_FAILED',
     );
@@ -162,11 +162,11 @@ describe('invitations', () => {
     const { orgId, owner, person } = await h.createOwnedOrganisation();
     const { actor: admin } = await h.joinAs(orgId, owner, 'admin');
     const { actor: editor } = await h.joinAs(orgId, owner, 'editor');
-    await expectHubError(
+    await expectPlaybookError(
       inviteMember(h.db, editor, { organizationId: orgId, email: h.uniqueEmail(), role: 'viewer' }),
       'FORBIDDEN',
     );
-    await expectHubError(
+    await expectPlaybookError(
       inviteMember(h.db, admin, { organizationId: orgId, email: h.uniqueEmail(), role: 'owner' }),
       'FORBIDDEN',
     );
@@ -175,12 +175,12 @@ describe('invitations', () => {
       email: h.uniqueEmail(),
       role: 'editor',
     });
-    const again = await expectHubError(
+    const again = await expectPlaybookError(
       inviteMember(h.db, owner, { organizationId: orgId, email: person.email, role: 'viewer' }),
       'VALIDATION_FAILED',
     );
     expect(again.details?.issues?.[0]).toMatchObject({ field: '/email', code: 'not-unique' });
-    await expectHubError(
+    await expectPlaybookError(
       inviteMember(h.db, owner, { organizationId: orgId, email: 'not an email', role: 'viewer' }),
       'VALIDATION_FAILED',
     );
@@ -191,10 +191,19 @@ describe('organisations and members', () => {
   it("A member of one organisation cannot list another's members (NOT_FOUND).", async () => {
     const a = await h.createOwnedOrganisation('Alpha');
     const b = await h.createOwnedOrganisation('Bravo');
-    await expectHubError(listMembers(h.db, a.owner, { organizationId: b.orgId }), 'NOT_FOUND');
-    await expectHubError(listInvitations(h.db, a.owner, { organizationId: b.orgId }), 'NOT_FOUND');
-    await expectHubError(getOrganization(h.db, a.owner, { organizationId: b.orgId }), 'NOT_FOUND');
-    await expectHubError(listMembers(h.db, a.owner, { organizationId: randomUUID() }), 'NOT_FOUND');
+    await expectPlaybookError(listMembers(h.db, a.owner, { organizationId: b.orgId }), 'NOT_FOUND');
+    await expectPlaybookError(
+      listInvitations(h.db, a.owner, { organizationId: b.orgId }),
+      'NOT_FOUND',
+    );
+    await expectPlaybookError(
+      getOrganization(h.db, a.owner, { organizationId: b.orgId }),
+      'NOT_FOUND',
+    );
+    await expectPlaybookError(
+      listMembers(h.db, a.owner, { organizationId: randomUUID() }),
+      'NOT_FOUND',
+    );
 
     // Still NOT_FOUND when the organisations share a portfolio, so each can see the other's name.
     const group = await createGroup(h.db, a.owner, {
@@ -205,12 +214,15 @@ describe('organisations and members', () => {
     const [bravo] = await listMyOrganizations({ kind: 'user', id: b.owner.id });
     await inviteGroupMember(h.db, a.owner, { groupId: group.id, orgSlug: bravo!.slug });
     await respondToGroupInvitation(h.db, b.owner, { groupId: group.id, accept: true });
-    await expectHubError(listMembers(h.db, a.owner, { organizationId: b.orgId }), 'NOT_FOUND');
-    await expectHubError(listMembers(h.db, b.owner, { organizationId: a.orgId }), 'NOT_FOUND');
+    await expectPlaybookError(listMembers(h.db, a.owner, { organizationId: b.orgId }), 'NOT_FOUND');
+    await expectPlaybookError(listMembers(h.db, b.owner, { organizationId: a.orgId }), 'NOT_FOUND');
 
     // A person who is not a member, claiming the organisation, gets nothing either.
     const outsider: Actor = { kind: 'user', id: a.owner.id, orgId: b.orgId };
-    await expectHubError(listMembers(h.db, outsider, { organizationId: b.orgId }), 'NOT_FOUND');
+    await expectPlaybookError(
+      listMembers(h.db, outsider, { organizationId: b.orgId }),
+      'NOT_FOUND',
+    );
     expect(await listMembers(h.db, b.owner, { organizationId: b.orgId })).toHaveLength(1);
   });
 
@@ -263,11 +275,11 @@ describe('organisations and members', () => {
     const viewerMemberId = memberIdOf(members, viewer.id);
 
     // An admin cannot remove an owner or change an owner's role, or make anyone an owner.
-    await expectHubError(
+    await expectPlaybookError(
       removeMember(h.db, admin, { organizationId: orgId, memberId: ownerMemberId }),
       'FORBIDDEN',
     );
-    await expectHubError(
+    await expectPlaybookError(
       changeMemberRole(h.db, admin, {
         organizationId: orgId,
         memberId: ownerMemberId,
@@ -275,7 +287,7 @@ describe('organisations and members', () => {
       }),
       'FORBIDDEN',
     );
-    await expectHubError(
+    await expectPlaybookError(
       changeMemberRole(h.db, admin, {
         organizationId: orgId,
         memberId: viewerMemberId,
@@ -284,14 +296,17 @@ describe('organisations and members', () => {
       'FORBIDDEN',
     );
     // Below admin, people cannot manage members at all.
-    await expectHubError(
+    await expectPlaybookError(
       removeMember(h.db, viewer, { organizationId: orgId, memberId: ownerMemberId }),
       'FORBIDDEN',
     );
 
     // The last owner cannot leave, or step down.
-    await expectHubError(leaveOrganization(h.db, owner, { organizationId: orgId }), 'FORBIDDEN');
-    await expectHubError(
+    await expectPlaybookError(
+      leaveOrganization(h.db, owner, { organizationId: orgId }),
+      'FORBIDDEN',
+    );
+    await expectPlaybookError(
       changeMemberRole(h.db, owner, {
         organizationId: orgId,
         memberId: ownerMemberId,
@@ -330,7 +345,10 @@ describe('organisations and members', () => {
     // An owner can step down another owner while one remains, but not the last one.
     const remaining = await listMembers(h.db, viewer, { organizationId: orgId });
     expect(remaining.filter((m) => m.role === 'owner').map((m) => m.userId)).toEqual([viewer.id]);
-    await expectHubError(leaveOrganization(h.db, viewer, { organizationId: orgId }), 'FORBIDDEN');
+    await expectPlaybookError(
+      leaveOrganization(h.db, viewer, { organizationId: orgId }),
+      'FORBIDDEN',
+    );
     const [left] = await h
       .auditRows({ action: 'member.leave', actorId: owner.id })
       .then((rows) => rows.filter((r) => r.result === 'allowed'));
@@ -360,12 +378,12 @@ describe('organisations and members', () => {
     expect(await h.auditRows({ action: 'org.create', actorId: person.userId })).toHaveLength(1);
 
     // The address is unique, and must look like one.
-    const taken = await expectHubError(
+    const taken = await expectPlaybookError(
       createOrganization(h.db, { kind: 'user', id: person.userId }, { name: 'Other', slug }),
       'VALIDATION_FAILED',
     );
     expect(taken.details?.issues?.[0]).toMatchObject({ field: '/slug', code: 'not-unique' });
-    await expectHubError(
+    await expectPlaybookError(
       createOrganization(
         h.db,
         { kind: 'user', id: person.userId },
@@ -375,7 +393,7 @@ describe('organisations and members', () => {
     );
     // An unknown industry leaves nothing behind.
     const badSlug = `bad-industry-${randomBytes(4).toString('hex')}`;
-    await expectHubError(
+    await expectPlaybookError(
       createOrganization(
         h.db,
         { kind: 'user', id: person.userId },
@@ -408,7 +426,7 @@ describe('organisations and members', () => {
     expect(await getOrganization(h.db, editor, { organizationId: orgId })).toMatchObject({
       name: 'Profile Group',
     });
-    await expectHubError(
+    await expectPlaybookError(
       updateOrganization(h.db, editor, { organizationId: orgId, name: 'Mine now' }),
       'FORBIDDEN',
     );
@@ -436,7 +454,7 @@ describe('sessions and the request actor', () => {
     });
 
     // Switching to an organisation the person is not in is NOT_FOUND and changes nothing.
-    await expectHubError(
+    await expectPlaybookError(
       switchOrganization(h.db, a.person, { organizationId: b.orgId }),
       'NOT_FOUND',
     );
@@ -458,7 +476,7 @@ describe('sessions and the request actor', () => {
       .from(schema.session)
       .where(eq(schema.session.token, session.sessionToken));
     expect(stored?.activeOrganizationId).toBe(orgId);
-    const wrong = await expectHubError(
+    const wrong = await expectPlaybookError(
       signIn({ email: person.email, password: 'not the password' }),
       'UNAUTHENTICATED',
     );
@@ -472,14 +490,14 @@ describe('sessions and the request actor', () => {
     const token = /reset-password\?token=([^\s"&]+)/.exec(email.text)?.[1];
     expect(token).toBeTruthy();
     await resetPassword({ token: decodeURIComponent(token!), password: 'a brand new password' });
-    await expectHubError(
+    await expectPlaybookError(
       signIn({ email: person.email, password: 'a long test password' }),
       'UNAUTHENTICATED',
     );
     expect((await signIn({ email: person.email, password: 'a brand new password' })).userId).toBe(
       person.userId,
     );
-    await expectHubError(
+    await expectPlaybookError(
       resetPassword({ token: decodeURIComponent(token!), password: 'another new password' }),
       'VALIDATION_FAILED',
     );

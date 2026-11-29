@@ -11,7 +11,7 @@ import {
   type StepContext,
   type StepExecutor,
   type Value,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 import { analyseFormula } from '../formulas/analyse.js';
 import { isExpression } from '../validate/rules.js';
 import { failed, guarded } from './results.js';
@@ -185,7 +185,7 @@ export const notifyStep: StepExecutor<'notify'> = {
 
 // ------------------------------------------------------------ email
 
-/** A plain email address: something@somewhere.tld. The same form @hub/core checks. */
+/** A plain email address: something@somewhere.tld. The same form @playbook/core checks. */
 const ADDRESS = /^[^\s@<>"(),;:]+@[^\s@<>"(),;:]+\.[^\s@<>"(),;:]+$/;
 
 /** Email: to members (by role or by name) and, after an approval, to outside addresses. */

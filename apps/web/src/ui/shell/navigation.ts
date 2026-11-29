@@ -1,7 +1,7 @@
 /**
  * Navigation built from the screen map. Pure functions, used by the shell and its tests.
  */
-import { NAV_SECTIONS, SCREENS, type NavSection, type Screen } from '@hub/contracts';
+import { NAV_SECTIONS, SCREENS, type NavSection, type Screen } from '@playbook/contracts';
 import { ENABLED_AREAS } from './enabled-areas';
 
 /** Section headings shown in the navigation. Home has no heading. */

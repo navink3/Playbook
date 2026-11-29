@@ -3,7 +3,7 @@
  * values each field allows, checked against DEFAULT_LIMITS.minScheduleIntervalMinutes and
  * described in plain language.
  */
-import { DEFAULT_LIMITS, type IssueCode } from '@hub/contracts';
+import { DEFAULT_LIMITS, type IssueCode } from '@playbook/contracts';
 
 export interface Schedule {
   minutes: number[];

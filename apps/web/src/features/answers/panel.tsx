@@ -4,8 +4,14 @@
  * it was when the question was asked. Without AI the answer is the matching entries themselves.
  * Everything comes from core/answers as the signed-in person.
  */
-import { ERROR_CODES, HubError, type Actor } from '@hub/contracts';
-import { aiGateway, appDatabase, getAnswer, type AnswerScope, type AnswerView } from '@hub/core';
+import { ERROR_CODES, PlaybookError, type Actor } from '@playbook/contracts';
+import {
+  aiGateway,
+  appDatabase,
+  getAnswer,
+  type AnswerScope,
+  type AnswerView,
+} from '@playbook/core';
 import { Panel, Section, SourceItem, formatDate } from '../../ui';
 import { AskQuestionForm } from './ask-form';
 
@@ -16,7 +22,7 @@ function aiConnected(): boolean {
   try {
     return aiGateway().isConnected();
   } catch (error) {
-    if (!(error instanceof HubError)) console.error(error);
+    if (!(error instanceof PlaybookError)) console.error(error);
     return false;
   }
 }
@@ -34,7 +40,7 @@ async function answerFor(
       ? answer
       : null;
   } catch (error) {
-    if (error instanceof HubError && error.code === 'NOT_FOUND') return null;
+    if (error instanceof PlaybookError && error.code === 'NOT_FOUND') return null;
     throw error;
   }
 }

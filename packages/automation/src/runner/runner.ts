@@ -16,7 +16,7 @@
  * nothing paused, the run not cancelled, and its actor still allowed to run it.
  */
 import {
-  HubError,
+  PlaybookError,
   STEP_KIND_LABELS,
   type Actor,
   type AutomationSpec,
@@ -30,7 +30,7 @@ import {
   type StepRunRecord,
   type StepServices,
   type Value,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 import {
   checkApproval,
   finishRun,
@@ -44,8 +44,8 @@ import {
   type RunForExecution,
   type RunJob,
   type RunView,
-} from '@hub/core';
-import type { Database } from '@hub/db';
+} from '@playbook/core';
+import type { Database } from '@playbook/db';
 import { analyseFormula } from '../formulas/analyse.js';
 import { expressionsOf, isExpression } from '../validate/rules.js';
 import { indexSteps, type StepInfo } from '../validate/steps.js';
@@ -138,10 +138,10 @@ const OUTSIDE_STEP_KINDS: ReadonlySet<Step['kind']> = new Set([
 
 /** What the run record says for a step of that kind that was under way when its worker stopped. */
 export const STEP_INTERRUPTED_MESSAGE =
-  'This step was under way when the Hub’s worker stopped, so the Hub cannot tell whether it was carried out. It was not repeated, and the run stopped here. Check what happened, then run the automation again if it is still needed.';
+  'This step was under way when Playbook’s worker stopped, so Playbook cannot tell whether it was carried out. It was not repeated, and the run stopped here. Check what happened, then run the automation again if it is still needed.';
 
 /**
- * A live step that acts outside the Hub was found still "running" from an earlier worker. Nobody
+ * A live step that acts outside Playbook was found still "running" from an earlier worker. Nobody
  * can tell whether it happened, so it is not repeated and the run ends here whatever the step's
  * error path says: that path is for a step known to have failed. The people told of failed runs are
  * told, with this reason.
@@ -186,7 +186,7 @@ const seconds = (n: number) => `${n} ${n === 1 ? 'second' : 'seconds'}`;
 const keyOf = (stepId: string, itemIndex?: number) => `${stepId}#${itemIndex ?? ''}`;
 
 function errorOf(error: unknown): { code: string; message: string } {
-  if (error instanceof HubError) return { code: error.code, message: error.message };
+  if (error instanceof PlaybookError) return { code: error.code, message: error.message };
   return { code: 'INTERNAL', message: 'Something went wrong in this step.' };
 }
 
@@ -272,9 +272,9 @@ class Execution {
     try {
       return await call();
     } catch (error) {
-      if (error instanceof HubError && LOST_ACTOR_CODES.has(error.code))
+      if (error instanceof PlaybookError && LOST_ACTOR_CODES.has(error.code))
         throw new LostActor(error.code);
-      if (error instanceof HubError && error.code === 'CONFLICT_STALE') throw new RunEnded();
+      if (error instanceof PlaybookError && error.code === 'CONFLICT_STALE') throw new RunEnded();
       throw error;
     }
   }
@@ -499,7 +499,7 @@ class Execution {
       return this.runItems(steps, i, level, attempt, record.inputs.items as unknown[]);
 
     // Still "running" from an earlier worker: it stopped part-way through this step. A step that
-    // only reads or works something out is simply done again; one that acts outside the Hub is not.
+    // only reads or works something out is simply done again; one that acts outside Playbook is not.
     // Test runs only simulate those, so they repeat too.
     if (record?.status === 'running' && this.mode === 'live' && OUTSIDE_STEP_KINDS.has(step.kind)) {
       const key = this.stepKey(step, level, attempt);
@@ -993,7 +993,7 @@ export function createRunner(options: RunnerOptions = {}): Runner {
       const { actor, mode } = context;
       try {
         const opened = await openRun(db, actor, mode, { runId: job.runId }).catch((error) => {
-          if (error instanceof HubError && LOST_ACTOR_CODES.has(error.code))
+          if (error instanceof PlaybookError && LOST_ACTOR_CODES.has(error.code))
             throw new LostActor(error.code);
           throw error;
         });

@@ -4,7 +4,7 @@
  * comes next: the next step, a jump, each path of a choose-a-path step, and where a step goes if it
  * fails. Pure, so it is tested without a browser; workflow-diagram.tsx draws it.
  */
-import type { AutomationSpec, RiskClass, Step, StepRunStatus } from '@hub/contracts';
+import type { AutomationSpec, RiskClass, Step, StepRunStatus } from '@playbook/contracts';
 import { stepKindLabel } from './labels';
 
 export const NODE_WIDTH = 288;

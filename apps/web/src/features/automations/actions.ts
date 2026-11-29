@@ -2,12 +2,12 @@
 
 /**
  * Server actions for the automation screens. Each resolves the actor through the identity
- * feature and calls one @hub/core service, which authorises, validates, acts and audits. Runs are
+ * feature and calls one @playbook/core service, which authorises, validates, acts and audits. Runs are
  * queued here and taken to the end by the worker.
  */
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { HubError, type AutomationSpec } from '@hub/contracts';
+import { PlaybookError, type AutomationSpec } from '@playbook/contracts';
 import {
   activateAutomation,
   appDatabase,
@@ -27,8 +27,8 @@ import {
   testRunAutomation,
   updateAutomation,
   updateAutomationSpec,
-} from '@hub/core';
-import { toHubErrorShape } from '../../ui';
+} from '@playbook/core';
+import { toPlaybookErrorShape } from '../../ui';
 import type { FormState } from '../identity/form-state';
 import { requireOrganisation } from '../identity/server';
 import { APPROVALS_PATH, AUTOMATIONS_PATH, PROGRESS_PATH, automationHref, runHref } from './links';
@@ -42,7 +42,7 @@ function text(form: FormData, name: string): string {
 }
 
 function failed(error: unknown): FormState {
-  const shape = toHubErrorShape(error);
+  const shape = toPlaybookErrorShape(error);
   if (shape.code === 'INTERNAL') console.error(error);
   return { error: shape };
 }
@@ -61,7 +61,7 @@ function specFrom(form: FormData): AutomationSpec {
   } catch {
     // Reported below.
   }
-  throw new HubError('VALIDATION_FAILED', {
+  throw new PlaybookError('VALIDATION_FAILED', {
     message: 'The workflow could not be read. Reload the page and try again.',
   });
 }
@@ -189,7 +189,7 @@ export async function lifecycleAction(_previous: FormState, form: FormData): Pro
   const automationId = text(form, 'automationId');
   const step = text(form, 'step') as LifecycleStep;
   const service = LIFECYCLE[step];
-  if (!service) return failed(new HubError('VALIDATION_FAILED'));
+  if (!service) return failed(new PlaybookError('VALIDATION_FAILED'));
   try {
     const { actor } = await requireOrganisation(automationHref(automationId));
     await service(appDatabase(), actor, { automationId });
@@ -228,7 +228,7 @@ export async function decideApprovalAction(
   try {
     const { actor } = await requireOrganisation(APPROVALS_PATH);
     if (decision !== 'approved' && decision !== 'rejected')
-      throw new HubError('VALIDATION_FAILED', {
+      throw new PlaybookError('VALIDATION_FAILED', {
         field: '/decision',
         details: {
           issues: [{ field: '/decision', code: 'required', message: 'Choose approve or reject.' }],
@@ -284,7 +284,7 @@ export async function generateAutomationAction(
   try {
     const { actor } = await requireOrganisation(AUTOMATIONS_PATH);
     if (from === 'description' && !description)
-      throw new HubError('VALIDATION_FAILED', {
+      throw new PlaybookError('VALIDATION_FAILED', {
         field: '/description',
         details: {
           issues: [

@@ -14,7 +14,7 @@ import {
 } from 'react';
 import { Plus, Trash } from 'lucide-react';
 import {
-  HubError,
+  PlaybookError,
   LIMITS,
   TERMS,
   type AutomationSpecField,
@@ -24,13 +24,13 @@ import {
   type FieldDefinition,
   type FileField,
   type FileValue,
-  type HubErrorShape,
+  type PlaybookErrorShape,
   type IndustryList,
   type ReferenceField,
   type ReferenceValue,
   type UnitsRegistry,
   type ValidationIssue,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 import { Button } from '../primitives/button';
 import { ErrorMessage, issueMessage } from '../primitives/error-message';
 import {
@@ -109,7 +109,7 @@ export interface SchemaFormProps {
   /** Called with the tidied data when the form is submitted. */
   onSubmit?: (value: Data) => void | Promise<void>;
   /** An error from saving. VALIDATION_FAILED issues are shown beside the fields they name. */
-  error?: HubErrorShape | null;
+  error?: PlaybookErrorShape | null;
   /** Validation issues to show without a full error, for example from checking as you type. */
   issues?: readonly ValidationIssue[];
   pickers?: SchemaFormPickers;
@@ -139,7 +139,9 @@ const Context = createContext<FormContext | null>(null);
 function useForm(): FormContext {
   const ctx = useContext(Context);
   if (!ctx)
-    throw new HubError('INTERNAL', { message: 'A form field was rendered outside SchemaForm.' });
+    throw new PlaybookError('INTERNAL', {
+      message: 'A form field was rendered outside SchemaForm.',
+    });
   return ctx;
 }
 
@@ -149,7 +151,7 @@ const FORMULA_HINT = 'A calculation using the names of other values, for example
 const PICK_FAILED = 'That could not be chosen. Try again.';
 
 function collectIssues(
-  error: HubErrorShape | null | undefined,
+  error: PlaybookErrorShape | null | undefined,
   extra: readonly ValidationIssue[] | undefined,
 ): ValidationIssue[] {
   const out: ValidationIssue[] = [...(extra ?? [])];
@@ -225,7 +227,7 @@ export function SchemaForm({
     }
   };
 
-  const summaryError: HubErrorShape | null =
+  const summaryError: PlaybookErrorShape | null =
     error ??
     (issues.length > 0
       ? {

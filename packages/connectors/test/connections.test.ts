@@ -1,18 +1,18 @@
 /** Connection lifecycle, the catalogue, isolation between organisations, and OAuth sign-in. */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { TEST_CONNECTOR_ID, type Actor, type ConnectorDefinition } from '@hub/contracts';
+import { TEST_CONNECTOR_ID, type Actor, type ConnectorDefinition } from '@playbook/contracts';
 import {
   createConnectionServices,
   createConnectorEnvironment,
   createCredentialStore,
   seedCatalogue,
 } from '../src/index.js';
-import { withActor } from '@hub/db';
+import { withActor } from '@playbook/db';
 import {
   FAKE_OAUTH_DEFINITION,
   FAKE_OAUTH_SETTINGS,
   createHarness,
-  expectHubError,
+  expectPlaybookError,
   startFakeAuthorisationServer,
   type FakeAuthorisationServer,
   type Harness,
@@ -68,7 +68,7 @@ describe('connection lifecycle', () => {
     expect(authorizeUrl).toBeUndefined();
     expect(pending.grantedToolIds).toEqual([]);
 
-    const tooShort = await expectHubError(
+    const tooShort = await expectPlaybookError(
       h.services.connectConnection(h.db, ownerA, {
         connectionId: pending.id,
         credentials: { apiKey: 'short' },
@@ -80,7 +80,7 @@ describe('connection lifecycle', () => {
       (await h.services.getConnection(h.db, ownerA, { connectionId: pending.id })).status,
     ).toBe('pending');
 
-    const missing = await expectHubError(
+    const missing = await expectPlaybookError(
       h.services.connectConnection(h.db, ownerA, {
         connectionId: pending.id,
         credentials: { other: 'x' },
@@ -107,7 +107,7 @@ describe('connection lifecycle', () => {
       toolIds: ['list-records'],
     });
     expect(granted.grantedToolIds).toEqual(['list-records']);
-    const unknown = await expectHubError(
+    const unknown = await expectPlaybookError(
       h.services.updateConnection(h.db, ownerA, {
         connectionId: pending.id,
         grantedToolIds: ['list-records', 'delete-everything'],
@@ -161,18 +161,18 @@ describe('connection lifecycle', () => {
     expect((await h.services.listConnections(h.db, agent, {})).map((c) => c.id)).toContain(
       connection.id,
     );
-    await expectHubError(
+    await expectPlaybookError(
       h.services.grantTools(h.db, viewer, {
         connectionId: connection.id,
         toolIds: ['list-records'],
       }),
       'FORBIDDEN',
     );
-    await expectHubError(
+    await expectPlaybookError(
       h.services.createConnection(h.db, viewer, { connectorId: TEST_CONNECTOR_ID, name: 'No' }),
       'FORBIDDEN',
     );
-    await expectHubError(
+    await expectPlaybookError(
       h.services.grantTools(h.db, agent, {
         connectionId: connection.id,
         toolIds: ['list-records'],
@@ -296,15 +296,15 @@ describe('catalogue', () => {
       connectorId: 'tide-desk',
     });
     expect(latest.tools.map((t) => t.id)).toEqual(['tides', 'surge']);
-    await expectHubError(
+    await expectPlaybookError(
       h.services.getConnectorDefinition(h.db, viewer, { connectorId: 'tide-desk', version: 3 }),
       'NOT_FOUND',
     );
-    await expectHubError(
+    await expectPlaybookError(
       h.services.getConnectorDefinition(h.db, viewer, { connectorId: 'no-such-app' }),
       'NOT_FOUND',
     );
-    await expectHubError(
+    await expectPlaybookError(
       h.services.getConnectorDefinition(h.db, viewer, { connectorId: 'Not An Id' }),
       'VALIDATION_FAILED',
     );
@@ -323,11 +323,11 @@ describe('catalogue', () => {
     );
     expect(recount.rows[0]!.n).toBe(count.rows[0]!.n);
 
-    await expectHubError(
+    await expectPlaybookError(
       h.addDefinitions([{ ...FAKE_OAUTH_DEFINITION, name: 'Changed without a new version' }]),
       'INTERNAL',
     );
-    const invalid = await expectHubError(
+    const invalid = await expectPlaybookError(
       h.addDefinitions([
         { ...FAKE_OAUTH_DEFINITION, id: 'no-base', version: 1, baseUrl: undefined as never },
       ]),
@@ -346,37 +346,46 @@ describe('isolation', () => {
     });
     const id = { connectionId: connection.id };
 
-    await expectHubError(h.services.getConnection(h.db, ownerB, id), 'NOT_FOUND');
+    await expectPlaybookError(h.services.getConnection(h.db, ownerB, id), 'NOT_FOUND');
     expect((await h.services.listConnections(h.db, ownerB, {})).map((c) => c.id)).not.toContain(
       connection.id,
     );
-    await expectHubError(h.services.testConnection(h.db, ownerB, id), 'NOT_FOUND');
-    await expectHubError(h.services.disconnectConnection(h.db, ownerB, id), 'NOT_FOUND');
-    await expectHubError(
+    await expectPlaybookError(h.services.testConnection(h.db, ownerB, id), 'NOT_FOUND');
+    await expectPlaybookError(h.services.disconnectConnection(h.db, ownerB, id), 'NOT_FOUND');
+    await expectPlaybookError(
       h.services.updateConnection(h.db, ownerB, { ...id, name: 'Taken over' }),
       'NOT_FOUND',
     );
-    await expectHubError(h.services.grantTools(h.db, ownerB, { ...id, toolIds: [] }), 'NOT_FOUND');
-    await expectHubError(
+    await expectPlaybookError(
+      h.services.grantTools(h.db, ownerB, { ...id, toolIds: [] }),
+      'NOT_FOUND',
+    );
+    await expectPlaybookError(
       h.services.connectConnection(h.db, ownerB, { ...id, credentials: { apiKey: KEY } }),
       'NOT_FOUND',
     );
 
     const runtimeB = h.runtime(ownerB);
-    await expectHubError(
+    await expectPlaybookError(
       runtimeB.callTool(orgB, connection.id, 'create-record', { title: 'Injected' }),
       'NOT_FOUND',
     );
-    await expectHubError(runtimeB.callTool(orgA, connection.id, 'list-records', {}), 'NOT_FOUND');
-    await expectHubError(runtimeB.toolRisk(orgB, connection.id, 'list-records'), 'NOT_FOUND');
+    await expectPlaybookError(
+      runtimeB.callTool(orgA, connection.id, 'list-records', {}),
+      'NOT_FOUND',
+    );
+    await expectPlaybookError(runtimeB.toolRisk(orgB, connection.id, 'list-records'), 'NOT_FOUND');
     // A system actor for B (as the automation runner would be) is confined the same way.
     const systemB = h.runtime({ kind: 'system', id: 'automation-runner', orgId: orgB });
-    await expectHubError(systemB.callTool(orgB, connection.id, 'list-records', {}), 'NOT_FOUND');
+    await expectPlaybookError(
+      systemB.callTool(orgB, connection.id, 'list-records', {}),
+      'NOT_FOUND',
+    );
     const credentials = await withActor(h.db, ownerB, (tx) =>
       createCredentialStore(tx, h.keyring).get(orgA, connection.id),
     );
     expect(credentials).toBeNull();
-    await expectHubError(
+    await expectPlaybookError(
       withActor(h.db, ownerB, (tx) =>
         createCredentialStore(tx, h.keyring).put(orgA, connection.id, { kind: 'none' }),
       ),
@@ -398,7 +407,7 @@ describe('connecting and OAuth', () => {
   it('A not-yet-available connector cannot be connected; an OAuth state cannot be reused or used after it expires', async () => {
     // Not yet available: refused on creation, and on connecting a connection whose version is.
     for (const connectorId of ['xero', 'salesforce', 'hibob'])
-      await expectHubError(
+      await expectPlaybookError(
         h.services.createConnection(h.db, ownerA, { connectorId, name: 'Not yet' }),
         'CONNECTOR_NOT_AVAILABLE',
       );
@@ -416,7 +425,7 @@ describe('connecting and OAuth', () => {
       `update connector_definitions set status = 'not-yet-available',
          definition = jsonb_set(definition, '{status}', '"not-yet-available"') where id = 'retired-app'`,
     );
-    await expectHubError(
+    await expectPlaybookError(
       h.services.connectConnection(h.db, ownerA, {
         connectionId: onRetired.id,
         credentials: { apiKey: KEY },
@@ -458,7 +467,7 @@ describe('connecting and OAuth', () => {
     });
 
     // Reused: refused, and the connection is untouched.
-    await expectHubError(
+    await expectPlaybookError(
       h.services.completeAuthorisation(h.db, ownerA, { state, code }),
       'NOT_FOUND',
     );
@@ -475,12 +484,12 @@ describe('connecting and OAuth', () => {
     const startedAt = clock;
     clock = new Date(startedAt.getTime() + h.env.oauthStateTtlMs + 1000);
     try {
-      const expired = await expectHubError(
+      const expired = await expectPlaybookError(
         h.services.completeAuthorisation(h.db, ownerA, late),
         'VALIDATION_FAILED',
       );
       expect(expired.details?.issues?.[0]).toMatchObject({ field: '/state', code: 'invalid' });
-      await expectHubError(
+      await expectPlaybookError(
         h.services.completeAuthorisation(h.db, ownerA, late),
         'VALIDATION_FAILED',
       );
@@ -493,7 +502,7 @@ describe('connecting and OAuth', () => {
       connectionId: created.connection.id,
     });
     const other = await fake.signIn(third.authorizeUrl!);
-    await expectHubError(h.services.completeAuthorisation(h.db, ownerB, other), 'NOT_FOUND');
+    await expectPlaybookError(h.services.completeAuthorisation(h.db, ownerB, other), 'NOT_FOUND');
     // ...and it is still usable by its own organisation.
     expect((await h.services.completeAuthorisation(h.db, ownerA, other)).connection.status).toBe(
       'connected',
@@ -506,7 +515,7 @@ describe('connecting and OAuth', () => {
       name: 'Cancelled',
     });
     const { state } = await fake.signIn(authorizeUrl!);
-    await expectHubError(
+    await expectPlaybookError(
       h.services.completeAuthorisation(h.db, ownerA, { state, error: 'access_denied' }),
       'CONNECTION_FAILED',
     );
@@ -517,7 +526,7 @@ describe('connecting and OAuth', () => {
     // A wrong code: the token exchange fails, with nothing from the app in the error.
     const retry = await h.services.connectConnection(h.db, ownerA, { connectionId: connection.id });
     const signedIn = await fake.signIn(retry.authorizeUrl!);
-    const failed = await expectHubError(
+    const failed = await expectPlaybookError(
       h.services.completeAuthorisation(h.db, ownerA, {
         state: signedIn.state,
         code: 'not-the-code',
@@ -536,14 +545,14 @@ describe('connecting and OAuth', () => {
         lookup: fake.lookup,
       }),
     );
-    await expectHubError(
+    await expectPlaybookError(
       unconfigured.createConnection(h.db, ownerA, {
         connectorId: FAKE_OAUTH_DEFINITION.id,
         name: 'No client',
       }),
       'CONNECTOR_NOT_AVAILABLE',
     );
-    await expectHubError(
+    await expectPlaybookError(
       h.services.createConnection(h.db, ownerA, {
         connectorId: FAKE_OAUTH_DEFINITION.id,
         name: 'Key',
@@ -551,7 +560,7 @@ describe('connecting and OAuth', () => {
       }),
       'VALIDATION_FAILED',
     );
-    await expectHubError(
+    await expectPlaybookError(
       h.services.createConnection(h.db, ownerA, {
         connectorId: TEST_CONNECTOR_ID,
         name: 'Elsewhere',

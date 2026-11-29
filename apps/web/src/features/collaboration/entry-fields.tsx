@@ -4,7 +4,7 @@
  * is what people wrote, so it is marked as user content.
  */
 import type { ReactNode } from 'react';
-import type { EntryTypeDefinition, FieldChange } from '@hub/contracts';
+import type { EntryTypeDefinition, FieldChange } from '@playbook/contracts';
 import {
   Table,
   TableBody,

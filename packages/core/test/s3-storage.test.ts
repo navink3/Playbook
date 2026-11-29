@@ -24,7 +24,7 @@ import {
   type FileStorage,
   type S3StorageOptions,
 } from '../src/index.js';
-import { expectHubError } from './fixtures.js';
+import { expectPlaybookError } from './fixtures.js';
 
 const options: S3StorageOptions = {
   bucket: `hub-test-${randomBytes(6).toString('hex')}`,
@@ -67,7 +67,7 @@ describe('files in an S3-compatible store', () => {
     await storage.put(key, bytes);
     expect(Buffer.from(await storage.get(key))).toEqual(bytes);
     await storage.delete(key);
-    await expectHubError(storage.get(key), 'NOT_FOUND');
+    await expectPlaybookError(storage.get(key), 'NOT_FOUND');
     // Removing what is not there does nothing.
     await storage.delete(key);
   });
@@ -75,18 +75,18 @@ describe('files in an S3-compatible store', () => {
   it('never overwrites a key, as the local disk does not', async () => {
     const key = newStorageKey();
     await put(key, 'first');
-    const refused = await expectHubError(put(key, 'second'), 'CONFLICT_STALE');
+    const refused = await expectPlaybookError(put(key, 'second'), 'CONFLICT_STALE');
     expect(refused.message).toBe('This storage key is already used.');
     expect(new TextDecoder().decode(await storage.get(key))).toBe('first');
   });
 
   it('refuses a key that is not one the platform makes', async () => {
     for (const key of ['../escape', 'UPPER', 'a/../b', '/absolute', 'a/b/c/d/e'])
-      await expectHubError(storage.put(key, new Uint8Array([1])), 'VALIDATION_FAILED');
+      await expectPlaybookError(storage.put(key, new Uint8Array([1])), 'VALIDATION_FAILED');
   });
 
   it('a missing file is not found', async () => {
-    await expectHubError(storage.get(newStorageKey()), 'NOT_FOUND');
+    await expectPlaybookError(storage.get(newStorageKey()), 'NOT_FOUND');
   });
 
   it('lists the keys under a prefix, sorted, and only those', async () => {

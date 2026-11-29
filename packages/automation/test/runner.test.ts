@@ -6,7 +6,7 @@ import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { HubError } from '@hub/contracts';
+import { PlaybookError } from '@playbook/contracts';
 import {
   decideApproval,
   getRun,
@@ -16,7 +16,7 @@ import {
   scheduleOf,
   startRun,
   syncAutomationSchedule,
-} from '@hub/core';
+} from '@playbook/core';
 import { automationJobHandlers, createRunner, previousFiring } from '../src/index.js';
 import {
   approval,
@@ -35,11 +35,11 @@ import {
 let h: RunnerHarness;
 let org: Organisation;
 
-async function refusal(promise: Promise<unknown>): Promise<HubError> {
+async function refusal(promise: Promise<unknown>): Promise<PlaybookError> {
   try {
     await promise;
   } catch (error) {
-    if (error instanceof HubError) return error;
+    if (error instanceof PlaybookError) return error;
     throw error;
   }
   throw new Error('Expected a refusal.');

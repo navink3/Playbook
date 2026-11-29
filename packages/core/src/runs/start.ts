@@ -6,15 +6,15 @@
 import { and, eq, sql } from 'drizzle-orm';
 import {
   DEFAULT_LIMITS,
-  HubError,
+  PlaybookError,
   validationError,
   type Actor,
   type AutomationSpec,
   type RunMode,
   type RunTrigger,
   type ValidationIssue,
-} from '@hub/contracts';
-import { schema, type Database, type Transaction } from '@hub/db';
+} from '@playbook/contracts';
+import { schema, type Database, type Transaction } from '@playbook/db';
 import { defineService, type Service, type ServiceOptions } from '../service/index.js';
 import {
   checkDailyLimit,
@@ -142,16 +142,16 @@ function defineStart(mode: RunMode, db: Database): Service<StartRunInput, RunVie
       let commitId: string;
       let hash: string;
       if (mode === 'live') {
-        if (automation.state === 'paused') throw new HubError('AUTOMATION_PAUSED');
-        if (automation.state !== 'active') throw new HubError('AUTOMATION_NOT_APPROVED');
+        if (automation.state === 'paused') throw new PlaybookError('AUTOMATION_PAUSED');
+        if (automation.state !== 'active') throw new PlaybookError('AUTOMATION_NOT_APPROVED');
         if (await organisationPaused(tx, automation.orgId))
-          throw new HubError('AUTOMATION_PAUSED', {
+          throw new PlaybookError('AUTOMATION_PAUSED', {
             message: 'Automations are paused for your organisation.',
           });
         ({ spec, commitId, hash } = await readApprovedSpec(tx, automation));
       } else {
         if (automation.state === 'retired')
-          throw new HubError('AUTOMATION_NOT_APPROVED', {
+          throw new PlaybookError('AUTOMATION_NOT_APPROVED', {
             message: 'This automation has been retired.',
           });
         const issues: ValidationIssue[] = [];

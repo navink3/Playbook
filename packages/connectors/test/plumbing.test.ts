@@ -9,7 +9,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createConnectorEnvironment } from '../src/environment.js';
 import { callHttpTool } from '../src/runtime/http-operation.js';
-import type { Actor, ConnectorDefinition, ToolDefinition } from '@hub/contracts';
+import type { Actor, ConnectorDefinition, ToolDefinition } from '@playbook/contracts';
 import {
   RENEW_SIGN_IN_AUDIT_ACTION,
   checkConnectorDefinition,
@@ -19,7 +19,7 @@ import {
 import {
   FAKE_PUBLIC_ADDRESS,
   createHarness,
-  expectHubError,
+  expectPlaybookError,
   fixedLookup,
   type Harness,
 } from './fixtures.js';
@@ -141,7 +141,7 @@ const app = {
   /** Slows the token address down, to let two renewals meet. */
   tokenDelayMs: 0,
   revoked: false,
-  /** How the token address refuses the Hub's own client id and secret, as if they were wrong. */
+  /** How the token address refuses Playbook's own client id and secret, as if they were wrong. */
   refuseClient: null as null | 400 | 401,
 };
 
@@ -304,14 +304,14 @@ describe('the account a connection is for', () => {
   });
 
   it('asks the person for what the app needs, and refuses anything else', async () => {
-    const missing = await expectHubError(
+    const missing = await expectPlaybookError(
       h.services.createConnection(h.db, owner, { connectorId: LEDGER.id, name: 'No shop' }),
       'VALIDATION_FAILED',
     );
     expect(missing.details?.issues).toEqual([
       expect.objectContaining({ field: '/account/shop', code: 'required' }),
     ]);
-    const extra = await expectHubError(
+    const extra = await expectPlaybookError(
       h.services.createConnection(h.db, owner, {
         connectorId: LEDGER.id,
         name: 'Extra',
@@ -336,7 +336,7 @@ describe('the account a connection is for', () => {
         account: { shop },
       });
       app.sent.length = 0;
-      const failed = await expectHubError(
+      const failed = await expectPlaybookError(
         h.services.completeAuthorisation(h.db, owner, {
           state: new URL(created.authorizeUrl!).searchParams.get('state')!,
           code: 'code-x',
@@ -363,7 +363,7 @@ describe('the account a connection is for', () => {
       name: 'No company',
       account: { shop: 'acme' },
     });
-    const failed = await expectHubError(
+    const failed = await expectPlaybookError(
       h.services.completeAuthorisation(h.db, owner, {
         state: new URL(created.authorizeUrl!).searchParams.get('state')!,
         code: 'code-y',
@@ -424,14 +424,14 @@ describe('renewing a sign-in', () => {
     expect(app.renewals).toBe(before + 1);
   });
 
-  it("the Hub's own client secret being refused for a while never ends a company's sign-in", async () => {
-    // Any 400 or 401 from the token address marked the connection as ended, though only the Hub's
+  it("Playbook's own client secret being refused for a while never ends a company's sign-in", async () => {
+    // Any 400 or 401 from the token address marked the connection as ended, though only Playbook's
     // settings were wrong.
     app.replies.set('/offsets', [json(200, { items: [] })]);
     for (const status of [401, 400] as const) {
       app.refuseClient = status;
       clock = new Date(clock.getTime() + 31 * 60_000);
-      const failed = await expectHubError(call('list-by-offset'), 'CONNECTION_FAILED');
+      const failed = await expectPlaybookError(call('list-by-offset'), 'CONNECTION_FAILED');
       expect(failed.message).toBe(
         'The sign-in to this app could not be renewed just now. Try again shortly.',
       );
@@ -457,7 +457,10 @@ describe('renewing a sign-in', () => {
     app.revoked = true;
     clock = new Date(clock.getTime() + 31 * 60_000);
     try {
-      const failed = await expectHubError(call('list-by-offset', {}, ended), 'CONNECTION_FAILED');
+      const failed = await expectPlaybookError(
+        call('list-by-offset', {}, ended),
+        'CONNECTION_FAILED',
+      );
       expect(failed.message).toBe('The sign-in to this app has ended. Connect it again.');
       expect(JSON.stringify(failed.toJSON())).not.toMatch(/access-\d|refresh-\d/);
       const after = await h.services.getConnection(h.db, owner, { connectionId: ended });
@@ -469,7 +472,7 @@ describe('renewing a sign-in', () => {
       expect(audit.at(-1)).toMatchObject({ result: 'failed', details: { ended: true } });
       // Not connected any more: the next call does not reach the app at all.
       app.sent.length = 0;
-      await expectHubError(call('list-by-offset', {}, ended), 'CONNECTION_FAILED');
+      await expectPlaybookError(call('list-by-offset', {}, ended), 'CONNECTION_FAILED');
       expect(app.sent).toEqual([]);
     } finally {
       app.revoked = false;
@@ -519,8 +522,8 @@ describe('reading lists and being asked to slow down', () => {
 
   it('never returns part of a list: more pages than allowed is refused', async () => {
     app.replies.set('/pages', [json(200, { data: { rows: [1] } })]);
-    const failed = await expectHubError(call('list-by-page'), 'CONNECTION_FAILED');
-    expect(failed.message).toContain('more than the Hub reads in one go (3 pages)');
+    const failed = await expectPlaybookError(call('list-by-page'), 'CONNECTION_FAILED');
+    expect(failed.message).toContain('more than Playbook reads in one go (3 pages)');
     expect(apiRequests()).toHaveLength(3);
   });
 
@@ -537,13 +540,13 @@ describe('reading lists and being asked to slow down', () => {
 
   it('gives up after a few tries, or when asked to wait too long, and says why', async () => {
     app.replies.set('/offsets', [json(429, {})]);
-    const failed = await expectHubError(call('list-by-offset'), 'CONNECTION_FAILED');
+    const failed = await expectPlaybookError(call('list-by-offset'), 'CONNECTION_FAILED');
     expect(failed.message).toContain('limiting how often it can be asked');
     expect(app.waits).toEqual([1000, 2000, 4000]);
 
     app.waits.length = 0;
     app.replies.set('/offsets', [json(429, {}, { 'retry-after': '3600' })]);
-    await expectHubError(call('list-by-offset'), 'CONNECTION_FAILED');
+    await expectPlaybookError(call('list-by-offset'), 'CONNECTION_FAILED');
     expect(app.waits).toEqual([]);
   });
 
@@ -564,7 +567,10 @@ describe('reading lists and being asked to slow down', () => {
     // 503 to a change is not asked again (it may have happened); 429 is (it did not).
     app.sent.length = 0;
     app.replies.set('/notes', [json(503, {})]);
-    await expectHubError(call('add-note', { invoice: 'INV-8', note: 'x' }), 'CONNECTION_FAILED');
+    await expectPlaybookError(
+      call('add-note', { invoice: 'INV-8', note: 'x' }),
+      'CONNECTION_FAILED',
+    );
     expect(apiRequests()).toHaveLength(1);
     app.sent.length = 0;
     app.replies.set('/notes', [json(429, {}, { 'retry-after': '1' }), json(200, { ok: true })]);
@@ -582,7 +588,7 @@ describe('definitions are checked before they are stored', () => {
     expect(issuesOf({ headers: { 'X-Tenant': '{account.nobody}' } })).toEqual(['/headers']);
     expect(issuesOf({ baseUrlHosts: undefined })).toEqual(['/baseUrlHosts']);
     expect(issuesOf({ baseUrl: 'https://api.ledger.example' })).toEqual(['/baseUrlTemplate']);
-    // The sign-in header is the Hub's to set.
+    // The sign-in header is Playbook's to set.
     expect(issuesOf({ headers: { Authorization: 'Bearer mine' } })[0]).toMatch(/^\/headers/);
     const paged = structuredClone(LEDGER.tools[4]!);
     Object.assign(paged.operation, {
@@ -640,7 +646,7 @@ describe('definitions are checked before they are stored', () => {
 });
 
 describe('a path in a definition never reaches object machinery', () => {
-  const pollution = () => (Object.prototype as Record<string, unknown>).hubPolluted;
+  const pollution = () => (Object.prototype as Record<string, unknown>).playbookPolluted;
 
   it('refuses __proto__, constructor and prototype in every path field, and nothing else', () => {
     const paged = (itemsPath: string, cursorPath = 'next') => {
@@ -653,7 +659,7 @@ describe('a path in a definition never reaches object machinery', () => {
     const issuesOf = (change: Partial<ConnectorDefinition>) =>
       checkConnectorDefinition({ ...LEDGER, ...change }).map((i) => i.field);
     for (const bad of [
-      'data.__proto__.hubPolluted',
+      'data.__proto__.playbookPolluted',
       '__proto__',
       'constructor.prototype',
       'a.prototype',
@@ -685,7 +691,11 @@ describe('a path in a definition never reaches object machinery', () => {
         kind: 'http',
         method: 'GET',
         path: '/offsets',
-        paging: { kind: 'offset', itemsPath: 'data.__proto__.hubPolluted', offsetParam: 'start' },
+        paging: {
+          kind: 'offset',
+          itemsPath: 'data.__proto__.playbookPolluted',
+          offsetParam: 'start',
+        },
       }),
     } as Parameters<typeof callHttpTool>[1];
     app.replies.set('/offsets', [json(200, { data: {} })]);
@@ -704,6 +714,6 @@ describe('a path in a definition never reaches object machinery', () => {
       ),
     ).rejects.toMatchObject({ code: 'CONNECTION_FAILED' });
     expect(pollution()).toBeUndefined();
-    expect(({} as Record<string, unknown>).hubPolluted).toBeUndefined();
+    expect(({} as Record<string, unknown>).playbookPolluted).toBeUndefined();
   });
 });

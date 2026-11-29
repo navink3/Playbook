@@ -6,8 +6,8 @@
  * the read side, under the permission organisation-directory rule.
  */
 import { asc, eq, gt } from 'drizzle-orm';
-import { PATTERNS, validationError, type Actor, type ValidationIssue } from '@hub/contracts';
-import { schema, withActor, type Database, type Transaction } from '@hub/db';
+import { PATTERNS, validationError, type Actor, type ValidationIssue } from '@playbook/contracts';
+import { schema, withActor, type Database, type Transaction } from '@playbook/db';
 import { canSeeOrganization, type AccessResource } from '../access/index.js';
 import { organisationDirectoryOf } from '../identity/platform.js';
 import { recordPlatformAudit } from '../operators/access.js';

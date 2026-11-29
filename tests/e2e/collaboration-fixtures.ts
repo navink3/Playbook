@@ -1,11 +1,11 @@
 /**
  * Fixtures for the collaboration browser tests: people sign up through the screens (with
  * history-fixtures' signUpWithOrganisation), then playbooks, releases, forks and customisations are
- * made through the @hub/core services as those people, using the session cookie the browser holds.
+ * made through the @playbook/core services as those people, using the session cookie the browser holds.
  * Nothing here touches the database except through core.
  */
 import { randomBytes } from 'node:crypto';
-import type { Actor } from '@hub/contracts';
+import type { Actor } from '@playbook/contracts';
 import {
   appDatabase,
   createDraft,
@@ -18,7 +18,7 @@ import {
   publishDraft,
   putDraftEntry,
   saveVersion,
-} from '@hub/core';
+} from '@playbook/core';
 
 export const run = randomBytes(4).toString('hex');
 

@@ -6,7 +6,7 @@ import {
   type ConnectorDefinition,
   type Step,
   type StepKind,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 import { createToolAccess, type SpecIssue } from '../src/index.js';
 
 export const IDS = {

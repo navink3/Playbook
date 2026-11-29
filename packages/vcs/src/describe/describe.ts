@@ -3,8 +3,8 @@
  * labels of the fields that changed, e.g. 'Changed "Price review" (Process): Owner, Steps.' Never a
  * field path, an identity or a word from standard BANNED_TERMS.
  */
-import type { EntryChange, EntryObject, EntryTypeDefinition } from '@hub/contracts';
-import type { TypeRegistry } from '@hub/ontology';
+import type { EntryChange, EntryObject, EntryTypeDefinition } from '@playbook/contracts';
+import type { TypeRegistry } from '@playbook/ontology';
 import { defaultTitleOf } from '../diff/compare-trees.js';
 import { fieldKeyOf, fieldOf } from '../diff/values.js';
 

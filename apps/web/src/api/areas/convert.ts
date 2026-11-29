@@ -3,7 +3,7 @@
  * wire, a repository's review rule is `requiredApprovals`, an entry carries its basis. Anything
  * else passes through and is tidied by `conform`.
  */
-import type { Release } from '@hub/contracts';
+import type { Release } from '@playbook/contracts';
 import type {
   DraftDetails,
   EntryDetails,
@@ -11,7 +11,7 @@ import type {
   ReleaseSummary,
   RepositoryDetails,
   VersionSummary,
-} from '@hub/core';
+} from '@playbook/core';
 
 /** Release. */
 export function wireRelease(release: ReleaseSummary | Release) {

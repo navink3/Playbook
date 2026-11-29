@@ -4,7 +4,7 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { checkStartupSettings } from '@hub/core';
+import { checkStartupSettings } from '@playbook/core';
 import { startWorker } from './worker.js';
 
 function loadEnvironment(): void {
@@ -26,15 +26,15 @@ try {
   process.exit(1);
 }
 const worker = await startWorker();
-console.log('Hub worker: working the automation queues.');
+console.log('Playbook worker: working the automation queues.');
 
 let stopping = false;
 async function stop(signal: string): Promise<void> {
   if (stopping) return;
   stopping = true;
-  console.log(`Hub worker: ${signal}, finishing the jobs under way.`);
+  console.log(`Playbook worker: ${signal}, finishing the jobs under way.`);
   await worker.stop({ timeout: 30_000 });
-  console.log('Hub worker: stopped.');
+  console.log('Playbook worker: stopped.');
   process.exit(0);
 }
 process.on('SIGINT', () => void stop('SIGINT'));

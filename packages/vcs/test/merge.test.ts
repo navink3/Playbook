@@ -1,8 +1,8 @@
 import fc from 'fast-check';
-import type { Conflict, EntryObject, Resolution } from '@hub/contracts';
+import type { Conflict, EntryObject, Resolution } from '@playbook/contracts';
 import { describe, expect, it } from 'vitest';
 import { agreedState, applyResolutions, hashEntry, mergeTrees } from '../src/index.js';
-import { expectHubError } from './fixtures.js';
+import { expectPlaybookError } from './fixtures.js';
 import {
   ADDED_IDS,
   FIELD_KEYS,
@@ -424,7 +424,7 @@ describe('applyResolutions', () => {
   });
 
   it('refuses a missing, unknown, repeated or incomplete resolution, listing each', async () => {
-    const error = await expectHubError(
+    const error = await expectPlaybookError(
       applyResolutions(
         result,
         [
@@ -441,7 +441,7 @@ describe('applyResolutions', () => {
       ['/conflicts/0', 'required'],
       ['/conflicts/1', 'required'],
     ]);
-    await expectHubError(
+    await expectPlaybookError(
       applyResolutions(
         result,
         [
@@ -481,7 +481,7 @@ describe('applyResolutions', () => {
   });
 
   it('validates every resulting entry against its type', async () => {
-    const error = await expectHubError(
+    const error = await expectPlaybookError(
       applyResolutions(
         result,
         [
@@ -527,7 +527,10 @@ describe('applyResolutions', () => {
     ]);
     const clean = merge(b, o, t);
     expect(clean.conflicts).toEqual([]);
-    const error = await expectHubError(applyResolutions(clean, [], registry), 'VALIDATION_FAILED');
+    const error = await expectPlaybookError(
+      applyResolutions(clean, [], registry),
+      'VALIDATION_FAILED',
+    );
     expect(error.details?.issues).toMatchObject([
       { field: `/entries/${IDS[2]}/data/steps/0`, code: 'invalid-reference' },
     ]);

@@ -1,13 +1,13 @@
 /**
  * The library (/library) and an author's page (/creators/[orgSlug]), as server components. Every
- * read goes through @hub/core with the request's actor, so the library shows only released
+ * read goes through @playbook/core with the request's actor, so the library shows only released
  * repositories the person's organisation may see, and an author the person cannot see is the
  * not-found screen.
  */
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { BookOpen, Search } from 'lucide-react';
-import { HubError } from '@hub/contracts';
+import { PlaybookError } from '@playbook/contracts';
 import {
   appDatabase,
   getCreator,
@@ -15,7 +15,7 @@ import {
   searchLibrary,
   type LibraryFilterOption,
   type LibraryFilters,
-} from '@hub/core';
+} from '@playbook/core';
 import {
   Badge,
   Button,
@@ -191,7 +191,7 @@ export async function LibraryScreen({ searchParams }: { searchParams: Params }) 
     page = await searchLibrary(db, actor, toSearchInput(query, PAGE_SIZE));
   } catch (error) {
     // A list position from an old address: start again from the first page.
-    if (error instanceof HubError && error.code === 'VALIDATION_FAILED' && query.after)
+    if (error instanceof PlaybookError && error.code === 'VALIDATION_FAILED' && query.after)
       page = await searchLibrary(db, actor, toSearchInput({ ...query, after: '' }, PAGE_SIZE));
     else throw error;
   }
@@ -320,7 +320,7 @@ export async function CreatorScreen({ orgSlug }: { orgSlug: string }) {
     creator = await getCreator(db, actor, { orgSlug });
   } catch (error) {
     if (
-      error instanceof HubError &&
+      error instanceof PlaybookError &&
       (error.code === 'NOT_FOUND' || error.code === 'VALIDATION_FAILED')
     )
       notFound();
@@ -342,7 +342,7 @@ export async function CreatorScreen({ orgSlug }: { orgSlug: string }) {
           organisation.publisherBio ? (
             <span data-user-content>{organisation.publisherBio}</span>
           ) : (
-            'An author of playbooks on the Hub.'
+            'An author of playbooks on Playbook.'
           )
         }
         actions={

@@ -10,7 +10,7 @@ import {
   generateAutomation,
   listAutomationRecommendations,
   type AutomationRecommendation,
-} from '@hub/core';
+} from '@playbook/core';
 import { operations } from '../types';
 import { paged, sameOrganisation } from '../wire';
 import { wireAutomation } from './automations';

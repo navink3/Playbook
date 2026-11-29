@@ -8,7 +8,7 @@ import {
   createStepServices,
   type AnyStepExecutor,
   type CreateStepServices,
-} from '@hub/automation';
+} from '@playbook/automation';
 
 /** The step executors, one per kind. */
 export function stepExecutors(): AnyStepExecutor[] {

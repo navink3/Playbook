@@ -5,8 +5,8 @@
  */
 import Link from 'next/link';
 import { GitPullRequestArrow } from 'lucide-react';
-import { STATUS_LABELS, TERMS, type ChangeRequestStatus } from '@hub/contracts';
-import { appDatabase, listChangeRequests, type ChangeRequestDetails } from '@hub/core';
+import { STATUS_LABELS, TERMS, type ChangeRequestStatus } from '@playbook/contracts';
+import { appDatabase, listChangeRequests, type ChangeRequestDetails } from '@playbook/core';
 import { AiBadge, Badge, EmptyState, Section, StatusBadge, cn, formatDate } from '../../ui';
 import { param } from '../repository/screens';
 import { nameOf, orNotFound, peopleNames, repositoryContext } from '../repository/server';

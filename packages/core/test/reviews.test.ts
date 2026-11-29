@@ -8,7 +8,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'drizzle-orm';
-import { withActor } from '@hub/db';
+import { withActor } from '@playbook/db';
 import {
   deleteMyReview,
   deleteReviewReply,
@@ -23,7 +23,7 @@ import {
 } from '../src/index.js';
 import { publishPlaybook, type Playbook } from './adaptation-fixtures.js';
 import { freshOrganisation } from './brain-fixtures.js';
-import { expectHubError } from './fixtures.js';
+import { expectPlaybookError } from './fixtures.js';
 import { createNotificationHarness, type NotificationHarness } from './notifications-fixtures.js';
 import type { Organisation } from './repositories-fixtures.js';
 
@@ -65,7 +65,7 @@ describe('ratings and reviews', () => {
       repositoryId: playbook.repositoryId,
     });
     expect(before).toMatchObject({ reviewable: true, mayReview: false, whyNot: 'no-fork' });
-    const refused = await expectHubError(review(stranger, 5), 'FORBIDDEN');
+    const refused = await expectPlaybookError(review(stranger, 5), 'FORBIDDEN');
     expect(refused.message).toMatch(/Fork it first/);
 
     const { org } = await companyUsingIt('Fernhill Foods');
@@ -73,7 +73,7 @@ describe('ratings and reviews', () => {
     expect(
       await getReviewSummary(h.db, org.viewer, { repositoryId: playbook.repositoryId }),
     ).toMatchObject({ mayReview: false, whyNot: 'role' });
-    await expectHubError(
+    await expectPlaybookError(
       saveMyReview(h.db, org.viewer, {
         repositoryId: playbook.repositoryId,
         rating: 5,
@@ -110,7 +110,7 @@ describe('ratings and reviews', () => {
     expect(
       (await getReviewSummary(h.db, org.editor, { repositoryId: playbook.repositoryId })).mine,
     ).toBeUndefined();
-    await expectHubError(
+    await expectPlaybookError(
       deleteMyReview(h.db, org.editor, { repositoryId: playbook.repositoryId }),
       'NOT_FOUND',
     );
@@ -194,7 +194,7 @@ describe('ratings and reviews', () => {
 
     // The reviewing company, another company and a viewer of the publisher may not reply.
     for (const actor of [org.owner, h.third.owner, h.org.viewer])
-      await expectHubError(
+      await expectPlaybookError(
         replyToReview(h.db, actor, {
           repositoryId: playbook.repositoryId,
           reviewId: saved.id,
@@ -221,7 +221,7 @@ describe('ratings and reviews', () => {
       (await getReviewSummary(h.db, h.third.viewer, { repositoryId: playbook.repositoryId })).count;
     const shown = await countFor();
     // Only operators may.
-    await expectHubError(
+    await expectPlaybookError(
       hideReview(h.db, h.org.owner, {
         repositoryId: playbook.repositoryId,
         reviewId: saved.id,
@@ -261,7 +261,7 @@ describe('ratings and reviews', () => {
   it('an AI agent never writes a review, whatever its ceiling', async () => {
     const { org } = await companyUsingIt();
     const agentId = await h.createAgent(org.id, org.owner.id, 'owner');
-    await expectHubError(
+    await expectPlaybookError(
       saveMyReview(
         h.db,
         { kind: 'agent', id: agentId, orgId: org.id, onBehalfOf: org.owner.id },
@@ -272,7 +272,7 @@ describe('ratings and reviews', () => {
   });
 
   it('a company’s own playbook, a fork and a private playbook cannot be reviewed', async () => {
-    const own = await expectHubError(
+    const own = await expectPlaybookError(
       saveMyReview(h.db, h.org.editor, {
         repositoryId: playbook.repositoryId,
         rating: 5,
@@ -292,11 +292,11 @@ describe('ratings and reviews', () => {
     });
 
     const secret = await h.newRepository(h.org.owner, { name: 'Private playbook' });
-    await expectHubError(
+    await expectPlaybookError(
       listPlaybookReviews(h.db, org.viewer, { repositoryId: secret.id }),
       'NOT_FOUND',
     );
-    await expectHubError(
+    await expectPlaybookError(
       saveMyReview(h.db, org.editor, { repositoryId: secret.id, rating: 5, showNames: true }),
       'NOT_FOUND',
     );

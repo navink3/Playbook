@@ -7,8 +7,8 @@
  * outside fields.
  */
 import { and, desc, eq, inArray } from 'drizzle-orm';
-import { validationError } from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
+import { validationError } from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
 import { defineService } from '../service/index.js';
 import { personOf, readReleaseRows } from '../repositories/load.js';
 import type { ReleaseRow } from '../repositories/model.js';

@@ -5,8 +5,8 @@
  * the caller against the Company Brain, datasets and connections (load.ts), and what each condition
  * check (hub.applicability-check) rests on is read by the caller from its Provenance.
  */
-import type { Basis, Entry } from '@hub/contracts';
-import type { TypeRegistry } from '@hub/ontology';
+import type { Basis, Entry } from '@playbook/contracts';
+import type { TypeRegistry } from '@playbook/ontology';
 import { entryView } from '../repositories/entries.js';
 import {
   ADAPTATION_TYPES,

@@ -100,7 +100,7 @@ test('browser test: AI tools and access: add an AI agent, create tokens, use the
   expect(await axeViolations(page)).toEqual([]);
 
   // An owner adds an AI agent with the editor ceiling.
-  await page.getByRole('textbox', { name: /^Name/ }).last().fill('Claude Code');
+  await page.getByRole('textbox', { name: /^Name/ }).last().fill('Coding assistant');
   await page.getByLabel('What it is for').fill('Drafts playbook changes for review');
   await page.getByRole('button', { name: 'Add AI agent' }).click();
   await expect(page.getByText('AI agent added.')).toBeVisible();
@@ -122,20 +122,20 @@ test('browser test: AI tools and access: add an AI agent, create tokens, use the
 
   // A token for the AI agent cannot have the admin scope.
   await page
-    .getByRole('radio', { name: 'Claude Code, an AI agent working for you', exact: true })
+    .getByRole('radio', { name: 'Coding assistant, an AI agent working for you', exact: true })
     .check();
   await expect(page.getByRole('checkbox', { name: /^Admin/ })).toBeDisabled();
   const agentSecret = await createToken(
     page,
-    'Claude Code on my laptop',
-    'Claude Code, an AI agent working for you',
+    'Coding assistant on my laptop',
+    'Coding assistant, an AI agent working for you',
     ['Read', 'Write'],
   );
   const asAgent = await me(request, agentSecret);
   expect(asAgent.status).toBe(200);
   expect(asAgent.body).toHaveProperty('agentId');
   await page.reload();
-  await expect(page.getByRole('row', { name: /Claude Code on my laptop/ })).toContainText(
+  await expect(page.getByRole('row', { name: /Coding assistant on my laptop/ })).toContainText(
     'AI agent',
   );
   expect(await axeViolations(page)).toEqual([]);
@@ -148,7 +148,7 @@ test('browser test: AI tools and access: add an AI agent, create tokens, use the
 
   // Turning the agent off stops its tokens.
   page.once('dialog', (dialog) => void dialog.accept());
-  await page.getByRole('button', { name: 'Turn off Claude Code' }).click();
+  await page.getByRole('button', { name: 'Turn off Coding assistant' }).click();
   await expect(page.getByRole('row').filter({ hasText: 'Drafts playbook changes' })).toContainText(
     'Turned off',
   );

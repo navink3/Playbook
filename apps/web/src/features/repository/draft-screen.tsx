@@ -5,14 +5,14 @@
  */
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { TERMS, type EntryTypeDefinition } from '@hub/contracts';
+import { TERMS, type EntryTypeDefinition } from '@playbook/contracts';
 import {
   appDatabase,
   getDraft,
   previewPublishDraft,
   type DraftPreview,
   type DraftWithEntries,
-} from '@hub/core';
+} from '@playbook/core';
 import {
   Badge,
   Button,

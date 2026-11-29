@@ -8,8 +8,8 @@
  * are serialised with a transaction lock, so two owners cannot both step down at once.
  */
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
-import { HubError, ORG_ROLES, type Actor, type OrgRole } from '@hub/contracts';
-import { schema, withActor, type Database, type Transaction } from '@hub/db';
+import { PlaybookError, ORG_ROLES, type Actor, type OrgRole } from '@playbook/contracts';
+import { schema, withActor, type Database, type Transaction } from '@playbook/db';
 import type { AccessResource } from '../access/index.js';
 import { recordAudit } from '../audit/index.js';
 import { defineService, inputSchema } from '../service/index.js';
@@ -94,8 +94,8 @@ async function readMembers(tx: Transaction, orgId: string, ids?: string[]): Prom
   }));
 }
 
-function ownerOnly(message: string): HubError {
-  return new HubError('FORBIDDEN', { message, cause: { reason: 'owner-protection' } });
+function ownerOnly(message: string): PlaybookError {
+  return new PlaybookError('FORBIDDEN', { message, cause: { reason: 'owner-protection' } });
 }
 
 const LAST_OWNER =
@@ -141,7 +141,7 @@ export const changeMemberRole = defineService<ChangeRoleInput, MemberResource, M
   act: async ({ tx, input, resource, decision }) => {
     await lockMembers(tx, resource.orgId!);
     const current = await loadMember(tx, resource.orgId!, resource.id);
-    if (!current) throw new HubError('NOT_FOUND');
+    if (!current) throw new PlaybookError('NOT_FOUND');
     resource.role = current.role;
     const actorRole = decision.principal?.role;
     if ((current.role === 'owner' || input.role === 'owner') && actorRole !== 'owner')
@@ -155,7 +155,7 @@ export const changeMemberRole = defineService<ChangeRoleInput, MemberResource, M
     if (current.role !== input.role)
       await (await organizationStore()).updateMember(resource.id, input.role);
     const [member] = await readMembers(tx, resource.orgId!, [resource.id]);
-    if (!member) throw new HubError('NOT_FOUND');
+    if (!member) throw new PlaybookError('NOT_FOUND');
     return member;
   },
   auditDetails: (output, { resource }) => ({
@@ -185,9 +185,9 @@ export const removeMember = defineService<
   act: async ({ tx, actor, resource, decision }) => {
     await lockMembers(tx, resource.orgId!);
     const current = await loadMember(tx, resource.orgId!, resource.id);
-    if (!current) throw new HubError('NOT_FOUND');
+    if (!current) throw new PlaybookError('NOT_FOUND');
     if (current.userId === actor.id)
-      throw new HubError('FORBIDDEN', {
+      throw new PlaybookError('FORBIDDEN', {
         message: 'To leave this organisation, use Leave organisation.',
       });
     if (current.role === 'owner' && decision.principal?.role !== 'owner')
@@ -231,8 +231,8 @@ export async function leaveOrganization(
   raw: unknown,
 ): Promise<{ memberId: string }> {
   const input = parseLeave(raw);
-  if (actor.kind !== 'user') throw new HubError('AGENT_NOT_ALLOWED');
-  if (input.organizationId !== actor.orgId) throw new HubError('NOT_FOUND');
+  if (actor.kind !== 'user') throw new PlaybookError('AGENT_NOT_ALLOWED');
+  if (input.organizationId !== actor.orgId) throw new PlaybookError('NOT_FOUND');
   try {
     return await withActor(db, actor, async (tx) => {
       await lockMembers(tx, actor.orgId);
@@ -243,7 +243,7 @@ export async function leaveOrganization(
           and(eq(schema.member.organizationId, actor.orgId), eq(schema.member.userId, actor.id)),
         )
         .limit(1);
-      if (!own) throw new HubError('NOT_FOUND');
+      if (!own) throw new PlaybookError('NOT_FOUND');
       if (own.role === 'owner' && (await ownerCount(tx, actor.orgId)) <= 1)
         throw ownerOnly(
           'You are the only owner. Make someone else an owner before you leave the organisation.',
@@ -262,7 +262,8 @@ export async function leaveOrganization(
       return { memberId: own.id };
     });
   } catch (thrown) {
-    const error = thrown instanceof HubError ? thrown : new HubError('INTERNAL', { cause: thrown });
+    const error =
+      thrown instanceof PlaybookError ? thrown : new PlaybookError('INTERNAL', { cause: thrown });
     await withActor(db, actor, (tx) =>
       recordAudit(tx, {
         actor,

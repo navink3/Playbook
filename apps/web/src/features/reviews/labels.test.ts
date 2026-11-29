@@ -1,6 +1,6 @@
 /** The words for ratings and reviews, and the stars a review can give. */
 import { describe, expect, it } from 'vitest';
-import { findBannedTerms } from '@hub/contracts';
+import { findBannedTerms } from '@playbook/contracts';
 import { ratingText } from '../library/labels';
 import { STAR_CHOICES, WHY_NOT_TEXT, ratingSentence, reviewsPath, starsText } from './labels';
 

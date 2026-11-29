@@ -5,10 +5,10 @@
  * the connector settings (CONNECTOR_<APP_ID>_CLIENT_ID and _CLIENT_SECRET), never from the whole
  * environment.
  */
-import type { BuiltinToolHandler } from '@hub/contracts';
-import { connectorSettingsFrom, isConnectorSettingName } from '@hub/core';
+import type { BuiltinToolHandler } from '@playbook/contracts';
+import { connectorSettingsFrom, isConnectorSettingName } from '@playbook/core';
 import { keyringFromEnvironment, type Keyring } from './credentials/keyring.js';
-import { hubTestApp } from './hub-test/hub-test.js';
+import { playbookTestApp } from './hub-test/hub-test.js';
 import { defaultLookup, type AddressLookup } from './network/address-guard.js';
 import { defaultTransport, type HttpTransport } from './network/transport.js';
 
@@ -93,7 +93,7 @@ export function createConnectorEnvironment(
 ): ConnectorEnvironment {
   let keyring = options.keyring;
   const settings = options.settings;
-  const handlers = createHandlerRegistry(options.handlers ?? hubTestApp.handlers);
+  const handlers = createHandlerRegistry(options.handlers ?? playbookTestApp.handlers);
   return {
     get keyring() {
       keyring ??= keyringFromEnvironment();

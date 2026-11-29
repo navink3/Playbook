@@ -1,8 +1,8 @@
 /**
  * The application's database handle (DATABASE_URL, hub_app). Screens, routes and the API pass it
- * to core services; they never import @hub/db themselves.
+ * to core services; they never import @playbook/db themselves.
  */
-import { createDatabase, type Database } from '@hub/db';
+import { createDatabase, type Database } from '@playbook/db';
 import { requiredSetting } from './environment.js';
 
 let current: Database | undefined;

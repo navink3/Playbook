@@ -10,8 +10,14 @@
  */
 import { randomUUID } from 'node:crypto';
 import { and, eq, inArray } from 'drizzle-orm';
-import { EVENTS, HubError, type Actor, type EventName, type HubEvent } from '@hub/contracts';
-import { schema, withActor, withCrossOrg, type Database } from '@hub/db';
+import {
+  EVENTS,
+  PlaybookError,
+  type Actor,
+  type EventName,
+  type PlaybookEvent,
+} from '@playbook/contracts';
+import { schema, withActor, withCrossOrg, type Database } from '@playbook/db';
 import { recordAudit } from '../audit/index.js';
 import { composeEmail, sendEmail } from '../email/index.js';
 import { identity } from '../identity/auth.js';
@@ -41,7 +47,7 @@ function appUrl(): string {
 async function auditFailure(
   db: Database,
   actor: Actor,
-  event: HubEvent,
+  event: PlaybookEvent,
   error: unknown,
   details: Record<string, unknown> = {},
 ): Promise<void> {
@@ -54,7 +60,7 @@ async function auditFailure(
         resourceId: event.subject.id,
         result: 'failed',
         details: {
-          code: error instanceof HubError ? error.code : 'INTERNAL',
+          code: error instanceof PlaybookError ? error.code : 'INTERNAL',
           event: event.name,
           ...details,
         },
@@ -145,8 +151,8 @@ async function deliverTo(db: Database, actor: Actor, delivery: Delivery): Promis
   const message = composeEmail({
     heading: title,
     paragraphs: [emailTextFor(name)],
-    action: { label: 'Open in The Hub', url: `${base}${link}` },
-    footer: `You can choose which emails The Hub sends you on your Inbox page: ${base}/inbox`,
+    action: { label: 'Open in Playbook', url: `${base}${link}` },
+    footer: `You can choose which emails Playbook sends you on your Inbox page: ${base}/inbox`,
   });
   const emailed: string[] = [];
   for (const userId of email) {
@@ -179,7 +185,7 @@ async function deliverTo(db: Database, actor: Actor, delivery: Delivery): Promis
 export async function deliverEvents(
   db: Database,
   actor: Actor,
-  events: readonly HubEvent[],
+  events: readonly PlaybookEvent[],
   options: DeliveryOptions = {},
 ): Promise<void> {
   for (const event of events) {
@@ -209,10 +215,10 @@ export async function deliverEvents(
 export async function notify<N extends EventName>(
   db: Database,
   actor: Actor,
-  event: EmittedEvent<N> | HubEvent<N>,
+  event: EmittedEvent<N> | PlaybookEvent<N>,
   options: DeliveryOptions = {},
-): Promise<HubEvent<N>> {
-  const full: HubEvent<N> = {
+): Promise<PlaybookEvent<N>> {
+  const full: PlaybookEvent<N> = {
     id: 'id' in event && event.id ? event.id : randomUUID(),
     name: event.name,
     orgId: event.orgId ?? actor.orgId,

@@ -1,5 +1,5 @@
 {
-  "name": "@hub/db",
+  "name": "@playbook/db",
   "license": "UNLICENSED",
   "version": "1.0.0",
   "private": true,
@@ -18,7 +18,7 @@
     "migrate": "tsx src/migrate-cli.ts"
   },
   "dependencies": {
-    "@hub/contracts": "1.0.0",
+    "@playbook/contracts": "1.0.0",
     "drizzle-orm": "0.45.4",
     "pg": "8.23.1"
   },

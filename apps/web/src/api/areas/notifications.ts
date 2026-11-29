@@ -9,7 +9,7 @@ import {
   unwatchRepository,
   updateNotificationPreferences,
   watchRepository,
-} from '@hub/core';
+} from '@playbook/core';
 import { operations } from '../types';
 
 export const notificationOperations = operations({

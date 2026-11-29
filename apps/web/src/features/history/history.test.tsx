@@ -2,8 +2,13 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import axe from 'axe-core';
-import { HubError, findBannedTerms, validationError, type Comparison } from '@hub/contracts';
-import { loadBaseTypes, loadIndustries, loadUnits } from '@hub/contracts/data';
+import {
+  PlaybookError,
+  findBannedTerms,
+  validationError,
+  type Comparison,
+} from '@playbook/contracts';
+import { loadBaseTypes, loadIndustries, loadUnits } from '@playbook/contracts/data';
 import { EVERY_KIND_TYPE, EVERY_KIND_VALUE } from '../../app/dev/components/demo-data';
 import { ComparisonView, countSentence, orderChanges, type EntrySnapshot } from './comparison-view';
 import { FieldValue } from './field-value';
@@ -282,7 +287,7 @@ describe('history labels', () => {
     expect(inside({ kind: 'agent', id: 'a1', orgId: 'o', onBehalfOf: 'u1' })).toBe(
       'AI agent working for Priya Shah',
     );
-    expect(inside({ kind: 'system', id: 's', orgId: 'o' })).toBe('The Hub');
+    expect(inside({ kind: 'system', id: 's', orgId: 'o' })).toBe('Playbook');
     expect(outside({ kind: 'user', id: 'u1', orgId: 'o' })).toBe(
       'A member of the publishing organisation',
     );
@@ -305,7 +310,7 @@ describe('history labels', () => {
   });
 
   it('treats NOT_FOUND and malformed route ids as not found, and nothing else', () => {
-    expect(isNotFound(new HubError('NOT_FOUND'))).toBe(true);
+    expect(isNotFound(new PlaybookError('NOT_FOUND'))).toBe(true);
     expect(
       isNotFound(
         validationError([{ field: '/repositoryId', code: 'invalid-format', message: 'x' }]),
@@ -314,7 +319,7 @@ describe('history labels', () => {
     expect(
       isNotFound(validationError([{ field: '/from', code: 'invalid-format', message: 'x' }])),
     ).toBe(false);
-    expect(isNotFound(new HubError('FORBIDDEN'))).toBe(false);
+    expect(isNotFound(new PlaybookError('FORBIDDEN'))).toBe(false);
     expect(isNotFound(new Error('boom'))).toBe(false);
   });
 });

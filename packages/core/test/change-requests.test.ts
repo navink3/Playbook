@@ -3,8 +3,8 @@
  * hub_app.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { Actor } from '@hub/contracts';
-import { registerType } from '@hub/ontology';
+import type { Actor } from '@playbook/contracts';
+import { registerType } from '@playbook/ontology';
 import {
   acceptChangeRequest,
   putDraftEntry,
@@ -25,7 +25,7 @@ import {
   publish,
   type ChangeHarness,
 } from './change-requests-fixtures.js';
-import { expectHubError } from './fixtures.js';
+import { expectPlaybookError } from './fixtures.js';
 
 let h: ChangeHarness;
 
@@ -178,7 +178,7 @@ describe('change requests and review', () => {
       ]),
     );
     const before = await sourceRows(source.repository.id);
-    await expectHubError(
+    await expectPlaybookError(
       createContribution(h.db, company.editor, { repositoryId: forkId, entryIds: selected }),
       'CONTRIBUTION_CONTAINS_PRIVATE',
     );
@@ -283,9 +283,9 @@ describe('change requests and review', () => {
     });
     const ref = { repositoryId, number: request.number };
 
-    await expectHubError(acceptChangeRequest(h.db, h.org.owner, ref), 'APPROVALS_MISSING');
+    await expectPlaybookError(acceptChangeRequest(h.db, h.org.owner, ref), 'APPROVALS_MISSING');
     await createReview(h.db, h.org.approver, { ...ref, decision: 'approve' });
-    const one = await expectHubError(
+    const one = await expectPlaybookError(
       acceptChangeRequest(h.db, h.org.owner, ref),
       'APPROVALS_MISSING',
     );
@@ -304,7 +304,7 @@ describe('change requests and review', () => {
     expect(stale.headCommitId).toBe(more);
     expect(stale.approvals).toBe(0);
     await createReview(h.db, h.org.admin, { ...ref, decision: 'approve' });
-    await expectHubError(acceptChangeRequest(h.db, h.org.owner, ref), 'APPROVALS_MISSING');
+    await expectPlaybookError(acceptChangeRequest(h.db, h.org.owner, ref), 'APPROVALS_MISSING');
     expect(await mainOf(repositoryId)).toBe(mainBefore);
 
     await createReview(h.db, h.org.approver, { ...ref, decision: 'approve' });
@@ -331,7 +331,7 @@ describe('change requests and review', () => {
       draftId: own.draftId,
       title: 'Monthly costs',
     });
-    await expectHubError(
+    await expectPlaybookError(
       createReview(h.db, h.org.approver, {
         repositoryId,
         number: ownRequest.number,
@@ -348,7 +348,7 @@ describe('change requests and review', () => {
       draftId: agentDraft.draftId,
       title: 'Suggested by the assistant',
     });
-    await expectHubError(
+    await expectPlaybookError(
       createReview(h.db, h.org.owner, {
         repositoryId,
         number: agentRequest.number,
@@ -359,7 +359,7 @@ describe('change requests and review', () => {
 
     // Someone who saved a version into the request's draft is an author too.
     await addVersionAs(h.org.admin, repositoryId, own.draftId, principle('Admin addition'));
-    await expectHubError(
+    await expectPlaybookError(
       createReview(h.db, h.org.admin, {
         repositoryId,
         number: ownRequest.number,
@@ -371,7 +371,7 @@ describe('change requests and review', () => {
     // No AI agent reviews or accepts, whoever it acts for.
     const approverAgent = await h.agentFor(h.org.admin, 'admin');
     for (const decision of ['approve', 'request-changes', 'comment'] as const)
-      await expectHubError(
+      await expectPlaybookError(
         createReview(h.db, approverAgent, {
           repositoryId,
           number: ownRequest.number,
@@ -379,12 +379,12 @@ describe('change requests and review', () => {
         }),
         'AGENT_NOT_ALLOWED',
       );
-    await expectHubError(
+    await expectPlaybookError(
       acceptChangeRequest(h.db, approverAgent, { repositoryId, number: ownRequest.number }),
       'AGENT_NOT_ALLOWED',
     );
     // An editor does not review at all.
-    await expectHubError(
+    await expectPlaybookError(
       createReview(h.db, h.org.editor, {
         repositoryId,
         number: ownRequest.number,
@@ -460,7 +460,7 @@ describe('change requests and review', () => {
       }),
     ]);
     const mainBefore = await mainOf(repositoryId);
-    const error = await expectHubError(
+    const error = await expectPlaybookError(
       acceptChangeRequest(h.db, h.org.owner, ref),
       'MERGE_CONFLICTS',
     );
@@ -469,7 +469,7 @@ describe('change requests and review', () => {
     ]);
     expect(await mainOf(repositoryId)).toBe(mainBefore);
     expect((await getChangeRequest(h.db, h.org.owner, ref)).status).toBe('open');
-    await expectHubError(
+    await expectPlaybookError(
       acceptChangeRequest(h.db, h.org.owner, {
         ...ref,
         expectedMainVersionId: source.commitId,

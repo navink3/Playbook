@@ -5,8 +5,8 @@
  * the approved hash before every step) until it is tested and approved again.
  */
 import { and, eq, inArray } from 'drizzle-orm';
-import type { Actor, AutomationSpec, Binding, InvalidationReason, Step } from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
+import type { Actor, AutomationSpec, Binding, InvalidationReason, Step } from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
 import { recordAudit } from '../audit/index.js';
 import { readSpecAt } from '../runs/index.js';
 import { currentSpecOf, type AutomationRow } from './load.js';
@@ -197,7 +197,7 @@ export function connectorToolsOf(spec: AutomationSpec): { connectionId: string; 
  * Inside the caller's transaction, sends back to draft (reason connection-changed, automation spec
  * lifecycle rule 3) every automation of the actor's organisation whose approved, tested or current
  * workflow uses the connection (or, with toolIds, one of those tools of it). Called by
- * @hub/connectors when a connection is disconnected or a tool's permission is withdrawn. Each is
+ * @playbook/connectors when a connection is disconnected or a tool's permission is withdrawn. Each is
  * audited; automations already in draft or retired are left as they are. As for
  * returnAutomationsToDraft, a schedule left behind removes itself the next time it fires.
  */

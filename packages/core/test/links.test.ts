@@ -5,7 +5,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createDraft, putDraftEntry, saveVersion } from '../src/index.js';
-import { expectHubError } from './fixtures.js';
+import { expectPlaybookError } from './fixtures.js';
 import { createRepositoryHarness, type RepositoryHarness } from './repositories-fixtures.js';
 import { freshOrganisation, insertDataset, metric, stated, writeBrain } from './brain-fixtures.js';
 
@@ -55,7 +55,7 @@ describe('link checks in every repository', () => {
       { kind: 'dataset-column', datasetId: theirs, column: 'revenue' },
       { kind: 'dataset-column', datasetId: own, column: 'margin' },
     ]) {
-      const error = await expectHubError(
+      const error = await expectPlaybookError(
         put(undefined, dataLink(requirementId, source)),
         'VALIDATION_FAILED',
       );
@@ -64,7 +64,7 @@ describe('link checks in every repository', () => {
       ]);
     }
     // The same messages whether the dataset is missing or another organisation's.
-    const missing = await expectHubError(
+    const missing = await expectPlaybookError(
       put(
         undefined,
         dataLink(requirementId, {
@@ -75,7 +75,7 @@ describe('link checks in every repository', () => {
       ),
       'VALIDATION_FAILED',
     );
-    const other = await expectHubError(
+    const other = await expectPlaybookError(
       put(
         undefined,
         dataLink(requirementId, { kind: 'dataset-column', datasetId: theirs, column: 'revenue' }),
@@ -94,7 +94,7 @@ describe('link checks in every repository', () => {
     // saveVersion checks again: once the dataset is gone, the link no longer saves.
     await h.owner.query('delete from dataset_versions where dataset_id = $1', [own]);
     await h.owner.query('delete from datasets where id = $1', [own]);
-    const stale = await expectHubError(
+    const stale = await expectPlaybookError(
       saveVersion(h.db, org.editor, { repositoryId: repo.id, draftId: draft.id, message: 'Links' }),
       'VALIDATION_FAILED',
     );
@@ -120,7 +120,7 @@ describe('link checks in every repository', () => {
     const outsider = await freshOrganisation(h);
     const theirs = (await writeBrain(h, outsider.editor, [metric('Their margin')])).entryIds[0]!;
     for (const entryId of [requirementId, '00000000-0000-4000-8000-000000000000', theirs]) {
-      const error = await expectHubError(
+      const error = await expectPlaybookError(
         put(undefined, dataLink(requirementId, { kind: 'brain-entry', entryId })),
         'VALIDATION_FAILED',
       );
@@ -144,7 +144,7 @@ describe('link checks in every repository', () => {
         body: 'Our bank asks.',
       },
     };
-    const error = await expectHubError(
+    const error = await expectPlaybookError(
       putDraftEntry(h.db, org.editor, {
         repositoryId: repo.id,
         draftId: draft.id,

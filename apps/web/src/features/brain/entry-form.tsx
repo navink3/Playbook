@@ -22,12 +22,12 @@ import type {
   EntryTypeDefinition,
   FileField,
   FileValue,
-  HubErrorShape,
+  PlaybookErrorShape,
   IndustryList,
   ReferenceField,
   ReferenceValue,
   UnitsRegistry,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 import {
   Button,
   ButtonLink,
@@ -246,7 +246,7 @@ function DocumentPicker({
   onClose: (value: FileValue | undefined) => void;
 }) {
   const id = useId();
-  const [error, setError] = useState<HubErrorShape | null>(null);
+  const [error, setError] = useState<PlaybookErrorShape | null>(null);
   const [uploading, startUpload] = useTransition();
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -286,7 +286,7 @@ function DocumentPicker({
   );
 }
 
-function errorText(error: HubErrorShape): string {
+function errorText(error: PlaybookErrorShape): string {
   const issues = error.details?.issues ?? [];
   return issues.length > 0 ? issues.map(issueMessage).join(' ') : error.message;
 }
@@ -316,7 +316,7 @@ export function BrainEntryForm({
     tidyData(type.fields, defaultValue ?? {}),
   );
   const [basis, setBasis] = useState<Basis>(currentBasis ?? NEW_FACT_BASIS);
-  const [error, setError] = useState<HubErrorShape | null>(null);
+  const [error, setError] = useState<PlaybookErrorShape | null>(null);
   const [saving, startSaving] = useTransition();
 
   const [reference, setReference] = useState<PendingPick<ReferenceField, ReferenceValue> | null>(
@@ -398,7 +398,7 @@ export function BrainEntryForm({
 
   const split = useMemo(() => splitIssues(error), [error]);
   const shownBeside = split.data.length + split.basis.length + split.sources.length;
-  const formError: HubErrorShape | null =
+  const formError: PlaybookErrorShape | null =
     error && (error.code !== 'VALIDATION_FAILED' || split.other.length > 0 || shownBeside === 0)
       ? split.other.length > 0
         ? { ...error, details: { ...error.details, issues: split.other } }

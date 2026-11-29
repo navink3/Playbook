@@ -9,10 +9,10 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type {
   EntryTypeDefinition,
-  HubErrorShape,
+  PlaybookErrorShape,
   IndustryList,
   UnitsRegistry,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 import { Button, ErrorMessage, Field, SchemaForm, Select, describedBy } from '../../ui';
 import { MarkdownEditor } from '../repository/rich-text-editor';
 import { decideItemAction, writeEntryAction, type ItemActionInput } from './actions';
@@ -45,7 +45,7 @@ export function ItemDecision({
 }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
-  const [error, setError] = useState<HubErrorShape | null>(null);
+  const [error, setError] = useState<PlaybookErrorShape | null>(null);
   const [pending, startTransition] = useTransition();
 
   const decide = (decisionMade: ItemActionInput['decision'], edited?: Record<string, unknown>) =>
@@ -150,7 +150,7 @@ export function ManualEntryForm({
 }) {
   const router = useRouter();
   const [typeId, setTypeId] = useState(types[0]?.id ?? '');
-  const [error, setError] = useState<HubErrorShape | null>(null);
+  const [error, setError] = useState<PlaybookErrorShape | null>(null);
   const [added, setAdded] = useState<{ title: string; draftId: string } | null>(null);
   const [round, setRound] = useState(0);
   const [pending, startTransition] = useTransition();

@@ -10,10 +10,10 @@
  * Real PostgreSQL as hub_app through the REST API's harness; AI through the scripted provider.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { ScriptedProvider, createAiGateway, listAiCalls } from '@hub/ai';
-import type { Actor } from '@hub/contracts';
-import { withActor } from '@hub/db';
-import { ANSWER_PURPOSE, exportRepository, setAiGateway, stopJobQueue } from '@hub/core';
+import { ScriptedProvider, createAiGateway, listAiCalls } from '@playbook/ai';
+import type { Actor } from '@playbook/contracts';
+import { withActor } from '@playbook/db';
+import { ANSWER_PURPOSE, exportRepository, setAiGateway, stopJobQueue } from '@playbook/core';
 import {
   callTool,
   createApiHarness,

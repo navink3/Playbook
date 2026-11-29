@@ -10,8 +10,8 @@ import {
   type ResolutionChoice,
   type TreeObject,
   type ValidationIssue,
-} from '@hub/contracts';
-import { validateEntry, type TypeRegistry } from '@hub/ontology';
+} from '@playbook/contracts';
+import { validateEntry, type TypeRegistry } from '@playbook/ontology';
 import { hashEntry } from '../hashing/index.js';
 import { entryTitle } from '../describe/describe.js';
 import { entryObject, fieldKeyOf } from '../diff/values.js';

@@ -5,11 +5,11 @@
  * release 1.1; the forking company finds the recommendation in its inbox and its portfolio screen.
  * The sharing company stops sharing and the fund loses the metric at once. Set-up the screens do
  * not cover (the portfolio, the playbook, the fork, the Company Brain entry) is made through
- * @hub/core as the people signed in in each browser.
+ * @playbook/core as the people signed in in each browser.
  */
 import { createRequire } from 'node:module';
 import { test, type Browser, type Page } from '@playwright/test';
-import { findBannedTerms } from '@hub/contracts';
+import { findBannedTerms } from '@playbook/contracts';
 import {
   addShare,
   appDatabase,
@@ -25,8 +25,8 @@ import {
   putDraftEntry,
   respondToGroupInvitation,
   saveVersion,
-} from '@hub/core';
-import type { Actor } from '@hub/contracts';
+} from '@playbook/core';
+import type { Actor } from '@playbook/contracts';
 import { actorOf, expect, run, signUpWithOrganisation, visit } from './history-fixtures.js';
 
 /** A unique address: Mailpit and the database are shared with other runs. */

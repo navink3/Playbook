@@ -2,8 +2,8 @@
  * A proposal as its reviewer sees it: every item with its title and its sources resolved at read
  * time (excerpts are read when shown, through the reader's permissions, never stored).
  */
-import type { Actor, EntryTypeDefinition } from '@hub/contracts';
-import type { Transaction } from '@hub/db';
+import type { Actor, EntryTypeDefinition } from '@playbook/contracts';
+import type { Transaction } from '@playbook/db';
 import { resolveSources } from '../provenance/index.js';
 import { registryFor } from '../repositories/registry.js';
 import type { SessionResource } from './load.js';

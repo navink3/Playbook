@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SCREEN_AREAS, SCREENS } from '@hub/contracts';
+import { SCREEN_AREAS, SCREENS } from '@playbook/contracts';
 import { ENABLED_AREAS } from './enabled-areas';
 
 describe('ENABLED_AREAS', () => {

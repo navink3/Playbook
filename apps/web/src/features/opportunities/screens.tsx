@@ -1,14 +1,19 @@
 /**
  * The Opportunities screens, as server components: every playbook the company can see, ranked by
- * how well what the Hub knows about the company fits it; and one playbook with each thing it needs,
+ * how well what Playbook knows about the company fits it; and one playbook with each thing it needs,
  * what of the company's matches it, the cautions and the automations it could switch on. Nothing is
  * stored; each visit works it out again.
  */
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Compass } from 'lucide-react';
-import { HubError } from '@hub/contracts';
-import { appDatabase, getOpportunity, scanOpportunities, type OpportunitySummary } from '@hub/core';
+import { PlaybookError } from '@playbook/contracts';
+import {
+  appDatabase,
+  getOpportunity,
+  scanOpportunities,
+  type OpportunitySummary,
+} from '@playbook/core';
 import {
   AiBadge,
   Badge,
@@ -110,11 +115,11 @@ export async function OpportunitiesScreen({ searchParams }: { searchParams: Sear
     <>
       <PageHeader
         title="Opportunities"
-        description="Playbooks in the Library ranked by how well they fit your company, from what the Hub knows about your systems and data. Nothing is shared: the people who wrote them do not learn that you looked."
+        description="Playbooks in the Library ranked by how well they fit your company, from what Playbook knows about your systems and data. Nothing is shared: the people who wrote them do not learn that you looked."
       />
       <div className="space-y-8">
         <p className="max-w-3xl text-sm text-ink-muted">
-          The more the Hub knows, the better this works: add the{' '}
+          The more Playbook knows, the better this works: add the{' '}
           <Link href="/company" className="text-accent underline underline-offset-2">
             systems you use and your key figures
           </Link>{' '}
@@ -176,7 +181,7 @@ export async function OpportunityScreen({ repositoryId }: { repositoryId: string
       repositoryId: requireUuid(repositoryId),
     });
   } catch (error) {
-    if (error instanceof HubError && error.code === 'NOT_FOUND') notFound();
+    if (error instanceof PlaybookError && error.code === 'NOT_FOUND') notFound();
     throw error;
   }
   const connected = await aiConnected();
@@ -283,7 +288,7 @@ export async function OpportunityScreen({ repositoryId }: { repositoryId: string
 
         <Section
           title="Why it fits"
-          description="The fit above is worked out by rules from what the Hub knows. AI can add a short reason, citing the playbook and your Company Brain."
+          description="The fit above is worked out by rules from what Playbook knows. AI can add a short reason, citing the playbook and your Company Brain."
         >
           {connected ? (
             <div className="space-y-2">

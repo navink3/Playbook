@@ -4,7 +4,7 @@
  * macro-enabled file or an archive built to unpack to gigabytes is refused.
  */
 import { unzipSync } from 'fflate';
-import { HubError, validationError } from '@hub/contracts';
+import { PlaybookError, validationError } from '@playbook/contracts';
 import {
   DOCUMENT_FORMATS,
   EXTENSION_ALIASES,
@@ -70,8 +70,8 @@ function extensionOf(name: string): string {
   return dot > 0 ? name.slice(dot + 1).toLowerCase() : '';
 }
 
-function notAllowed(message: string, details: Record<string, unknown> = {}): HubError {
-  return new HubError('FILE_TYPE_NOT_ALLOWED', { message, details });
+function notAllowed(message: string, details: Record<string, unknown> = {}): PlaybookError {
+  return new PlaybookError('FILE_TYPE_NOT_ALLOWED', { message, details });
 }
 
 function allowedList(purpose: UploadPurpose): string {
@@ -84,7 +84,7 @@ function allowedList(purpose: UploadPurpose): string {
 export function checkFileSize(purpose: UploadPurpose, sizeBytes: number): void {
   const { maxBytes, label } = PURPOSES[purpose];
   if (sizeBytes > maxBytes)
-    throw new HubError('FILE_TOO_LARGE', {
+    throw new PlaybookError('FILE_TOO_LARGE', {
       message: `This file is too large. ${label} can be up to ${describeBytes(maxBytes)}; this one is ${describeBytes(sizeBytes)}.`,
       details: { maxBytes, sizeBytes },
     });
@@ -106,7 +106,7 @@ function zipEntries(bytes: Uint8Array, kind: string): Set<string> {
     throw notAllowed(`This file is not a valid ${kind} file.`);
   }
   if (unpacked > MAX_UNPACKED_BYTES)
-    throw new HubError('FILE_TOO_LARGE', {
+    throw new PlaybookError('FILE_TOO_LARGE', {
       message: `This file is too large. It unpacks to more than ${describeBytes(MAX_UNPACKED_BYTES)}.`,
       details: { maxUnpackedBytes: MAX_UNPACKED_BYTES },
     });

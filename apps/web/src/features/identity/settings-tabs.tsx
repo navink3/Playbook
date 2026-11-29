@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { SCREENS } from '@hub/contracts';
+import { SCREENS } from '@playbook/contracts';
 import { cn } from '../../ui';
 import { mayReadAuditLogHere } from '../audit/server';
 

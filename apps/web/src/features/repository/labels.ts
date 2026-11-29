@@ -4,7 +4,7 @@
  */
 import {
   ACTIONS,
-  HubError,
+  PlaybookError,
   TERMS,
   compareReleaseVersions,
   decisionFor,
@@ -13,14 +13,14 @@ import {
   type Licence,
   type OrgRole,
   type RepositoryKind,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 
 /** Licences in the order they are offered, with a plain description of each. */
 export const LICENCE_OPTIONS: readonly { value: Licence; label: string; description: string }[] = [
   {
     value: 'hub-standard',
-    label: 'Hub standard licence',
-    description: "The Hub's standard terms for companies that fork and adapt your work.",
+    label: 'Playbook standard licence',
+    description: "Playbook's standard terms for companies that fork and adapt your work.",
   },
   {
     value: 'all-rights-reserved',
@@ -53,7 +53,7 @@ export function licenceLabel(licence: Licence): string {
 export const VISIBILITY_DESCRIPTIONS = {
   private: 'Only people in your organisation.',
   shared: 'Your organisation, plus the portfolios and organisations you share it with.',
-  public: 'Everyone on The Hub. Others see only what you release.',
+  public: 'Everyone on Playbook. Others see only what you release.',
 } as const;
 
 /** The kind of repository, in screen words. */
@@ -89,7 +89,7 @@ const ACTION_BY_NAME = new Map<string, Action>(ACTIONS.map((a) => [camelCase(a),
 /** The permission action with this camel-case name. */
 export function actionNamed(name: ActionName): Action {
   const action = ACTION_BY_NAME.get(name);
-  if (!action) throw new HubError('INTERNAL', { message: `Unknown action ${name}.` });
+  if (!action) throw new PlaybookError('INTERNAL', { message: `Unknown action ${name}.` });
   return action;
 }
 

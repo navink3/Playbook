@@ -18,19 +18,19 @@ import {
   ORG_ROLES,
   decisionFor,
   type Actor,
-  type HubEvent,
+  type PlaybookEvent,
   type OrgRole,
   type Recipients,
-} from '@hub/contracts';
-import { EVENTS } from '@hub/contracts';
-import { schema, withActor, type Database, type Transaction } from '@hub/db';
+} from '@playbook/contracts';
+import { EVENTS } from '@playbook/contracts';
+import { schema, withActor, type Database, type Transaction } from '@playbook/db';
 import { canSeeRepository } from '../access/index.js';
 
 /** One event for some people in one organisation. */
 export interface Delivery {
   /** The organisation the people belong to, and the notification rows are stored in. */
   orgId: string;
-  event: HubEvent;
+  event: PlaybookEvent;
   userIds: string[];
 }
 
@@ -48,7 +48,7 @@ export function inOrganisation<T>(
   return withActor(db, systemIn(orgId), fn);
 }
 
-function text(payload: HubEvent['payload'], field: string): string | null {
+function text(payload: PlaybookEvent['payload'], field: string): string | null {
   const value = payload[field];
   return typeof value === 'string' && value ? value : null;
 }
@@ -92,7 +92,7 @@ function personBehind(kind: string, id: string, onBehalfOf: string | null): stri
 // ---------------------------------------------------------------- watchers (and forks)
 
 /** The repository a "watchers" event is about: its payload's, or a repository subject. */
-function watchedRepository(event: HubEvent): string | null {
+function watchedRepository(event: PlaybookEvent): string | null {
   return (
     text(event.payload, 'repositoryId') ??
     (event.subject.kind === 'repository' ? event.subject.id : null)
@@ -104,7 +104,7 @@ function watchedRepository(event: HubEvent): string | null {
  * still see it. For "release.published", also one "fork.update-available" per fork that can still
  * see its source, for the fork's maintainers and watchers, who are then not told twice.
  */
-async function watcherDeliveries(db: Database, event: HubEvent): Promise<Delivery[]> {
+async function watcherDeliveries(db: Database, event: PlaybookEvent): Promise<Delivery[]> {
   const repositoryId = watchedRepository(event);
   if (!repositoryId) return [];
   const a = schema.forkAdoptions;
@@ -186,7 +186,7 @@ interface ChangeRequestFacts {
 
 async function changeRequestFacts(
   db: Database,
-  event: HubEvent,
+  event: PlaybookEvent,
 ): Promise<ChangeRequestFacts | null> {
   if (event.subject.kind !== 'change-request') return null;
   const c = schema.changeRequests;
@@ -203,7 +203,7 @@ async function changeRequestFacts(
   };
 }
 
-async function targetReviewers(db: Database, event: HubEvent): Promise<Delivery[]> {
+async function targetReviewers(db: Database, event: PlaybookEvent): Promise<Delivery[]> {
   const facts = await changeRequestFacts(db, event);
   const repositoryId = facts?.repositoryId ?? text(event.payload, 'repositoryId');
   const userIds = await inOrganisation(db, event.orgId, async (tx) => {
@@ -218,7 +218,7 @@ async function targetReviewers(db: Database, event: HubEvent): Promise<Delivery[
 
 // ---------------------------------------------------------------- authors
 
-async function authors(db: Database, event: HubEvent): Promise<Delivery[]> {
+async function authors(db: Database, event: PlaybookEvent): Promise<Delivery[]> {
   const facts = await changeRequestFacts(db, event);
   if (facts) return [{ orgId: facts.authorOrgId, event, userIds: facts.authors }];
 
@@ -263,7 +263,7 @@ async function authors(db: Database, event: HubEvent): Promise<Delivery[]> {
 // ---------------------------------------------------------------- automation runs
 
 /** The roles and people a run's spec names to be told of a failure (onFailure.notify). */
-async function failureRecipients(tx: Transaction, event: HubEvent): Promise<string[]> {
+async function failureRecipients(tx: Transaction, event: PlaybookEvent): Promise<string[]> {
   if (event.subject.kind !== 'automation-run') return [];
   const r = schema.automationRuns;
   const [row] = await tx
@@ -291,7 +291,7 @@ async function namedMembers(
  * "run-recipients": the author of the run's automation and the person behind the run, as for
  * "author", plus the roles and people the run's spec names in onFailure.notify.
  */
-async function runRecipients(db: Database, event: HubEvent): Promise<Delivery[]> {
+async function runRecipients(db: Database, event: PlaybookEvent): Promise<Delivery[]> {
   const [author] = await authors(db, event);
   const notify = await inOrganisation(db, event.orgId, (tx) => failureRecipients(tx, event));
   return [{ orgId: event.orgId, event, userIds: unique([...(author?.userIds ?? []), ...notify]) }];
@@ -303,7 +303,7 @@ async function runRecipients(db: Database, event: HubEvent): Promise<Delivery[]>
  */
 async function namedRecipients(
   db: Database,
-  event: HubEvent,
+  event: PlaybookEvent,
   recipients: Recipients | undefined,
 ): Promise<Delivery[]> {
   if (!recipients) return [];
@@ -315,7 +315,7 @@ async function namedRecipients(
 
 // ---------------------------------------------------------------- other audiences
 
-async function stepApprovers(db: Database, event: HubEvent): Promise<Delivery[]> {
+async function stepApprovers(db: Database, event: PlaybookEvent): Promise<Delivery[]> {
   const userIds = await inOrganisation(db, event.orgId, async (tx) => {
     const approvalId =
       event.subject.kind === 'automation-approval'
@@ -333,14 +333,14 @@ async function stepApprovers(db: Database, event: HubEvent): Promise<Delivery[]>
   return [{ orgId: event.orgId, event, userIds }];
 }
 
-async function admins(db: Database, orgId: string, event: HubEvent): Promise<Delivery> {
+async function admins(db: Database, orgId: string, event: PlaybookEvent): Promise<Delivery> {
   const userIds = await inOrganisation(db, orgId, (tx) =>
     membersWithRoles(tx, orgId, ['owner', 'admin']),
   );
   return { orgId, event, userIds };
 }
 
-async function groupMembers(db: Database, event: HubEvent): Promise<Delivery[]> {
+async function groupMembers(db: Database, event: PlaybookEvent): Promise<Delivery[]> {
   const groupId =
     event.subject.kind === 'group' ? event.subject.id : text(event.payload, 'groupId');
   if (!groupId) return [];
@@ -357,7 +357,7 @@ async function groupMembers(db: Database, event: HubEvent): Promise<Delivery[]> 
   return deliveries;
 }
 
-async function invitees(db: Database, event: HubEvent): Promise<Delivery[]> {
+async function invitees(db: Database, event: PlaybookEvent): Promise<Delivery[]> {
   // An organisation invited to a portfolio: its owners and admins. A person invited to join an
   // organisation is not a member of it yet, so they get the invitation email only.
   const invitedOrgId = text(event.payload, 'invitedOrgId');
@@ -378,7 +378,7 @@ export interface DeliveryOptions {
 export async function planDeliveries(
   db: Database,
   actor: Actor,
-  event: HubEvent,
+  event: PlaybookEvent,
   options: DeliveryOptions = {},
 ): Promise<Delivery[]> {
   let deliveries: Delivery[];

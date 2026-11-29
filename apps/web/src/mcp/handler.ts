@@ -1,8 +1,8 @@
 /**
- * The MCP endpoint at /mcp (streamable HTTP, stateless): Claude Code and similar tools connect
+ * The MCP endpoint at /mcp (streamable HTTP, stateless): MCP tools connect
  * with an access token, exactly as programs use the REST API. For each request it
  *
- * 1. refuses another site's pages (an Origin that is not the Hub's own);
+ * 1. refuses another site's pages (an Origin that is not Playbook's own);
  * 2. signs the caller in with `Authorization: Bearer <token>` (core/tokens), under the same
  *    limit on failed sign-ins per network address; anything else is 401;
  * 3. counts the request against the token's request limit, unless it calls a tool (each tool
@@ -12,7 +12,7 @@
  *
  * Every rule a tool meets is in the REST API and the core services it calls.
  */
-import { HubError, ERROR_CODES, type HubErrorShape } from '@hub/contracts';
+import { PlaybookError, ERROR_CODES, type PlaybookErrorShape } from '@playbook/contracts';
 import {
   appDatabase,
   clientAddress,
@@ -20,7 +20,7 @@ import {
   resolveAccessToken,
   takeTokenRequest,
   tokenSignInsBlocked,
-} from '@hub/core';
+} from '@playbook/core';
 import {
   DEFAULT_MAX_REQUEST_BODY_SIZE,
   createMcpHandler,
@@ -28,7 +28,7 @@ import {
   type McpHttpHandler,
 } from '@modelcontextprotocol/server';
 import type { ApiDatabase } from '../api/types';
-import { createHubMcpServer, type McpSession } from './server';
+import { createPlaybookMcpServer, type McpSession } from './server';
 
 /** Where the MCP server is served. */
 export const MCP_PATH = '/mcp';
@@ -48,7 +48,7 @@ let handler: McpHttpHandler | undefined;
 /** The SDK's handler, made once: each request gets a fresh server for its own caller. */
 function sdkHandler(): McpHttpHandler {
   handler ??= createMcpHandler(
-    (context) => createHubMcpServer(context.authInfo!.extra!.session as McpSession),
+    (context) => createPlaybookMcpServer(context.authInfo!.extra!.session as McpSession),
     {
       onerror: (error) => console.error('MCP:', error.message),
     },
@@ -58,7 +58,7 @@ function sdkHandler(): McpHttpHandler {
 
 function refusal(
   status: number,
-  error: HubErrorShape,
+  error: PlaybookErrorShape,
   headers: Record<string, string> = {},
 ): Response {
   return new Response(JSON.stringify(error), {
@@ -76,12 +76,12 @@ function challenge(message: string, invalid: boolean): Response {
     401,
     { code: 'UNAUTHENTICATED', message },
     {
-      'www-authenticate': `Bearer realm="The Hub"${invalid ? ', error="invalid_token"' : ''}`,
+      'www-authenticate': `Bearer realm="Playbook"${invalid ? ', error="invalid_token"' : ''}`,
     },
   );
 }
 
-/** The Hub's own address: APP_URL when set, otherwise the request's. */
+/** Playbook's own address: APP_URL when set, otherwise the request's. */
 function ownOrigin(request: Request): string {
   const configured = process.env.APP_URL;
   try {
@@ -126,7 +126,7 @@ export async function handleMcpRequest(
     const address = clientAddress(request.headers);
     const blocked = await tokenSignInsBlocked(address);
     if (!blocked.allowed)
-      return refusal(429, new HubError('RATE_LIMITED').toJSON(), {
+      return refusal(429, new PlaybookError('RATE_LIMITED').toJSON(), {
         'retry-after': String(blocked.retryAfterSeconds),
       });
     const db = options.db ?? appDatabase();
@@ -146,7 +146,7 @@ export async function handleMcpRequest(
       if (read.tooLarge)
         return refusal(
           413,
-          new HubError('FILE_TOO_LARGE', { message: 'This request is too large.' }).toJSON(),
+          new PlaybookError('FILE_TOO_LARGE', { message: 'This request is too large.' }).toJSON(),
         );
       toolCall = callsTool(read.text);
       const headers = new Headers(request.headers);
@@ -156,7 +156,7 @@ export async function handleMcpRequest(
     if (!toolCall) {
       const decision = await takeTokenRequest(caller.tokenId);
       if (!decision.allowed)
-        return refusal(429, new HubError('RATE_LIMITED').toJSON(), {
+        return refusal(429, new PlaybookError('RATE_LIMITED').toJSON(), {
           'retry-after': String(decision.retryAfterSeconds),
         });
     }
@@ -177,7 +177,8 @@ export async function handleMcpRequest(
       },
     });
   } catch (error) {
-    const hub = error instanceof HubError ? error : new HubError('INTERNAL', { cause: error });
+    const hub =
+      error instanceof PlaybookError ? error : new PlaybookError('INTERNAL', { cause: error });
     if (hub.code === 'INTERNAL') console.error(error);
     return refusal(ERROR_CODES[hub.code].status, hub.toJSON());
   }

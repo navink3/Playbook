@@ -3,7 +3,7 @@
  * file; import takes that file (or one Markdown entry file) as a multipart upload and answers with
  * the new draft. The publisher's switch and every check are in core.
  */
-import { exportArchive, exportRepository, importRepository } from '@hub/core';
+import { exportArchive, exportRepository, importRepository } from '@playbook/core';
 import { operations } from '../types';
 import { wireDraft } from './convert';
 

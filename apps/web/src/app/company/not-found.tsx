@@ -1,4 +1,4 @@
-import { ERROR_CODES, TERMS } from '@hub/contracts';
+import { ERROR_CODES, TERMS } from '@playbook/contracts';
 import { ButtonLink, EmptyState } from '../../ui';
 
 /** A fact that does not exist, or that the person cannot see. */

@@ -3,7 +3,7 @@
  * its answer becomes. The questions are asked in this order; an answer is stored as source
  * material, never as content.
  */
-import type { EntryTypeDefinition, RepositoryKind } from '@hub/contracts';
+import type { EntryTypeDefinition, RepositoryKind } from '@playbook/contracts';
 
 export interface CaptureQuestionDefinition {
   key: string;

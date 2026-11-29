@@ -1,11 +1,11 @@
 /**
- * Organising an interview's material into proposed entries, through @hub/ai generateStructured
+ * Organising an interview's material into proposed entries, through @playbook/ai generateStructured
  * only.
  *
  * 1. Prepare, as a service (authoring.use, the interviewer only): every answer is one source and
  *    every document is offered in pieces of at most an excerpt's length, each its own source with
  *    its position. The output format allows only the entry types the questions lead to.
- * 2. Ask the model through the AI gateway (@hub/ai generateStructured, registered at start-up),
+ * 2. Ask the model through the AI gateway (@playbook/ai generateStructured, registered at start-up),
  *    which reads every source again as the actor, logs the call and refuses with
  *    AI_NOT_CONNECTED when there is no key or no gateway.
  * 3. Check every citation: the quote must be found in the source it names. Found quotes become
@@ -14,20 +14,20 @@
  * 4. Record the proposal (authoring.use). Nothing is written to the repository: accepting items
  *    and putting them into a draft are separate steps a person takes.
  *
- * @hub/ai depends on @hub/core, so core never imports it: it calls the gateway.
+ * @playbook/ai depends on @playbook/core, so core never imports it: it calls the gateway.
  */
 import { randomUUID } from 'node:crypto';
 import { and, eq, inArray, isNotNull } from 'drizzle-orm';
 import {
-  HubError,
+  PlaybookError,
   validationError,
   type Actor,
   type EntryTypeDefinition,
   type FieldDefinition,
   type SourceRef,
-} from '@hub/contracts';
-import { schema, type Database, type Transaction } from '@hub/db';
-import { readRef, readVersion } from '@hub/vcs';
+} from '@playbook/contracts';
+import { schema, type Database, type Transaction } from '@playbook/db';
+import { readRef, readVersion } from '@playbook/vcs';
 import { aiGateway, type AiSourceReaderMap } from '../ai-gateway/index.js';
 import { excerptAt } from '../provenance/index.js';
 import { assertActive } from '../repositories/load.js';
@@ -49,7 +49,7 @@ import { CAPTURE_QUESTIONS, questionTypes } from './questions.js';
 /** What the call is logged as in ai_calls. */
 export const EXTRACTION_PURPOSE = 'authoring.extract';
 
-/** Most sources one extraction may use (the limit of @hub/ai, MAX_SOURCES). */
+/** Most sources one extraction may use (the limit of @playbook/ai, MAX_SOURCES). */
 export const MAX_EXTRACTION_SOURCES = 200;
 
 /** Most items one extraction may propose. */
@@ -91,7 +91,7 @@ export async function readCaptureAnswerSource(
       ),
     )
     .limit(1);
-  if (!row || row.orgId !== actor.orgId) throw new HubError('NOT_FOUND');
+  if (!row || row.orgId !== actor.orgId) throw new PlaybookError('NOT_FOUND');
   const located = source.location?.start !== undefined || source.location?.end !== undefined;
   return {
     label: `Answer to "${row.question}"`,

@@ -13,7 +13,7 @@ import {
   signUp,
   signUpMode,
 } from '../src/index.js';
-import { expectHubError } from './fixtures.js';
+import { expectPlaybookError } from './fixtures.js';
 import { createIdentityHarness, type IdentityHarness } from './identity-fixtures.js';
 
 const PASSWORD = 'a long test password';
@@ -68,10 +68,13 @@ describe('who may create an account (SIGN_UP)', () => {
   it('invited: an address with no invitation is refused in plain words, and no account is made', async () => {
     process.env.SIGN_UP = 'invited';
     const stranger = newPerson('stranger');
-    const refused = await expectHubError(signUp(stranger), 'FORBIDDEN');
+    const refused = await expectPlaybookError(signUp(stranger), 'FORBIDDEN');
     expect(refused.message).toBe(SIGN_UP_BY_INVITATION);
     // No account exists: the same address and password cannot sign in.
-    await expectHubError(signIn({ email: stranger.email, password: PASSWORD }), 'UNAUTHENTICATED');
+    await expectPlaybookError(
+      signIn({ email: stranger.email, password: PASSWORD }),
+      'UNAUTHENTICATED',
+    );
   });
 
   it('invited: an address with an invitation waiting may create its account, in any case of letters', async () => {

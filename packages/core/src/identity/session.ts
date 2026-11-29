@@ -9,8 +9,13 @@
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { isAPIError } from 'better-auth/api';
 import { verifyJWT } from 'better-auth/crypto';
-import { HubError, validationError, type Actor, type ValidationIssue } from '@hub/contracts';
-import { schema, withActor, type Database } from '@hub/db';
+import {
+  PlaybookError,
+  validationError,
+  type Actor,
+  type ValidationIssue,
+} from '@playbook/contracts';
+import { schema, withActor, type Database } from '@playbook/db';
 import { inputSchema } from '../service/index.js';
 import { composeEmail, sendEmail } from '../email/index.js';
 import { emailVerificationRequired, identity } from './auth.js';
@@ -62,9 +67,9 @@ export const EMAIL_NOT_CONFIRMED =
 export const WRONG_SIGN_UP_PASSWORD =
   'That is not the password this account was created with. If you created it more than once, use the latest password, or create the account again to choose a new one.';
 
-/** Where a person lands after signing up or confirming their address: a path inside the Hub. */
+/** Where a person lands after signing up or confirming their address: a path inside Playbook. */
 export interface LandingOptions {
-  /** A path inside the Hub, such as an invitation, kept through the confirmation link. */
+  /** A path inside Playbook, such as an invitation, kept through the confirmation link. */
   next?: string;
 }
 
@@ -186,10 +191,10 @@ function issue(field: string, code: ValidationIssue['code'], message: string): V
   return { field, code, message };
 }
 
-/** Turns a Better Auth refusal into a plain-language HubError. */
-function fromAuthError(error: unknown): HubError {
-  if (error instanceof HubError) return error;
-  if (!isAPIError(error)) return new HubError('INTERNAL', { cause: error });
+/** Turns a Better Auth refusal into a plain-language PlaybookError. */
+function fromAuthError(error: unknown): PlaybookError {
+  if (error instanceof PlaybookError) return error;
+  if (!isAPIError(error)) return new PlaybookError('INTERNAL', { cause: error });
   const code = (error.body as { code?: string } | undefined)?.code;
   switch (code) {
     case 'USER_ALREADY_EXISTS':
@@ -205,7 +210,7 @@ function fromAuthError(error: unknown): HubError {
       return validationError([issue('/password', 'too-long', 'This password is too long.')]);
     case 'INVALID_EMAIL_OR_PASSWORD':
     case 'INVALID_PASSWORD':
-      return new HubError('UNAUTHENTICATED', {
+      return new PlaybookError('UNAUTHENTICATED', {
         message: 'The email address or password is not right.',
       });
     case 'INVALID_TOKEN':
@@ -215,10 +220,10 @@ function fromAuthError(error: unknown): HubError {
         issue('/token', 'invalid', 'This link has expired or was already used. Ask for a new one.'),
       ]);
     case 'EMAIL_NOT_VERIFIED':
-      return new HubError('FORBIDDEN', { message: EMAIL_NOT_CONFIRMED });
+      return new PlaybookError('FORBIDDEN', { message: EMAIL_NOT_CONFIRMED });
     default:
-      if (error.status === 'TOO_MANY_REQUESTS') return new HubError('RATE_LIMITED');
-      return new HubError('INTERNAL', { cause: error });
+      if (error.status === 'TOO_MANY_REQUESTS') return new PlaybookError('RATE_LIMITED');
+      return new PlaybookError('INTERNAL', { cause: error });
   }
 }
 
@@ -243,11 +248,11 @@ async function sendAccountExistsEmail(email: string): Promise<void> {
   try {
     await sendEmail({
       to: email,
-      subject: 'You already have an account on The Hub',
+      subject: 'You already have an account on Playbook',
       ...composeEmail({
         heading: 'You already have an account',
         paragraphs: [
-          `Someone tried to create an account on The Hub with ${email}, which already has one.`,
+          `Someone tried to create an account on Playbook with ${email}, which already has one.`,
           'If it was you, sign in with the button below, or reset your password if you have forgotten it.',
         ],
         action: { label: 'Sign in', url: `${appUrl}/sign-in` },
@@ -359,19 +364,19 @@ export async function signUp(
   const headers = toHeaders(source);
   const address = clientAddress(source instanceof Request ? source.headers : source);
   if (await signUpBlocked(address))
-    throw new HubError('RATE_LIMITED', {
+    throw new PlaybookError('RATE_LIMITED', {
       message: 'Too many attempts to create an account. Wait an hour and try again.',
     });
   // SIGN_UP=invited: only an invited or listed address may create an account. Refusals count
   // towards the same hourly limit, so the answer cannot be used to find who has been invited.
   if (!(await mayCreateAccount(email))) {
     await recordSignUpRefusal(address);
-    throw new HubError('FORBIDDEN', { message: SIGN_UP_BY_INVITATION });
+    throw new PlaybookError('FORBIDDEN', { message: SIGN_UP_BY_INVITATION });
   }
   const confirming = emailVerificationRequired();
-  // Each one sends an email, so one visitor cannot have the Hub write to any number of addresses.
+  // Each one sends an email, so one visitor cannot have Playbook write to any number of addresses.
   if (confirming && !(await allowConfirmingSignUp(address)))
-    throw new HubError('RATE_LIMITED', {
+    throw new PlaybookError('RATE_LIMITED', {
       message: 'Too many attempts to create an account. Wait an hour and try again.',
     });
   const existing = confirming ? await existingAccount(email) : null;
@@ -425,7 +430,7 @@ export async function signIn(
   // back below unless the password was wrong.
   const attempt = await beginSignInAttempt(email, address);
   if (attempt.waitSeconds > 0)
-    throw new HubError('RATE_LIMITED', {
+    throw new PlaybookError('RATE_LIMITED', {
       message: `Too many wrong passwords. Wait ${waitWords(attempt.waitSeconds)} and try again, or reset your password.`,
       details: { retryAfterSeconds: attempt.waitSeconds },
     });
@@ -485,7 +490,7 @@ async function checkSignUpPassword(
     ]);
   const attempt = await beginSignInAttempt(email, address);
   if (attempt.waitSeconds > 0)
-    throw new HubError('RATE_LIMITED', {
+    throw new PlaybookError('RATE_LIMITED', {
       message: `Too many wrong passwords. Wait ${waitWords(attempt.waitSeconds)} and try again.`,
       details: { retryAfterSeconds: attempt.waitSeconds },
     });

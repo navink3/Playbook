@@ -4,10 +4,15 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { count, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { HubError, type EntryTypeDefinition, type ValidationIssue } from '@hub/contracts';
-import { loadBaseTypes, loadIndustries, loadTypeExamples, loadUnits } from '@hub/contracts/data';
-import { createDatabase, schema, type ActorContext, type Database } from '@hub/db';
-import { createTestDatabase, type TestDatabase } from '@hub/db/testing';
+import { PlaybookError, type EntryTypeDefinition, type ValidationIssue } from '@playbook/contracts';
+import {
+  loadBaseTypes,
+  loadIndustries,
+  loadTypeExamples,
+  loadUnits,
+} from '@playbook/contracts/data';
+import { createDatabase, schema, type ActorContext, type Database } from '@playbook/db';
+import { createTestDatabase, type TestDatabase } from '@playbook/db/testing';
 import {
   loadRegistry,
   registerType,
@@ -52,13 +57,13 @@ async function createActor(owner: Database, isOperator: boolean): Promise<ActorC
   return { kind: 'user', id: userId, orgId };
 }
 
-async function rejection(promise: Promise<unknown>): Promise<HubError> {
+async function rejection(promise: Promise<unknown>): Promise<PlaybookError> {
   const error = await promise.then(
     () => undefined,
     (e: unknown) => e,
   );
-  expect(error).toBeInstanceOf(HubError);
-  return error as HubError;
+  expect(error).toBeInstanceOf(PlaybookError);
+  return error as PlaybookError;
 }
 
 describe('database-backed registry', () => {
@@ -116,7 +121,7 @@ describe('database-backed registry', () => {
     const conn = createDatabase(fresh.ownerUrl, { max: 1 });
     try {
       const run = () =>
-        promisify(execFile)('npm', ['run', 'seed', '--silent', '-w', '@hub/ontology'], {
+        promisify(execFile)('npm', ['run', 'seed', '--silent', '-w', '@playbook/ontology'], {
           cwd: join(import.meta.dirname, '..', '..', '..'),
           env: { ...process.env, DATABASE_MIGRATION_URL: fresh.ownerUrl },
         });

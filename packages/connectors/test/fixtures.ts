@@ -11,18 +11,18 @@ import type {
   Actor,
   BuiltinToolHandler,
   ConnectorDefinition,
-  HubError,
+  PlaybookError,
   OrgRole,
-} from '@hub/contracts';
-import { createDatabase, type Database } from '@hub/db';
-import { createTestDatabase, type TestDatabase } from '@hub/db/testing';
-import { seedPlatformData } from '@hub/ontology';
+} from '@playbook/contracts';
+import { createDatabase, type Database } from '@playbook/db';
+import { createTestDatabase, type TestDatabase } from '@playbook/db/testing';
+import { seedPlatformData } from '@playbook/ontology';
 import { expect } from 'vitest';
 import {
   createConnectionServices,
   createConnectorEnvironment,
   createConnectorRuntime,
-  createHubTestApp,
+  createPlaybookTestApp,
   createKeyring,
   seedCatalogue,
   type AddressLookup,
@@ -30,8 +30,8 @@ import {
   type ConnectorEnvironment,
   type ConnectorEnvironmentOptions,
   type HttpTransport,
-  type HubConnectorRuntime,
-  type HubTestApp,
+  type PlaybookConnectorRuntime,
+  type PlaybookTestApp,
   type Keyring,
 } from '../src/index.js';
 
@@ -51,13 +51,13 @@ export interface Harness {
   ownerDb: Database;
   db: Database;
   keyring: Keyring;
-  app: HubTestApp;
+  app: PlaybookTestApp;
   env: ConnectorEnvironment;
   services: ConnectionServices;
   createOrganisation(): Promise<string>;
   createMember(orgId: string, role: OrgRole): Promise<Actor & { kind: 'user' }>;
   createAgent(orgId: string, person: Actor, roleCeiling: OrgRole): Promise<Actor>;
-  runtime(actor: Actor): HubConnectorRuntime;
+  runtime(actor: Actor): PlaybookConnectorRuntime;
   /** Adds connector definitions as data, as an operator or the catalogue seed would. */
   addDefinitions(definitions: ConnectorDefinition[]): Promise<void>;
   auditRows(where?: { action?: string; resourceId?: string }): Promise<AuditRow[]>;
@@ -77,7 +77,7 @@ export async function createHarness(options: HarnessOptions = {}): Promise<Harne
   const appConnection = createDatabase(tdb.appUrl, { max: 4 });
 
   const keyring = createKeyring(randomBytes(32).toString('base64'));
-  const app = createHubTestApp();
+  const app = createPlaybookTestApp();
   const env = createConnectorEnvironment({
     redirectUri: 'http://localhost:3000/api/v1/connections/oauth/callback',
     settings: {},
@@ -168,16 +168,16 @@ export async function createHarness(options: HarnessOptions = {}): Promise<Harne
   return harness;
 }
 
-/** Asserts a promise rejects with a HubError of the given code, and returns the error. */
-export async function expectHubError(promise: Promise<unknown>, code: string) {
+/** Asserts a promise rejects with a PlaybookError of the given code, and returns the error. */
+export async function expectPlaybookError(promise: Promise<unknown>, code: string) {
   const error = await promise.then(
     () => {
       throw new Error(`Expected ${code}, but it succeeded`);
     },
     (e: unknown) => e,
   );
-  expect(error).toMatchObject({ name: 'HubError', code });
-  return error as HubError;
+  expect(error).toMatchObject({ name: 'PlaybookError', code });
+  return error as PlaybookError;
 }
 
 /** A lookup that resolves the given names (and nothing else) to the given addresses. */

@@ -13,7 +13,7 @@ import {
   shareMetric,
 } from '../src/index.js';
 import { metric, role, writeBrain } from './brain-fixtures.js';
-import { expectHubError } from './fixtures.js';
+import { expectPlaybookError } from './fixtures.js';
 import { publishSource } from './forks-fixtures.js';
 import { createPortfolioHarness, type PortfolioHarness } from './portfolio-fixtures.js';
 
@@ -37,15 +37,15 @@ describe('portfolio rules', () => {
       releaseId: source.r10.id,
     };
 
-    await expectHubError(recommendUpdate(h.db, h.org.editor, input), 'FORBIDDEN');
-    await expectHubError(
+    await expectPlaybookError(recommendUpdate(h.db, h.org.editor, input), 'FORBIDDEN');
+    await expectPlaybookError(
       recommendUpdate(h.db, await h.agentFor(h.org.owner, 'admin'), input),
       'AGENT_NOT_ALLOWED',
     );
-    await expectHubError(recommendUpdate(h.db, h.members[0]!.owner, input), 'NOT_FOUND');
-    await expectHubError(recommendUpdate(h.db, h.bystander.owner, input), 'NOT_FOUND');
+    await expectPlaybookError(recommendUpdate(h.db, h.members[0]!.owner, input), 'NOT_FOUND');
+    await expectPlaybookError(recommendUpdate(h.db, h.bystander.owner, input), 'NOT_FOUND');
 
-    const notShared = await expectHubError(
+    const notShared = await expectPlaybookError(
       recommendUpdate(h.db, h.org.owner, {
         ...input,
         repositoryId: other.repository.id,
@@ -54,7 +54,7 @@ describe('portfolio rules', () => {
       'VALIDATION_FAILED',
     );
     expect(notShared.details?.issues?.[0]?.field).toBe('/repositoryId');
-    const wrongRelease = await expectHubError(
+    const wrongRelease = await expectPlaybookError(
       recommendUpdate(h.db, h.org.owner, { ...input, releaseId: other.r10.id }),
       'VALIDATION_FAILED',
     );
@@ -78,24 +78,27 @@ describe('portfolio rules', () => {
         asOf: '2026-10-31',
       },
     ]);
-    await expectHubError(listMetricChoices(h.db, member.editor, {}), 'FORBIDDEN');
+    await expectPlaybookError(listMetricChoices(h.db, member.editor, {}), 'FORBIDDEN');
 
     const input = { groupId: h.group.id, brainEntryId: metricId, label: 'Order backlog' };
-    await expectHubError(shareMetric(h.db, member.editor, input), 'FORBIDDEN');
-    await expectHubError(
+    await expectPlaybookError(shareMetric(h.db, member.editor, input), 'FORBIDDEN');
+    await expectPlaybookError(
       shareMetric(h.db, await h.agentFor(member.owner, 'admin'), input),
       'AGENT_NOT_ALLOWED',
     );
-    const notMetric = await expectHubError(
+    const notMetric = await expectPlaybookError(
       shareMetric(h.db, member.owner, { ...input, brainEntryId: roleId }),
       'VALIDATION_FAILED',
     );
     expect(notMetric.details?.issues?.[0]?.field).toBe('/brainEntryId');
     // Another company's entry is not in this company's brain.
-    await expectHubError(shareMetric(h.db, h.members[1]!.owner, { ...input }), 'VALIDATION_FAILED');
+    await expectPlaybookError(
+      shareMetric(h.db, h.members[1]!.owner, { ...input }),
+      'VALIDATION_FAILED',
+    );
     // Invited but not joined.
     const invitedBrain = await writeBrain(h, h.invited.owner, [metric('Pipeline')]);
-    const notJoined = await expectHubError(
+    const notJoined = await expectPlaybookError(
       shareMetric(h.db, h.invited.owner, {
         groupId: h.group.id,
         brainEntryId: invitedBrain.entryIds[0]!,
@@ -104,7 +107,7 @@ describe('portfolio rules', () => {
       'VALIDATION_FAILED',
     );
     expect(notJoined.details?.issues?.[0]?.field).toBe('/groupId');
-    await expectHubError(shareMetric(h.db, h.bystander.owner, input), 'NOT_FOUND');
+    await expectPlaybookError(shareMetric(h.db, h.bystander.owner, input), 'NOT_FOUND');
 
     // Sharing copies the value; sharing again after it changes copies the new one too.
     const first = await shareMetric(h.db, member.owner, input);
@@ -131,7 +134,7 @@ describe('portfolio rules', () => {
     expect(seen!.brainEntryId).toBeUndefined();
 
     // The owner organisation's editors do not see shared metrics; the member's viewers see its own.
-    await expectHubError(
+    await expectPlaybookError(
       listSharedMetrics(h.db, h.org.editor, { groupId: h.group.id }),
       'NOT_FOUND',
     );

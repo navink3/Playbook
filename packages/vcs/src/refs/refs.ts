@@ -4,8 +4,14 @@
  * CONFLICT_STALE and nothing is changed.
  */
 import { and, asc, eq, sql } from 'drizzle-orm';
-import { HubError, REF_NAME_PATTERN, type MoveRef, type Ref, type RefKind } from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
+import {
+  PlaybookError,
+  REF_NAME_PATTERN,
+  type MoveRef,
+  type Ref,
+  type RefKind,
+} from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
 import { isHash } from '../hashing/index.js';
 import { invalid, notFound } from '../objects/issues.js';
 import { openRepository, type RepositoryScope } from '../objects/repository-scope.js';
@@ -92,7 +98,7 @@ export async function createRef(
     .onConflictDoNothing()
     .returning();
   const row = rows[0];
-  if (!row) throw new HubError('CONFLICT_STALE');
+  if (!row) throw new PlaybookError('CONFLICT_STALE');
   return toRef(row);
 }
 
@@ -154,7 +160,7 @@ export async function moveRef(tx: Transaction, move: MoveRef): Promise<Ref> {
     )
     .returning();
   const row = rows[0];
-  if (!row) throw new HubError('CONFLICT_STALE');
+  if (!row) throw new PlaybookError('CONFLICT_STALE');
   return toRef(row);
 }
 
@@ -188,7 +194,7 @@ export async function deleteRef(tx: Transaction, input: DeleteRef): Promise<void
         .from(r)
         .where(and(eq(r.repositoryId, input.repositoryId), eq(r.name, input.name)))
         .limit(1);
-      if (still.length > 0) throw new HubError('CONFLICT_STALE');
+      if (still.length > 0) throw new PlaybookError('CONFLICT_STALE');
     }
     throw notFound();
   }

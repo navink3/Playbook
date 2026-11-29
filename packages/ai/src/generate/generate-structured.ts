@@ -16,14 +16,19 @@
  * The result is a proposal for a person to review; nothing here writes content.
  */
 import {
-  HubError,
+  PlaybookError,
   type Actor,
   type ErrorCode,
   type SourceRef,
   type ValidationIssue,
-} from '@hub/contracts';
-import { defineService, recordAudit, type AccessResource, type ServiceOptions } from '@hub/core';
-import { withActor, type Database } from '@hub/db';
+} from '@playbook/contracts';
+import {
+  defineService,
+  recordAudit,
+  type AccessResource,
+  type ServiceOptions,
+} from '@playbook/core';
+import { withActor, type Database } from '@playbook/db';
 import {
   completeAiCall,
   recordAiCall,
@@ -101,7 +106,7 @@ export async function generateStructured<T = unknown>(
         ...(options.readers ? { readers: options.readers } : {}),
       });
       built = { input, context };
-      if (!provider.connected) throw new HubError('AI_NOT_CONNECTED');
+      if (!provider.connected) throw new PlaybookError('AI_NOT_CONNECTED');
       await reserveSpending(tx, acting.orgId, {
         ...(options.now ? { now: options.now } : {}),
         ...(options.defaultMonthlyLimitUsd !== undefined
@@ -137,7 +142,7 @@ export async function generateStructured<T = unknown>(
   } catch (error) {
     // Refused before any model was called. Calls refused at authorisation or at the context
     // builder are in the audit log only; they never reached a prompt.
-    if (built && error instanceof HubError) {
+    if (built && error instanceof PlaybookError) {
       await logCall(db, actor, provider, built, { status: statusForError(error.code), error });
     }
     throw error;
@@ -172,17 +177,20 @@ export async function generateStructured<T = unknown>(
         (answer.usage.cacheCreationInputTokens ?? 0);
       usage.outputTokens += answer.usage.outputTokens;
       usage.costUsd += answer.costUsd;
-      if (answer.refused) throw new HubError('AI_OUTPUT_INVALID', { details: { declined: true } });
+      if (answer.refused)
+        throw new PlaybookError('AI_OUTPUT_INVALID', { details: { declined: true } });
       const check = checkOutput<T>(validate, answer.text);
       if (check.ok) {
         output = check.value;
         break;
       }
-      if (attempts >= ATTEMPTS) throw new HubError('AI_OUTPUT_INVALID', { details: { attempts } });
+      if (attempts >= ATTEMPTS)
+        throw new PlaybookError('AI_OUTPUT_INVALID', { details: { attempts } });
       correction = { previousOutput: answer.text, feedback: feedbackFor(check.issues) };
     }
   } catch (thrown) {
-    const error = thrown instanceof HubError ? thrown : new HubError('INTERNAL', { cause: thrown });
+    const error =
+      thrown instanceof PlaybookError ? thrown : new PlaybookError('INTERNAL', { cause: thrown });
     await logCall(db, actor, provider, prepared, {
       status: statusForError(error.code),
       error,
@@ -224,7 +232,7 @@ async function logCall(
   { input, context, aiCallId }: Prepared,
   outcome: {
     status: AiCallStatus;
-    error?: HubError;
+    error?: PlaybookError;
     model?: string | null;
     usage?: { inputTokens: number; outputTokens: number; costUsd: number };
     audit?: boolean;
@@ -266,8 +274,8 @@ async function logCall(
     });
   } catch (logFailure) {
     const original = outcome.error;
-    if (!original) throw new HubError('INTERNAL', { cause: logFailure });
-    throw new HubError(original.code, {
+    if (!original) throw new PlaybookError('INTERNAL', { cause: logFailure });
+    throw new PlaybookError(original.code, {
       message: original.message,
       ...(original.details !== undefined ? { details: original.details } : {}),
       cause: { original: original.cause, logFailure },

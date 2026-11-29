@@ -5,14 +5,14 @@
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import type { Actor, AutomationSpec } from '@hub/contracts';
-import { ScriptedProvider, createAiGateway } from '@hub/ai';
+import type { Actor, AutomationSpec } from '@playbook/contracts';
+import { ScriptedProvider, createAiGateway } from '@playbook/ai';
 import {
   builtInStepExecutors,
   createRunner,
   createStepServices,
   type AnyStepExecutor,
-} from '@hub/automation';
+} from '@playbook/automation';
 import {
   GENERATION_PURPOSE,
   activateAutomation,
@@ -29,7 +29,7 @@ import {
   validateAutomation,
   type GeneratedAutomation,
 } from '../src/index.js';
-import { expectHubError } from './fixtures.js';
+import { expectPlaybookError } from './fixtures.js';
 import {
   generationCompany,
   publishGenerationPlaybook,
@@ -242,7 +242,7 @@ describe('automation generation: acceptance', () => {
     ];
     for (const [spec, rule, from, forkRepositoryId] of cases) {
       model(proposal(spec));
-      const refused = await expectHubError(
+      const refused = await expectPlaybookError(
         generateAutomation(h.db, company.org.editor, {
           from,
           description: 'Every Monday, add up our sales.',
@@ -268,7 +268,7 @@ describe('automation generation: acceptance', () => {
 
     // An answer that is not in the format at all, twice: refused by the gateway.
     model({ name: 'Broken' }, { spec: 'not a workflow' });
-    await expectHubError(
+    await expectPlaybookError(
       generateAutomation(h.db, company.org.editor, {
         from: 'description',
         description: 'Every Monday, add up our sales.',
@@ -303,15 +303,15 @@ describe('automation generation: acceptance', () => {
       expect(generated.automation.approvedVersionId).toBeUndefined();
       expect(generated.automation.activatedBy).toBeUndefined();
       // It cannot be switched on, approved without a test run, or run live.
-      await expectHubError(
+      await expectPlaybookError(
         activateAutomation(h.db, company.org.approver, { automationId: id }),
         'AUTOMATION_NOT_APPROVED',
       );
-      await expectHubError(
+      await expectPlaybookError(
         approveAutomation(h.db, company.org.approver, { automationId: id }),
         'TEST_RUN_REQUIRED',
       );
-      await expectHubError(
+      await expectPlaybookError(
         startRun(h.db, company.org.owner, { automationId: id, mode: 'live' }),
         'AUTOMATION_NOT_APPROVED',
       );
@@ -398,7 +398,7 @@ describe('automation generation: acceptance', () => {
 
     // A recipe whose data is not all linked is refused, naming what is missing; nothing is saved.
     const before = await countAutomations(company.org.editor);
-    const refused = await expectHubError(
+    const refused = await expectPlaybookError(
       generateAutomation(h.db, company.org.editor, {
         from: 'recipe',
         forkRepositoryId: company.forkId,

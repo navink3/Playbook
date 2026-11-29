@@ -6,8 +6,13 @@ import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import axe from 'axe-core';
 import ts from 'typescript';
-import { ERROR_CODES, STATUS_LABELS, STEP_KIND_LABELS, findBannedTerms } from '@hub/contracts';
-import { loadBaseTypes, loadIndustries, loadTypeExamples, loadUnits } from '@hub/contracts/data';
+import { ERROR_CODES, STATUS_LABELS, STEP_KIND_LABELS, findBannedTerms } from '@playbook/contracts';
+import {
+  loadBaseTypes,
+  loadIndustries,
+  loadTypeExamples,
+  loadUnits,
+} from '@playbook/contracts/data';
 import { AppShell, EntryView, SchemaForm, ToastProvider } from '../../../ui';
 import { Gallery } from './gallery';
 
@@ -21,7 +26,7 @@ afterEach(cleanup);
 
 // The root layout sets these on the real page.
 document.documentElement.lang = 'en-GB';
-document.title = 'Components · The Hub';
+document.title = 'Components · Playbook';
 
 function renderGalleryInShell(pathname = '/dev/components') {
   return render(

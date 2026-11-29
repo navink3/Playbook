@@ -1,6 +1,6 @@
 /**
  * The inbox (/inbox) and the Watch button of the repository frame, as server components. Every read
- * goes through @hub/core with the request's actor: a person sees only their own notifications and
+ * goes through @playbook/core with the request's actor: a person sees only their own notifications and
  * settings, in the organisation they are working in.
  */
 import Link from 'next/link';
@@ -13,8 +13,8 @@ import {
   getWatchStatus,
   listNotifications,
   type Notification,
-} from '@hub/core';
-import { HubError, type Actor } from '@hub/contracts';
+} from '@playbook/core';
+import { PlaybookError, type Actor } from '@playbook/contracts';
 import {
   Badge,
   ButtonLink,
@@ -152,7 +152,7 @@ export async function WatchButton({ actor, repositoryId }: { actor: Actor; repos
     const status = await getWatchStatus(appDatabase(), actor, { repositoryId });
     return <WatchForm repositoryId={repositoryId} watching={status.watching} />;
   } catch (error) {
-    if (error instanceof HubError) return null;
+    if (error instanceof PlaybookError) return null;
     throw error;
   }
 }

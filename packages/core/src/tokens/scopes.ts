@@ -3,8 +3,8 @@
  * person's own details, platform data). defineService services check scopes themselves through
  * can(); these calls are checked here, with the refusal audited like any other denial.
  */
-import { HubError, type Actor, type TokenScope } from '@hub/contracts';
-import { withActor, type Database } from '@hub/db';
+import { PlaybookError, type Actor, type TokenScope } from '@playbook/contracts';
+import { withActor, type Database } from '@playbook/db';
 import { recordAudit } from '../audit/index.js';
 
 /**
@@ -35,5 +35,5 @@ export async function requireTokenScope(
       // The actor could not be recorded (no longer a member); it is refused all the same.
     }
   }
-  throw new HubError(scope === 'read' ? 'NOT_FOUND' : 'FORBIDDEN', { cause: { reason } });
+  throw new PlaybookError(scope === 'read' ? 'NOT_FOUND' : 'FORBIDDEN', { cause: { reason } });
 }

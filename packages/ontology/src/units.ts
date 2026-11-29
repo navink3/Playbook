@@ -1,12 +1,12 @@
 /** Units: lookup, dimension checks and conversion within a dimension where a fixed factor exists. */
 import {
-  HubError,
+  PlaybookError,
   validationError,
   ISSUE_CODES,
   type IssueCode,
   type QuantityValue,
   type UnitsRegistry,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 
 export type Unit = UnitsRegistry['units'][number];
 export type UnitDimension = UnitsRegistry['dimensions'][number];
@@ -135,7 +135,7 @@ export function convertQuantity(
   if (quantity.unit === toUnit) return { value: quantity.value, unit: toUnit };
   const from = UNIT_CONVERSIONS[quantity.unit];
   const to = UNIT_CONVERSIONS[toUnit];
-  if (!from || !to) throw new HubError('INTERNAL');
+  if (!from || !to) throw new PlaybookError('INTERNAL');
   const value = Number(((quantity.value * from.factor) / to.factor).toPrecision(15));
   return { value, unit: toUnit };
 }

@@ -6,9 +6,9 @@
 import { randomUUID } from 'node:crypto';
 import { strToU8, unzipSync, zipSync } from 'fflate';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { HubError, type Actor } from '@hub/contracts';
-import { readCommit } from '@hub/vcs';
-import { withActor } from '@hub/db';
+import { PlaybookError, type Actor } from '@playbook/contracts';
+import { readCommit } from '@playbook/vcs';
+import { withActor } from '@playbook/db';
 import {
   checkOutsideToolAccess,
   createRelease,
@@ -39,14 +39,14 @@ afterAll(async () => {
   await h.close();
 });
 
-async function hubError(promise: Promise<unknown>): Promise<HubError> {
+async function playbookError(promise: Promise<unknown>): Promise<PlaybookError> {
   try {
     await promise;
   } catch (error) {
-    if (error instanceof HubError) return error;
+    if (error instanceof PlaybookError) return error;
     throw error;
   }
-  throw new Error('Expected a HubError');
+  throw new Error('Expected a PlaybookError');
 }
 
 function zipOf(files: Record<string, string>): Uint8Array {
@@ -221,7 +221,7 @@ describe('an invalid imported file is rejected with file and field', () => {
       'export/entries/extra.md': extra,
       'export/picture.png': 'not really',
     });
-    const error = await hubError(
+    const error = await playbookError(
       importRepository(h.db, h.org.editor, {
         repositoryId: repo.id,
         bytes: archive,
@@ -258,7 +258,7 @@ describe('an invalid imported file is rejected with file and field', () => {
     );
 
     // With the files readable, each entry is checked against its type, by file and field.
-    const second = await hubError(
+    const second = await playbookError(
       importRepository(h.db, h.org.editor, {
         repositoryId: repo.id,
         bytes: zipOf({
@@ -276,7 +276,7 @@ describe('an invalid imported file is rejected with file and field', () => {
         message: expect.stringContaining('entries/unknown.md: '),
       }),
     ]);
-    const third = await hubError(
+    const third = await playbookError(
       importRepository(h.db, h.org.editor, {
         repositoryId: repo.id,
         bytes: zipOf({
@@ -327,7 +327,7 @@ describe('exchange rules', () => {
     expect(main.files.some((f) => f.text.includes('Not released yet'))).toBe(true);
     expect(
       (
-        await hubError(
+        await playbookError(
           exportRepository(h.db, h.outside.viewer, {
             repositoryId: repo.id,
             at: main.manifest.version,
@@ -344,24 +344,29 @@ describe('exchange rules', () => {
       allowExportAndAgents: false,
     });
     for (const actor of [h.outside.viewer, h.org.owner, h.org.viewer]) {
-      expect((await hubError(exportRepository(h.db, actor, { repositoryId: repo.id }))).code).toBe(
-        'EXPORT_DISABLED',
-      );
       expect(
-        (await hubError(checkOutsideToolAccess(h.db, actor, { repositoryId: repo.id }))).code,
+        (await playbookError(exportRepository(h.db, actor, { repositoryId: repo.id }))).code,
+      ).toBe('EXPORT_DISABLED');
+      expect(
+        (await playbookError(checkOutsideToolAccess(h.db, actor, { repositoryId: repo.id }))).code,
       ).toBe('EXPORT_DISABLED');
     }
     // Private repositories of another company are not found, switch or not.
     const hidden = await h.newRepository(h.org.editor, { name: 'Hidden' });
     expect(
-      (await hubError(exportRepository(h.db, h.outside.owner, { repositoryId: hidden.id }))).code,
-    ).toBe('NOT_FOUND');
-    expect(
-      (await hubError(checkOutsideToolAccess(h.db, h.outside.owner, { repositoryId: hidden.id })))
+      (await playbookError(exportRepository(h.db, h.outside.owner, { repositoryId: hidden.id })))
         .code,
     ).toBe('NOT_FOUND');
     expect(
-      (await hubError(checkOutsideToolAccess(h.db, h.outside.owner, { brainOf: h.org.id }))).code,
+      (
+        await playbookError(
+          checkOutsideToolAccess(h.db, h.outside.owner, { repositoryId: hidden.id }),
+        )
+      ).code,
+    ).toBe('NOT_FOUND');
+    expect(
+      (await playbookError(checkOutsideToolAccess(h.db, h.outside.owner, { brainOf: h.org.id })))
+        .code,
     ).toBe('NOT_FOUND');
     // Refusals are audited.
     const rows = await h.auditRows({ action: 'repo.export', actorId: h.outside.viewer.id });
@@ -391,7 +396,7 @@ describe('exchange rules', () => {
     // A viewer cannot import; another company's repository is not found.
     expect(
       (
-        await hubError(
+        await playbookError(
           importRepository(h.db, h.org.viewer, {
             repositoryId: repo.id,
             bytes: strToU8(file),
@@ -402,7 +407,7 @@ describe('exchange rules', () => {
     ).toBe('FORBIDDEN');
     expect(
       (
-        await hubError(
+        await playbookError(
           importRepository(h.db, h.outside.owner, {
             repositoryId: repo.id,
             bytes: strToU8(file),
@@ -412,7 +417,7 @@ describe('exchange rules', () => {
       ).code,
     ).toBe('NOT_FOUND');
     // Not an export at all.
-    const notZip = await hubError(
+    const notZip = await playbookError(
       importRepository(h.db, h.org.editor, {
         repositoryId: repo.id,
         bytes: strToU8('hello'),
@@ -423,7 +428,7 @@ describe('exchange rules', () => {
     // Two files with one id.
     const id = randomUUID();
     const twice = `---\nid: ${id}\ntype: hub.principle\ndata:\n  name: Twice\n  statement: Twice.\n---\n`;
-    const duplicate = await hubError(
+    const duplicate = await playbookError(
       importRepository(h.db, h.org.editor, {
         repositoryId: repo.id,
         bytes: zipOf({ 'a.md': twice, 'b.md': twice }),
@@ -438,7 +443,7 @@ describe('exchange rules', () => {
     const repo = await h.newRepository(h.org.editor, { name: 'Public import' });
     await setVisibility(h.db, h.org.owner, { repositoryId: repo.id, visibility: 'public' });
     const note = `---\ntype: hub.private-note\ndata:\n  name: Our margins\n  about:\n    entryId: ${randomUUID()}\n  body: Confidential.\n---\n`;
-    const error = await hubError(
+    const error = await playbookError(
       importRepository(h.db, h.org.editor, {
         repositoryId: repo.id,
         bytes: zipOf({ 'note.md': note }),
@@ -450,7 +455,7 @@ describe('exchange rules', () => {
 
   it('archives too large or too many are refused before they are unpacked', () => {
     const big = new Uint8Array(26 * 1024 * 1024);
-    expect(() => readUpload(big, 'big.zip')).toThrow(HubError);
+    expect(() => readUpload(big, 'big.zip')).toThrow(PlaybookError);
     const files = Object.fromEntries(
       Array.from({ length: 5001 }, (_, i) => [`e/${i}.md`, strToU8('x')]),
     );

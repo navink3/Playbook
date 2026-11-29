@@ -5,8 +5,8 @@
  * simply not loaded (FORK_RULES revocation).
  */
 import { desc, eq, sql } from 'drizzle-orm';
-import { HubError, type Actor } from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
+import { PlaybookError, type Actor } from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
 import { loadRepository, type RepositoryResource } from '../repositories/index.js';
 import type {
   ForkAdoptionRow,
@@ -51,7 +51,7 @@ export async function loadFork(
 export async function lockForkRow(tx: Transaction, forkId: string): Promise<ForkRepositoryRow> {
   const r = schema.repositories;
   const [row] = await tx.select().from(r).where(eq(r.id, forkId)).limit(1).for('update');
-  if (!row) throw new HubError('NOT_FOUND');
+  if (!row) throw new PlaybookError('NOT_FOUND');
   return row;
 }
 
@@ -135,6 +135,6 @@ export async function recordSourceAccess(
 }
 
 /** Refuses an update once the organisation has lost access to the source. */
-export function sourceAccessRevoked(): HubError {
-  return new HubError('SOURCE_ACCESS_REVOKED');
+export function sourceAccessRevoked(): PlaybookError {
+  return new PlaybookError('SOURCE_ACCESS_REVOKED');
 }

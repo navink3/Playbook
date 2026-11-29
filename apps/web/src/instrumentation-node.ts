@@ -1,12 +1,12 @@
 /**
  * Server start-up on the Node.js runtime, loaded by instrumentation.ts only there.
  *
- * Registers @hub/ai's gateway with @hub/core, so core services can ask a model without importing
- * @hub/ai (which depends on core). Without ANTHROPIC_API_KEY the gateway still answers every
+ * Registers @playbook/ai's gateway with @playbook/core, so core services can ask a model without importing
+ * @playbook/ai (which depends on core). Without ANTHROPIC_API_KEY the gateway still answers every
  * call with AI_NOT_CONNECTED, logged, and the screens offer the manual path.
  */
-import { createAiGateway } from '@hub/ai';
-import { checkStartupSettings, readConnectionAddresses, setAiGateway } from '@hub/core';
+import { createAiGateway } from '@playbook/ai';
+import { checkStartupSettings, readConnectionAddresses, setAiGateway } from '@playbook/core';
 
 /**
  * Refuses to start with unsafe settings: an https APP_URL with TRUSTED_PROXY_HOPS at 0. The message

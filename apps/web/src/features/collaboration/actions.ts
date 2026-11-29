@@ -1,14 +1,14 @@
 'use server';
 
 /**
- * Server actions for the collaboration screens. Each one resolves the actor through @hub/core,
+ * Server actions for the collaboration screens. Each one resolves the actor through @playbook/core,
  * calls one core/forks or core/change-requests service, and returns a FormState or moves on to
  * the next screen. Every check of what the person may do is made by the services; the screens
  * only decide what to offer.
  */
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
-import { REVIEW_DECISIONS, type ReviewDecision } from '@hub/contracts';
+import { REVIEW_DECISIONS, type ReviewDecision } from '@playbook/contracts';
 import {
   acceptChangeRequest,
   appDatabase,
@@ -20,8 +20,8 @@ import {
   createReview,
   forkRepository,
   resolveComment,
-} from '@hub/core';
-import { toHubErrorShape } from '../../ui';
+} from '@playbook/core';
+import { toPlaybookErrorShape } from '../../ui';
 import type { FormState } from '../identity/form-state';
 import { requireOrganisation } from '../identity/server';
 import { decisionsFrom, resolutionsFrom } from './form-data';
@@ -39,7 +39,7 @@ function optional(form: FormData, name: string): string | undefined {
 }
 
 function failed(error: unknown): FormState {
-  const shape = toHubErrorShape(error);
+  const shape = toPlaybookErrorShape(error);
   if (shape.code === 'INTERNAL') console.error(error);
   return { error: shape };
 }

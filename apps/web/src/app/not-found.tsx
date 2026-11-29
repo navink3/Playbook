@@ -1,11 +1,11 @@
-import { ERROR_CODES } from '@hub/contracts';
+import { ERROR_CODES } from '@playbook/contracts';
 import { ButtonLink, EmptyState } from '../ui';
 
 export const metadata = { title: 'Not found' };
 
 /**
- * Any address the Hub does not have, and every screen without a "not found" page of its own. Shown
- * inside the shell, in the Hub's own words.
+ * Any address Playbook does not have, and every screen without a "not found" page of its own. Shown
+ * inside the shell, in Playbook's own words.
  */
 export default function NotFound() {
   return (

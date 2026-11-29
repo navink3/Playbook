@@ -2,11 +2,11 @@
  * How automations are doing, as server components: the Progress screen, listing every automation
  * with its runs, last and next run and goal; and the Progress section on an automation's screen,
  * with what it did, why it failed, the numbers it works out as charts and its goal. Everything
- * comes from @hub/core; test runs are never counted.
+ * comes from @playbook/core; test runs are never counted.
  */
 import Link from 'next/link';
 import { TrendingUp } from 'lucide-react';
-import type { Actor, AutomationSpec, OrgRole, UnitsRegistry } from '@hub/contracts';
+import type { Actor, AutomationSpec, OrgRole, UnitsRegistry } from '@playbook/contracts';
 import {
   PROGRESS_PERIODS,
   appDatabase,
@@ -18,7 +18,7 @@ import {
   type AutomationProgressSummary,
   type ProgressPeriod,
   type RunCounts,
-} from '@hub/core';
+} from '@playbook/core';
 import {
   Badge,
   ButtonLink,

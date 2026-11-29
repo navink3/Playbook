@@ -2,7 +2,7 @@
  * Plain text for an entry value, for showing two versions of something side by side. Safe for
  * client components.
  */
-import type { Conflict, EntryTypeDefinition } from '@hub/contracts';
+import type { Conflict, EntryTypeDefinition } from '@playbook/contracts';
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);

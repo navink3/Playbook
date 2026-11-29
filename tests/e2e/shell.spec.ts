@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { expect, test, type Page } from '@playwright/test';
-import { SCREEN_AREAS, SCREENS } from '@hub/contracts';
+import { SCREEN_AREAS, SCREENS } from '@playbook/contracts';
 import { confirmSignUp } from './email-confirmation.js';
 
 async function axeViolations(page: Page) {
@@ -53,12 +53,12 @@ test('browser test: the shell renders and navigation shows only shipped areas', 
   // The shell renders.
   const navigation = page.getByRole('navigation', { name: 'Main' });
   await expect(navigation).toBeVisible();
-  await expect(page.getByRole('link', { name: 'The Hub' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Playbook' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Switch organisation/ })).toBeVisible();
   await expect(page.getByRole('main')).toBeVisible();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Welcome to The Hub');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Welcome to Playbook');
 
-  // Navigation shows exactly the enabled areas, leaving out Operators: this person is not in a Hub
+  // Navigation shows exactly the enabled areas, leaving out Operators: this person is not in a Playbook
   // operator organisation (operators.spec.ts checks an operator sees it).
   const enabled: readonly string[] = SCREEN_AREAS; // every area is enabled (enabled-areas.ts)
   const hiddenSections = ['operators'];
@@ -85,7 +85,7 @@ test('browser test: the shell renders and navigation shows only shipped areas', 
   await expect(page.getByRole('menuitem', { name: /Your organisation/ })).toBeVisible();
   await page.keyboard.press('Escape');
 
-  // An address the Hub does not have is answered in its own words, inside the shell, with the way
+  // An address Playbook does not have is answered in its own words, inside the shell, with the way
   // back, in an area with no "not found" page of its own.
   for (const path of ['/this-page-does-not-exist', '/settings/nothing-here']) {
     const response = await page.goto(path);

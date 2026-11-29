@@ -5,13 +5,13 @@
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import type { Actor } from '@hub/contracts';
+import type { Actor } from '@playbook/contracts';
 import {
   createAiGateway,
   type AiProvider,
   type ProviderRequest,
   type ProviderResult,
-} from '@hub/ai';
+} from '@playbook/ai';
 import {
   createDraft,
   createRelease,
@@ -28,7 +28,7 @@ import {
   putDraftEntry,
   saveVersion,
   setAiGateway,
-} from '@hub/core';
+} from '@playbook/core';
 import { createApiHarness, type ApiHarness, type Organisation } from '../../api/testing/harness';
 import { proposalView, type AdaptContext } from './server';
 import { clearSetting, declineCustomisation, saveSetting } from './writes';

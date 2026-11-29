@@ -12,14 +12,14 @@
  */
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import {
-  HubError,
+  PlaybookError,
   validationError,
   type Actor,
   type ReviewComment,
   type ReviewDecision,
-} from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
-import { changedEntryIds, findMergeBase, readVersion } from '@hub/vcs';
+} from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
+import { changedEntryIds, findMergeBase, readVersion } from '@playbook/vcs';
 import { defineService } from '../service/index.js';
 import {
   REQUEST_PROPERTIES,
@@ -76,7 +76,7 @@ export const createReview = defineService<CreateReviewInput, ChangeRequestResour
   act: async ({ tx, actor, input, resource }) => {
     assertOpen(resource.row);
     if (input.expectedVersionId && input.expectedVersionId !== resource.head)
-      throw new HubError('CONFLICT_STALE');
+      throw new PlaybookError('CONFLICT_STALE');
     const c = schema.changeRequests;
     if (resource.row.headCommitId !== resource.head)
       await tx
@@ -276,13 +276,13 @@ export const resolveComment = defineService<
   load: (tx, input, actor) => loadChangeRequest(tx, actor, input.repositoryId, input.number),
   act: async ({ tx, actor, input, resource }) => {
     if (!resource.inTarget)
-      throw new HubError('FORBIDDEN', {
+      throw new PlaybookError('FORBIDDEN', {
         message: 'Only the organisation that received the change request can resolve comments.',
       });
     const k = schema.reviewComments;
     const where = and(eq(k.id, input.commentId), eq(k.changeRequestId, resource.row.id));
     const [existing] = await tx.select().from(k).where(where).limit(1);
-    if (!existing) throw new HubError('NOT_FOUND');
+    if (!existing) throw new PlaybookError('NOT_FOUND');
     const row = existing.resolvedAt
       ? existing
       : (

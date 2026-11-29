@@ -3,7 +3,7 @@
  * step's executor up by its kind. Approval steps are not here: pausing a run until people decide is
  * control flow, which the runner does itself with core/runs.
  */
-import type { StepExecutor, StepKind } from '@hub/contracts';
+import type { StepExecutor, StepKind } from '@playbook/contracts';
 import { aiTaskStep } from './ai-task.js';
 import { connectorToolStep } from './connector-tool.js';
 import { branchStep, calculateStep, forEachStep, readDataStep, ruleStep } from './data-steps.js';

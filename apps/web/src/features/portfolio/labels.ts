@@ -2,7 +2,7 @@
  * Plain words for the portfolio screens, kept apart from the components so they can be tested and
  * checked for banned terms. Safe for client components.
  */
-import { decisionFor, type Action, type OrgRole } from '@hub/contracts';
+import { decisionFor, type Action, type OrgRole } from '@playbook/contracts';
 
 /** The permission actions the portfolio screens offer, by role. */
 export const PORTFOLIO_ACTIONS = {

@@ -3,7 +3,7 @@
  * and the organisation's AI agents. Owners and admins also see everyone's tokens and manage the
  * agents. Everything is read and changed through core/tokens.
  */
-import { TERMS } from '@hub/contracts';
+import { TERMS } from '@playbook/contracts';
 import {
   appDatabase,
   listAgents,
@@ -11,7 +11,7 @@ import {
   listTokens,
   type AccessToken,
   type AgentAccount,
-} from '@hub/core';
+} from '@playbook/core';
 import { Badge, DataTable, EmptyState, PageHeader, Panel, Section, formatDate } from '../../ui';
 import { ROLE_LABELS, managesPeople } from '../identity/roles';
 import { requireOrganisation } from '../identity/server';
@@ -23,7 +23,7 @@ import {
   RevokeTokenForm,
 } from './access-forms';
 import { SCOPE_LABELS } from './labels';
-import { ConnectClaudeCode, mcpAddress } from './connect-claude-code';
+import { ConnectAiTool, mcpAddress } from './connect-ai-tool';
 
 /** Where programs reach the API. */
 function apiAddress(): string {
@@ -116,7 +116,7 @@ export async function AccessScreen() {
     <>
       <PageHeader
         title="AI tools and access"
-        description={`Let programs and AI tools such as Claude Code work in ${organisation.name}, with the same permissions and review rules as people.`}
+        description={`Let programs and AI tools work in ${organisation.name}, with the same permissions and review rules as people.`}
       />
       <SettingsTabs current="tokens" />
       <div className="space-y-8">
@@ -133,11 +133,11 @@ export async function AccessScreen() {
         </Section>
 
         <Section
-          title="Connect Claude Code"
-          description="Claude Code and other tools that speak MCP work with the Hub through an access token."
+          title="Connect an AI tool"
+          description="AI tools that speak MCP work with Playbook through an access token."
         >
           <Panel>
-            <ConnectClaudeCode address={mcpAddress()} />
+            <ConnectAiTool address={mcpAddress()} />
           </Panel>
         </Section>
 

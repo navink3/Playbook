@@ -10,7 +10,7 @@ import {
   type OrgRole,
   type ReviewDecision,
   type UpdateDecision,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 import { actionNamed } from '../repository/labels';
 
 /** Paths of the collaboration screens (screen map). */

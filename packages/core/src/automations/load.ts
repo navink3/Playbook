@@ -3,9 +3,9 @@
  * main version, who authored it, and the view services return.
  */
 import { and, desc, eq } from 'drizzle-orm';
-import { HubError, type Actor, type AutomationSpec, type Entry } from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
-import { entryHistory, readEntryAt, readRef } from '@hub/vcs';
+import { PlaybookError, type Actor, type AutomationSpec, type Entry } from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
+import { entryHistory, readEntryAt, readRef } from '@playbook/vcs';
 import type { AccessResource } from '../access/index.js';
 import { isSpecShaped, organisationPauseOf, specHash, type RunView } from '../runs/index.js';
 import { readStepRows, runViewOf } from '../runs/rows.js';
@@ -47,7 +47,7 @@ export async function authorsOf(tx: Transaction, row: AutomationRow): Promise<st
   try {
     versions = await entryHistory(tx, row.repositoryId, { ref: 'main' }, row.entryId);
   } catch (error) {
-    if (!(error instanceof HubError && error.code === 'NOT_FOUND')) throw error;
+    if (!(error instanceof PlaybookError && error.code === 'NOT_FOUND')) throw error;
   }
   for (const v of versions) {
     ids.add(v.commit.author.id);
@@ -89,7 +89,7 @@ export async function currentSpecOf(tx: Transaction, row: AutomationRow): Promis
   try {
     entry = await readEntryAt(tx, row.repositoryId, main.commitId, row.entryId);
   } catch (error) {
-    if (!(error instanceof HubError && error.code === 'NOT_FOUND')) throw error;
+    if (!(error instanceof PlaybookError && error.code === 'NOT_FOUND')) throw error;
   }
   const spec = entry && isSpecShaped(entry.data.spec) ? entry.data.spec : null;
   return { commitId: main.commitId, entry, spec, hash: spec ? specHash(spec) : null };
@@ -102,7 +102,7 @@ export function requireSpec(current: CurrentSpec): {
   entry: Entry;
 } {
   if (!current.spec || !current.hash || !current.entry)
-    throw new HubError('AUTOMATION_INVALID', {
+    throw new PlaybookError('AUTOMATION_INVALID', {
       message: 'This automation has no workflow in its repository. It may have been removed.',
     });
   return { spec: current.spec, hash: current.hash, entry: current.entry };

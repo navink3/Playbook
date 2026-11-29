@@ -1,7 +1,7 @@
-/** Compare two versions of a repository, read through @hub/vcs history (Comparison). */
-import type { Comparison } from '@hub/contracts';
-import type { Transaction } from '@hub/db';
-import { loadRegistryInTransaction, type TypeRegistry } from '@hub/ontology';
+/** Compare two versions of a repository, read through @playbook/vcs history (Comparison). */
+import type { Comparison } from '@playbook/contracts';
+import type { Transaction } from '@playbook/db';
+import { loadRegistryInTransaction, type TypeRegistry } from '@playbook/ontology';
 import { describeChanges, entryTitle } from '../describe/describe.js';
 import { readVersion } from '../history/history.js';
 import { compareTrees } from './compare-trees.js';

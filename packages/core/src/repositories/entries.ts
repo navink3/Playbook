@@ -7,7 +7,7 @@
  */
 import { and, inArray, isNull } from 'drizzle-orm';
 import {
-  HubError,
+  PlaybookError,
   ISSUE_CODES,
   validationError,
   type Actor,
@@ -15,10 +15,10 @@ import {
   type Entry,
   type EntryProvenance,
   type ValidationIssue,
-} from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
-import { isAllowedIn, validateEntry, type TypeRegistry } from '@hub/ontology';
-import { entryTitle, listDraftChanges, readVersion, type Version } from '@hub/vcs';
+} from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
+import { isAllowedIn, validateEntry, type TypeRegistry } from '@playbook/ontology';
+import { entryTitle, listDraftChanges, readVersion, type Version } from '@playbook/vcs';
 import { brainLinkIssues, collectValues, orgBrainEntries, typeOf } from '../links/index.js';
 import { isRecord } from '../links/fields.js';
 import type { EntryView, RepositoryRow } from './model.js';
@@ -108,12 +108,12 @@ export async function checkEntries(
       continue;
     }
     if (!isAllowedIn(registry, { id: entry.typeId, version: entry.typeVersion }, repository.kind))
-      throw new HubError('TYPE_NOT_ALLOWED_HERE', {
+      throw new PlaybookError('TYPE_NOT_ALLOWED_HERE', {
         field: pathOf(entryId, '/typeId', 'entry'),
         message: `${def.label} entries cannot be used in this kind of repository.`,
       });
     if (def.sharingClass === 'company-private' && repository.visibility !== 'private')
-      throw new HubError('VISIBILITY_NOT_ALLOWED', {
+      throw new PlaybookError('VISIBILITY_NOT_ALLOWED', {
         field: pathOf(entryId, '/typeId', 'entry'),
         message: `${def.label} entries hold company information, so they can only be added to a private repository.`,
       });
@@ -141,7 +141,7 @@ export async function checkEntries(
     if (!def.singleton) continue;
     const other = [...state.values()].find((e) => e.typeId === entry.typeId && e.id !== entry.id);
     if (other)
-      throw new HubError('SINGLETON_EXISTS', {
+      throw new PlaybookError('SINGLETON_EXISTS', {
         field: pathOf(entry.id, '/typeId', 'entry'),
         message: `This repository can only have one ${def.label.toLowerCase()}.`,
       });

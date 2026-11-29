@@ -5,8 +5,8 @@
  * built-in test app included, may exchange a code with a local or private address.
  */
 import { createHash, randomBytes } from 'node:crypto';
-import { HubError, type ConnectorAuth, type Credentials } from '@hub/contracts';
-import { usesOwnConnectorSettings } from '@hub/core';
+import { PlaybookError, type ConnectorAuth, type Credentials } from '@playbook/contracts';
+import { usesOwnConnectorSettings } from '@playbook/core';
 import type { ConnectorEnvironment } from '../environment.js';
 import { checkOutgoingUrl } from '../network/address-guard.js';
 
@@ -51,8 +51,8 @@ export function oauthClient(
   const clientId = own ? env.setting(auth.clientIdSetting) : undefined;
   const clientSecret = own ? env.setting(auth.clientSecretSetting) : undefined;
   if (!clientId || !clientSecret)
-    throw new HubError('CONNECTOR_NOT_AVAILABLE', {
-      message: 'This app has not been set up on this Hub yet, so it cannot be connected.',
+    throw new PlaybookError('CONNECTOR_NOT_AVAILABLE', {
+      message: 'This app has not been set up on this Playbook yet, so it cannot be connected.',
     });
   return { clientId, clientSecret };
 }
@@ -79,8 +79,8 @@ export function buildAuthorizeUrl(
   return url.toString();
 }
 
-function signInFailed(): HubError {
-  return new HubError('CONNECTION_FAILED', {
+function signInFailed(): PlaybookError {
+  return new PlaybookError('CONNECTION_FAILED', {
     message: 'Signing in to the app did not work. Try connecting again.',
   });
 }
@@ -213,7 +213,7 @@ export const SIGN_IN_ENDED = 'sign-in-ended';
  * the account values, and the old refresh token when the app sends no new one. When the app says
  * the refresh token is no longer good (`invalid_grant`: it was withdrawn, or has run out),
  * CONNECTION_FAILED with details.reason SIGN_IN_ENDED: the person has to connect the app again.
- * Any other failure (the app could not be reached, or refused the Hub's own client id and secret)
+ * Any other failure (the app could not be reached, or refused Playbook's own client id and secret)
  * is CONNECTION_FAILED without it, and can be tried again.
  */
 export async function renewTokens(
@@ -223,7 +223,7 @@ export async function renewTokens(
   env: ConnectorEnvironment,
 ): Promise<OAuthCredentials> {
   const ended = () =>
-    new HubError('CONNECTION_FAILED', {
+    new PlaybookError('CONNECTION_FAILED', {
       message: 'The sign-in to this app has ended. Connect it again.',
       details: { reason: SIGN_IN_ENDED },
     });
@@ -235,13 +235,13 @@ export async function renewTokens(
     env,
   );
   const unreachable = () =>
-    new HubError('CONNECTION_FAILED', {
+    new PlaybookError('CONNECTION_FAILED', {
       message: 'The sign-in to this app could not be renewed just now. Try again shortly.',
     });
   if (!reply) throw unreachable();
   // Only the app saying the refresh token itself is no longer good ends the sign-in. Any other
-  // refusal, such as invalid_client when the Hub's own client secret is wrong for a while, is the
-  // Hub's to put right, and the company's sign-in still stands.
+  // refusal, such as invalid_client when Playbook's own client secret is wrong for a while, is the
+  // Playbook's to put right, and the company's sign-in still stands.
   if (reply.body?.error === 'invalid_grant') throw ended();
   if (!reply.body || reply.status < 200 || reply.status >= 300) throw unreachable();
   const renewed = tokensFrom(reply.body, env.now());

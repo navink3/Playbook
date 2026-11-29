@@ -1,5 +1,10 @@
 import { notFound } from 'next/navigation';
-import { loadBaseTypes, loadIndustries, loadTypeExamples, loadUnits } from '@hub/contracts/data';
+import {
+  loadBaseTypes,
+  loadIndustries,
+  loadTypeExamples,
+  loadUnits,
+} from '@playbook/contracts/data';
 import { PageHeader } from '../../../ui';
 import { Gallery } from './gallery';
 

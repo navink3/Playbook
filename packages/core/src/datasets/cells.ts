@@ -2,7 +2,7 @@
  * Reading one cell as a value of a column kind (DatasetColumn): text, number, quantity with a unit,
  * date or yes/no. Units come from the units registry, which is data.
  */
-import type { HasUnits, Unit } from '@hub/ontology';
+import type { HasUnits, Unit } from '@playbook/ontology';
 import type { Cell } from './parse.js';
 
 const NUMBER_PATTERN = /^[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)?(?:\.\d+)?(?:[eE][+-]?\d+)?$/;

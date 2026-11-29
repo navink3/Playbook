@@ -4,12 +4,12 @@ import { useCallback, useMemo, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import type {
   EntryTypeDefinition,
-  HubErrorShape,
+  PlaybookErrorShape,
   IndustryList,
   ReferenceField,
   ReferenceValue,
   UnitsRegistry,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 import {
   Button,
   ButtonLink,
@@ -114,7 +114,7 @@ export function EntryEditor({
   draftHref,
 }: EntryEditorProps) {
   const router = useRouter();
-  const [error, setError] = useState<HubErrorShape | null>(null);
+  const [error, setError] = useState<PlaybookErrorShape | null>(null);
   const [navigating, startNavigation] = useTransition();
   const [pending, setPending] = useState<PendingPick | null>(null);
   const pendingRef = useRef<PendingPick | null>(null);

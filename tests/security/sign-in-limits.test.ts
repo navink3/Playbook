@@ -17,8 +17,8 @@ import {
   resetAttemptLimits,
   setTrustedProxyHops,
   signIn,
-} from '@hub/core';
-import { expectHubError } from '../../packages/core/test/fixtures.js';
+} from '@playbook/core';
+import { expectPlaybookError } from '../../packages/core/test/fixtures.js';
 import {
   TEST_APP_URL,
   createIdentityHarness,
@@ -147,7 +147,7 @@ describe('password guessing', () => {
         )
       ).userId,
     ).toBe(other.userId);
-    await expectHubError(
+    await expectPlaybookError(
       signIn(
         { email: other.email, password: PASSWORD },
         new Headers({ 'x-forwarded-for': '192.0.2.1, 203.0.113.77' }),

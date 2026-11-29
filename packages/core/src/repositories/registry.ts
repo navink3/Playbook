@@ -6,8 +6,8 @@
  * change to one, changes the fingerprint, so it is used at once with no restart.
  */
 import { sql } from 'drizzle-orm';
-import type { Transaction } from '@hub/db';
-import { loadRegistryInTransaction, type TypeRegistry } from '@hub/ontology';
+import type { Transaction } from '@playbook/db';
+import { loadRegistryInTransaction, type TypeRegistry } from '@playbook/ontology';
 
 const MAX_CACHED = 8;
 const cache = new Map<string, TypeRegistry>();

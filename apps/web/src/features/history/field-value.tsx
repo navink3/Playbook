@@ -12,7 +12,7 @@ import {
   type IndustryList,
   type QuantityValue,
   type UnitsRegistry,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 import {
   AutomationSummary,
   formatDate,

@@ -1,6 +1,6 @@
 /** The Opportunities screens say how much of what a playbook needs a company has. */
 import { describe, expect, it } from 'vitest';
-import { findBannedTerms } from '@hub/contracts';
+import { findBannedTerms } from '@playbook/contracts';
 import { FIT_LABELS, MATCH_LABELS, needsSentence, nextStepOf } from './labels';
 
 describe('opportunity wording', () => {

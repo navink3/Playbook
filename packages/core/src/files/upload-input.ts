@@ -2,7 +2,7 @@
  * Upload inputs carry the file's bytes next to ordinary fields. The ordinary fields are checked
  * with a JSON Schema; the bytes must be a Uint8Array (a Node Buffer is one).
  */
-import { HubError, validationError, type ValidationIssue } from '@hub/contracts';
+import { PlaybookError, validationError, type ValidationIssue } from '@playbook/contracts';
 import { inputSchema, type InputParser, type InputSchema } from '../service/index.js';
 
 /** A parser for `{ ...fields, bytes }`: the fields against `schema`, the bytes as binary. */
@@ -25,7 +25,7 @@ export function uploadInput<I extends { bytes: Uint8Array }>(
     try {
       parsed = parseFields(fields);
     } catch (error) {
-      if (!(error instanceof HubError)) throw error;
+      if (!(error instanceof PlaybookError)) throw error;
       issues.push(...(error.details?.issues ?? []));
     }
     if (issues.length > 0 || !parsed) throw validationError(issues);

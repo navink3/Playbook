@@ -58,7 +58,7 @@ export type ConnectorAuth =
   | { kind: 'none' };
 
 /**
- * A value the Hub keeps for one connection, for apps that need to know which account was
+ * A value Playbook keeps for one connection, for apps that need to know which account was
  * connected: a company id in the address, a tenant in a header, a shop name in the host.
  * - "person": typed by the person when connecting;
  * - "callback": a value the app adds to the address it returns the person to (`name`);

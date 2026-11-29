@@ -4,7 +4,7 @@
  * that follow another one.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { decideApproval, getRun, listPendingApprovals, listRuns, startRun } from '@hub/core';
+import { decideApproval, getRun, listPendingApprovals, listRuns, startRun } from '@playbook/core';
 import {
   approval,
   calc,

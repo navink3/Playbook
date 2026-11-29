@@ -17,7 +17,7 @@ import type {
   Step,
   StepExecutor,
   StepResult,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 import {
   createDraft,
   createRepository,
@@ -26,11 +26,11 @@ import {
   saveVersion,
   specHash,
   stopJobQueue,
-} from '@hub/core';
-import { createDatabase, type Database } from '@hub/db';
+} from '@playbook/core';
+import { createDatabase, type Database } from '@playbook/db';
 import type { AnyStepExecutor } from '../src/index.js';
-import { createTestDatabase, type TestDatabase } from '@hub/db/testing';
-import { seedPlatformData } from '@hub/ontology';
+import { createTestDatabase, type TestDatabase } from '@playbook/db/testing';
+import { seedPlatformData } from '@playbook/ontology';
 
 export type Person = Actor & { kind: 'user' };
 

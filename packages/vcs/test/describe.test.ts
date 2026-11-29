@@ -1,6 +1,6 @@
-import { loadPlatformData, TypeRegistry } from '@hub/ontology';
-import { loadTypeExamples } from '@hub/contracts/data';
-import { findBannedTerms, type EntryChange, type EntryObject } from '@hub/contracts';
+import { loadPlatformData, TypeRegistry } from '@playbook/ontology';
+import { loadTypeExamples } from '@playbook/contracts/data';
+import { findBannedTerms, type EntryChange, type EntryObject } from '@playbook/contracts';
 import { describe, expect, it } from 'vitest';
 import { compareTrees, describeChanges, entryTitle, hashEntry } from '../src/index.js';
 import { registry } from './merge-fixtures.js';

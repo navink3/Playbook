@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
-import type { Commit } from '@hub/contracts';
+import type { Commit } from '@playbook/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   createRef,
@@ -20,7 +20,7 @@ import {
   createHarness,
   draftName,
   entry,
-  expectHubError,
+  expectPlaybookError,
   provenanceFor,
   type Harness,
   type Member,
@@ -115,7 +115,7 @@ describe('refs', () => {
     }
 
     expect((await writerA).commitId).toBe(ours.id);
-    expect(await bOutcome).toMatchObject({ name: 'HubError', code: 'CONFLICT_STALE' });
+    expect(await bOutcome).toMatchObject({ name: 'PlaybookError', code: 'CONFLICT_STALE' });
 
     // Nothing lost: main holds A's version, B's version is still stored, and B can retry on top.
     await h.as(member, async (tx) => {
@@ -183,19 +183,19 @@ describe('refs', () => {
       expect(() => refKindOf(name), name).toThrow();
       await h.as(member, async (tx) => {
         const scope = await openRepository(tx, repositoryId);
-        await expectHubError(
+        await expectPlaybookError(
           createRef(tx, scope, { name, commitId: root.id }),
           'VALIDATION_FAILED',
         );
-        await expectHubError(
+        await expectPlaybookError(
           moveRef(tx, { repositoryId, name, expected: root.id, next: root.id }),
           'VALIDATION_FAILED',
         );
-        await expectHubError(
+        await expectPlaybookError(
           moveRef(tx, { repositoryId, name, expected: null, next: root.id }),
           'VALIDATION_FAILED',
         );
-        await expectHubError(deleteRef(tx, { repositoryId, name }), 'VALIDATION_FAILED');
+        await expectPlaybookError(deleteRef(tx, { repositoryId, name }), 'VALIDATION_FAILED');
       });
     }
     const names = (await h.as(member, (tx) => listRefs(tx, repositoryId))).map((r) => r.name);
@@ -238,16 +238,16 @@ describe('refs', () => {
     await h.as(member, async (tx) => {
       const scope = await openRepository(tx, repositoryId);
       // Creating an existing ref is a stale write.
-      await expectHubError(
+      await expectPlaybookError(
         createRef(tx, scope, { name: 'main', commitId: root.id }),
         'CONFLICT_STALE',
       );
-      await expectHubError(
+      await expectPlaybookError(
         moveRef(tx, { repositoryId, name: 'main', expected: null, next: root.id }),
         'CONFLICT_STALE',
       );
       // A commit the repository does not hold cannot be pointed at.
-      await expectHubError(
+      await expectPlaybookError(
         moveRef(tx, { repositoryId, name: 'main', expected: root.id, next: 'f'.repeat(64) }),
         'VALIDATION_FAILED',
       );
@@ -260,15 +260,15 @@ describe('refs', () => {
         updatedBy: member.userId,
       });
       await moveRef(tx, { repositoryId, name: draft, expected: root.id, next: next.id });
-      await expectHubError(
+      await expectPlaybookError(
         deleteRef(tx, { repositoryId, name: draft, expected: root.id }),
         'CONFLICT_STALE',
       );
-      await expectHubError(deleteRef(tx, { repositoryId, name: 'main' }), 'VALIDATION_FAILED');
+      await expectPlaybookError(deleteRef(tx, { repositoryId, name: 'main' }), 'VALIDATION_FAILED');
       await deleteRef(tx, { repositoryId, name: draft, expected: next.id });
-      await expectHubError(readRef(tx, repositoryId, draft), 'NOT_FOUND');
-      await expectHubError(deleteRef(tx, { repositoryId, name: draft }), 'NOT_FOUND');
-      await expectHubError(listDraftChanges(tx, repositoryId, draft), 'NOT_FOUND');
+      await expectPlaybookError(readRef(tx, repositoryId, draft), 'NOT_FOUND');
+      await expectPlaybookError(deleteRef(tx, { repositoryId, name: draft }), 'NOT_FOUND');
+      await expectPlaybookError(listDraftChanges(tx, repositoryId, draft), 'NOT_FOUND');
     });
     const left = await h.owner.query(
       `select 1 from draft_changes where repository_id = $1 and ref_name = $2`,

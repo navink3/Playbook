@@ -5,7 +5,7 @@
  * address there (`<user id>@example.test`, unique per run) and arrive in Mailpit.
  */
 import { randomBytes } from 'node:crypto';
-import type { Actor } from '@hub/contracts';
+import type { Actor } from '@playbook/contracts';
 import { closeIdentity, configureIdentity } from '../src/identity/auth.js';
 import { forkRepository, type RepositoryDetails } from '../src/index.js';
 import { createChangeHarness, type ChangeHarness } from './change-requests-fixtures.js';

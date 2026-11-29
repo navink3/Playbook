@@ -3,8 +3,8 @@
  * the portfolios it is shared with. Only inside the owning organisation.
  */
 import { notFound } from 'next/navigation';
-import { REPOSITORY_KIND_RULES, TERMS } from '@hub/contracts';
-import { appDatabase, listGroups, listShares, type GroupForOrganisation } from '@hub/core';
+import { REPOSITORY_KIND_RULES, TERMS } from '@playbook/contracts';
+import { appDatabase, listGroups, listShares, type GroupForOrganisation } from '@playbook/core';
 import { DataTable, Panel, Section } from '../../ui';
 import { VISIBILITY_DESCRIPTIONS, roleAllows } from './labels';
 import { AddShareForm, RemoveShareForm, SettingsForm, VisibilityForm } from './settings-forms';

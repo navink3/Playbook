@@ -1,5 +1,5 @@
 /** Where the answer panel lives: a repository's home, or the Company Brain. Safe for client code. */
-import type { AnswerScope } from '@hub/core';
+import type { AnswerScope } from '@playbook/core';
 
 /** The screen a question of this scope is asked on. */
 export function scopeHome(scope: AnswerScope): string {

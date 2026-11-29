@@ -10,7 +10,7 @@ import {
   primaryKey,
   text,
 } from 'drizzle-orm/pg-core';
-import type { SourceRef, ValidationIssue } from '@hub/contracts';
+import type { SourceRef, ValidationIssue } from '@playbook/contracts';
 import {
   actorKind,
   auditResult,

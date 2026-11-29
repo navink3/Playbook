@@ -7,9 +7,9 @@ import {
   type Entry,
   type EntryProvenance,
   type EntryTypeDefinition,
-} from '@hub/contracts';
-import type { TypeRegistry } from '@hub/ontology';
-import { entryTitle } from '@hub/vcs';
+} from '@playbook/contracts';
+import type { TypeRegistry } from '@playbook/ontology';
+import { entryTitle } from '@playbook/vcs';
 import {
   BRAIN_EXPECTED_TYPES,
   BRAIN_PROFILE_TYPE,

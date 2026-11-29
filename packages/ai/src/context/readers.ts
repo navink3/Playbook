@@ -4,10 +4,10 @@
  * it. Later packages register richer readers (Company Brain, dataset rows) with
  * registerSourceReader; a registration replaces the reader for that kind.
  */
-import { HubError, SOURCE_KINDS, type Actor, type SourceRef } from '@hub/contracts';
-import { resolveSources } from '@hub/core';
-import type { Transaction } from '@hub/db';
-import { readEntryAt } from '@hub/vcs';
+import { PlaybookError, SOURCE_KINDS, type Actor, type SourceRef } from '@playbook/contracts';
+import { resolveSources } from '@playbook/core';
+import type { Transaction } from '@playbook/db';
+import { readEntryAt } from '@playbook/vcs';
 
 export type SourceKind = SourceRef['kind'];
 
@@ -17,7 +17,7 @@ export interface SourceContent {
   text: string;
 }
 
-/** Reads one source as the actor. Throws HubError NOT_FOUND when the actor cannot read it. */
+/** Reads one source as the actor. Throws PlaybookError NOT_FOUND when the actor cannot read it. */
 export type SourceReader<K extends SourceKind = SourceKind> = (
   tx: Transaction,
   actor: Actor,
@@ -34,11 +34,11 @@ export interface SourceReaders {
 /** Label and excerpt from resolveSources; refused unless the source is readable. */
 async function resolved(tx: Transaction, actor: Actor, source: SourceRef) {
   const [result] = await resolveSources(tx, actor, [source]);
-  if (!result?.accessible) throw new HubError('NOT_FOUND');
+  if (!result?.accessible) throw new PlaybookError('NOT_FOUND');
   return result;
 }
 
-/** An entry at a version, through @hub/vcs. The whole entry is placed in the prompt. */
+/** An entry at a version, through @playbook/vcs. The whole entry is placed in the prompt. */
 export const readEntrySource: SourceReader<'entry'> = async (tx, actor, source) => {
   const entry = await readEntryAt(tx, source.repositoryId, source.commitId, source.entryId);
   const { label } = await resolved(tx, actor, source);

@@ -3,7 +3,13 @@
  * one side only is taken, the same change on both sides is taken once, and overlaps are detected
  * per top-level field. Every overlap is returned as a conflict; nothing is resolved automatically.
  */
-import type { Conflict, EntryChange, EntryObject, MergeResult, TreeObject } from '@hub/contracts';
+import type {
+  Conflict,
+  EntryChange,
+  EntryObject,
+  MergeResult,
+  TreeObject,
+} from '@playbook/contracts';
 import { hashEntry } from '../hashing/index.js';
 import { compareEntries, defaultTitleOf, type TitleOf } from '../diff/compare-trees.js';
 import {

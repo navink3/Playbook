@@ -6,7 +6,7 @@
  * own address (`<user id>@example.test`).
  */
 import { randomBytes } from 'node:crypto';
-import type { Actor } from '@hub/contracts';
+import type { Actor } from '@playbook/contracts';
 import { closeIdentity, configureIdentity } from '../src/identity/auth.js';
 import {
   addShare,

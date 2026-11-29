@@ -7,7 +7,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { TEST_CONNECTOR_ID, type Actor, type AutomationSpec, type Step } from '@hub/contracts';
+import { TEST_CONNECTOR_ID, type Actor, type AutomationSpec, type Step } from '@playbook/contracts';
 import {
   createDraft,
   createRepository,
@@ -15,7 +15,7 @@ import {
   putDraftEntry,
   saveVersion,
   specHash,
-} from '@hub/core';
+} from '@playbook/core';
 import { createHarness, type Harness } from './fixtures.js';
 
 let h: Harness;

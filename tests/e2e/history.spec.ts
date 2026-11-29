@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module';
 import { test, type Page } from '@playwright/test';
-import { findBannedTerms } from '@hub/contracts';
-import { appDatabase, compareRepositoryVersions } from '@hub/core';
+import { findBannedTerms } from '@playbook/contracts';
+import { appDatabase, compareRepositoryVersions } from '@playbook/core';
 import {
   TEXT,
   actorOf,

@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useEffect, useRef } from 'react';
-import type { OrgRole } from '@hub/contracts';
+import type { OrgRole } from '@playbook/contracts';
 import { Button, Field, Input, Select, describedBy } from '../../ui';
 import { changeRoleAction, inviteMemberAction, removeMemberAction } from './actions';
 import { FormFeedback } from './form-feedback';

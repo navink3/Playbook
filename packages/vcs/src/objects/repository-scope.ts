@@ -4,8 +4,8 @@
  * transaction, so the owning organisation written into every row is always the real one.
  */
 import { eq } from 'drizzle-orm';
-import type { RepositoryKind } from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
+import type { RepositoryKind } from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
 import { notFound } from './issues.js';
 
 declare const scopeBrand: unique symbol;

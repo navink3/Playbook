@@ -6,8 +6,8 @@
  * forks already made keep their last version.
  */
 import { and, asc, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
-import { HubError } from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
+import { PlaybookError } from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
 import type { Organisation, PublisherStatus } from '../identity/index.js';
 import { defineService } from '../service/index.js';
 import {
@@ -33,7 +33,7 @@ export interface Publisher {
    * Absent while it is suspended, as none can.
    */
   publicRepositories?: number;
-  /** Whether it is a Hub operator organisation itself. */
+  /** Whether it is a Playbook operator organisation itself. */
   isOperator: boolean;
   /** When an operator last changed its status. */
   statusChangedAt?: string;
@@ -233,7 +233,7 @@ export const setPublisherStatus = defineService<
   load: (tx, input) => loadTargetOrganisation(tx, input.orgId),
   act: async ({ tx, actor, input }) => {
     if (input.orgId === actor.orgId)
-      throw new HubError('FORBIDDEN', {
+      throw new PlaybookError('FORBIDDEN', {
         message:
           'An operator organisation cannot change its own publisher status. Ask another operator.',
       });

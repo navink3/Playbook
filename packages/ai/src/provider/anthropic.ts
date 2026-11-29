@@ -5,7 +5,7 @@
  */
 import Anthropic from '@anthropic-ai/sdk';
 import { jsonSchemaOutputFormat } from '@anthropic-ai/sdk/helpers/json-schema';
-import { HubError } from '@hub/contracts';
+import { PlaybookError } from '@playbook/contracts';
 import {
   ANTHROPIC_TIERS,
   SERVER_FALLBACK_BETA,
@@ -78,17 +78,17 @@ function usageAndCost(message: BetaMessage, requestedModel: string): [TokenUsage
   return [usage, cost];
 }
 
-/** SDK errors as Hub errors. The key, the request and the response never reach the message. */
-function toHubError(error: unknown): HubError {
-  if (error instanceof HubError) return error;
+/** SDK errors as Playbook errors. The key, the request and the response never reach the message. */
+function toPlaybookError(error: unknown): PlaybookError {
+  if (error instanceof PlaybookError) return error;
   if (
     error instanceof Anthropic.AuthenticationError ||
     error instanceof Anthropic.PermissionDeniedError
   )
-    return new HubError('AI_NOT_CONNECTED', { cause: error });
+    return new PlaybookError('AI_NOT_CONNECTED', { cause: error });
   if (error instanceof Anthropic.RateLimitError)
-    return new HubError('RATE_LIMITED', { cause: error });
-  return new HubError('INTERNAL', { cause: error });
+    return new PlaybookError('RATE_LIMITED', { cause: error });
+  return new PlaybookError('INTERNAL', { cause: error });
 }
 
 export class AnthropicProvider implements AiProvider {
@@ -98,7 +98,7 @@ export class AnthropicProvider implements AiProvider {
   readonly #tiers: Readonly<Record<ModelTier, TierSettings>>;
 
   constructor(options: AnthropicProviderOptions) {
-    if (!options.client && !options.apiKey?.trim()) throw new HubError('AI_NOT_CONNECTED');
+    if (!options.client && !options.apiKey?.trim()) throw new PlaybookError('AI_NOT_CONNECTED');
     // The key is passed explicitly, so no other credential on the machine is ever picked up.
     this.#client = options.client ?? new Anthropic({ apiKey: options.apiKey!.trim() });
     this.#tiers = options.tiers ?? ANTHROPIC_TIERS;
@@ -121,7 +121,7 @@ export class AnthropicProvider implements AiProvider {
     try {
       message = await this.#client.beta.messages.stream(params).finalMessage();
     } catch (error) {
-      throw toHubError(error);
+      throw toPlaybookError(error);
     }
     const [usage, costUsd] = usageAndCost(message, tier.model);
     const text = message.content

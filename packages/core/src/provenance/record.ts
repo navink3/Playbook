@@ -3,11 +3,11 @@
  * each version). The commit body stays the record; these rows make it queryable per entry.
  */
 import { and, desc, eq } from 'drizzle-orm';
-import { HubError, type Actor, type Commit, type EntryProvenance } from '@hub/contracts';
-import type { RepositoryKind } from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
+import { PlaybookError, type Actor, type Commit, type EntryProvenance } from '@playbook/contracts';
+import type { RepositoryKind } from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
 
-/** The repository a commit belongs to, as @hub/vcs openRepository returns it. */
+/** The repository a commit belongs to, as @playbook/vcs openRepository returns it. */
 export interface ProvenanceScope {
   readonly repositoryId: string;
   readonly orgId: string;
@@ -43,7 +43,7 @@ export async function recordCommitProvenance(
       and(eq(schema.commits.repositoryId, scope.repositoryId), eq(schema.commits.id, commit.id)),
     )
     .limit(1);
-  if (!stored[0]) throw new HubError('NOT_FOUND');
+  if (!stored[0]) throw new PlaybookError('NOT_FOUND');
 
   const existing = await tx
     .select({ id: schema.provenance.id })

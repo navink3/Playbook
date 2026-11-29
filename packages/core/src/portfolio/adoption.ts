@@ -6,7 +6,7 @@
  * runs is read or returned (portfolio-limits).
  */
 import { and, eq, inArray, ne, sql } from 'drizzle-orm';
-import { schema, type Transaction } from '@hub/db';
+import { schema, type Transaction } from '@playbook/db';
 import { defineService } from '../service/index.js';
 import { toReleaseSummary, toRepository } from '../repositories/model.js';
 import { readReleaseRows } from '../repositories/load.js';

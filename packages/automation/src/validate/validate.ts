@@ -4,9 +4,9 @@
  * automation (concrete) is checked as an actor, against the app actions their organisation has
  * connected and allowed; a recipe template is checked without one.
  */
-import { HubError, type Actor, type AutomationSpec } from '@hub/contracts';
-import type { Database } from '@hub/db';
-import { createBaseRegistry, loadRegistry, type TypeRegistry } from '@hub/ontology';
+import { PlaybookError, type Actor, type AutomationSpec } from '@playbook/contracts';
+import type { Database } from '@playbook/db';
+import { createBaseRegistry, loadRegistry, type TypeRegistry } from '@playbook/ontology';
 import type { SpecIssue } from './issues.js';
 import { checkRules, freezeSpec, type ResolveBinding, type ValidatedStep } from './rules.js';
 import { checkStructure } from './structure.js';
@@ -107,9 +107,9 @@ export async function validateSpecAsActor(
 }
 
 /** The error for a spec with problems: AUTOMATION_INVALID listing every issue. */
-export function specInvalidError(issues: readonly SpecIssue[]): HubError {
+export function specInvalidError(issues: readonly SpecIssue[]): PlaybookError {
   const first = issues[0];
-  return new HubError('AUTOMATION_INVALID', {
+  return new PlaybookError('AUTOMATION_INVALID', {
     ...(issues.length === 1 && first ? { field: first.field } : {}),
     details: { issues: [...issues] },
   });

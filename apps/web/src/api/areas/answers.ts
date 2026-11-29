@@ -7,7 +7,7 @@
  * answer can be read again by the person who asked it (getAnswer). The MCP tools `ask_question` and
  * `get_answer` call these operations.
  */
-import { askQuestion, getAnswer, type AnswerView } from '@hub/core';
+import { askQuestion, getAnswer, type AnswerView } from '@playbook/core';
 import { operations } from '../types';
 
 /**

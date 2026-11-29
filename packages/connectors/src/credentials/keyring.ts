@@ -4,7 +4,7 @@
  * only to read (and re-encrypt) what they wrote.
  */
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
-import { HubError } from '@hub/contracts';
+import { PlaybookError } from '@playbook/contracts';
 
 /** Ciphertext layout: format byte, 12-byte IV, 16-byte authentication tag, then the ciphertext. */
 const FORMAT = 1;
@@ -28,8 +28,8 @@ export interface Keyring {
   decrypt(value: EncryptedValue, context: string): Buffer;
 }
 
-function keyError(message: string): HubError {
-  return new HubError('INTERNAL', { message });
+function keyError(message: string): PlaybookError {
+  return new PlaybookError('INTERNAL', { message });
 }
 
 /** Decodes a base64 key and checks it is 32 bytes. */
@@ -77,10 +77,10 @@ export function createKeyring(current: string, previous: readonly string[] = [])
     decrypt(value, context) {
       const key = keys.get(value.keyId);
       if (!key)
-        throw keyError('Stored credentials were encrypted with a key this Hub no longer has.');
+        throw keyError('Stored credentials were encrypted with a key this Playbook no longer has.');
       const data = value.ciphertext;
       if (data.length < 1 + IV_LENGTH + TAG_LENGTH || data[0] !== FORMAT)
-        throw keyError('Stored credentials are not in a format this Hub can read.');
+        throw keyError('Stored credentials are not in a format this Playbook can read.');
       const iv = data.subarray(1, 1 + IV_LENGTH);
       const tag = data.subarray(1 + IV_LENGTH, 1 + IV_LENGTH + TAG_LENGTH);
       const body = data.subarray(1 + IV_LENGTH + TAG_LENGTH);

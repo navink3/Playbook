@@ -5,13 +5,13 @@
 import { and, count, eq, gte, sql } from 'drizzle-orm';
 import {
   DEFAULT_LIMITS,
-  HubError,
+  PlaybookError,
   type Action,
   type Actor,
   type ErrorCode,
   type RunMode,
-} from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
+} from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
 import type { AccessResource } from '../access/index.js';
 import type { RunRow } from './rows.js';
 import { readAutomation, type AutomationRow } from './spec.js';
@@ -125,7 +125,7 @@ export async function checkDailyLimit(tx: Transaction, orgId: string): Promise<v
       ),
     );
   if ((row?.n ?? 0) >= limit)
-    throw new HubError('LIMIT_REACHED', {
+    throw new PlaybookError('LIMIT_REACHED', {
       message:
         limit === 0
           ? 'Automations are paused for your organisation.'

@@ -2,10 +2,10 @@
  * One named test for each of the product's acceptance criteria that a program can prove through the
  * REST API, the MCP server and the connector runtime (criterion 8 is in surfaces.test.ts, criterion
  * 9's journey in tests/e2e/journey.spec.ts). Each works as a program with an access token would,
- * against real PostgreSQL as hub_app; anything the API cannot do yet is set up through @hub/core as
+ * against real PostgreSQL as hub_app; anything the API cannot do yet is set up through @playbook/core as
  * the organisation's own people.
  *
- * Organisations: Fennick Advisory (the expert), Saltash Ropeworks (the company) and Gorsedale Hub
+ * Organisations: Fennick Advisory (the expert), Saltash Ropeworks (the company) and Gorsedale Playbook
  * Staff (an operator organisation).
  *
  * A test that finds a defect is it.fails, so the suite passes and the test flips once it is fixed.
@@ -19,10 +19,10 @@ import {
   createRunner,
   createStepServices,
   type AnyStepExecutor,
-} from '@hub/automation';
-import { createConnection, createConnectorRuntime, grantTools } from '@hub/connectors';
-import { findBannedTerms, HubError, type AutomationSpec } from '@hub/contracts';
-import { createDataset, putBrainEntry, setAiGateway, stopJobQueue } from '@hub/core';
+} from '@playbook/automation';
+import { createConnection, createConnectorRuntime, grantTools } from '@playbook/connectors';
+import { findBannedTerms, PlaybookError, type AutomationSpec } from '@playbook/contracts';
+import { createDataset, putBrainEntry, setAiGateway, stopJobQueue } from '@playbook/core';
 import { entriesAt, expectStatus, newRepository, release, writeVersion } from './rest.js';
 import {
   callTool,
@@ -52,7 +52,7 @@ beforeAll(async () => {
   h = await createApiHarness();
   expert = await h.organisation({ name: 'Fennick Advisory' });
   company = await h.organisation({ name: 'Saltash Ropeworks' });
-  operator = await h.organisation({ name: 'Gorsedale Hub Staff', operator: true });
+  operator = await h.organisation({ name: 'Gorsedale Playbook Staff', operator: true });
   t = {
     expertOwner: await h.token(expert.owner),
     expertEditor: await h.token(expert.editor),
@@ -463,9 +463,9 @@ describe('acceptance criteria', () => {
         () => undefined,
         (error: unknown) => error,
       );
-    expect(refused).toBeInstanceOf(HubError);
-    expect((refused as HubError).code).toBe('VALIDATION_FAILED');
-    expect(JSON.stringify((refused as HubError).details)).toContain('/title');
+    expect(refused).toBeInstanceOf(PlaybookError);
+    expect((refused as PlaybookError).code).toBe('VALIDATION_FAILED');
+    expect(JSON.stringify((refused as PlaybookError).details)).toContain('/title');
 
     // And nothing invalid was stored.
     const saved = await h.call('GET', `/repositories/${repositoryId}/drafts/${draftId}`, {

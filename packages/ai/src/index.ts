@@ -1,4 +1,4 @@
-/** @hub/ai: AI provider layer, context builder, call log. */
+/** @playbook/ai: AI provider layer, context builder, call log. */
 
 // ------------------------------------------------------------ the service
 export {
@@ -16,9 +16,9 @@ export {
   type GenerateStructuredInput,
 } from './generate/input.js';
 
-// ------------------------------------------------------------ the gateway for @hub/core
+// ------------------------------------------------------------ the gateway for @playbook/core
 export {
-  /** The AI gateway @hub/core calls, built on generateStructured; register it with setAiGateway at start-up. */
+  /** The AI gateway @playbook/core calls, built on generateStructured; register it with setAiGateway at start-up. */
   createAiGateway,
   type AiGatewayOptions,
 } from './gateway/create-gateway.js';
@@ -91,7 +91,7 @@ export {
   registerSourceReader,
   /** The shared registry buildContext uses by default. */
   sourceReaders,
-  /** Default reader for entry sources: the entry at its version, through @hub/vcs. */
+  /** Default reader for entry sources: the entry at its version, through @playbook/vcs. */
   readEntrySource,
   /** Default reader for other sources: label and excerpt through resolveSources. */
   readResolvedSource,

@@ -1,13 +1,13 @@
 /**
  * The portfolio screens (/portfolio and /portfolio/[groupId]), as server components. Every read
- * goes through @hub/core with the request's actor. The owner of a portfolio sees its library, which
+ * goes through @playbook/core with the request's actor. The owner of a portfolio sees its library, which
  * release each member is on, its recommendations and the metrics members chose to share; a member
  * sees the owner's recommendations and what it shares itself.
  */
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { notFound } from 'next/navigation';
-import { HubError, TERMS, type UnitsRegistry } from '@hub/contracts';
+import { PlaybookError, TERMS, type UnitsRegistry } from '@playbook/contracts';
 import {
   appDatabase,
   getGroup,
@@ -22,7 +22,7 @@ import {
   type RepositoryAdoption,
   type SharedMetric,
   type UpdateRecommendation,
-} from '@hub/core';
+} from '@playbook/core';
 import {
   Badge,
   ButtonLink,
@@ -53,7 +53,7 @@ async function orNotFound<T>(read: Promise<T>): Promise<T> {
   try {
     return await read;
   } catch (error) {
-    if (error instanceof HubError && error.code === 'NOT_FOUND') notFound();
+    if (error instanceof PlaybookError && error.code === 'NOT_FOUND') notFound();
     throw error;
   }
 }
@@ -556,8 +556,8 @@ export async function PortfolioScreen({ groupId }: { groupId: string }) {
   const group = await orNotFound(
     getGroup(appDatabase(), actor, { groupId }).catch((error: unknown) => {
       // An address that is not a portfolio id at all is simply not found.
-      if (error instanceof HubError && error.code === 'VALIDATION_FAILED')
-        throw new HubError('NOT_FOUND');
+      if (error instanceof PlaybookError && error.code === 'VALIDATION_FAILED')
+        throw new PlaybookError('NOT_FOUND');
       throw error;
     }),
   );

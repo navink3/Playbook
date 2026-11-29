@@ -9,8 +9,8 @@
  * other: the limit can be passed by at most the one call that was let through last.
  */
 import { and, eq, gte, sql } from 'drizzle-orm';
-import { HubError } from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
+import { PlaybookError } from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
 import {
   ANTHROPIC_TIERS,
   FALLBACK_MONTHLY_LIMIT_USD,
@@ -35,7 +35,7 @@ export function defaultMonthlyLimitUsd(
   if (!raw) return FALLBACK_MONTHLY_LIMIT_USD;
   const value = Number(raw);
   if (!Number.isFinite(value) || value < 0)
-    throw new HubError('INTERNAL', {
+    throw new PlaybookError('INTERNAL', {
       message: 'The default AI spending limit is not set correctly.',
     });
   return value;
@@ -104,7 +104,7 @@ export async function checkSpendingLimit(
 ): Promise<Spending> {
   const spending = await readSpending(tx, orgId, options);
   if (spending.spentUsd >= spending.limitUsd)
-    throw new HubError('AI_LIMIT_REACHED', {
+    throw new PlaybookError('AI_LIMIT_REACHED', {
       details: { spentUsd: spending.spentUsd, limitUsd: spending.limitUsd },
     });
   return spending;

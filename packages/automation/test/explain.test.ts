@@ -1,6 +1,6 @@
 /** explain(spec): every step kind in plain language, with the standard words and none it avoids. */
 import { describe, expect, it } from 'vitest';
-import { STEP_KINDS, STEP_KIND_LABELS, findBannedTerms, type Step } from '@hub/contracts';
+import { STEP_KINDS, STEP_KIND_LABELS, findBannedTerms, type Step } from '@playbook/contracts';
 import {
   explain,
   explanationForApi,
@@ -119,7 +119,7 @@ describe('explain', () => {
     );
     expect(pay!.risk).toBe('consequential');
     expect(pay!.explanation).toBe(
-      'Uses "Pay a supplier" in Company bank. It has consequences outside the Hub, such as payments, messages or deletions, so it needs an approval before it. It may take up to 2 minutes. If it fails, it is tried up to 3 times in all, waiting 1 minute between tries. If it still fails, the run goes to step 4 ("Tell the team").',
+      'Uses "Pay a supplier" in Company bank. It has consequences outside Playbook, such as payments, messages or deletions, so it needs an approval before it. It may take up to 2 minutes. If it fails, it is tried up to 3 times in all, waiting 1 minute between tries. If it still fails, the run goes to step 4 ("Tell the team").',
     );
     expect(email!.risk).toBe('consequential');
     expect(email!.explanation).toBe(
@@ -131,7 +131,7 @@ describe('explain', () => {
   it('describes app actions it cannot look up without naming anything it does not know', () => {
     const explanation = explain(specWith([stepOf('connector-tool')]));
     expect(explanation.steps[0]!.explanation).toBe(
-      'Uses the action "tag-invoice" in a connected app. It has consequences outside the Hub, such as payments, messages or deletions, so it needs an approval before it.',
+      'Uses the action "tag-invoice" in a connected app. It has consequences outside Playbook, such as payments, messages or deletions, so it needs an approval before it.',
     );
   });
 

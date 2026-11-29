@@ -6,7 +6,7 @@
  */
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
-import { validationError, type HubErrorShape } from '@hub/contracts';
+import { validationError, type PlaybookErrorShape } from '@playbook/contracts';
 import {
   acceptCitedItems,
   addCaptureMaterial,
@@ -18,8 +18,8 @@ import {
   extractProposals,
   uploadFile,
   writeProposalItem,
-} from '@hub/core';
-import { toHubErrorShape } from '../../ui';
+} from '@playbook/core';
+import { toPlaybookErrorShape } from '../../ui';
 import type { FormState } from '../identity/form-state';
 import { requireOrganisation } from '../identity/server';
 import { capturePaths } from './server';
@@ -29,8 +29,8 @@ function text(form: FormData, name: string): string {
   return typeof value === 'string' ? value : '';
 }
 
-function failed(error: unknown): { error: HubErrorShape } {
-  const shape = toHubErrorShape(error);
+function failed(error: unknown): { error: PlaybookErrorShape } {
+  const shape = toPlaybookErrorShape(error);
   if (shape.code === 'INTERNAL') console.error(error);
   return { error: shape };
 }
@@ -132,7 +132,7 @@ export interface ItemActionInput {
 }
 
 /** The problems of an entry's data, with paths the entry form understands (without /data). */
-function forForm(shape: HubErrorShape): HubErrorShape {
+function forForm(shape: PlaybookErrorShape): PlaybookErrorShape {
   const issues = shape.details?.issues;
   if (!issues) return shape;
   return {
@@ -148,7 +148,9 @@ function forForm(shape: HubErrorShape): HubErrorShape {
 }
 
 /** Accepts, edits or rejects one proposed entry. */
-export async function decideItemAction(input: ItemActionInput): Promise<{ error?: HubErrorShape }> {
+export async function decideItemAction(
+  input: ItemActionInput,
+): Promise<{ error?: PlaybookErrorShape }> {
   const { actor } = await requireOrganisation(
     capturePaths.review(input.repositoryId, input.sessionId),
   );
@@ -227,7 +229,7 @@ export interface WriteEntryInput {
  */
 export async function writeEntryAction(
   input: WriteEntryInput,
-): Promise<{ error?: HubErrorShape; draftId?: string }> {
+): Promise<{ error?: PlaybookErrorShape; draftId?: string }> {
   const { actor } = await requireOrganisation(
     capturePaths.review(input.repositoryId, input.sessionId),
   );

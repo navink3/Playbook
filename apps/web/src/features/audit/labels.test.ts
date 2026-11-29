@@ -1,6 +1,6 @@
 /** The audit log screen shows every action in plain words, and only to owners and admins. */
 import { describe, expect, it } from 'vitest';
-import { ACTIONS, ORG_ROLES, findBannedTerms } from '@hub/contracts';
+import { ACTIONS, ORG_ROLES, findBannedTerms } from '@playbook/contracts';
 import { buildNavigation, ROLE_RESTRICTED_SCREENS } from '../../ui/shell/navigation';
 import { mayReadAuditLog } from './access';
 import { ACTION_LABELS, AUDIT_FILTERS, RESULT_LABELS, actionLabel } from './labels';

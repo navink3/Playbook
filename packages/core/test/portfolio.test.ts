@@ -5,8 +5,8 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { and, eq, sql } from 'drizzle-orm';
-import { schema, withActor } from '@hub/db';
-import type { Actor } from '@hub/contracts';
+import { schema, withActor } from '@playbook/db';
+import type { Actor } from '@playbook/contracts';
 import {
   OUTSIDE_FIELDS,
   applyUpdate,
@@ -24,7 +24,7 @@ import {
   type PortfolioAdoption,
 } from '../src/index.js';
 import { insertDataset, metric, writeBrain } from './brain-fixtures.js';
-import { expectHubError } from './fixtures.js';
+import { expectPlaybookError } from './fixtures.js';
 import { edit, principle, publishSource, release } from './forks-fixtures.js';
 import { emailCount } from './notifications-fixtures.js';
 import { createPortfolioHarness, type PortfolioHarness } from './portfolio-fixtures.js';
@@ -169,11 +169,11 @@ describe('portfolio', () => {
     ]);
 
     // Only the owner organisation's owners, admins and approvers see adoption; members never.
-    await expectHubError(
+    await expectPlaybookError(
       getPortfolioAdoption(h.db, h.org.editor, { groupId: h.group.id }),
       'NOT_FOUND',
     );
-    await expectHubError(
+    await expectPlaybookError(
       getPortfolioAdoption(h.db, m1.owner, { groupId: h.group.id }),
       'NOT_FOUND',
     );
@@ -216,9 +216,9 @@ describe('portfolio', () => {
 
     for (const owner of [h.org.owner, h.org.admin, h.org.approver]) {
       // The fork and its content: not found through any service.
-      await expectHubError(getRepository(h.db, owner, { repositoryId: forkId }), 'NOT_FOUND');
-      await expectHubError(listEntries(h.db, owner, { repositoryId: forkId }), 'NOT_FOUND');
-      await expectHubError(
+      await expectPlaybookError(getRepository(h.db, owner, { repositoryId: forkId }), 'NOT_FOUND');
+      await expectPlaybookError(listEntries(h.db, owner, { repositoryId: forkId }), 'NOT_FOUND');
+      await expectPlaybookError(
         getEntry(h.db, owner, { repositoryId: forkId, entryId: x }),
         'NOT_FOUND',
       );
@@ -234,7 +234,7 @@ describe('portfolio', () => {
         ).toBe(0);
       expect(await visibleRows(owner, 'repositories', 'id', forkId)).toBe(0);
       // The Company Brain, its data and runs.
-      await expectHubError(
+      await expectPlaybookError(
         getRepository(h.db, owner, { repositoryId: brain.repositoryId }),
         'NOT_FOUND',
       );
@@ -277,7 +277,7 @@ describe('portfolio', () => {
     }
 
     // The owner cannot share or stop sharing for a member.
-    await expectHubError(
+    await expectPlaybookError(
       shareMetric(h.db, h.org.owner, {
         groupId: h.group.id,
         brainEntryId: privateEntry,
@@ -285,7 +285,7 @@ describe('portfolio', () => {
       }),
       'NOT_FOUND',
     );
-    await expectHubError(
+    await expectPlaybookError(
       revokeSharedMetric(h.db, h.org.owner, { groupId: h.group.id, sharedMetricId: shared.id }),
       'NOT_FOUND',
     );
@@ -322,7 +322,7 @@ describe('portfolio', () => {
     expect(await ownerRows()).toEqual({ metrics: 1, values: 1 });
 
     // A viewer cannot stop sharing; the member's owner can.
-    await expectHubError(
+    await expectPlaybookError(
       revokeSharedMetric(h.db, member.viewer, { groupId: h.group.id, sharedMetricId: shared.id }),
       'FORBIDDEN',
     );
@@ -414,7 +414,7 @@ describe('portfolio', () => {
     expect(other[0]).toMatchObject({ id: recommendation.id });
     expect(other[0]!.ownFork).toBeUndefined();
     // The invited company has not joined: the recommendation is not there for it.
-    await expectHubError(
+    await expectPlaybookError(
       listUpdateRecommendations(h.db, h.invited.owner, { groupId: h.group.id }),
       'NOT_FOUND',
     );

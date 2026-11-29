@@ -5,7 +5,7 @@
  * own dataset and Company Brain, and their data linked through core/adaptation.
  */
 import { randomUUID } from 'node:crypto';
-import type { AutomationSpec } from '@hub/contracts';
+import type { AutomationSpec } from '@playbook/contracts';
 import { createRelease, forkRepository, linkRequirement } from '../src/index.js';
 import { freshOrganisation, insertDataset, stated, writeBrain } from './brain-fixtures.js';
 import type { Organisation, RepositoryHarness } from './repositories-fixtures.js';

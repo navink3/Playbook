@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { findBannedTerms } from '@hub/contracts';
-import type { AuditEvent, Publisher } from '@hub/core';
+import { findBannedTerms } from '@playbook/contracts';
+import type { AuditEvent, Publisher } from '@playbook/core';
 import {
   AUDIT_FILTERS,
   INDUSTRY_STATUS_LABELS,

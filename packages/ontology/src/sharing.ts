@@ -1,5 +1,10 @@
 /** Where a type's entries may go: its sharing class and the repository kinds it may be used in. */
-import { HubError, type RepositoryKind, type SharingClass, type TypeRef } from '@hub/contracts';
+import {
+  PlaybookError,
+  type RepositoryKind,
+  type SharingClass,
+  type TypeRef,
+} from '@playbook/contracts';
 import type { TypeRegistry } from './registry.js';
 
 function find(registry: TypeRegistry, typeRef: TypeRef | string) {
@@ -13,7 +18,7 @@ function find(registry: TypeRegistry, typeRef: TypeRef | string) {
 export function sharingClassOf(registry: TypeRegistry, typeRef: TypeRef | string): SharingClass {
   const def = find(registry, typeRef);
   if (!def)
-    throw new HubError('NOT_FOUND', {
+    throw new PlaybookError('NOT_FOUND', {
       details: { typeId: typeof typeRef === 'string' ? typeRef : typeRef.id },
     });
   return def.sharingClass;

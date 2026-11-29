@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useEffect, useRef, useState } from 'react';
-import { AGENT_TOKEN_SCOPES, type TokenScope } from '@hub/contracts';
+import { AGENT_TOKEN_SCOPES, type TokenScope } from '@playbook/contracts';
 import {
   Button,
   Checkbox,
@@ -126,7 +126,7 @@ export function CreateTokenForm({
           id="token-name"
           label="Name"
           required
-          hint="Say where it is used, such as Claude Code on my laptop."
+          hint="Say where it is used, such as the coding assistant on my laptop."
           issues={nameIssues}
         >
           <Input

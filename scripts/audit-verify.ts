@@ -8,9 +8,9 @@
 // any copy missing, changed or out of the chain. Exits with status 1 when it finds a problem.
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { verifyAuditLog } from '@hub/core';
+import { verifyAuditLog } from '@playbook/core';
 
-// .env from the Hub's folder, without overriding settings already made.
+// .env from Playbook's folder, without overriding settings already made.
 const envFile = resolve(import.meta.dirname, '..', '.env');
 if (existsSync(envFile)) process.loadEnvFile(envFile);
 if (!process.env.DATABASE_AUDIT_URL?.trim()) {

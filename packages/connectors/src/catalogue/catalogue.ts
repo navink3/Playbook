@@ -5,15 +5,15 @@
  */
 import { and, desc, eq } from 'drizzle-orm';
 import {
-  HubError,
+  PlaybookError,
   validationError,
   type ConnectorDefinition,
   type ValidationIssue,
-} from '@hub/contracts';
-import { loadConnectorCatalogue } from '@hub/contracts/data';
-import { connectorRequestIssues, connectorSettingIssues } from '@hub/core';
-import { schema, type Database, type Transaction } from '@hub/db';
-import { mapAjvErrors } from '@hub/ontology';
+} from '@playbook/contracts';
+import { loadConnectorCatalogue } from '@playbook/contracts/data';
+import { connectorRequestIssues, connectorSettingIssues } from '@playbook/core';
+import { schema, type Database, type Transaction } from '@playbook/db';
+import { mapAjvErrors } from '@playbook/ontology';
 import { CONNECTOR_DEFINITION_SCHEMA_ID, connectorAjv } from '../validation/ajv.js';
 
 function canonical(value: unknown): string {
@@ -33,7 +33,7 @@ function canonical(value: unknown): string {
  */
 export function checkConnectorDefinition(definition: unknown): ValidationIssue[] {
   const validate = connectorAjv().getSchema(CONNECTOR_DEFINITION_SCHEMA_ID);
-  if (!validate) throw new HubError('INTERNAL');
+  if (!validate) throw new PlaybookError('INTERNAL');
   if (!validate(definition)) return mapAjvErrors(validate.errors, definition, []);
   const def = definition as ConnectorDefinition;
   const issues: ValidationIssue[] = [];
@@ -89,7 +89,7 @@ export async function seedCatalogue(
         );
       if (stored) {
         if (canonical(stored.definition) !== canonical(def))
-          throw new HubError('INTERNAL', {
+          throw new PlaybookError('INTERNAL', {
             message: `Connector ${def.id} version ${def.version} is already stored with different content. Publish a new version instead.`,
           });
         continue;

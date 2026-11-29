@@ -4,12 +4,12 @@
  * values are used as written. Also: reading a value as text for a message, and checking a value is
  * of the kind a step says it gives.
  */
-import { validationError, type StepContext, type Value, type ValueKind } from '@hub/contracts';
+import { validationError, type StepContext, type Value, type ValueKind } from '@playbook/contracts';
 import { isExpression } from '../validate/rules.js';
 
 /**
  * The key an AI task puts on its output, so whatever carries it shows that AI wrote it. The same
- * as AI_GENERATED_KEY in @hub/core (reports). Field keys start with a letter, so it never clashes.
+ * as AI_GENERATED_KEY in @playbook/core (reports). Field keys start with a letter, so it never clashes.
  */
 export const AI_GENERATED_KEY = '_aiGenerated';
 

@@ -6,8 +6,8 @@
  * sign-in, scopes, request limits, validation, mapping and core services as any program.
  */
 import { readFileSync } from 'node:fs';
-import { API_FILES } from '@hub/contracts/data';
-import type { TokenScope } from '@hub/contracts';
+import { API_FILES } from '@playbook/contracts/data';
+import type { TokenScope } from '@playbook/contracts';
 import { MAPPED_OPERATIONS, apiDocument, operationById, type ApiOperation } from '../api';
 
 /** One tool of the API list. */

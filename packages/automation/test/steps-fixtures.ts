@@ -10,8 +10,8 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import pg from 'pg';
-import type { Actor, AutomationSpec, OrgRole, RunMode, SourceRef } from '@hub/contracts';
-import { createConnection, grantTools, seedCatalogue } from '@hub/connectors';
+import type { Actor, AutomationSpec, OrgRole, RunMode, SourceRef } from '@playbook/contracts';
+import { createConnection, grantTools, seedCatalogue } from '@playbook/connectors';
 import {
   closeIdentity,
   configureFileStorage,
@@ -22,10 +22,10 @@ import {
   publishDraft,
   putBrainEntry,
   saveVersion,
-} from '@hub/core';
-import { createDatabase, type Database } from '@hub/db';
-import { createTestDatabase, type TestDatabase } from '@hub/db/testing';
-import { seedPlatformData } from '@hub/ontology';
+} from '@playbook/core';
+import { createDatabase, type Database } from '@playbook/db';
+import { createTestDatabase, type TestDatabase } from '@playbook/db/testing';
+import { seedPlatformData } from '@playbook/ontology';
 
 export const MAILPIT_URL = `http://${process.env.SMTP_HOST || 'localhost'}:8025`;
 const RUN = randomBytes(4).toString('hex');

@@ -2,7 +2,7 @@
  * Screen words for connected apps. Safe for client components: no services, no contract data
  * files.
  */
-import type { ConnectorCategory, ConnectorDefinition, RiskClass } from '@hub/contracts';
+import type { ConnectorCategory, ConnectorDefinition, RiskClass } from '@playbook/contracts';
 
 /** App categories, in screen words. */
 export const CATEGORY_LABELS: Record<ConnectorCategory, string> = {

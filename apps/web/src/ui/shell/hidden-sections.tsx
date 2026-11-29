@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, type ReactNode } from 'react';
-import type { NavSection } from '@hub/contracts';
+import type { NavSection } from '@playbook/contracts';
 
 /**
  * The navigation sections the app shell leaves out for the signed-in person. The root layout

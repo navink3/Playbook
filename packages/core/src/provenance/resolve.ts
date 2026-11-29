@@ -15,8 +15,8 @@ import {
   type SourceLocation,
   type SourceRef,
   type TreeObject,
-} from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
+} from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
 
 /** Longest excerpt returned for a source (ResolvedSource). */
 export const MAX_EXCERPT_LENGTH = 2000;

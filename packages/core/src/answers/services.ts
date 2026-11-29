@@ -18,15 +18,15 @@
  */
 import { eq } from 'drizzle-orm';
 import {
-  HubError,
+  PlaybookError,
   scopeFor,
   validationError,
   type Actor,
   type Entry,
   type SourceRef,
-} from '@hub/contracts';
-import { schema, type Database, type Transaction } from '@hub/db';
-import { readVersion } from '@hub/vcs';
+} from '@playbook/contracts';
+import { schema, type Database, type Transaction } from '@playbook/db';
+import { readVersion } from '@playbook/vcs';
 import type { AccessResource } from '../access/index.js';
 import { aiGateway } from '../ai-gateway/index.js';
 import { resolveSources } from '../provenance/index.js';
@@ -99,7 +99,7 @@ export function entryAtVersionHref(source: EntrySource): string {
   )}?at=${encodeURIComponent(source.commitId)}`;
 }
 
-function scopeIssue(message: string): HubError {
+function scopeIssue(message: string): PlaybookError {
   return validationError([{ field: '/scope/kind', code: 'invalid', message }]);
 }
 
@@ -360,7 +360,7 @@ export async function askQuestion(
       answer = { statements, insufficient: statements.length === 0 };
     } catch (error) {
       // No model: the manual path is the matching entries themselves.
-      if (!(error instanceof HubError && error.code === 'AI_NOT_CONNECTED')) throw error;
+      if (!(error instanceof PlaybookError && error.code === 'AI_NOT_CONNECTED')) throw error;
       answer = matchesAnswer(prepared);
     }
   }
@@ -394,7 +394,7 @@ export const getAnswer = defineService<GetAnswerInput, AnswerResource, AnswerVie
     return { kind: 'answer', id: row.id, orgId: row.orgId, createdBy: row.askedBy, row };
   },
   act: async ({ tx, actor, resource }) => {
-    if (resource.row.askedBy !== personOf(actor)) throw new HubError('NOT_FOUND');
+    if (resource.row.askedBy !== personOf(actor)) throw new PlaybookError('NOT_FOUND');
     return answerView(tx, actor, resource.row);
   },
   auditDetails: (out) => ({ answerId: out.id, scope: out.scope.kind }),

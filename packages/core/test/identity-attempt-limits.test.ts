@@ -22,7 +22,7 @@ import {
   signUp,
 } from '../src/index.js';
 import { recordSignInFailure } from '../src/identity/attempts.js';
-import { expectHubError } from './fixtures.js';
+import { expectPlaybookError } from './fixtures.js';
 import { createIdentityHarness, emailTo, type IdentityHarness } from './identity-fixtures.js';
 
 const PASSWORD = 'a long test password';
@@ -42,7 +42,7 @@ afterAll(async () => {
 });
 beforeEach(() => resetAttemptLimits());
 
-/** Headers as one proxy in front of the Hub sends them for a visitor at this address. */
+/** Headers as one proxy in front of Playbook sends them for a visitor at this address. */
 const from = (address: string) => new Headers({ 'x-forwarded-for': address });
 
 async function messagesTo(address: string): Promise<{ Subject: string }[]> {
@@ -63,11 +63,11 @@ describe('sign-in and reset attempts are limited', () => {
     const person = await h.signUpPerson('Guessed');
     const here = from('203.0.113.20');
     for (let i = 0; i < SIGN_IN_FAILURES_PER_EMAIL_AND_ADDRESS.max; i += 1)
-      await expectHubError(
+      await expectPlaybookError(
         signIn({ email: person.email, password: `wrong ${i}` }, here),
         'UNAUTHENTICATED',
       );
-    const blocked = await expectHubError(
+    const blocked = await expectPlaybookError(
       signIn({ email: person.email, password: PASSWORD }, here),
       'RATE_LIMITED',
     );
@@ -117,11 +117,11 @@ describe('sign-in and reset attempts are limited', () => {
       ).catch(() => undefined);
     // The stranger's address must wait, and so must any new address now the account is being
     // guessed at from many...
-    await expectHubError(
+    await expectPlaybookError(
       signIn({ email: person.email, password: PASSWORD }, from('198.51.100.1')),
       'RATE_LIMITED',
     );
-    await expectHubError(
+    await expectPlaybookError(
       signIn({ email: person.email, password: PASSWORD }, from('198.51.100.200')),
       'RATE_LIMITED',
     );
@@ -148,7 +148,10 @@ describe('sign-in and reset attempts are limited', () => {
     expect(checked).toBe(SIGN_IN_FAILURES_PER_EMAIL_AND_ADDRESS.max);
     expect(refused).toBe(60 - SIGN_IN_FAILURES_PER_EMAIL_AND_ADDRESS.max);
     // And the right password must now wait there too.
-    await expectHubError(signIn({ email: person.email, password: PASSWORD }, here), 'RATE_LIMITED');
+    await expectPlaybookError(
+      signIn({ email: person.email, password: PASSWORD }, here),
+      'RATE_LIMITED',
+    );
   });
 
   it('right passwords are never left counted as wrong ones', async () => {
@@ -173,7 +176,7 @@ describe('sign-in and reset attempts are limited', () => {
     const here = from('203.0.113.22');
     for (let round = 0; round < 3; round += 1) {
       for (let i = 0; i < SIGN_IN_FAILURES_PER_EMAIL_AND_ADDRESS.max - 1; i += 1)
-        await expectHubError(
+        await expectPlaybookError(
           signIn({ email: person.email, password: `wrong ${i}` }, here),
           'UNAUTHENTICATED',
         );
@@ -188,7 +191,10 @@ describe('sign-in and reset attempts are limited', () => {
     const here = from('203.0.113.23');
     for (let i = 0; i < SIGN_IN_FAILURES_PER_EMAIL_AND_ADDRESS.max + 1; i += 1)
       await signIn({ email: person.email, password: `wrong ${i}` }, here).catch(() => undefined);
-    await expectHubError(signIn({ email: person.email, password: PASSWORD }, here), 'RATE_LIMITED');
+    await expectPlaybookError(
+      signIn({ email: person.email, password: PASSWORD }, here),
+      'RATE_LIMITED',
+    );
     await requestPasswordReset({ email: person.email });
     const email = await emailTo(person.email);
     const token = /reset-password\?token=([^\s"&]+)/.exec(email.text)?.[1];
@@ -206,14 +212,14 @@ describe('sign-in and reset attempts are limited', () => {
     outer: for (const person of people)
       for (let i = 0; i < SIGN_IN_FAILURES_PER_EMAIL_AND_ADDRESS.max - 1; i += 1) {
         if (tries === SIGN_IN_FAILURES_PER_ADDRESS.max) break outer;
-        await expectHubError(
+        await expectPlaybookError(
           signIn({ email: person.email, password: `wrong ${i}` }, headers),
           'UNAUTHENTICATED',
         );
         tries += 1;
       }
     expect(tries).toBe(SIGN_IN_FAILURES_PER_ADDRESS.max);
-    await expectHubError(
+    await expectPlaybookError(
       signIn({ email: people[6]!.email, password: PASSWORD }, headers),
       'RATE_LIMITED',
     );
@@ -238,7 +244,7 @@ describe('sign-up for an address that has an account', () => {
     const here = from('203.0.113.30');
     const again = () =>
       signUp({ name: 'Someone', email: person.email, password: 'another long password' }, here);
-    const refused = await expectHubError(again(), 'VALIDATION_FAILED');
+    const refused = await expectPlaybookError(again(), 'VALIDATION_FAILED');
     expect(refused.details?.issues?.[0]).toMatchObject({
       field: '/email',
       message: SIGN_UP_REFUSED,
@@ -253,13 +259,13 @@ describe('sign-up for an address that has an account', () => {
     await settle();
     expect(
       (await messagesTo(person.email)).filter(
-        (m) => m.Subject === 'You already have an account on The Hub',
+        (m) => m.Subject === 'You already have an account on Playbook',
       ),
     ).toHaveLength(ACCOUNT_EXISTS_EMAILS_PER_EMAIL.max);
     // One address is refused only so many times an hour, which slows checking a list of emails.
     for (let i = 1; i < SIGN_UP_REFUSALS_PER_ADDRESS.max; i += 1)
-      await expectHubError(again(), 'VALIDATION_FAILED');
-    await expectHubError(
+      await expectPlaybookError(again(), 'VALIDATION_FAILED');
+    await expectPlaybookError(
       signUp({ name: 'New', email: h.uniqueEmail('new'), password: 'another long password' }, here),
       'RATE_LIMITED',
     );

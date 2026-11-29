@@ -2,7 +2,7 @@
  * Pure helpers behind SchemaForm: field paths, tidying values before they are saved, matching
  * validation issues to fields, and converting dates for browser inputs.
  */
-import type { FieldDefinition, ValidationIssue } from '@hub/contracts';
+import type { FieldDefinition, ValidationIssue } from '@playbook/contracts';
 
 export type Data = Record<string, unknown>;
 export type PathSegment = string | number;

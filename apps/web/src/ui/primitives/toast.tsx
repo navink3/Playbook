@@ -3,7 +3,7 @@
 import { Toast as RadixToast } from 'radix-ui';
 import { CircleCheck, CircleExclamationPoint, Info, X } from 'lucide-react';
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
-import { HubError } from '@hub/contracts';
+import { PlaybookError } from '@playbook/contracts';
 import { cn } from '../cn';
 
 export type ToastTone = 'info' | 'success' | 'error';
@@ -91,6 +91,6 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 export function useToast(): (message: ToastMessage) => void {
   const show = useContext(ToastContext);
   if (!show)
-    throw new HubError('INTERNAL', { message: 'useToast must be used inside ToastProvider.' });
+    throw new PlaybookError('INTERNAL', { message: 'useToast must be used inside ToastProvider.' });
   return show;
 }

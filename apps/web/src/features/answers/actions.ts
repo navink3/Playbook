@@ -6,8 +6,8 @@
  * reloaded and the form works before the page is interactive.
  */
 import { redirect } from 'next/navigation';
-import { appDatabase, askQuestion } from '@hub/core';
-import { toHubErrorShape } from '../../ui';
+import { appDatabase, askQuestion } from '@playbook/core';
+import { toPlaybookErrorShape } from '../../ui';
 import type { FormState } from '../identity/form-state';
 import { requireOrganisation } from '../identity/server';
 import { answerHref, scopeHome } from './paths';
@@ -30,7 +30,7 @@ export async function askQuestionAction(_previous: FormState, form: FormData): P
       await askQuestion(appDatabase(), actor, { scope, question: text(form, 'question') })
     ).id;
   } catch (error) {
-    const shape = toHubErrorShape(error);
+    const shape = toPlaybookErrorShape(error);
     if (shape.code === 'INTERNAL') console.error(error);
     return { error: shape };
   }

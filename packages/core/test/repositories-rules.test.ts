@@ -4,7 +4,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { Conflict } from '@hub/contracts';
+import type { Conflict } from '@playbook/contracts';
 import {
   addShare,
   createDraft,
@@ -30,7 +30,7 @@ import {
   setVisibility,
   updateRepository,
 } from '../src/index.js';
-import { expectHubError } from './fixtures.js';
+import { expectPlaybookError } from './fixtures.js';
 import {
   createRepositoryHarness,
   principle,
@@ -69,7 +69,7 @@ describe('repository kinds', () => {
     });
     const again = await h.newRepository(h.org.editor, { name: 'Pricing playbook' });
     expect(again.slug).toBe('pricing-playbook-2');
-    await expectHubError(
+    await expectPlaybookError(
       h.newRepository(h.org.editor, { name: 'Taken', slug: 'pricing-playbook' }),
       'VALIDATION_FAILED',
     );
@@ -89,13 +89,13 @@ describe('repository kinds', () => {
   });
 
   it('enforces REPOSITORY_KIND_RULES for industry packs and the Company Brain', async () => {
-    await expectHubError(
+    await expectPlaybookError(
       h.newRepository(h.org.owner, { name: 'Retail pack', kind: 'industry' }),
       'FORBIDDEN',
     );
     const pack = await h.newRepository(h.operator.owner, { name: 'Retail pack', kind: 'industry' });
     expect(pack.visibility).toBe('public');
-    await expectHubError(
+    await expectPlaybookError(
       h.newRepository(h.operator.owner, {
         name: 'Private pack',
         kind: 'industry',
@@ -103,21 +103,21 @@ describe('repository kinds', () => {
       }),
       'VISIBILITY_NOT_ALLOWED',
     );
-    await expectHubError(
+    await expectPlaybookError(
       h.newRepository(h.outside.owner, { name: 'Brain', kind: 'brain', visibility: 'public' }),
       'VISIBILITY_NOT_ALLOWED',
     );
     const brain = await h.newRepository(h.outside.owner, { name: 'Company Brain', kind: 'brain' });
-    await expectHubError(
+    await expectPlaybookError(
       h.newRepository(h.outside.admin, { name: 'Second brain', kind: 'brain' }),
       'SINGLETON_EXISTS',
     );
     for (const visibility of ['shared', 'public'] as const)
-      await expectHubError(
+      await expectPlaybookError(
         setVisibility(h.db, h.outside.owner, { repositoryId: brain.id, visibility }),
         'VISIBILITY_NOT_ALLOWED',
       );
-    await expectHubError(
+    await expectPlaybookError(
       addShare(h.db, h.outside.owner, {
         repositoryId: brain.id,
         granteeKind: 'organisation',
@@ -125,26 +125,26 @@ describe('repository kinds', () => {
       }),
       'VISIBILITY_NOT_ALLOWED',
     );
-    await expectHubError(
+    await expectPlaybookError(
       updateRepository(h.db, h.outside.owner, {
         repositoryId: brain.id,
         acceptsContributions: true,
       }),
       'VALIDATION_FAILED',
     );
-    await expectHubError(
+    await expectPlaybookError(
       createRelease(h.db, h.outside.owner, { repositoryId: brain.id, version: '1.0' }),
       'FORBIDDEN',
     );
   });
 
   it('refuses viewers, other organisations and unknown industries', async () => {
-    await expectHubError(h.newRepository(h.org.viewer, { name: 'Nope' }), 'FORBIDDEN');
-    await expectHubError(
+    await expectPlaybookError(h.newRepository(h.org.viewer, { name: 'Nope' }), 'FORBIDDEN');
+    await expectPlaybookError(
       createRepository(h.db, h.org.owner, { name: 'Elsewhere', orgId: h.outside.id }),
       'NOT_FOUND',
     );
-    const error = await expectHubError(
+    const error = await expectPlaybookError(
       h.newRepository(h.org.owner, { name: 'Odd', industryCodes: ['not-an-industry'] }),
       'VALIDATION_FAILED',
     );
@@ -160,8 +160,8 @@ describe('entries in drafts', () => {
     const draft = await createDraft(h.db, h.org.editor, { repositoryId: repo.id });
     const put = (entry: { typeId: string; data: Record<string, unknown> }, draftId = draft.id) =>
       putDraftEntry(h.db, h.org.editor, { repositoryId: repo.id, draftId, entry });
-    await expectHubError(put(fact('Largest customer')), 'TYPE_NOT_ALLOWED_HERE');
-    await expectHubError(put({ typeId: 'hub.no-such-type', data: {} }), 'VALIDATION_FAILED');
+    await expectPlaybookError(put(fact('Largest customer')), 'TYPE_NOT_ALLOWED_HERE');
+    await expectPlaybookError(put({ typeId: 'hub.no-such-type', data: {} }), 'VALIDATION_FAILED');
     const first = await put(overview('Working capital'));
     // Changing the one overview is fine; adding another is not.
     await putDraftEntry(h.db, h.org.editor, {
@@ -170,11 +170,11 @@ describe('entries in drafts', () => {
       entryId: first.entryId,
       entry: overview('Working capital in 90 days'),
     });
-    await expectHubError(put(overview('Second overview')), 'SINGLETON_EXISTS');
+    await expectPlaybookError(put(overview('Second overview')), 'SINGLETON_EXISTS');
 
     const brain = await h.newRepository(h.org.owner, { name: 'Company Brain', kind: 'brain' });
     const brainDraft = await createDraft(h.db, h.org.editor, { repositoryId: brain.id });
-    await expectHubError(
+    await expectPlaybookError(
       putDraftEntry(h.db, h.org.editor, {
         repositoryId: brain.id,
         draftId: brainDraft.id,
@@ -184,7 +184,7 @@ describe('entries in drafts', () => {
     );
     // A Company Brain fact needs an explicit basis and source, through this service as through the
     // Company Brain screens.
-    const unstated = await expectHubError(
+    const unstated = await expectPlaybookError(
       putDraftEntry(h.db, h.org.editor, {
         repositoryId: brain.id,
         draftId: brainDraft.id,
@@ -210,7 +210,7 @@ describe('entries in drafts', () => {
       basis: 'assumption',
       sources: [{ kind: 'person', userId: h.org.editor.id }],
     });
-    await expectHubError(
+    await expectPlaybookError(
       putDraftEntry(h.db, h.org.editor, {
         repositoryId: brain.id,
         draftId: brainDraft.id,
@@ -228,7 +228,7 @@ describe('entries in drafts', () => {
     expect(
       (await getRepository(h.db, h.org.owner, { repositoryId: brain.id })).containsPrivateClass,
     ).toBe(true);
-    await expectHubError(
+    await expectPlaybookError(
       getRepository(h.db, h.outside.owner, { repositoryId: brain.id }),
       'NOT_FOUND',
     );
@@ -238,7 +238,7 @@ describe('entries in drafts', () => {
     const repo = await h.newRepository(h.org.owner, { name: 'Files' });
     const draft = await createDraft(h.db, h.org.editor, { repositoryId: repo.id });
     const missing = randomUUID();
-    const error = await expectHubError(
+    const error = await expectPlaybookError(
       putDraftEntry(h.db, h.org.editor, {
         repositoryId: repo.id,
         draftId: draft.id,
@@ -258,7 +258,7 @@ describe('entries in drafts', () => {
     ]);
     // Another organisation's unpublished file cannot be attached either.
     const theirs = await h.createFile(h.outside.id, h.outside.editor.id);
-    await expectHubError(
+    await expectPlaybookError(
       putDraftEntry(h.db, h.org.editor, {
         repositoryId: repo.id,
         draftId: draft.id,
@@ -296,7 +296,7 @@ describe('entries in drafts', () => {
       draftId: repoDraft.id,
       entryId: target,
     });
-    const saveError = await expectHubError(
+    const saveError = await expectPlaybookError(
       saveVersion(h.db, h.org.owner, {
         repositoryId: repo.id,
         draftId: repoDraft.id,
@@ -314,7 +314,10 @@ describe('entries in drafts', () => {
 
   it('lets editors change only their own drafts, and keeps drafts inside the organisation', async () => {
     const repo = await h.newRepository(h.org.owner, { name: 'Ownership' });
-    await expectHubError(createDraft(h.db, h.org.viewer, { repositoryId: repo.id }), 'FORBIDDEN');
+    await expectPlaybookError(
+      createDraft(h.db, h.org.viewer, { repositoryId: repo.id }),
+      'FORBIDDEN',
+    );
     const draft = await createDraft(h.db, h.org.editor, { repositoryId: repo.id, title: 'Mine' });
     const put = (actor: typeof h.org.editor) =>
       putDraftEntry(h.db, actor, {
@@ -322,8 +325,8 @@ describe('entries in drafts', () => {
         draftId: draft.id,
         entry: principle('Idea'),
       });
-    await expectHubError(put(h.org.approver), 'FORBIDDEN');
-    await expectHubError(
+    await expectPlaybookError(put(h.org.approver), 'FORBIDDEN');
+    await expectPlaybookError(
       deleteDraft(h.db, h.org.approver, { repositoryId: repo.id, draftId: draft.id }),
       'FORBIDDEN',
     );
@@ -346,7 +349,7 @@ describe('entries in drafts', () => {
     expect(
       (await getDraft(h.db, h.org.viewer, { repositoryId: repo.id, draftId: draft.id })).entries,
     ).toHaveLength(1);
-    await expectHubError(
+    await expectPlaybookError(
       getDraft(h.db, h.outside.owner, { repositoryId: repo.id, draftId: draft.id }),
       'NOT_FOUND',
     );
@@ -376,7 +379,7 @@ describe('applying drafts to the main version', () => {
       entryId: shared,
       entry: principle('Shared', 'A says this.'),
     });
-    await expectHubError(
+    await expectPlaybookError(
       publishDraft(h.db, h.org.editor, { repositoryId: repo.id, draftId: a.id }),
       'VALIDATION_FAILED',
     );
@@ -401,7 +404,7 @@ describe('applying drafts to the main version', () => {
       entry: principle('Shared', 'B says that.'),
     });
     await saveVersion(h.db, h.org.approver, { repositoryId: repo.id, draftId: b.id, message: 'B' });
-    await expectHubError(
+    await expectPlaybookError(
       publishDraft(h.db, h.org.approver, {
         repositoryId: repo.id,
         draftId: b.id,
@@ -420,7 +423,7 @@ describe('applying drafts to the main version', () => {
     });
     expect(preview.conflicts.map((c: Conflict) => c.id)).toEqual([`${shared}/statement`]);
     expect(preview.summary).toEqual(['Added "From B" (Principle).']);
-    const refused = await expectHubError(
+    const refused = await expectPlaybookError(
       publishDraft(h.db, h.org.approver, { repositoryId: repo.id, draftId: b.id }),
       'MERGE_CONFLICTS',
     );
@@ -461,11 +464,11 @@ describe('sharing, settings and publishing', () => {
     await h.write(h.org.editor, repo.id, [principle('Advice')]);
     await createRelease(h.db, h.org.approver, { repositoryId: repo.id, version: '1.0' });
     await setVisibility(h.db, h.org.owner, { repositoryId: repo.id, visibility: 'shared' });
-    await expectHubError(
+    await expectPlaybookError(
       listEntries(h.db, h.outside.viewer, { repositoryId: repo.id }),
       'NOT_FOUND',
     );
-    await expectHubError(
+    await expectPlaybookError(
       addShare(h.db, h.org.editor, {
         repositoryId: repo.id,
         granteeKind: 'organisation',
@@ -473,7 +476,7 @@ describe('sharing, settings and publishing', () => {
       }),
       'FORBIDDEN',
     );
-    await expectHubError(
+    await expectPlaybookError(
       addShare(h.db, h.org.owner, {
         repositoryId: repo.id,
         granteeKind: 'organisation',
@@ -498,7 +501,7 @@ describe('sharing, settings and publishing', () => {
       ),
     ).toEqual(['Advice']);
     expect(await listShares(h.db, h.outside.viewer, { repositoryId: repo.id })).toEqual([]);
-    await expectHubError(
+    await expectPlaybookError(
       getRepository(h.db, h.operator.owner, { repositoryId: repo.id }),
       'NOT_FOUND',
     );
@@ -507,11 +510,11 @@ describe('sharing, settings and publishing', () => {
       granteeKind: 'organisation',
       granteeId: h.outside.id,
     });
-    await expectHubError(
+    await expectPlaybookError(
       listEntries(h.db, h.outside.viewer, { repositoryId: repo.id }),
       'NOT_FOUND',
     );
-    await expectHubError(
+    await expectPlaybookError(
       removeShare(h.db, h.org.owner, {
         repositoryId: repo.id,
         granteeKind: 'organisation',
@@ -537,11 +540,11 @@ describe('sharing, settings and publishing', () => {
       repositoryId: source.id,
     });
     for (const visibility of ['shared', 'public'] as const)
-      await expectHubError(
+      await expectPlaybookError(
         setVisibility(h.db, h.org.owner, { repositoryId: fork.id, visibility }),
         'VISIBILITY_NOT_ALLOWED',
       );
-    await expectHubError(
+    await expectPlaybookError(
       updateRepository(h.db, h.org.owner, { repositoryId: fork.id, allowExportAndAgents: true }),
       'FORBIDDEN',
     );
@@ -549,7 +552,7 @@ describe('sharing, settings and publishing', () => {
 
   it('settings: review rule, metadata and archiving', async () => {
     const repo = await h.newRepository(h.org.owner, { name: 'Settings' });
-    await expectHubError(
+    await expectPlaybookError(
       updateRepository(h.db, h.org.editor, { repositoryId: repo.id, name: 'Mine' }),
       'FORBIDDEN',
     );
@@ -570,12 +573,15 @@ describe('sharing, settings and publishing', () => {
       reviewRequired: true,
       reviewPolicy: { requiredApprovals: 2, approverRoles: ['owner', 'admin', 'approver'] },
     });
-    await expectHubError(
+    await expectPlaybookError(
       updateRepository(h.db, h.org.admin, { repositoryId: repo.id, requiredApprovals: 11 }),
       'VALIDATION_FAILED',
     );
     await updateRepository(h.db, h.org.admin, { repositoryId: repo.id, status: 'archived' });
-    await expectHubError(createDraft(h.db, h.org.editor, { repositoryId: repo.id }), 'FORBIDDEN');
+    await expectPlaybookError(
+      createDraft(h.db, h.org.editor, { repositoryId: repo.id }),
+      'FORBIDDEN',
+    );
     await updateRepository(h.db, h.org.admin, { repositoryId: repo.id, status: 'active' });
     await createDraft(h.db, h.org.editor, { repositoryId: repo.id });
   });
@@ -607,7 +613,7 @@ describe('sharing, settings and publishing', () => {
       [repo.id],
     );
     expect(commits.rows.map((r) => r.id)).toEqual([v1.version.id]);
-    await expectHubError(
+    await expectPlaybookError(
       createRelease(h.db, h.org.owner, {
         repositoryId: repo.id,
         version: '2.0',

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { ERROR_CODES } from '@hub/contracts';
+import { ERROR_CODES } from '@playbook/contracts';
 import { Button, ErrorState } from '../ui';
 
 /** The reference the server logged this fault under, when there is one. */

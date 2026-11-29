@@ -1,15 +1,15 @@
 /**
  * Browser tests for entry types read as stored (a type published as data is offered at once), the
  * rich-text editor in the entry editor, and sources resolved for the reader on the entry screen.
- * People sign up through the screens; set-up beyond that goes through @hub/core (and
- * @hub/ontology's registerType for the operator), as the other browser tests do.
+ * People sign up through the screens; set-up beyond that goes through @playbook/core (and
+ * @playbook/ontology's registerType for the operator), as the other browser tests do.
  */
 import { createRequire } from 'node:module';
 import { test, type Page } from '@playwright/test';
 import { sql } from 'drizzle-orm';
-import { loadBaseTypes } from '@hub/contracts/data';
-import { createDatabase } from '@hub/db';
-import { registerType } from '@hub/ontology';
+import { loadBaseTypes } from '@playbook/contracts/data';
+import { createDatabase } from '@playbook/db';
+import { registerType } from '@playbook/ontology';
 import {
   appDatabase,
   createDraft,
@@ -20,7 +20,7 @@ import {
   putDraftEntry,
   saveVersion,
   uploadFile,
-} from '@hub/core';
+} from '@playbook/core';
 import { actorOf, expect, run, signUpWithOrganisation, visit } from './history-fixtures.js';
 
 function address(label: string): string {
@@ -46,7 +46,7 @@ async function axeViolations(page: Page) {
 }
 
 /**
- * Makes a person's organisation a Hub operator. Being an operator is platform data that no screen
+ * Makes a person's organisation a Playbook operator. Being an operator is platform data that no screen
  * sets yet, so this one row is written with the owner connection, as the service tests do.
  */
 async function makeOperator(orgId: string) {
@@ -111,7 +111,7 @@ test('a new entry type published as data is offered in the entry editor at once,
     operatorPage,
     'Omar Operator',
     address('operator'),
-    `Hub operations ${run}`,
+    `Playbook operations ${run}`,
   );
   const operator = await actorOf(operatorContext);
   await operatorContext.close();

@@ -5,9 +5,9 @@
  */
 import { randomBytes, randomUUID } from 'node:crypto';
 import pg from 'pg';
-import type { Actor, Entry, HubError, OrgRole, Visibility } from '@hub/contracts';
-import { createDatabase, type Database } from '@hub/db';
-import { createTestDatabase, type TestDatabase } from '@hub/db/testing';
+import type { Actor, Entry, PlaybookError, OrgRole, Visibility } from '@playbook/contracts';
+import { createDatabase, type Database } from '@playbook/db';
+import { createTestDatabase, type TestDatabase } from '@playbook/db/testing';
 import { expect } from 'vitest';
 
 export interface AiCallRow {
@@ -270,14 +270,17 @@ export function entry(data: Record<string, unknown>, typeId = 'playbook.principl
   return { id: randomUUID(), typeId, typeVersion: 1, data };
 }
 
-/** Asserts a promise rejects with a HubError of the given code. */
-export async function expectHubError(promise: Promise<unknown>, code: string): Promise<HubError> {
+/** Asserts a promise rejects with a PlaybookError of the given code. */
+export async function expectPlaybookError(
+  promise: Promise<unknown>,
+  code: string,
+): Promise<PlaybookError> {
   const error = await promise.then(
     () => {
       throw new Error(`Expected ${code}, but it succeeded`);
     },
     (e: unknown) => e,
   );
-  expect(error).toMatchObject({ name: 'HubError', code });
-  return error as HubError;
+  expect(error).toMatchObject({ name: 'PlaybookError', code });
+  return error as PlaybookError;
 }

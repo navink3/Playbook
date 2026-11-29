@@ -7,7 +7,7 @@
  */
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
-import { validationError, type HubErrorShape } from '@hub/contracts';
+import { validationError, type PlaybookErrorShape } from '@playbook/contracts';
 import {
   appDatabase,
   createDataset,
@@ -15,8 +15,8 @@ import {
   uploadDatasetVersion,
   type DatasetColumn,
   type DatasetPreview,
-} from '@hub/core';
-import { toHubErrorShape } from '../../ui';
+} from '@playbook/core';
+import { toPlaybookErrorShape } from '../../ui';
 import type { FormState } from '../identity/form-state';
 import { requireOrganisation } from '../identity/server';
 
@@ -25,8 +25,8 @@ function text(form: FormData, name: string): string {
   return typeof value === 'string' ? value : '';
 }
 
-function failed(error: unknown): { error: HubErrorShape } {
-  const shape = toHubErrorShape(error);
+function failed(error: unknown): { error: PlaybookErrorShape } {
+  const shape = toPlaybookErrorShape(error);
   if (shape.code === 'INTERNAL') console.error(error);
   return { error: shape };
 }
@@ -57,7 +57,7 @@ function columnsFrom(form: FormData): DatasetColumn[] | undefined {
 }
 
 export interface PreviewState {
-  error?: HubErrorShape;
+  error?: PlaybookErrorShape;
   preview?: DatasetPreview;
   /** Increases with every preview, so the column choices start again from the suggestion. */
   version?: number;

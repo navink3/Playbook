@@ -4,8 +4,13 @@
  * (notification.manage-own); row-level security enforces the same underneath.
  */
 import { and, desc, eq, isNull, sql } from 'drizzle-orm';
-import { validationError, type Actor, type EventName, type HubEvent } from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
+import {
+  validationError,
+  type Actor,
+  type EventName,
+  type PlaybookEvent,
+} from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
 import type { AccessResource } from '../access/index.js';
 import { loadRepository, personOf, type RepositoryResource } from '../repositories/load.js';
 import { defineService } from '../service/index.js';
@@ -20,7 +25,7 @@ export interface Notification {
   id: string;
   event: EventName;
   title: string;
-  subject: HubEvent['subject'];
+  subject: PlaybookEvent['subject'];
   /** The screen it opens, as a path in the web app. */
   link: string;
   readAt?: string;
@@ -67,7 +72,7 @@ function toNotification(row: NotificationRow): Notification {
     event,
     title: row.title,
     subject,
-    link: linkFor(event, subject, (row.payload ?? {}) as HubEvent['payload']),
+    link: linkFor(event, subject, (row.payload ?? {}) as PlaybookEvent['payload']),
     ...(row.readAt ? { readAt: row.readAt } : {}),
     createdAt: row.createdAt,
   };

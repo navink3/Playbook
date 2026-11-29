@@ -1,4 +1,4 @@
-import { ERROR_CODES } from '@hub/contracts';
+import { ERROR_CODES } from '@playbook/contracts';
 import { ButtonLink, EmptyState } from '../../ui';
 
 /** An automation or run that does not exist, or that belongs to another organisation. */

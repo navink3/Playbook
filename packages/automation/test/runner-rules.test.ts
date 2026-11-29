@@ -5,12 +5,12 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
-  HubError,
+  PlaybookError,
   type Actor,
-  type HubEvent,
+  type PlaybookEvent,
   type StepExecutor,
   type StepServices,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 import {
   cancelRun,
   decideApproval,
@@ -19,7 +19,7 @@ import {
   startRun,
   startTriggeredRuns,
   type EventJob,
-} from '@hub/core';
+} from '@playbook/core';
 import {
   automationJobHandlers,
   builtInStepExecutor,
@@ -44,11 +44,11 @@ let h: RunnerHarness;
 let org: Organisation;
 let outside: Organisation;
 
-async function refusal(promise: Promise<unknown>): Promise<HubError> {
+async function refusal(promise: Promise<unknown>): Promise<PlaybookError> {
   try {
     await promise;
   } catch (error) {
-    if (error instanceof HubError) return error;
+    if (error instanceof PlaybookError) return error;
     throw error;
   }
   throw new Error('Expected a refusal.');
@@ -63,7 +63,11 @@ async function queuedEvents(since: Date): Promise<EventJob[]> {
   return rows.map((r) => r.data as EventJob);
 }
 
-function event(name: HubEvent['name'], payload: HubEvent['payload'], orgId = org.id): HubEvent {
+function event(
+  name: PlaybookEvent['name'],
+  payload: PlaybookEvent['payload'],
+  orgId = org.id,
+): PlaybookEvent {
   return {
     id: randomUUID(),
     name,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NAV_SECTIONS, SCREENS } from '@hub/contracts';
+import { NAV_SECTIONS, SCREENS } from '@playbook/contracts';
 import { activeNavItemId, buildNavigation, matchScreen } from './navigation';
 import { ENABLED_AREAS } from './enabled-areas';
 

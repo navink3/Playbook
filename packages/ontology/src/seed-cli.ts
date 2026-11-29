@@ -1,7 +1,7 @@
-/** `npm run seed -w @hub/ontology`: loads platform data into the database as hub_owner. */
+/** `npm run seed -w @playbook/ontology`: loads platform data into the database as hub_owner. */
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { createDatabase } from '@hub/db';
+import { createDatabase } from '@playbook/db';
 import { seedPlatformData } from './database.js';
 
 /** Loads the nearest .env above the working directory, as the app does; settings already set are kept. */

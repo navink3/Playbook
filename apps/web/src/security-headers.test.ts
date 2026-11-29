@@ -1,5 +1,5 @@
 /**
- * Every response carries headers that stop framing and content sniffing, and HSTS when the Hub is
+ * Every response carries headers that stop framing and content sniffing, and HSTS when Playbook is
  * served over HTTPS. The browser test (tests/e2e/identity.spec.ts) checks the same headers on a
  * real page.
  */

@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import type { Commit } from '@hub/contracts';
+import type { Commit } from '@playbook/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   createRef,
@@ -17,7 +17,7 @@ import {
   createHarness,
   draftName,
   entry,
-  expectHubError,
+  expectPlaybookError,
   isCompanyPrivate,
   provenanceFor,
   type Harness,
@@ -95,19 +95,19 @@ describe('drafts', () => {
     await h.as(member, async (tx) => {
       const scope = await openRepository(tx, repositoryId);
       const change = { entryId: e.id, entry: e, updatedBy: member.userId };
-      await expectHubError(
+      await expectPlaybookError(
         putDraftChange(tx, scope, { ...change, refName: 'main' }),
         'VALIDATION_FAILED',
       );
-      await expectHubError(
+      await expectPlaybookError(
         putDraftChange(tx, scope, { ...change, refName: draftName() }),
         'NOT_FOUND',
       );
-      await expectHubError(
+      await expectPlaybookError(
         putDraftChange(tx, scope, { ...change, refName: draft, entryId: 'another' }),
         'VALIDATION_FAILED',
       );
-      await expectHubError(
+      await expectPlaybookError(
         putDraftChange(tx, scope, {
           ...change,
           refName: draft,
@@ -115,7 +115,7 @@ describe('drafts', () => {
         }),
         'VALIDATION_FAILED',
       );
-      await expectHubError(
+      await expectPlaybookError(
         putDraftChange(tx, scope, {
           ...change,
           refName: draft,
@@ -163,7 +163,7 @@ describe('drafts', () => {
       const version = await readVersion(tx, repositoryId, commit.id);
       expect(version.entries).toEqual({ [added.id]: added, [kept.id]: changedKept });
       // Nothing left to save.
-      await expectHubError(
+      await expectPlaybookError(
         saveDraft(tx, await openRepository(tx, repositoryId), {
           refName: draft,
           author: member.actor,
@@ -187,7 +187,7 @@ describe('drafts', () => {
         entry: added,
       });
     });
-    const error = await expectHubError(
+    const error = await expectPlaybookError(
       h.as(member, async (tx) =>
         saveDraft(tx, await openRepository(tx, repositoryId), {
           refName: draft,
@@ -261,7 +261,7 @@ describe('drafts', () => {
       release();
     }
     await otherWriter;
-    expect(await save).toMatchObject({ name: 'HubError', code: 'CONFLICT_STALE' });
+    expect(await save).toMatchObject({ name: 'PlaybookError', code: 'CONFLICT_STALE' });
     await h.as(member, async (tx) => {
       expect((await readRef(tx, repositoryId, draft)).commitId).toBe(other.id);
       const changes = await listDraftChanges(tx, repositoryId, draft);

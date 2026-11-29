@@ -2,7 +2,7 @@
  * How an automation is doing: what it did over a period, the numbers it worked out, and the goal
  * the company set for one of them. Worked out from the run records; only the goal is stored.
  */
-import type { ActorKind, AutomationState, RunStatus } from '@hub/contracts';
+import type { ActorKind, AutomationState, RunStatus } from '@playbook/contracts';
 
 /** The periods progress can be read over, in days. */
 export const PROGRESS_PERIODS = [7, 30, 90] as const;

@@ -4,8 +4,8 @@
  */
 import { Ajv2020, type ValidateFunction } from 'ajv/dist/2020.js';
 import addFormatsModule from 'ajv-formats';
-import { HubError, validationError, type ValidationIssue } from '@hub/contracts';
-import { mapAjvErrors } from '@hub/ontology';
+import { PlaybookError, validationError, type ValidationIssue } from '@playbook/contracts';
+import { mapAjvErrors } from '@playbook/ontology';
 import type { OutputSchema } from '../provider/types.js';
 
 const addFormats = addFormatsModule as unknown as (ajv: Ajv2020) => Ajv2020;
@@ -40,7 +40,7 @@ export function compileOutputSchema(schema: unknown): ValidateFunction {
   try {
     validate = sharedAjv().compile(structuredClone(schema) as OutputSchema);
   } catch (error) {
-    throw new HubError('VALIDATION_FAILED', {
+    throw new PlaybookError('VALIDATION_FAILED', {
       field: '/outputSchema',
       details: {
         issues: [

@@ -7,7 +7,7 @@
  * minute it names, with nobody starting it.
  *
  * The owner of Penrose Cooperage signs up through the screens; the colleague who approves and the
- * automation are made through @hub/core as those people, as tests/e2e/automations.spec.ts does.
+ * automation are made through @playbook/core as those people, as tests/e2e/automations.spec.ts does.
  */
 import { spawn, type ChildProcess } from 'node:child_process';
 import { resolve } from 'node:path';
@@ -26,7 +26,7 @@ import {
   pauseAutomation,
   stopJobQueue,
   testRunAutomation,
-} from '@hub/core';
+} from '@playbook/core';
 import { actorOf, expect, run, signUpWithOrganisation, visit } from './history-fixtures.js';
 
 function address(label: string): string {
@@ -122,7 +122,7 @@ test('a run is carried out by the worker started as its own process', async ({ b
   try {
     await expect
       .poll(() => worker.output(), { timeout: 120_000, message: 'the worker starts' })
-      .toContain('Hub worker: working the automation queues.');
+      .toContain('Playbook worker: working the automation queues.');
 
     // The test run, queued on screen, is carried out by the worker.
     await visit(page, `/automations/${created.id}`);
@@ -212,5 +212,5 @@ test('a run is carried out by the worker started as its own process', async ({ b
     await approverContext.close();
     await context.close();
   }
-  expect(worker.output()).toContain('Hub worker: stopped.');
+  expect(worker.output()).toContain('Playbook worker: stopped.');
 });

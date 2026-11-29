@@ -1,9 +1,9 @@
 {
   "id": "hub-test",
-  "version": 1,
+  "version": 2,
   "name": "Test app",
   "category": "other",
-  "description": "A built-in app used to check that connections, credentials and tools work. It stores records in memory and touches nothing outside the Hub.",
+  "description": "A built-in app used to check that connections, credentials and tools work. It stores records in memory and touches nothing outside Playbook.",
   "status": "available",
   "auth": {
     "kind": "api-key",

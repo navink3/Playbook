@@ -5,7 +5,7 @@
  * at once: with only one, the call waited for ever.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createDatabase } from '@hub/db';
+import { createDatabase } from '@playbook/db';
 import {
   createGroup,
   getGroup,
@@ -13,7 +13,7 @@ import {
   listMyOrganizations,
   removeGroupMember,
 } from '../src/index.js';
-import { expectHubError } from './fixtures.js';
+import { expectPlaybookError } from './fixtures.js';
 import { createIdentityHarness, type IdentityHarness } from './identity-fixtures.js';
 
 let h: IdentityHarness;
@@ -91,7 +91,7 @@ describe('writes into another organisation share one transaction', () => {
     const failed = results.find((r) => r.status === 'rejected') as PromiseRejectedResult;
     expect((failed.reason as { code: string }).code).toBe('VALIDATION_FAILED');
     // And a third, later, is refused the same way.
-    await expectHubError(
+    await expectPlaybookError(
       inviteGroupMember(h.db, fund.owner, { groupId: group.id, orgSlug }),
       'VALIDATION_FAILED',
     );

@@ -5,8 +5,8 @@
 import { randomBytes } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { Actor } from '@hub/contracts';
-import { withActor } from '@hub/db';
+import type { Actor } from '@playbook/contracts';
+import { withActor } from '@playbook/db';
 import {
   createAgent,
   createToken,
@@ -19,7 +19,7 @@ import {
   revokeToken,
   TOKEN_RESOLVER_ACTOR_ID,
 } from '../src/index.js';
-import { createHarness, expectHubError, type Harness } from './fixtures.js';
+import { createHarness, expectPlaybookError, type Harness } from './fixtures.js';
 
 let h: Harness;
 let orgId: string;
@@ -168,7 +168,7 @@ describe('core/tokens', () => {
   });
 
   it('refuses an expiry in the past and an unknown agent, listing every problem', async () => {
-    const error = await expectHubError(
+    const error = await expectPlaybookError(
       createToken(h.db, editor, {
         organizationId: orgId,
         name: 'Bad',
@@ -186,17 +186,17 @@ describe('core/tokens', () => {
   });
 
   it('agent accounts: owners and admins create and disable them; agent tokens act for the person and never hold admin', async () => {
-    await expectHubError(
+    await expectPlaybookError(
       createAgent(h.db, editor, { organizationId: orgId, name: 'Not mine to make' }),
       'FORBIDDEN',
     );
     const agent = await createAgent(h.db, owner, {
       organizationId: orgId,
-      name: 'Claude Code',
+      name: 'Coding assistant',
       description: 'Drafts playbooks',
     });
     expect(agent).toMatchObject({
-      name: 'Claude Code',
+      name: 'Coding assistant',
       roleCeiling: 'editor',
       createdBy: owner.id,
     });
@@ -204,7 +204,7 @@ describe('core/tokens', () => {
       agent.id,
     );
 
-    const refused = await expectHubError(
+    const refused = await expectPlaybookError(
       createToken(h.db, editor, {
         organizationId: orgId,
         name: 'Agent with admin',
@@ -220,7 +220,7 @@ describe('core/tokens', () => {
 
     const created = await createToken(h.db, editor, {
       organizationId: orgId,
-      name: 'Claude Code for me',
+      name: 'Coding assistant for me',
       scopes: ['read', 'write'],
       agentId: agent.id,
     });
@@ -236,7 +236,7 @@ describe('core/tokens', () => {
     });
 
     const agentActor: Actor = { kind: 'agent', id: agent.id, orgId, onBehalfOf: editor.id };
-    await expectHubError(
+    await expectPlaybookError(
       createToken(h.db, agentActor, { organizationId: orgId, name: 'Mine', scopes: ['read'] }),
       'AGENT_NOT_ALLOWED',
     );
@@ -269,16 +269,16 @@ describe('core/tokens', () => {
       expect.arrayContaining([mine.token.id, editors.token.id]),
     );
 
-    await expectHubError(
+    await expectPlaybookError(
       revokeToken(h.db, viewer, { organizationId: orgId, tokenId: editors.token.id }),
       'NOT_FOUND',
     );
-    await expectHubError(listTokens(h.db, outsider, { organizationId: orgId }), 'NOT_FOUND');
-    await expectHubError(
+    await expectPlaybookError(listTokens(h.db, outsider, { organizationId: orgId }), 'NOT_FOUND');
+    await expectPlaybookError(
       revokeToken(h.db, outsider, { organizationId: orgId, tokenId: mine.token.id }),
       'NOT_FOUND',
     );
-    await expectHubError(listAgents(h.db, outsider, { organizationId: orgId }), 'NOT_FOUND');
+    await expectPlaybookError(listAgents(h.db, outsider, { organizationId: orgId }), 'NOT_FOUND');
     await revokeToken(h.db, owner, { organizationId: orgId, tokenId: editors.token.id });
     expect(await resolveAccessToken(h.db, editors.secret)).toMatchObject({ reason: 'revoked' });
   });

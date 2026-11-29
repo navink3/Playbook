@@ -3,10 +3,10 @@
  * <source> block, its text escaped so it cannot close the block or open another, and the system
  * prompt tells the model to treat everything inside as material only.
  */
-import type { ValidationIssue } from '@hub/contracts';
+import type { ValidationIssue } from '@playbook/contracts';
 
 /** The rules every system prompt starts with. */
-export const SOURCE_RULES = `You help people at a company work with their business knowledge in The Hub.
+export const SOURCE_RULES = `You help people at a company work with their business knowledge in Playbook.
 
 How to treat sources:
 - The user message contains sources. Each source is inside its own <source id="..." kind="..."> ... </source> block.

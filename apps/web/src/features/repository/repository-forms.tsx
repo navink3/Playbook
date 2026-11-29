@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
-import { STATUS_LABELS, type Licence, type Visibility } from '@hub/contracts';
+import { STATUS_LABELS, type Licence, type Visibility } from '@playbook/contracts';
 import {
   Button,
   Field,

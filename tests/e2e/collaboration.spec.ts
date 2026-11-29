@@ -14,7 +14,7 @@ import {
   listEntries,
   putDraftEntry,
   saveVersion,
-} from '@hub/core';
+} from '@playbook/core';
 import {
   TEXT,
   address,
@@ -87,7 +87,7 @@ test('Fork release 1.0, customise, pull a conflicting 1.1, resolve, accept one c
   const forkButton = cpage.getByRole('button', { name: 'Fork this release' });
   await expect(forkButton).toBeDisabled();
   await expect(cpage.getByLabel('Release to fork')).toHaveValue(/.+/);
-  await cpage.getByLabel(/^I accept the Hub standard licence on behalf of/).check();
+  await cpage.getByLabel(/^I accept the Playbook standard licence on behalf of/).check();
   await forkButton.click();
   await expect(cpage).toHaveURL(/\/repositories\/[0-9a-f-]{36}$/);
   const forkId = new URL(cpage.url()).pathname.split('/').pop()!;

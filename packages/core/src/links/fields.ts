@@ -2,8 +2,8 @@
  * Reading entry data by field kind, shared by the repository checks (core/repositories) and the
  * link checks (core/links). It depends on no other core module, so both can import it.
  */
-import type { Entry, EntryTypeDefinition, FieldDefinition } from '@hub/contracts';
-import type { TypeRegistry } from '@hub/ontology';
+import type { Entry, EntryTypeDefinition, FieldDefinition } from '@playbook/contracts';
+import type { TypeRegistry } from '@playbook/ontology';
 
 /** Every entry of a version, by entry id. */
 export type EntryState = ReadonlyMap<string, Entry>;

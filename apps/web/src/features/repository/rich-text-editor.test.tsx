@@ -4,8 +4,8 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import axe from 'axe-core';
 import { Editor } from '@tiptap/core';
-import type { EntryTypeDefinition } from '@hub/contracts';
-import { loadIndustries, loadUnits } from '@hub/contracts/data';
+import type { EntryTypeDefinition } from '@playbook/contracts';
+import { loadIndustries, loadUnits } from '@playbook/contracts/data';
 import { SchemaForm } from '../../ui';
 import { MarkdownEditor, markdownExtensions, needsTextEditing } from './rich-text-editor';
 

@@ -1,8 +1,8 @@
 /** Reading connection rows through row-level security, and the Connection shape services return. */
 import { eq } from 'drizzle-orm';
-import { PATTERNS, type Connection } from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
-import type { AccessResource } from '@hub/core';
+import { PATTERNS, type Connection } from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
+import type { AccessResource } from '@playbook/core';
 
 export type ConnectionRow = typeof schema.connections.$inferSelect;
 

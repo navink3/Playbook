@@ -1,7 +1,7 @@
-/** `npm run seed -w @hub/ontology` reads .env like the app, without overriding settings. */
+/** `npm run seed -w @playbook/ontology` reads .env like the app, without overriding settings. */
 import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createTestDatabase, type TestDatabase } from '@hub/db/testing';
+import { createTestDatabase, type TestDatabase } from '@playbook/db/testing';
 import { runCli, UNREACHABLE_ENV } from '../../db/test/cli-environment.js';
 
 const CLI = resolve(import.meta.dirname, '../src/seed-cli.ts');

@@ -7,14 +7,14 @@
  */
 import { and, asc, desc, eq, gt, or, sql } from 'drizzle-orm';
 import {
-  HubError,
+  PlaybookError,
   validationError,
   type Actor,
   type SourceRef,
   type ValidationIssue,
-} from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
-import type { HasUnits } from '@hub/ontology';
+} from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
+import type { HasUnits } from '@playbook/ontology';
 import type { AccessResource } from '../access/index.js';
 import { defineService, inputSchema } from '../service/index.js';
 import { detectFile, type DetectedFile } from '../files/detect.js';
@@ -590,7 +590,7 @@ async function readVersion(
           )
           .limit(1);
   // A version that does not exist reads like any other missing resource.
-  if (!row) throw new HubError('NOT_FOUND');
+  if (!row) throw new PlaybookError('NOT_FOUND');
   return row;
 }
 

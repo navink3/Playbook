@@ -1,4 +1,4 @@
-// Backs up one Hub database and its uploaded files into a new folder.
+// Backs up one Playbook database and its uploaded files into a new folder.
 //
 //   node scripts/backup.mjs --out <folder> [--database <name>] [--storage <folder>] [--no-files]
 //
@@ -38,13 +38,13 @@ import {
   tableCounts,
 } from './lib/operations.mjs';
 
-const HELP = `Backs up a Hub database and its uploaded files.
+const HELP = `Backs up a Playbook database and its uploaded files.
 
   node scripts/backup.mjs --out <folder> [--database <name>] [--storage <folder>] [--no-files]
 
   --out       Folder the backup is written into (a new dated folder is made inside it).
   --database  Database to back up. Default: the one DATABASE_URL names.
-  --storage   Uploaded files folder. Default: STORAGE_LOCAL_ROOT, as the Hub reads it.
+  --storage   Uploaded files folder. Default: STORAGE_LOCAL_ROOT, as Playbook reads it.
   --no-files  Back up the database only.`;
 
 const options = parseArguments(process.argv.slice(2), {
@@ -123,9 +123,9 @@ const manifest = {
   createdAt: new Date().toISOString(),
   database,
   postgresVersion: serverVersion(),
-  hubCommit: gitCommit(),
+  playbookCommit: gitCommit(),
   // The dump is consistent in itself; counts are taken just before and after it. If they differ,
-  // someone was using the Hub during the backup, and the restore check compares with "after".
+  // someone was using Playbook during the backup, and the restore check compares with "after".
   tableCounts: countsAfter,
   changedDuringBackup: JSON.stringify(countsBefore) !== JSON.stringify(countsAfter),
   files,
@@ -150,4 +150,4 @@ Backup: ${folder}
 Restore it into a new database with:
   node scripts/restore.mjs --from "${folder}" --database <new name> --storage <new folder>`);
 if (manifest.changedDuringBackup)
-  console.log('Note: the Hub was in use during the backup; the dump is still consistent.');
+  console.log('Note: Playbook was in use during the backup; the dump is still consistent.');

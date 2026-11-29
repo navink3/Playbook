@@ -3,8 +3,8 @@
  * organisation and can never be changed: grants.sql revokes UPDATE and DELETE from the application,
  * and migrations/rls/0003-audit-append-only.sql refuses UPDATE, DELETE and TRUNCATE for every role.
  */
-import type { Actor } from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
+import type { Actor } from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
 
 export const AUDIT_RESULTS = ['allowed', 'denied', 'failed'] as const;
 export type AuditResult = (typeof AUDIT_RESULTS)[number];

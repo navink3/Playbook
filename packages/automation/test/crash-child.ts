@@ -5,7 +5,7 @@
  */
 import { appendFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { createDatabase } from '@hub/db';
+import { createDatabase } from '@playbook/db';
 import { createRunner, type AnyStepExecutor } from '../src/index.js';
 
 const [url, orgId, runId, directory] = process.argv.slice(2) as [string, string, string, string];

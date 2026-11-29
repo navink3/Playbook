@@ -22,7 +22,7 @@ import {
   type RunTrigger,
   type SourceRef,
   type StepRunRecord,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 import {
   actorKind,
   approvalStatus,

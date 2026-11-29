@@ -8,8 +8,13 @@
  * company's own fork of the playbook.
  */
 import { and, desc, eq, inArray, sql, type AnyColumn } from 'drizzle-orm';
-import { HubError, validationError, type Actor, type ValidationIssue } from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
+import {
+  PlaybookError,
+  validationError,
+  type Actor,
+  type ValidationIssue,
+} from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
 import { can } from '../access/index.js';
 import { readIndustries } from '../industry/industries.js';
 import { operatorConsole, recordPlatformAudit } from '../operators/access.js';
@@ -78,7 +83,7 @@ async function ownFork(
 
 /** "A company in retail", from an industry's label. */
 function companyIn(label: string | undefined): string {
-  if (!label) return 'A company on The Hub';
+  if (!label) return 'A company on Playbook';
   const lower = /^[A-Z][a-z]/.test(label) ? label[0]!.toLowerCase() + label.slice(1) : label;
   return `A company in ${lower}`;
 }
@@ -168,7 +173,7 @@ async function oneReview(
   reviewId: string,
 ): Promise<PlaybookReview> {
   const [found] = await readReviews(tx, actor, repositoryId, { reviewId });
-  if (!found) throw new HubError('NOT_FOUND');
+  if (!found) throw new PlaybookError('NOT_FOUND');
   return found;
 }
 
@@ -179,7 +184,7 @@ async function reviewRow(tx: Transaction, repositoryId: string, reviewId: string
     .from(pr)
     .where(and(eq(pr.id, reviewId), eq(pr.repositoryId, repositoryId)))
     .limit(1);
-  if (!row) throw new HubError('NOT_FOUND');
+  if (!row) throw new PlaybookError('NOT_FOUND');
   return row;
 }
 
@@ -306,7 +311,7 @@ export const saveMyReview = defineService<SaveMyReviewInput, RepositoryResource,
       throw validationError([issue('/repositoryId', 'You cannot review your own playbook.')]);
     const fork = await ownFork(tx, actor, resource.id);
     if (!fork)
-      throw new HubError('FORBIDDEN', {
+      throw new PlaybookError('FORBIDDEN', {
         message:
           'Only a company that uses this playbook can review it. Fork it first, then review it.',
       });
@@ -383,7 +388,7 @@ export const deleteMyReview = defineService<
       .delete(pr)
       .where(and(eq(pr.orgId, actor.orgId), eq(pr.repositoryId, resource.id)))
       .returning({ id: pr.id });
-    if (removed.length === 0) throw new HubError('NOT_FOUND');
+    if (removed.length === 0) throw new PlaybookError('NOT_FOUND');
     return { removed: true as const };
   },
   auditDetails: (_out, { input }) => ({ repositoryId: input.repositoryId }),
@@ -458,7 +463,7 @@ export const deleteReviewReply = defineService<
       .delete(rp)
       .where(and(eq(rp.reviewId, review.id), eq(rp.orgId, actor.orgId)))
       .returning({ id: rp.id });
-    if (removed.length === 0) throw new HubError('NOT_FOUND');
+    if (removed.length === 0) throw new PlaybookError('NOT_FOUND');
     return { removed: true as const };
   },
   auditDetails: (_out, { input }) => ({

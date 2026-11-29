@@ -17,10 +17,10 @@ import {
   type Entry,
   type EntryProvenance,
   type ValidationIssue,
-} from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
-import type { TypeRegistry } from '@hub/ontology';
-import { readRef, readVersion } from '@hub/vcs';
+} from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
+import type { TypeRegistry } from '@playbook/ontology';
+import { readRef, readVersion } from '@playbook/vcs';
 import { collectValues, isRecord, typeOf, type EntryState } from './fields.js';
 
 /** The base type type of a relationship between two Company Brain entries. */

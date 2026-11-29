@@ -1,6 +1,6 @@
 /** The platform data published in the contracts: base types, units and industries. Server only. */
-import { loadBaseTypes, loadIndustries, loadUnits } from '@hub/contracts/data';
-import type { EntryTypeDefinition, IndustryList, UnitsRegistry } from '@hub/contracts';
+import { loadBaseTypes, loadIndustries, loadUnits } from '@playbook/contracts/data';
+import type { EntryTypeDefinition, IndustryList, UnitsRegistry } from '@playbook/contracts';
 import { TypeRegistry } from './registry.js';
 
 export interface PlatformData {

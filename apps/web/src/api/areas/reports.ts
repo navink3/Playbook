@@ -3,7 +3,7 @@
  * automation runs and read with report.view, inside the organisation only: outside it every
  * operation is NOT_FOUND. Saving one is the run's own work, never an operation.
  */
-import { getReport, listReports } from '@hub/core';
+import { getReport, listReports } from '@playbook/core';
 import { operations } from '../types';
 
 export const reportOperations = operations({

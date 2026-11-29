@@ -2,9 +2,9 @@
  * Dataset columns (DatasetColumn). Columns match the spreadsheet's columns by position. The
  * uploader sets them; `suggestColumns` proposes a mapping from the header and sample rows.
  */
-import type { ValidationIssue } from '@hub/contracts';
-import type { schema } from '@hub/db';
-import { checkUnit, findUnit, type HasUnits } from '@hub/ontology';
+import type { ValidationIssue } from '@playbook/contracts';
+import type { schema } from '@playbook/db';
+import { checkUnit, findUnit, type HasUnits } from '@playbook/ontology';
 import { cellDate, cellNumber, cellQuantity, looksBoolean, resolveUnit } from './cells.js';
 import type { Cell, SpreadsheetRow } from './parse.js';
 

@@ -1,5 +1,5 @@
 {
-  "name": "@hub/web",
+  "name": "@playbook/web",
   "license": "UNLICENSED",
   "version": "1.0.0",
   "private": true,
@@ -12,11 +12,11 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@hub/ai": "1.0.0",
-    "@hub/connectors": "1.0.0",
-    "@hub/contracts": "1.0.0",
-    "@hub/core": "1.0.0",
-    "@hub/ontology": "1.0.0",
+    "@playbook/ai": "1.0.0",
+    "@playbook/connectors": "1.0.0",
+    "@playbook/contracts": "1.0.0",
+    "@playbook/core": "1.0.0",
+    "@playbook/ontology": "1.0.0",
     "@modelcontextprotocol/server": "2.4.0",
     "@tailwindcss/postcss": "4.3.5",
     "@tiptap/core": "3.32.3",
@@ -40,8 +40,8 @@
     "yaml": "2.9.1"
   },
   "devDependencies": {
-    "@hub/automation": "1.0.0",
-    "@hub/db": "1.0.0",
+    "@playbook/automation": "1.0.0",
+    "@playbook/db": "1.0.0",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
     "@testing-library/user-event": "14.6.13",

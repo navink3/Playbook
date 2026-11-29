@@ -3,7 +3,7 @@
  * plain-language message that names the field by its label.
  */
 import type { ErrorObject } from 'ajv/dist/2020.js';
-import { ISSUE_CODES, type IssueCode, type ValidationIssue } from '@hub/contracts';
+import { ISSUE_CODES, type IssueCode, type ValidationIssue } from '@playbook/contracts';
 
 /** The parts of a field definition the messages need. Entry type fields satisfy it. */
 export interface LabelledField {

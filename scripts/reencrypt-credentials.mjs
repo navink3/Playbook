@@ -36,8 +36,8 @@ for (const name of ['DATABASE_URL', 'DATABASE_MIGRATION_URL', 'CREDENTIALS_ENCRY
 
 const { register } = await import('tsx/esm/api');
 register();
-const { keyringFromEnvironment, rotateCredentialKeys } = await import('@hub/connectors');
-const { createDatabase } = await import('@hub/db');
+const { keyringFromEnvironment, rotateCredentialKeys } = await import('@playbook/connectors');
+const { createDatabase } = await import('@playbook/db');
 
 let account = 'unknown';
 try {

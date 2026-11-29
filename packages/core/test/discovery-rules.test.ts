@@ -4,7 +4,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { Actor } from '@hub/contracts';
+import type { Actor } from '@playbook/contracts';
 import {
   createRelease,
   createRepository,
@@ -15,7 +15,7 @@ import {
   type CreateRepositoryInput,
   type RepositoryDetails,
 } from '../src/index.js';
-import { expectHubError } from './fixtures.js';
+import { expectPlaybookError } from './fixtures.js';
 import {
   createRepositoryHarness,
   principle,
@@ -217,7 +217,7 @@ describe('discovery rules', () => {
     );
     expect(await ids(h.outside.viewer, { q: `heron ${tag}` })).toEqual([special.id, mention.id]);
 
-    const error = await expectHubError(
+    const error = await expectPlaybookError(
       searchLibrary(h.db, h.outside.viewer, { cursor: 'not-a-cursor' }),
       'VALIDATION_FAILED',
     );

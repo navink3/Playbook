@@ -12,9 +12,9 @@ import {
   type EntryProvenance,
   type RepositoryKind,
   type TreeObject,
-} from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
-import { listHistory } from '@hub/vcs';
+} from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
+import { listHistory } from '@playbook/vcs';
 import type { Contributor } from './model.js';
 
 /** The full history behind a version, with every tree, loaded once. */

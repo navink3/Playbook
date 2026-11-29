@@ -1,25 +1,25 @@
 /**
  * The AI gateway core services call, built on generateStructured.
  *
- * @hub/core defines the interface and never imports @hub/ai. The web app registers this
+ * @playbook/core defines the interface and never imports @playbook/ai. The web app registers this
  * implementation once at server start (`setAiGateway(createAiGateway())` in instrumentation.ts),
  * the worker does the same, and tests register one with the scripted provider.
  *
  * The caller's code may be another loaded copy of the packages (Next.js compiles instrumentation
  * and routes separately), so errors thrown by the readers a call passes in are rebuilt as this
- * copy's HubError (asHubError); core does the same for errors leaving the gateway.
+ * copy's PlaybookError (asPlaybookError); core does the same for errors leaving the gateway.
  */
-import type { Actor } from '@hub/contracts';
+import type { Actor } from '@playbook/contracts';
 import {
-  asHubError,
+  asPlaybookError,
   type AiGateway,
   type AiModelTier,
   type AiSourceReaderMap,
   type AiStructuredRequest,
   type AiStructuredResult,
   type ServiceOptions,
-} from '@hub/core';
-import type { Database } from '@hub/db';
+} from '@playbook/core';
+import type { Database } from '@playbook/db';
 import {
   sourceReaders as sharedReaders,
   type SourceKind,
@@ -51,14 +51,14 @@ export interface AiGatewayOptions {
 
 type Reader = NonNullable<ReturnType<SourceReaders['get']>>;
 
-/** The caller's reader, its errors rebuilt as this copy's HubError. */
+/** The caller's reader, its errors rebuilt as this copy's PlaybookError. */
 const guarded =
   (reader: Reader): Reader =>
   async (tx, actor, source) => {
     try {
       return await reader(tx, actor, source);
     } catch (error) {
-      throw asHubError(error);
+      throw asPlaybookError(error);
     }
   };
 
@@ -74,7 +74,7 @@ function layered(base: SourceReaders, own: AiSourceReaderMap | undefined): Sourc
   };
 }
 
-/** The AI gateway for @hub/core: generateStructured as the actor, logged and limited. */
+/** The AI gateway for @playbook/core: generateStructured as the actor, logged and limited. */
 export function createAiGateway(options: AiGatewayOptions = {}): AiGateway {
   const provider = () => options.provider ?? createProvider();
   return {

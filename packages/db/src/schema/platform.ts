@@ -1,9 +1,9 @@
 /**
  * Platform data: entry types, units, industries and connector definitions. Readable by everyone,
- * written only by operators. Loaded from @hub/contracts data at setup; operators add more as data.
+ * written only by operators. Loaded from @playbook/contracts data at setup; operators add more as data.
  */
 import { index, integer, jsonb, pgTable, primaryKey, text } from 'drizzle-orm/pg-core';
-import type { ConnectorDefinition, EntryTypeDefinition } from '@hub/contracts';
+import type { ConnectorDefinition, EntryTypeDefinition } from '@playbook/contracts';
 import { createdAt, ref, typeStatus } from './_common.js';
 import { user } from './identity.js';
 

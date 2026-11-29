@@ -13,15 +13,15 @@ import type {
   AutomationSpec,
   Binding,
   FieldDefinition,
-  HubErrorShape,
+  PlaybookErrorShape,
   OnError,
   Step,
   StepKind,
   Trigger,
   Value,
   ValueKind,
-} from '@hub/contracts';
-import { VALUE_KINDS } from '@hub/contracts';
+} from '@playbook/contracts';
+import { VALUE_KINDS } from '@playbook/contracts';
 import { Button, Checkbox, ErrorMessage, Field, FieldIssues, Fieldset, Select } from '../../ui';
 import { useFormAction } from '../repository/use-form-action';
 import { saveAutomationAction } from './actions';
@@ -66,7 +66,7 @@ type Update = (path: readonly (string | number)[], value: unknown) => void;
 interface StepContext {
   spec: AutomationSpec;
   choices: EditorChoices;
-  error: HubErrorShape | undefined;
+  error: PlaybookErrorShape | undefined;
 }
 
 const VALUE_KIND_OPTIONS = VALUE_KINDS.map((k) => ({ value: k, label: VALUE_KIND_LABELS[k] }));
@@ -349,7 +349,7 @@ function InputsEditor({
   inputs: AutomationInput[];
   onChange: (inputs: AutomationInput[]) => void;
   choices: EditorChoices;
-  error: HubErrorShape | undefined;
+  error: PlaybookErrorShape | undefined;
 }) {
   const add = () => {
     const key = uniqueName(
@@ -812,7 +812,7 @@ function ConfigEditor({
           <Fieldset
             id={`${step.id}-covers`}
             legend="Steps it approves"
-            hint="A step with effects outside The Hub needs an approval before it that lists it here."
+            hint="A step with effects outside Playbook needs an approval before it that lists it here."
             boxed
           >
             {coverable.length === 0 ? (

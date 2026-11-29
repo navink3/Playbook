@@ -4,8 +4,8 @@
  * defineService reports as NOT_FOUND.
  */
 import { and, desc, eq } from 'drizzle-orm';
-import { HubError, type Actor } from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
+import { PlaybookError, type Actor } from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
 import type { AccessResource } from '../access/index.js';
 import { draftRefName, type RefRow, type ReleaseRow, type RepositoryRow } from './model.js';
 
@@ -89,7 +89,7 @@ export function organisationResource(
 export function personOf(actor: Actor): string {
   const person = actor.kind === 'agent' ? actor.onBehalfOf : actor.id;
   if (actor.kind === 'system' || !person)
-    throw new HubError('FORBIDDEN', {
+    throw new PlaybookError('FORBIDDEN', {
       message: 'Only a person, or an agent for a person, can do this.',
     });
   return person;
@@ -103,7 +103,7 @@ export function isOutsider(actor: Actor, row: RepositoryRow): boolean {
 /** Refuses changes to an archived repository. */
 export function assertActive(row: RepositoryRow): void {
   if (row.status === 'archived')
-    throw new HubError('FORBIDDEN', {
+    throw new PlaybookError('FORBIDDEN', {
       message: 'This repository is archived. Restore it before making changes.',
     });
 }

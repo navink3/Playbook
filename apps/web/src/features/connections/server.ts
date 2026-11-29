@@ -1,10 +1,15 @@
 /**
  * What the connected-app screens need on the server beyond a single service call. Everything goes
- * through @hub/connectors services.
+ * through @playbook/connectors services.
  */
-import { HubError, type Actor, type Connection, type ConnectorDefinition } from '@hub/contracts';
-import { getConnectorDefinition } from '@hub/connectors';
-import { appDatabase } from '@hub/core';
+import {
+  PlaybookError,
+  type Actor,
+  type Connection,
+  type ConnectorDefinition,
+} from '@playbook/contracts';
+import { getConnectorDefinition } from '@playbook/connectors';
+import { appDatabase } from '@playbook/core';
 
 /**
  * The app's definition at the version the connection was made with (its connectorVersion), whose
@@ -21,7 +26,7 @@ export async function connectionDefinition(
       version: connection.connectorVersion,
     });
   } catch (error) {
-    if (error instanceof HubError && error.code === 'NOT_FOUND') return undefined;
+    if (error instanceof PlaybookError && error.code === 'NOT_FOUND') return undefined;
     throw error;
   }
 }

@@ -5,7 +5,7 @@
  * show where a run goes after a step. The real runner is in packages/automation/src/runner.
  */
 import {
-  HubError,
+  PlaybookError,
   type Binding,
   type Recipients,
   type RunMode,
@@ -13,7 +13,7 @@ import {
   type StepContext,
   type StepResult,
   type StepServices,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 import { builtInStepExecutor, createFormulaEvaluator } from '../src/index.js';
 
 export interface Recorded {
@@ -47,7 +47,7 @@ export function recordingServices(overrides: Partial<StepServices> = {}): StepSe
     async readBinding(binding) {
       recorded.reads.push(binding);
       if (binding.kind === 'constant') return { value: binding.value, sources: [] };
-      throw new HubError('NOT_FOUND');
+      throw new PlaybookError('NOT_FOUND');
     },
     async callTool(connectionId, toolId, input) {
       recorded.tools.push({ connectionId, toolId, input });

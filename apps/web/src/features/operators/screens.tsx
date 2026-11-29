@@ -1,6 +1,6 @@
 /**
  * The operator console (/operators), as server components: publisher curation, entry types, units,
- * industries, app definitions, usage and limits, and the platform audit log. Only people in a Hub
+ * industries, app definitions, usage and limits, and the platform audit log. Only people in a Playbook
  * operator organisation see it; everyone else gets "not found". Nothing here reads company content:
  * the services give operators platform data, organisation names and statuses, and usage totals
  * only. The route file under app/operators only renders OperatorsScreen.
@@ -8,7 +8,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { HubError, TERMS, type Actor } from '@hub/contracts';
+import { PlaybookError, TERMS, type Actor } from '@playbook/contracts';
 import {
   appDatabase,
   currentPeriod,
@@ -27,7 +27,7 @@ import {
   type Industry,
   type OrganisationUsage,
   type Publisher,
-} from '@hub/core';
+} from '@playbook/core';
 import {
   Badge,
   ButtonLink,
@@ -123,7 +123,7 @@ async function orNotFound<T>(read: Promise<T>): Promise<T> {
     return await read;
   } catch (error) {
     if (
-      error instanceof HubError &&
+      error instanceof PlaybookError &&
       (error.code === 'NOT_FOUND' || error.code === 'VALIDATION_FAILED')
     )
       notFound();
@@ -203,7 +203,7 @@ async function PublishersSection({ actor, params }: { actor: Actor; params: Para
                 <p className="text-sm text-ink-muted" data-user-content>
                   {p.organisation.slug}
                 </p>
-                {p.isOperator ? <Badge tone="insight">Hub operator</Badge> : null}
+                {p.isOperator ? <Badge tone="insight">Playbook operator</Badge> : null}
               </div>
             ),
           },
@@ -889,7 +889,7 @@ export async function OperatorsScreen({ searchParams }: { searchParams: SearchPa
     <>
       <PageHeader
         title="Operator console"
-        description="Hub staff curate publishers and maintain the platform’s base data here. Company content is never shown: not private repositories, a Company Brain, data or runs."
+        description="Playbook staff curate publishers and maintain the platform’s base data here. Company content is never shown: not private repositories, a Company Brain, data or runs."
       />
       <SectionTabs current={section} />
       <p className="mb-6 max-w-3xl text-base text-ink-muted">{SECTION_DESCRIPTIONS[section]}</p>

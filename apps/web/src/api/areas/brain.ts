@@ -3,7 +3,7 @@
  * (putDraftEntry with the brain's repository id), where every fact needs a basis and a source, and
  * only a person applies them.
  */
-import { getBrain, listMissingInformation, listRelationships } from '@hub/core';
+import { getBrain, listMissingInformation, listRelationships } from '@playbook/core';
 import { operations } from '../types';
 import { wireRepository } from './convert';
 

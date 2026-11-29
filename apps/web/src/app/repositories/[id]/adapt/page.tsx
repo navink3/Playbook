@@ -1,4 +1,4 @@
-import { TERMS } from '@hub/contracts';
+import { TERMS } from '@playbook/contracts';
 import { AdaptScreen } from '../../../../features/adaptation/screen';
 
 export const metadata = { title: TERMS.adaptation.label };

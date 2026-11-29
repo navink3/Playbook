@@ -2,7 +2,7 @@
  * Platform: health, and the entry types and units as stored (core/types). The services return whole
  * lists; the API contract pages them.
  */
-import { getEntryType, listEntryTypes, listUnits } from '@hub/core';
+import { getEntryType, listEntryTypes, listUnits } from '@playbook/core';
 import { operations } from '../types';
 import { paged } from '../wire';
 

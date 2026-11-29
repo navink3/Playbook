@@ -1,9 +1,9 @@
 /**
  * The AI gateway against real PostgreSQL as hub_app.
  *
- * Core never imports @hub/ai: it calls aiGateway(), which answers AI_NOT_CONNECTED until a
- * gateway is registered. These tests register one from @hub/ai backed by the scripted provider
- * (@hub/ai is a devDependency of @hub/core for that), check the lint rule that refuses @hub/ai
+ * Core never imports @playbook/ai: it calls aiGateway(), which answers AI_NOT_CONNECTED until a
+ * gateway is registered. These tests register one from @playbook/ai backed by the scripted provider
+ * (@playbook/ai is a devDependency of @playbook/core for that), check the lint rule that refuses @playbook/ai
  * imports in packages/core/src, and walk core's import graph to show there is no load-order cycle.
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -12,18 +12,18 @@ import { fileURLToPath } from 'node:url';
 import { ESLint } from 'eslint';
 import ts from 'typescript';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { HubError, type Actor, type SourceRef } from '@hub/contracts';
-import { withActor } from '@hub/db';
-import { ScriptedProvider, createAiGateway, listAiCalls } from '@hub/ai';
+import { PlaybookError, type Actor, type SourceRef } from '@playbook/contracts';
+import { withActor } from '@playbook/db';
+import { ScriptedProvider, createAiGateway, listAiCalls } from '@playbook/ai';
 import {
   aiGateway,
-  asHubError,
+  asPlaybookError,
   isAuthoringAiConnected,
   notConnectedAiGateway,
   setAiGateway,
   type AiStructuredRequest,
 } from '../src/index.js';
-import { createHarness, expectHubError, type Harness } from './fixtures.js';
+import { createHarness, expectPlaybookError, type Harness } from './fixtures.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 
@@ -69,7 +69,7 @@ describe('the AI gateway', () => {
     expect(aiGateway()).toBe(notConnectedAiGateway);
     expect(aiGateway().isConnected()).toBe(false);
     expect(await isAuthoringAiConnected()).toBe(false);
-    await expectHubError(
+    await expectPlaybookError(
       aiGateway().generateStructured(h.db, editor, request('test.no-gateway')),
       'AI_NOT_CONNECTED',
     );
@@ -111,7 +111,7 @@ describe('the AI gateway', () => {
     expect(sent!.modelTier).toBe('routine');
     expect(sent!.system).toContain('Summarise the source.');
 
-    await expectHubError(
+    await expectPlaybookError(
       aiGateway().generateStructured(h.db, editor, request('test.gateway-invalid')),
       'AI_OUTPUT_INVALID',
     );
@@ -138,7 +138,7 @@ describe('the AI gateway', () => {
 
     // Not connected through the gateway: refused and logged as not-connected.
     setAiGateway(createAiGateway({ provider: new ScriptedProvider({ connected: false }) }));
-    await expectHubError(
+    await expectPlaybookError(
       aiGateway().generateStructured(h.db, editor, request('test.gateway-offline')),
       'AI_NOT_CONNECTED',
     );
@@ -147,47 +147,49 @@ describe('the AI gateway', () => {
     ]);
   });
 
-  it('errors crossing the gateway are HubErrors of the caller’s copy, though the gateway’s code is another copy', async () => {
-    // What another loaded copy of @hub/contracts throws (Next.js compiles instrumentation.ts and
+  it('errors crossing the gateway are PlaybookErrors of the caller’s copy, though the gateway’s code is another copy', async () => {
+    // What another loaded copy of @playbook/contracts throws (Next.js compiles instrumentation.ts and
     // the routes separately): the same shape, a different class.
-    class ForeignHubError extends Error {
+    class ForeignPlaybookError extends Error {
       constructor(
         readonly code: string,
         readonly field?: string,
       ) {
         super(`foreign ${code}`);
-        this.name = 'HubError';
+        this.name = 'PlaybookError';
       }
     }
-    const rebuilt = asHubError(new ForeignHubError('NOT_FOUND', '/x'));
-    expect(rebuilt).toBeInstanceOf(HubError);
+    const rebuilt = asPlaybookError(new ForeignPlaybookError('NOT_FOUND', '/x'));
+    expect(rebuilt).toBeInstanceOf(PlaybookError);
     expect(rebuilt).toMatchObject({ code: 'NOT_FOUND', field: '/x', message: 'foreign NOT_FOUND' });
     const plain = new Error('boom');
-    expect(asHubError(plain)).toBe(plain);
-    expect(asHubError(new ForeignHubError('NOT_A_CODE'))).toBeInstanceOf(ForeignHubError);
+    expect(asPlaybookError(plain)).toBe(plain);
+    expect(asPlaybookError(new ForeignPlaybookError('NOT_A_CODE'))).toBeInstanceOf(
+      ForeignPlaybookError,
+    );
 
     // Out of the gateway: the caller can tell AI_NOT_CONNECTED from a crash.
     setAiGateway({
       isConnected: () => false,
       generateStructured: async () => {
-        throw new ForeignHubError('AI_NOT_CONNECTED');
+        throw new ForeignPlaybookError('AI_NOT_CONNECTED');
       },
     });
     const out = await aiGateway()
       .generateStructured(h.db, editor, request('test.foreign'))
       .catch((error: unknown) => error);
-    expect(out).toBeInstanceOf(HubError);
+    expect(out).toBeInstanceOf(PlaybookError);
     expect(out).toMatchObject({ code: 'AI_NOT_CONNECTED' });
 
     // Into the gateway: a caller's reader refusing a source is NOT_FOUND, not an internal error.
     const provider = new ScriptedProvider();
     setAiGateway(createAiGateway({ provider }));
-    await expectHubError(
+    await expectPlaybookError(
       aiGateway().generateStructured(h.db, editor, {
         ...request('test.foreign-reader'),
         readers: {
           external: async () => {
-            throw new ForeignHubError('NOT_FOUND');
+            throw new ForeignPlaybookError('NOT_FOUND');
           },
         },
       }),
@@ -196,38 +198,42 @@ describe('the AI gateway', () => {
     expect(provider.requests).toHaveLength(0);
   });
 
-  it('the lint rule refuses any import of @hub/ai in packages/core/src', async () => {
+  it('the lint rule refuses any import of @playbook/ai in packages/core/src', async () => {
     const eslint = new ESLint({ cwd: ROOT });
     const lint = async (code: string, filePath = 'packages/core/src/authoring/probe.ts') => {
       const [result] = await eslint.lintText(code, { filePath });
       return result!.messages.filter(
         (m) =>
           (m.ruleId === 'no-restricted-imports' || m.ruleId === 'no-restricted-syntax') &&
-          m.message.includes('never imports @hub/ai'),
+          m.message.includes('never imports @playbook/ai'),
       ).length;
     };
     const imports = [
-      "import { createAiGateway } from '@hub/ai';\nexport const x = createAiGateway;\n",
-      "import type { AiProvider } from '@hub/ai';\nexport type X = AiProvider;\n",
-      "export { createAiGateway } from '@hub/ai';\n",
-      "export * from '@hub/ai';\n",
-      "export const load = () => import('@hub/ai');\n",
-      "import { x } from '@hub/ai/models';\nexport const y = x;\n",
+      "import { createAiGateway } from '@playbook/ai';\nexport const x = createAiGateway;\n",
+      "import type { AiProvider } from '@playbook/ai';\nexport type X = AiProvider;\n",
+      "export { createAiGateway } from '@playbook/ai';\n",
+      "export * from '@playbook/ai';\n",
+      "export const load = () => import('@playbook/ai');\n",
+      "import { x } from '@playbook/ai/models';\nexport const y = x;\n",
     ];
     for (const code of imports) expect(await lint(code), code).toBe(1);
     // Elsewhere, and for other packages, nothing is refused.
     expect(await lint(imports[0]!, 'apps/web/src/instrumentation.ts')).toBe(0);
     expect(
-      await lint("import { HubError } from '@hub/contracts';\nexport const e = HubError;\n"),
+      await lint(
+        "import { PlaybookError } from '@playbook/contracts';\nexport const e = PlaybookError;\n",
+      ),
     ).toBe(0);
     // And core as it stands has none.
     const results = await eslint.lintFiles(['packages/core/src']);
     expect(
-      results.flatMap((r) => r.messages).filter((m) => m.message.includes('never imports @hub/ai')),
+      results
+        .flatMap((r) => r.messages)
+        .filter((m) => m.message.includes('never imports @playbook/ai')),
     ).toEqual([]);
   });
 
-  it('has no load-order cycle: nothing @hub/core loads reaches @hub/ai', () => {
+  it('has no load-order cycle: nothing @playbook/core loads reaches @playbook/ai', () => {
     const packages = new Map(
       readdirSync(join(ROOT, 'packages')).flatMap((dir) => {
         const file = join(ROOT, 'packages', dir, 'package.json');
@@ -241,11 +247,11 @@ describe('the AI gateway', () => {
       }),
     );
 
-    // Declared: @hub/ai is a devDependency of @hub/core only, never a dependency of anything core
+    // Declared: @playbook/ai is a devDependency of @playbook/core only, never a dependency of anything core
     // depends on.
-    const core = packages.get('@hub/core')!;
-    expect(core.manifest.dependencies?.['@hub/ai']).toBeUndefined();
-    expect(core.manifest.devDependencies?.['@hub/ai']).toBe('1.0.0');
+    const core = packages.get('@playbook/core')!;
+    expect(core.manifest.dependencies?.['@playbook/ai']).toBeUndefined();
+    expect(core.manifest.devDependencies?.['@playbook/ai']).toBe('1.0.0');
     const reached = new Set<string>();
     const visitPackage = (name: string) => {
       if (reached.has(name) || !packages.has(name)) return;
@@ -253,8 +259,8 @@ describe('the AI gateway', () => {
       for (const dep of Object.keys(packages.get(name)!.manifest.dependencies ?? {}))
         visitPackage(dep);
     };
-    visitPackage('@hub/core');
-    expect(reached.has('@hub/ai')).toBe(false);
+    visitPackage('@playbook/core');
+    expect(reached.has('@playbook/ai')).toBe(false);
 
     // Loaded: every module reachable from core's entry point, through relative imports and
     // workspace packages, static or dynamic, type-only included.
@@ -280,7 +286,7 @@ describe('the AI gateway', () => {
         if (spec.startsWith('.')) {
           const target = resolveLocal(file, spec);
           if (target) visit(target);
-        } else if (spec.startsWith('@hub/')) {
+        } else if (spec.startsWith('@playbook/')) {
           const name = spec.split('/').slice(0, 2).join('/');
           const target = packages.get(name);
           if (target) visit(join(target.dir, 'src', 'index.ts'));
@@ -289,7 +295,9 @@ describe('the AI gateway', () => {
     };
     visit(join(core.dir, 'src', 'index.ts'));
     expect(seen.size).toBeGreaterThan(50);
-    expect(specifiers.filter((s) => s === '@hub/ai' || s.startsWith('@hub/ai/'))).toEqual([]);
-    expect([...seen].filter((f) => f.startsWith(packages.get('@hub/ai')!.dir))).toEqual([]);
+    expect(specifiers.filter((s) => s === '@playbook/ai' || s.startsWith('@playbook/ai/'))).toEqual(
+      [],
+    );
+    expect([...seen].filter((f) => f.startsWith(packages.get('@playbook/ai')!.dir))).toEqual([]);
   });
 });

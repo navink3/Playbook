@@ -3,9 +3,9 @@
  * change request, or links to the one already open for it.
  */
 import Link from 'next/link';
-import { TERMS, type OrgRole } from '@hub/contracts';
-import { appDatabase, listChangeRequests } from '@hub/core';
-import type { Actor } from '@hub/contracts';
+import { TERMS, type OrgRole } from '@playbook/contracts';
+import { appDatabase, listChangeRequests } from '@playbook/core';
+import type { Actor } from '@playbook/contracts';
 import { roleAllows } from '../repository/labels';
 import { AskForReviewForm } from './change-request-forms';
 import { collaborationPaths } from './labels';

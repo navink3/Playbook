@@ -5,7 +5,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { withActor } from '@hub/db';
+import { withActor } from '@playbook/db';
 import {
   canSeeRepository,
   createGroup,
@@ -16,7 +16,7 @@ import {
   removeGroupMember,
   respondToGroupInvitation,
 } from '../src/index.js';
-import { expectHubError } from './fixtures.js';
+import { expectPlaybookError } from './fixtures.js';
 import { createIdentityHarness, type IdentityHarness } from './identity-fixtures.js';
 
 let h: IdentityHarness;
@@ -87,7 +87,7 @@ describe('portfolios', () => {
     await respondToGroupInvitation(h.db, company.owner, { groupId: group.id, accept: false });
     expect(await statusSeenByOwner()).toBe('declined');
     expect(await companySees()).toBe(false);
-    await expectHubError(
+    await expectPlaybookError(
       respondToGroupInvitation(h.db, company.owner, { groupId: group.id, accept: true }),
       'VALIDATION_FAILED',
     );
@@ -105,7 +105,7 @@ describe('portfolios', () => {
     expect(await statusSeenByOwner()).toBe('removed');
     expect(await companySees()).toBe(false);
     expect(await listGroups(h.db, company.owner, { organizationId: company.orgId })).toEqual([]);
-    await expectHubError(getGroup(h.db, company.owner, { groupId: group.id }), 'NOT_FOUND');
+    await expectPlaybookError(getGroup(h.db, company.owner, { groupId: group.id }), 'NOT_FOUND');
 
     // And can invite it once more.
     await inviteGroupMember(h.db, fund.owner, { groupId: group.id, orgSlug: companySlug });
@@ -123,7 +123,7 @@ describe('portfolios', () => {
     const fund = await h.createOwnedOrganisation('Second Fund');
     const company = await h.createOwnedOrganisation('Second Company');
     const { actor: editor } = await h.joinAs(fund.orgId, fund.owner, 'editor');
-    await expectHubError(
+    await expectPlaybookError(
       createGroup(h.db, editor, { organizationId: fund.orgId, kind: 'network', name: 'Nope' }),
       'FORBIDDEN',
     );
@@ -134,27 +134,27 @@ describe('portfolios', () => {
       description: 'Companies that share with each other.',
     });
     const companySlug = await slugOf(company.owner.id, company.orgId);
-    await expectHubError(
+    await expectPlaybookError(
       inviteGroupMember(h.db, editor, { groupId: group.id, orgSlug: companySlug }),
       'FORBIDDEN',
     );
     await inviteGroupMember(h.db, fund.owner, { groupId: group.id, orgSlug: companySlug });
-    await expectHubError(
+    await expectPlaybookError(
       inviteGroupMember(h.db, fund.owner, { groupId: group.id, orgSlug: companySlug }),
       'VALIDATION_FAILED',
     );
-    await expectHubError(
+    await expectPlaybookError(
       inviteGroupMember(h.db, fund.owner, { groupId: group.id, orgSlug: 'no-such-organisation' }),
       'NOT_FOUND',
     );
     await respondToGroupInvitation(h.db, company.owner, { groupId: group.id, accept: true });
 
     // The member organisation cannot manage the owner's portfolio.
-    await expectHubError(
+    await expectPlaybookError(
       inviteGroupMember(h.db, company.owner, { groupId: group.id, orgSlug: 'anyone' }),
       'FORBIDDEN',
     );
-    await expectHubError(
+    await expectPlaybookError(
       removeGroupMember(h.db, company.owner, { groupId: group.id, memberOrgId: fund.orgId }),
       'FORBIDDEN',
     );
@@ -171,11 +171,14 @@ describe('portfolios', () => {
 
     // A stranger's portfolio is not found.
     const stranger = await h.createOwnedOrganisation('Stranger');
-    await expectHubError(getGroup(h.db, stranger.owner, { groupId: group.id }), 'NOT_FOUND');
-    await expectHubError(
+    await expectPlaybookError(getGroup(h.db, stranger.owner, { groupId: group.id }), 'NOT_FOUND');
+    await expectPlaybookError(
       respondToGroupInvitation(h.db, stranger.owner, { groupId: group.id, accept: true }),
       'NOT_FOUND',
     );
-    await expectHubError(getGroup(h.db, stranger.owner, { groupId: randomUUID() }), 'NOT_FOUND');
+    await expectPlaybookError(
+      getGroup(h.db, stranger.owner, { groupId: randomUUID() }),
+      'NOT_FOUND',
+    );
   });
 });

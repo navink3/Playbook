@@ -9,8 +9,8 @@ import type {
   Resolution,
   UpdateDecision,
   UpdatePreview,
-} from '@hub/contracts';
-import type { schema } from '@hub/db';
+} from '@playbook/contracts';
+import type { schema } from '@playbook/db';
 import type { ReleaseSummary, RepositoryDetails, VersionSummary } from '../repositories/index.js';
 
 export type ForkRepositoryRow = typeof schema.repositories.$inferSelect;

@@ -4,8 +4,8 @@
  * organisation's pause switch.
  */
 import { and, desc, eq, inArray, lt, or, sql } from 'drizzle-orm';
-import { HubError, type Actor, type RunMode, type Recipients } from '@hub/contracts';
-import { schema, withActor, type Database, type Transaction } from '@hub/db';
+import { PlaybookError, type Actor, type RunMode, type Recipients } from '@playbook/contracts';
+import { schema, withActor, type Database, type Transaction } from '@playbook/db';
 import { principalFor, type AccessResource } from '../access/index.js';
 import { ownOrganisation, type OrganisationResource } from '../files/files.js';
 import { defineService, type Service, type ServiceOptions } from '../service/index.js';
@@ -48,7 +48,7 @@ function encodeCursor(at: string, id: string): string {
 function decodeCursor(cursor: string): { at: string; id: string } {
   const [at, id, extra] = Buffer.from(cursor, 'base64url').toString().split('|');
   if (!at || !id || extra !== undefined || Number.isNaN(Date.parse(at)))
-    throw new HubError('VALIDATION_FAILED', {
+    throw new PlaybookError('VALIDATION_FAILED', {
       field: '/cursor',
       details: {
         issues: [{ field: '/cursor', code: 'invalid', message: 'This page marker is not valid.' }],
@@ -146,7 +146,7 @@ function defineCancel(mode: RunMode): Service<{ runId: string }, RunView> {
     act: async ({ tx, resource }) => {
       const run = resource.run;
       if (FINISHED_RUN_STATUSES.includes(run.status))
-        throw new HubError('CONFLICT_STALE', { message: 'This run has already ended.' });
+        throw new PlaybookError('CONFLICT_STALE', { message: 'This run has already ended.' });
       const [row] = await tx
         .update(schema.automationRuns)
         .set({
@@ -342,15 +342,15 @@ function defineDecide(db: Database): Service<DecideApprovalInput, ApprovalView> 
     act: async ({ tx, actor, input, resource }) => {
       const { approval, run } = resource;
       if (approval.status !== 'pending' || run.status !== 'waiting-for-approval')
-        throw new HubError('CONFLICT_STALE', {
+        throw new PlaybookError('CONFLICT_STALE', {
           message: 'This approval has already been decided.',
         });
       if (approval.expiresAt && Date.parse(approval.expiresAt) <= Date.now())
-        throw new HubError('CONFLICT_STALE', {
+        throw new PlaybookError('CONFLICT_STALE', {
           message: 'This approval has expired, so it counts as rejected.',
         });
       if (!(await isApprover(tx, actor, run.orgId, approval.approvers as Recipients)))
-        throw new HubError('FORBIDDEN', {
+        throw new PlaybookError('FORBIDDEN', {
           message: 'You are not one of the approvers of this step.',
         });
 
@@ -371,7 +371,7 @@ function defineDecide(db: Database): Service<DecideApprovalInput, ApprovalView> 
         )
         .returning();
       if (!decided)
-        throw new HubError('CONFLICT_STALE', {
+        throw new PlaybookError('CONFLICT_STALE', {
           message: 'This approval has already been decided.',
         });
 

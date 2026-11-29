@@ -4,7 +4,7 @@
  */
 import Anthropic from '@anthropic-ai/sdk';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { Actor, SourceRef } from '@hub/contracts';
+import type { Actor, SourceRef } from '@playbook/contracts';
 import {
   ANTHROPIC_TIERS,
   AnthropicProvider,
@@ -17,7 +17,7 @@ import {
   type OutputSchema,
   type ProviderRequest,
 } from '../src/index.js';
-import { createHarness, entry, expectHubError, type Harness } from './fixtures.js';
+import { createHarness, entry, expectPlaybookError, type Harness } from './fixtures.js';
 
 interface Sent {
   url: string;
@@ -250,10 +250,13 @@ describe('AnthropicProvider', () => {
       { status: 500, type: 'api_error' },
     ]);
     const provider = new AnthropicProvider({ client });
-    const auth = await expectHubError(provider.generateStructured(request()), 'AI_NOT_CONNECTED');
+    const auth = await expectPlaybookError(
+      provider.generateStructured(request()),
+      'AI_NOT_CONNECTED',
+    );
     expect(auth.message).not.toContain('test-key');
-    await expectHubError(provider.generateStructured(request()), 'RATE_LIMITED');
-    await expectHubError(provider.generateStructured(request()), 'INTERNAL');
+    await expectPlaybookError(provider.generateStructured(request()), 'RATE_LIMITED');
+    await expectPlaybookError(provider.generateStructured(request()), 'INTERNAL');
   });
 
   it('is chosen only when ANTHROPIC_API_KEY is set', () => {

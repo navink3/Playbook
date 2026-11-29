@@ -27,8 +27,8 @@ import {
   type AutomationView,
   type GoalDirection,
   type ProgressPeriod,
-} from '@hub/core';
-import type { AutomationSpec } from '@hub/contracts';
+} from '@playbook/core';
+import type { AutomationSpec } from '@playbook/contracts';
 import { operations } from '../types';
 import { paged, sameOrganisation } from '../wire';
 import { wireRun } from './runs';

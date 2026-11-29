@@ -19,8 +19,8 @@ import {
   type CrossOrgOperationName,
   type Database,
   type Transaction,
-} from '@hub/db';
-import { createTestDatabase, type TestDatabase } from '@hub/db/testing';
+} from '@playbook/db';
+import { createTestDatabase, type TestDatabase } from '@playbook/db/testing';
 import {
   PLATFORM_TABLES,
   ROWS,

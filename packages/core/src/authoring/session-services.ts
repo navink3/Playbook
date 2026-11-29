@@ -4,8 +4,8 @@
  * never become content until a person accepts an entry made from them.
  */
 import { and, count, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
-import { validationError, type Actor } from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
+import { validationError, type Actor } from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
 import { defineService } from '../service/index.js';
 import {
   assertActive,

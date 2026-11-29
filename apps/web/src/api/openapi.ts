@@ -5,7 +5,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { parse } from 'yaml';
-import { API_FILES } from '@hub/contracts/data';
+import { API_FILES } from '@playbook/contracts/data';
 
 export type Schema = Record<string, unknown>;
 

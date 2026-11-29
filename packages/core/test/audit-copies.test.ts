@@ -8,8 +8,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { migrate } from '@hub/db';
-import { createTestDatabase, type TestDatabase } from '@hub/db/testing';
+import { migrate } from '@playbook/db';
+import { createTestDatabase, type TestDatabase } from '@playbook/db/testing';
 import {
   copyAllAuditRows,
   copyAuditLog,

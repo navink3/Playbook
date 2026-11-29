@@ -1,4 +1,4 @@
-# The Hub
+# Playbook
 
 GitHub for business knowledge. Experts publish structured, versioned playbooks; companies fork them into a private workspace, adapt them to their own data, and turn them into approved automations.
 
@@ -32,7 +32,7 @@ Everything listens on this machine only (127.0.0.1): the web app, the database a
 | `npm run test:e2e`                         | Browser tests, on a production build and a database of their own            |
 | `npm run test:readiness`                   | Backup and restore, and the security tests                                  |
 | `npm run backup` / `npm run restore`       | Back up the database and uploaded files; restore into a new, empty database |
-| `npm run grant-operator -- <address> --by` | Makes an organisation a Hub operator                                        |
+| `npm run grant-operator -- <address> --by` | Makes an organisation a Playbook operator                                   |
 | `npm run reencrypt-credentials -- --by`    | Finishes a change of the credentials encryption key                         |
 | `npm run evaluate`                         | Checks the AI against your own material, once `ANTHROPIC_API_KEY` is set    |
 

@@ -4,7 +4,7 @@
  * position (sources-are-pointers), never as text. Documents are offered to the model in pieces no
  * longer than an excerpt, so each piece is one source with its own position.
  */
-import type { SourceLocation } from '@hub/contracts';
+import type { SourceLocation } from '@playbook/contracts';
 import { MAX_EXCERPT_LENGTH } from '../provenance/index.js';
 
 /** Shortest quote, in characters other than spaces, that counts as a citation. */

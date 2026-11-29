@@ -6,7 +6,7 @@
  */
 import { BlockList, isIP } from 'node:net';
 import { lookup as dnsLookup } from 'node:dns/promises';
-import { HubError } from '@hub/contracts';
+import { PlaybookError } from '@playbook/contracts';
 
 /** Resolves a host name to every address it has. */
 export type AddressLookup = (hostname: string) => Promise<{ address: string; family: number }[]>;
@@ -120,9 +120,9 @@ export function isNonPublicAddress(address: string): boolean {
   return true;
 }
 
-export function addressRefused(): HubError {
-  return new HubError('CONNECTION_FAILED', {
-    message: "This app's address is not allowed. The Hub only calls apps on the public internet.",
+export function addressRefused(): PlaybookError {
+  return new PlaybookError('CONNECTION_FAILED', {
+    message: "This app's address is not allowed. Playbook only calls apps on the public internet.",
   });
 }
 
@@ -154,7 +154,7 @@ export async function checkOutgoingUrl(url: URL, policy: OutgoingUrlPolicy): Pro
   try {
     addresses = await policy.lookup(host);
   } catch {
-    throw new HubError('CONNECTION_FAILED');
+    throw new PlaybookError('CONNECTION_FAILED');
   }
   if (addresses.length === 0 || addresses.some((a) => isNonPublicAddress(a.address)))
     throw addressRefused();

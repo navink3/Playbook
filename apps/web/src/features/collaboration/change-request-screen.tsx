@@ -6,7 +6,7 @@
  */
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { HubError, TERMS, type Actor } from '@hub/contracts';
+import { PlaybookError, TERMS, type Actor } from '@playbook/contracts';
 import {
   appDatabase,
   getChangeRequest,
@@ -16,7 +16,7 @@ import {
   listReviews,
   type ChangeRequestChanges,
   type ChangeRequestDetails,
-} from '@hub/core';
+} from '@playbook/core';
 import { AiBadge, Badge, Panel, Section, StatusBadge, formatDate, formatDateTime } from '../../ui';
 import { ComparisonView, type EntrySnapshot } from '../history/comparison-view';
 import type { ValueContext } from '../history/field-value';
@@ -64,7 +64,7 @@ async function readChanges(context: RepositoryContext, request: ChangeRequestDet
   try {
     changes = await getChangeRequestChanges(db, context.actor, input);
   } catch (error) {
-    if (error instanceof HubError && error.code === 'NOT_FOUND') return null;
+    if (error instanceof PlaybookError && error.code === 'NOT_FOUND') return null;
     throw error;
   }
   const repositoryId = context.repository.id;

@@ -3,9 +3,9 @@
  * entry at the automation's approved_commit_id, whose spec must hash to approved_spec_hash.
  */
 import { createHash } from 'node:crypto';
-import { HubError, type AutomationSpec } from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
-import { readEntryAt } from '@hub/vcs';
+import { PlaybookError, type AutomationSpec } from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
+import { readEntryAt } from '@playbook/vcs';
 import { eq } from 'drizzle-orm';
 
 export type AutomationRow = typeof schema.automations.$inferSelect;
@@ -52,7 +52,7 @@ export async function readSpecAt(
   const entry = await readEntryAt(tx, automation.repositoryId, commitId, automation.entryId);
   const spec = (entry.data as { spec?: unknown }).spec;
   if (!isSpecShaped(spec))
-    throw new HubError('AUTOMATION_INVALID', {
+    throw new PlaybookError('AUTOMATION_INVALID', {
       message: 'This version of the automation has no workflow that can run.',
     });
   return spec;
@@ -68,10 +68,10 @@ export async function readApprovedSpec(
 ): Promise<{ spec: AutomationSpec; commitId: string; hash: string }> {
   const commitId = automation.approvedCommitId;
   const hash = automation.approvedSpecHash;
-  if (!commitId || !hash) throw new HubError('AUTOMATION_NOT_APPROVED');
+  if (!commitId || !hash) throw new PlaybookError('AUTOMATION_NOT_APPROVED');
   const spec = await readSpecAt(tx, automation, commitId);
   if (specHash(spec) !== hash)
-    throw new HubError('AUTOMATION_NOT_APPROVED', {
+    throw new PlaybookError('AUTOMATION_NOT_APPROVED', {
       message: 'This version of the automation is not the one that was approved.',
     });
   return { spec, commitId, hash };

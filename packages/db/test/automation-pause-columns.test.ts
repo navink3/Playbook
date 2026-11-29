@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { PAUSED_REASONS } from '@hub/contracts';
+import { PAUSED_REASONS } from '@playbook/contracts';
 import { createDatabase, withActor } from '../src/client/index.js';
 import { organizationSettings } from '../src/schema/index.js';
 import { createTestDatabase, type TestDatabase } from '../src/testing.js';

@@ -1,11 +1,16 @@
 /**
  * What the Company Brain and data screens need on the server: who is asking, their Company
  * Brain, its facts with what each rests on, and the company data a fact can point to. Everything
- * goes through @hub/core and @hub/connectors services.
+ * goes through @playbook/core and @playbook/connectors services.
  */
 import { cache } from 'react';
-import { HubError, type Actor, type Connection, type ConnectorDefinition } from '@hub/contracts';
-import { listConnections } from '@hub/connectors';
+import {
+  PlaybookError,
+  type Actor,
+  type Connection,
+  type ConnectorDefinition,
+} from '@playbook/contracts';
+import { listConnections } from '@playbook/connectors';
 import {
   appDatabase,
   getBrain,
@@ -18,7 +23,7 @@ import {
   type DatasetRecord,
   type EntryDetails,
   type FileRecord,
-} from '@hub/core';
+} from '@playbook/core';
 import { connectionDefinition } from '../connections/server';
 import { requireOrganisation, type OrganisationContext } from '../identity/server';
 import { roleAllows } from '../repository/labels';
@@ -32,7 +37,7 @@ export interface BrainContext extends OrganisationContext {
 
 function isRefusal(error: unknown): boolean {
   return (
-    error instanceof HubError &&
+    error instanceof PlaybookError &&
     (error.code === 'NOT_FOUND' || error.code === 'FORBIDDEN' || error.code === 'AGENT_NOT_ALLOWED')
   );
 }

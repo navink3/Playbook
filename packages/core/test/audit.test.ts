@@ -2,8 +2,8 @@
 import { sql } from 'drizzle-orm';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { Actor } from '@hub/contracts';
-import { migrate, withActor } from '@hub/db';
+import type { Actor } from '@playbook/contracts';
+import { migrate, withActor } from '@playbook/db';
 import { recordAudit } from '../src/index.js';
 import { createHarness, type Harness } from './fixtures.js';
 

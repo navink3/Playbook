@@ -7,14 +7,14 @@ import {
   type BuiltinToolHandler,
   type Connection,
   type ConnectorDefinition,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 import {
   TOOL_CALL_AUDIT_ACTION,
   isSimulatedToolCall,
   type HttpRequest,
   type HttpTransport,
 } from '../src/index.js';
-import { createHarness, expectHubError, fixedLookup, type Harness } from './fixtures.js';
+import { createHarness, expectPlaybookError, fixedLookup, type Harness } from './fixtures.js';
 
 const KEY = 'runtime-access-key';
 
@@ -195,7 +195,7 @@ describe('builtin tools', () => {
     const connection = await connectTestApp(['create-record', 'list-records']);
     const runtime = h.runtime(owner);
 
-    const error = await expectHubError(
+    const error = await expectPlaybookError(
       runtime.callTool(orgId, connection.id, 'create-record', {
         title: 42,
         amount: { value: 120, unit: 'parsecs' },
@@ -210,11 +210,11 @@ describe('builtin tools', () => {
         ['/colour', 'unknown-field'],
       ]),
     );
-    await expectHubError(
+    await expectPlaybookError(
       runtime.callTool(orgId, connection.id, 'create-record', {}),
       'VALIDATION_FAILED',
     );
-    const range = await expectHubError(
+    const range = await expectPlaybookError(
       runtime.callTool(orgId, connection.id, 'list-records', { limit: 0 }),
       'VALIDATION_FAILED',
     );
@@ -224,7 +224,7 @@ describe('builtin tools', () => {
     expect(h.app.records(connection.id)).toEqual([]);
     // And an http tool with invalid input sends no request.
     const web = await connect('ledger-web', ['get-invoice'], { token: 'web-token' });
-    await expectHubError(
+    await expectPlaybookError(
       runtime.callTool(orgId, web.id, 'get-invoice', { invoiceId: '' }),
       'VALIDATION_FAILED',
     );
@@ -254,7 +254,7 @@ describe('builtin tools', () => {
       { id: 'r2', amount: { value: 'lots', unit: 'parsecs' } },
     ]);
 
-    const error = await expectHubError(
+    const error = await expectPlaybookError(
       runtime.callTool(orgId, connection.id, 'list-records', {}),
       'VALIDATION_FAILED',
     );
@@ -278,7 +278,7 @@ describe('builtin tools', () => {
       facts: [{ name: 'Head office' }, { name: 'Staff', statement: 'About 40 people.' }],
     };
     const before = calls;
-    const importError = await expectHubError(
+    const importError = await expectPlaybookError(
       runtime.callToolDetailed(orgId, facts.id, 'list-facts', {}),
       'VALIDATION_FAILED',
     );
@@ -304,11 +304,11 @@ describe('builtin tools', () => {
   it('A tool not granted is refused with TOOL_NOT_PERMITTED; a test-mode call makes no write', async () => {
     const connection = await connectTestApp([]);
     const runtime = h.runtime(owner);
-    await expectHubError(
+    await expectPlaybookError(
       runtime.callTool(orgId, connection.id, 'create-record', { title: 'Not allowed' }),
       'TOOL_NOT_PERMITTED',
     );
-    await expectHubError(
+    await expectPlaybookError(
       runtime.callTool(orgId, connection.id, 'list-records', {}),
       'TOOL_NOT_PERMITTED',
     );
@@ -334,7 +334,7 @@ describe('builtin tools', () => {
     expect(simulated).toMatchObject({ toolId: 'create-record', risk: 'write' });
     expect(h.app.records(connection.id)).toEqual([]);
     // Test mode still validates the input.
-    await expectHubError(
+    await expectPlaybookError(
       runtime.callTool(orgId, connection.id, 'create-record', {}, { mode: 'test' }),
       'VALIDATION_FAILED',
     );
@@ -363,10 +363,13 @@ describe('builtin tools', () => {
     const runtime = h.runtime(owner);
     const connection: Connection = await connectTestApp(['list-records']);
     expect(await runtime.toolRisk(orgId, connection.id, 'create-record')).toBe('write');
-    await expectHubError(runtime.toolRisk(orgId, connection.id, 'drop-tables'), 'NOT_FOUND');
-    await expectHubError(runtime.callTool(orgId, connection.id, 'drop-tables', {}), 'NOT_FOUND');
+    await expectPlaybookError(runtime.toolRisk(orgId, connection.id, 'drop-tables'), 'NOT_FOUND');
+    await expectPlaybookError(
+      runtime.callTool(orgId, connection.id, 'drop-tables', {}),
+      'NOT_FOUND',
+    );
     await h.services.disconnectConnection(h.db, owner, { connectionId: connection.id });
-    await expectHubError(
+    await expectPlaybookError(
       runtime.callTool(orgId, connection.id, 'list-records', {}),
       'CONNECTION_FAILED',
     );
@@ -412,13 +415,13 @@ describe('http tools', () => {
 
     // Bad output from the app is refused like any other incoming data.
     reply = { status: 200, body: JSON.stringify({ data: { invoice: { number: 'INV/9' } } }) };
-    await expectHubError(
+    await expectPlaybookError(
       runtime.callTool(orgId, web.id, 'get-invoice', { invoiceId: 'INV/9' }),
       'VALIDATION_FAILED',
     );
     // App errors become CONNECTION_FAILED, without the app's reply.
     reply = { status: 500, body: 'stack trace with web-token' };
-    const failed = await expectHubError(
+    const failed = await expectPlaybookError(
       runtime.callTool(orgId, web.id, 'get-invoice', { invoiceId: 'INV/9' }),
       'CONNECTION_FAILED',
     );
@@ -437,7 +440,7 @@ describe('http tools', () => {
       'ledger-localhost',
     ]) {
       const connection = await connect(connectorId, ['get-invoice'], { token: 'web-token' });
-      const error = await expectHubError(
+      const error = await expectPlaybookError(
         runtime.callTool(orgId, connection.id, 'get-invoice', { invoiceId: 'INV-1' }),
         'CONNECTION_FAILED',
       );
@@ -450,13 +453,14 @@ describe('http tools', () => {
     const localTestApp: ConnectorDefinition = {
       ...WEB_DEFINITION,
       id: TEST_CONNECTOR_ID,
-      version: 2,
+      // Above any version the catalogue ships.
+      version: 99,
       baseUrl: 'https://10.0.0.1:8443',
     };
     await h.addDefinitions([localTestApp]);
     try {
       const connection = await connect(TEST_CONNECTOR_ID, ['get-invoice'], { token: 'web-token' });
-      const error = await expectHubError(
+      const error = await expectPlaybookError(
         h.runtime(owner).callTool(orgId, connection.id, 'get-invoice', { invoiceId: '1' }),
         'CONNECTION_FAILED',
       );
@@ -464,10 +468,10 @@ describe('http tools', () => {
       expect(sent).toHaveLength(0);
     } finally {
       await h.owner.query(
-        `delete from connections where connector_version = 2 and connector_id = $1`,
+        `delete from connections where connector_version = 99 and connector_id = $1`,
         [TEST_CONNECTOR_ID],
       );
-      await h.owner.query(`delete from connector_definitions where id = $1 and version = 2`, [
+      await h.owner.query(`delete from connector_definitions where id = $1 and version = 99`, [
         TEST_CONNECTOR_ID,
       ]);
     }

@@ -19,7 +19,7 @@ import {
   type StepKind,
   type StepRunStatus,
   type ValueKind,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 
 /** The permission actions the automation screens offer, by role. */
 export const AUTOMATION_ACTIONS = {
@@ -104,7 +104,7 @@ export const ROLE_PLURALS: Record<OrgRole, string> = {
 export const TRIGGER_KIND_LABELS = {
   manual: 'When someone starts it',
   schedule: 'On a schedule',
-  event: 'When something happens in The Hub',
+  event: 'When something happens in Playbook',
 } as const;
 
 export const EVENT_LABELS: Record<AutomationTriggerEvent, string> = {
@@ -210,8 +210,8 @@ export const RUN_MODE_LABELS = { live: 'Live run', test: 'Test run' } as const;
 /** How risky a step is, in words. */
 export const RISK_TEXT = {
   read: 'Reads only',
-  write: 'Writes inside The Hub',
-  consequential: 'Has effects outside The Hub',
+  write: 'Writes inside Playbook',
+  consequential: 'Has effects outside Playbook',
 } as const;
 
 /** A count with its noun, as in "1 step" and "3 steps". */

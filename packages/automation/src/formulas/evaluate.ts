@@ -10,7 +10,12 @@
  * could reach them is given to it.
  */
 import jsonata from 'jsonata';
-import { HubError, findBannedTerms, type IssueCode, type ValidationIssue } from '@hub/contracts';
+import {
+  PlaybookError,
+  findBannedTerms,
+  type IssueCode,
+  type ValidationIssue,
+} from '@playbook/contracts';
 import { analyseFormula, type FormulaContext, type FormulaProblemReason } from './analyse.js';
 import { FORMULA_LIMITS, REFUSED_FUNCTIONS, type FormulaLimits } from './limits.js';
 
@@ -61,7 +66,7 @@ class Budget {
   }
 }
 
-/** Thrown inside the sandbox; turned into a HubError on the way out. */
+/** Thrown inside the sandbox; turned into a PlaybookError on the way out. */
 class SandboxStop extends Error {
   constructor(
     readonly reason: FormulaStopReason | 'refused',
@@ -243,17 +248,17 @@ function invalidFormula(
   field: string,
   issues: { code: IssueCode; message: string }[],
   reason: FormulaProblemReason | 'refused',
-): HubError {
+): PlaybookError {
   const list: ValidationIssue[] = issues.map((i) => ({ field, code: i.code, message: i.message }));
-  return new HubError('VALIDATION_FAILED', {
+  return new PlaybookError('VALIDATION_FAILED', {
     message: list[0]?.message ?? 'This formula is not valid.',
     field,
     details: { issues: list, reason },
   });
 }
 
-function toHubError(error: unknown, limits: FormulaLimits, field: string): HubError {
-  if (error instanceof HubError) return error;
+function toPlaybookError(error: unknown, limits: FormulaLimits, field: string): PlaybookError {
+  if (error instanceof PlaybookError) return error;
   if (error instanceof SandboxStop) {
     if (error.reason === 'refused')
       return invalidFormula(
@@ -262,7 +267,7 @@ function toHubError(error: unknown, limits: FormulaLimits, field: string): HubEr
         'refused',
       );
     if (error.reason === 'failed')
-      return new HubError('VALIDATION_FAILED', {
+      return new PlaybookError('VALIDATION_FAILED', {
         message: [stopMessage('failed', limits), error.detail].filter(Boolean).join(' '),
         field,
         details: {
@@ -276,7 +281,7 @@ function toHubError(error: unknown, limits: FormulaLimits, field: string): HubEr
           reason: 'failed',
         },
       });
-    return new HubError('LIMIT_REACHED', {
+    return new PlaybookError('LIMIT_REACHED', {
       message: stopMessage(error.reason, limits),
       field,
       details: { reason: error.reason, limits: { ...limits } },
@@ -285,7 +290,7 @@ function toHubError(error: unknown, limits: FormulaLimits, field: string): HubEr
   const code = (error as { code?: unknown } | null)?.code;
   const limitReason = typeof code === 'string' ? LIMIT_CODES[code] : undefined;
   if (limitReason)
-    return new HubError('LIMIT_REACHED', {
+    return new PlaybookError('LIMIT_REACHED', {
       message: stopMessage(limitReason, limits),
       field,
       details: { reason: limitReason, limits: { ...limits } },
@@ -293,7 +298,7 @@ function toHubError(error: unknown, limits: FormulaLimits, field: string): HubEr
   if (error instanceof RangeError) {
     // The engine's own ceilings: a call stack too deep, or a text or list too long.
     const reason: FormulaStopReason = /call stack/i.test(error.message) ? 'too-deep' : 'too-large';
-    return new HubError('LIMIT_REACHED', {
+    return new PlaybookError('LIMIT_REACHED', {
       message: stopMessage(reason, limits),
       field,
       details: { reason, limits: { ...limits } },
@@ -301,7 +306,7 @@ function toHubError(error: unknown, limits: FormulaLimits, field: string): HubEr
   }
   // A formula that fails on its data: dividing text, $error("..."), a wrong kind of value.
   const message = [stopMessage('failed', limits), safeDetail(error)].filter(Boolean).join(' ');
-  return new HubError('VALIDATION_FAILED', {
+  return new PlaybookError('VALIDATION_FAILED', {
     message,
     field,
     details: { issues: [{ field, code: 'invalid', message }], reason: 'failed' },
@@ -329,7 +334,7 @@ export async function evaluateFormula(
     const result: unknown = await compiled.evaluate(data);
     return fromSandboxData(result, new Budget(limits.maxResultValues), limits);
   } catch (error) {
-    throw toHubError(error, limits, field);
+    throw toPlaybookError(error, limits, field);
   }
 }
 

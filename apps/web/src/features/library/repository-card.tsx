@@ -4,7 +4,7 @@
  */
 import Link from 'next/link';
 import { GitFork, Star, Tag } from 'lucide-react';
-import type { MatchedPart, Organisation, RepositoryDetails } from '@hub/core';
+import type { MatchedPart, Organisation, RepositoryDetails } from '@playbook/core';
 import { Badge, VisibilityBadge, formatDate } from '../../ui';
 import { forkText, listText, matchedText, ratingText } from './labels';
 

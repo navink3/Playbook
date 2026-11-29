@@ -4,7 +4,12 @@
  * choose-a-path and for-each the executor gives the decision or the items, and the runner follows
  * them.
  */
-import { HubError, validationError, type StepExecutor, type StepResult } from '@hub/contracts';
+import {
+  PlaybookError,
+  validationError,
+  type StepExecutor,
+  type StepResult,
+} from '@playbook/contracts';
 import { guarded } from './results.js';
 import { describeValue, holds, requireKind, scopeOf } from './values.js';
 
@@ -31,7 +36,7 @@ export const readDataStep: StepExecutor<'read-data'> = {
         const kept: unknown[] = [];
         // The filter is worked out once per row, with `row` the row being checked.
         for (const row of value) {
-          if (ctx.signal.aborted) throw new HubError('LIMIT_REACHED');
+          if (ctx.signal.aborted) throw new PlaybookError('LIMIT_REACHED');
           if (holds(await ctx.services.evaluate(filter, scopeOf(ctx, { row })), '/config/filter'))
             kept.push(row);
         }
@@ -181,7 +186,7 @@ export const forEachStep: StepExecutor<'for-each'> = {
           },
         ]);
       if (list.length > step.config.maxItems)
-        throw new HubError('LIMIT_REACHED', {
+        throw new PlaybookError('LIMIT_REACHED', {
           message: `There are ${list.length} items, more than the ${step.config.maxItems} this step allows. Nothing was repeated.`,
           details: { items: list.length, maxItems: step.config.maxItems },
         });

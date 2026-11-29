@@ -479,7 +479,7 @@
       }
     },
     "headers": {
-      "description": "Extra request headers. Never the sign-in header, Host, Cookie or the body's own headers: the Hub sets those.",
+      "description": "Extra request headers. Never the sign-in header, Host, Cookie or the body's own headers: Playbook sets those.",
       "type": "object",
       "maxProperties": 20,
       "propertyNames": {

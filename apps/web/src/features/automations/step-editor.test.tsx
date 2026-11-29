@@ -3,7 +3,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import axe from 'axe-core';
-import { STEP_KINDS, STEP_KIND_LABELS, findBannedTerms, type AutomationSpec } from '@hub/contracts';
+import {
+  STEP_KINDS,
+  STEP_KIND_LABELS,
+  findBannedTerms,
+  type AutomationSpec,
+} from '@playbook/contracts';
 import type { EditorChoices } from './server';
 
 vi.mock('./actions', () => ({

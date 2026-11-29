@@ -11,8 +11,8 @@ import {
   type Commit,
   type Entry,
   type EntryProvenance,
-} from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
+} from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
 import {
   createCommit,
   createObjectStore,
@@ -20,7 +20,7 @@ import {
   openRepository,
   readVersion,
   readRef,
-} from '@hub/vcs';
+} from '@playbook/vcs';
 import { recordCommitProvenance } from '../provenance/index.js';
 import { checkEntries, isCompanyPrivateEntry, registryFor } from '../repositories/index.js';
 import { assertActive, personOf } from '../repositories/load.js';

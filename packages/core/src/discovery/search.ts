@@ -9,8 +9,8 @@
  * never counted.
  */
 import { and, asc, desc, eq, inArray, ne, sql, type Column, type SQL } from 'drizzle-orm';
-import { HubError, validationError } from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
+import { PlaybookError, validationError } from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
 import { canSeeOrganization } from '../access/index.js';
 import { readOrganisation } from '../identity/organizations.js';
 import type { Organisation } from '../identity/types.js';
@@ -491,9 +491,9 @@ export const getCreator = defineService<{ orgSlug: string }, OrganisationResourc
   act: async ({ tx, input }) => {
     const o = schema.organization;
     const [found] = await tx.select({ id: o.id }).from(o).where(eq(o.slug, input.orgSlug)).limit(1);
-    if (!found || !(await canSeeOrganization(tx, found.id))) throw new HubError('NOT_FOUND');
+    if (!found || !(await canSeeOrganization(tx, found.id))) throw new PlaybookError('NOT_FOUND');
     const organisation = await readOrganisation(tx, found.id);
-    if (!organisation) throw new HubError('NOT_FOUND');
+    if (!organisation) throw new PlaybookError('NOT_FOUND');
     const rows = await tx
       .select({ repository: r, forkCount: forkCount() })
       .from(d)

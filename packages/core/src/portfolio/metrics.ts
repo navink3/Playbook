@@ -7,8 +7,8 @@
  * Every share and revocation is audited.
  */
 import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
-import { validationError, type Entry, type QuantityValue } from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
+import { validationError, type Entry, type QuantityValue } from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
 import { accessError, can } from '../access/index.js';
 import type { AccessResource } from '../access/index.js';
 import { entriesOf, loadBrain, readBrainMain } from '../brain/load.js';

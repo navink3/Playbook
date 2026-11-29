@@ -4,9 +4,9 @@
  * tests, removed after each test.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { ScriptedProvider, createAiGateway, listAiCalls } from '@hub/ai';
-import type { SourceRef } from '@hub/contracts';
-import { withActor } from '@hub/db';
+import { ScriptedProvider, createAiGateway, listAiCalls } from '@playbook/ai';
+import type { SourceRef } from '@playbook/contracts';
+import { withActor } from '@playbook/db';
 import {
   ADAPTATION_PURPOSE,
   DATA_LINKS_DRAFT_TITLE,
@@ -42,7 +42,7 @@ import {
   type Playbook,
 } from './adaptation-fixtures.js';
 import { stated } from './brain-fixtures.js';
-import { expectHubError } from './fixtures.js';
+import { expectPlaybookError } from './fixtures.js';
 import { createRepositoryHarness, type RepositoryHarness } from './repositories-fixtures.js';
 
 let h: RepositoryHarness;
@@ -487,26 +487,29 @@ describe('rules', () => {
       source: { kind: 'dataset-column', datasetId: c.datasetId, column: 'amount' },
     };
     for (const outsider of [h.org.owner, h.outside.owner]) {
-      await expectHubError(getAdaptation(h.db, outsider, { repositoryId: c.forkId }), 'NOT_FOUND');
-      await expectHubError(linkRequirement(h.db, outsider, link), 'NOT_FOUND');
-      await expectHubError(
+      await expectPlaybookError(
+        getAdaptation(h.db, outsider, { repositoryId: c.forkId }),
+        'NOT_FOUND',
+      );
+      await expectPlaybookError(linkRequirement(h.db, outsider, link), 'NOT_FOUND');
+      await expectPlaybookError(
         unlinkRequirement(h.db, outsider, { repositoryId: c.forkId, requirementId: ids.sales }),
         'NOT_FOUND',
       );
-      await expectHubError(
+      await expectPlaybookError(
         proposeCustomisations(h.db, outsider, { repositoryId: c.forkId }),
         'NOT_FOUND',
       );
     }
     // The playbook itself is not a fork: there is nothing to adapt.
-    await expectHubError(
+    await expectPlaybookError(
       getAdaptation(h.db, h.org.owner, { repositoryId: playbook.repositoryId }),
       'NOT_FOUND',
     );
-    await expectHubError(linkRequirement(h.db, c.org.viewer, link), 'FORBIDDEN');
+    await expectPlaybookError(linkRequirement(h.db, c.org.viewer, link), 'FORBIDDEN');
     // Another company's dataset is refused at the field, and nothing is written.
     const theirs = await companyWithFork(h, playbook);
-    const refused = await expectHubError(
+    const refused = await expectPlaybookError(
       linkRequirement(h.db, c.org.editor, {
         ...link,
         source: { kind: 'dataset-column', datasetId: theirs.datasetId, column: 'amount' },
@@ -516,14 +519,14 @@ describe('rules', () => {
     expect(refused.details).toEqual({
       issues: [expect.objectContaining({ field: '/source', code: 'invalid-reference' })],
     });
-    await expectHubError(
+    await expectPlaybookError(
       linkRequirement(h.db, c.org.editor, {
         ...link,
         source: { kind: 'dataset-column', datasetId: c.datasetId, column: 'margin' },
       }),
       'VALIDATION_FAILED',
     );
-    await expectHubError(
+    await expectPlaybookError(
       linkRequirement(h.db, c.org.editor, { ...link, requirementId: ids.review }),
       'NOT_FOUND',
     );
@@ -584,7 +587,7 @@ describe('rules', () => {
       requirementId: ids.stock,
       source: { kind: 'connector-tool', connectionId: c.connectionId, toolId: 'list-records' },
     };
-    await expectHubError(linkRequirement(h.db, agent, link), 'AGENT_NOT_ALLOWED');
+    await expectPlaybookError(linkRequirement(h.db, agent, link), 'AGENT_NOT_ALLOWED');
     const draft = await createDraft(h.db, agent, { repositoryId: c.forkId, title: 'Agent links' });
     const out = await linkRequirement(h.db, agent, { ...link, draftId: draft.id });
     expect(out).toMatchObject({ draftId: draft.id, change: 'added' });
@@ -615,7 +618,7 @@ describe('rules', () => {
     });
 
     await updateRepository(h.db, c.org.owner, { repositoryId: c.forkId, reviewRequired: true });
-    await expectHubError(
+    await expectPlaybookError(
       linkRequirement(h.db, c.org.editor, {
         ...link,
         requirementId: ids.sales,
@@ -624,7 +627,7 @@ describe('rules', () => {
       'REVIEW_REQUIRED',
     );
     // The draft belongs to the person the agent acts for: a colleague cannot change it.
-    await expectHubError(
+    await expectPlaybookError(
       unlinkRequirement(h.db, c.org.approver, {
         repositoryId: c.forkId,
         requirementId: ids.stock,
@@ -638,7 +641,7 @@ describe('rules', () => {
       draftId: draft.id,
     });
     expect(removed).toEqual({ removedLinkIds: [out.link.id], draftId: draft.id });
-    await expectHubError(
+    await expectPlaybookError(
       unlinkRequirement(h.db, agent, {
         repositoryId: c.forkId,
         requirementId: ids.stock,
@@ -651,12 +654,12 @@ describe('rules', () => {
   it('without an AI model nothing is proposed, and the fork is adapted by hand', async () => {
     const c = await companyWithFork(h, playbook);
     const { ids } = playbook;
-    await expectHubError(
+    await expectPlaybookError(
       proposeCustomisations(h.db, c.org.editor, { repositoryId: c.forkId }),
       'AI_NOT_CONNECTED',
     );
     setAiGateway(createAiGateway({ provider: new ScriptedProvider({ connected: false }) }));
-    await expectHubError(
+    await expectPlaybookError(
       proposeCustomisations(h.db, c.org.editor, { repositoryId: c.forkId }),
       'AI_NOT_CONNECTED',
     );
@@ -716,16 +719,16 @@ describe('rules', () => {
         })),
       }),
     );
-    await expectHubError(
+    await expectPlaybookError(
       proposeCustomisations(h.db, c.org.editor, { repositoryId: c.forkId, scope: 'all' }),
       'AI_OUTPUT_INVALID',
     );
     expect(await listDrafts(h.db, c.org.editor, { repositoryId: c.forkId })).toEqual([]);
-    await expectHubError(
+    await expectPlaybookError(
       proposeCustomisations(h.db, c.org.viewer, { repositoryId: c.forkId }),
       'FORBIDDEN',
     );
-    await expectHubError(
+    await expectPlaybookError(
       proposeCustomisations(h.db, c.org.editor, { repositoryId: c.forkId, scope: 'everything' }),
       'VALIDATION_FAILED',
     );
@@ -888,7 +891,7 @@ describe('settings', () => {
     adaptation = await getAdaptation(h.db, c.org.viewer, { repositoryId: c.forkId });
     expect(adaptation.parameters.find((p) => p.entryId === ids.debtorDays)!.set).toBe(false);
     expect((await recorded(c))?.summary.set).toBe(1);
-    await expectHubError(
+    await expectPlaybookError(
       clearParameterValue(h.db, c.org.editor, {
         repositoryId: c.forkId,
         parameterId: ids.debtorDays,
@@ -904,7 +907,7 @@ describe('settings', () => {
     const { ids } = playbook;
     const setting = { repositoryId: c.forkId, parameterId: ids.debtorDays, value: { number: 45 } };
     // Text for a number, then a number with a flag beside it: refused at the value.
-    const wrongKind = await expectHubError(
+    const wrongKind = await expectPlaybookError(
       setParameterValue(h.db, c.org.editor, { ...setting, value: { text: 'Fast' } }),
       'VALIDATION_FAILED',
     );
@@ -914,21 +917,21 @@ describe('settings', () => {
         expect.objectContaining({ field: '/value/number', code: 'required' }),
       ],
     });
-    const twoValues = await expectHubError(
+    const twoValues = await expectPlaybookError(
       setParameterValue(h.db, c.org.editor, { ...setting, value: { number: 4, flag: true } }),
       'VALIDATION_FAILED',
     );
     expect(twoValues.details).toEqual({
       issues: [expect.objectContaining({ field: '/value/flag', code: 'unknown-field' })],
     });
-    await expectHubError(
+    await expectPlaybookError(
       setParameterValue(h.db, c.org.editor, { ...setting, parameterId: ids.review }),
       'NOT_FOUND',
     );
-    await expectHubError(setParameterValue(h.db, c.org.viewer, setting), 'FORBIDDEN');
+    await expectPlaybookError(setParameterValue(h.db, c.org.viewer, setting), 'FORBIDDEN');
     for (const outsider of [h.org.owner, h.outside.owner]) {
-      await expectHubError(setParameterValue(h.db, outsider, setting), 'NOT_FOUND');
-      await expectHubError(
+      await expectPlaybookError(setParameterValue(h.db, outsider, setting), 'NOT_FOUND');
+      await expectPlaybookError(
         clearParameterValue(h.db, outsider, { repositoryId: c.forkId, parameterId: ids.tone }),
         'NOT_FOUND',
       );
@@ -938,7 +941,7 @@ describe('settings', () => {
 
     // An agent writes only in a draft it owns, and its value is an assumption.
     const agent = await h.agentFor(c.org.editor);
-    await expectHubError(setParameterValue(h.db, agent, setting), 'AGENT_NOT_ALLOWED');
+    await expectPlaybookError(setParameterValue(h.db, agent, setting), 'AGENT_NOT_ALLOWED');
     const draft = await createDraft(h.db, agent, { repositoryId: c.forkId, title: 'Settings' });
     const proposed = await setParameterValue(h.db, agent, { ...setting, draftId: draft.id });
     expect(proposed).toMatchObject({ change: 'added', draftId: draft.id });
@@ -958,7 +961,7 @@ describe('settings', () => {
 
     // A fork that requires review is changed only in drafts.
     await updateRepository(h.db, c.org.owner, { repositoryId: c.forkId, reviewRequired: true });
-    await expectHubError(setParameterValue(h.db, c.org.editor, setting), 'REVIEW_REQUIRED');
+    await expectPlaybookError(setParameterValue(h.db, c.org.editor, setting), 'REVIEW_REQUIRED');
   });
 
   it('declining one AI-proposed customisation takes it out of the change request; only the person who asked may', async () => {
@@ -991,20 +994,20 @@ describe('settings', () => {
     const decline = { repositoryId: c.forkId, number };
 
     // Another person, a viewer, and another organisation may not decline it.
-    await expectHubError(
+    await expectPlaybookError(
       declineCustomisation(h.db, c.org.approver, { ...decline, entryId: ids.escalate }),
       'FORBIDDEN',
     );
-    await expectHubError(
+    await expectPlaybookError(
       declineCustomisation(h.db, c.org.viewer, { ...decline, entryId: ids.escalate }),
       'FORBIDDEN',
     );
-    await expectHubError(
+    await expectPlaybookError(
       declineCustomisation(h.db, h.outside.owner, { ...decline, entryId: ids.escalate }),
       'NOT_FOUND',
     );
     // Something the proposal does not change is not a customisation.
-    await expectHubError(
+    await expectPlaybookError(
       declineCustomisation(h.db, c.org.editor, { ...decline, entryId: ids.review }),
       'NOT_FOUND',
     );
@@ -1022,7 +1025,7 @@ describe('settings', () => {
     });
     let changes = await getChangeRequestChanges(h.db, c.org.editor, decline);
     expect(changes.comparison.changes.map((x) => x.entryId)).toEqual([setting.entryId]);
-    await expectHubError(
+    await expectPlaybookError(
       declineCustomisation(h.db, c.org.editor, { ...decline, entryId: ids.escalate }),
       'NOT_FOUND',
     );

@@ -16,7 +16,7 @@ import {
   type Actor,
   type QuantityValue,
   type UnitsRegistry,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 import {
   appDatabase,
   getAdaptation,
@@ -25,7 +25,7 @@ import {
   type Adaptation,
   type AdaptationRequirement,
   type EntryView as EntryRecord,
-} from '@hub/core';
+} from '@playbook/core';
 import {
   AiBadge,
   Badge,

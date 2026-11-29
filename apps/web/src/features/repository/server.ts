@@ -1,12 +1,12 @@
 /**
  * What the repository screens need on the server: who is asking, the repository they are looking
  * at, the entry types they can write (as stored), and people's names. Everything goes through
- * @hub/core.
+ * @playbook/core.
  */
 import { cache } from 'react';
 import { notFound } from 'next/navigation';
 import {
-  HubError,
+  PlaybookError,
   type Actor,
   type EntryTypeDefinition,
   type IndustryList,
@@ -14,7 +14,7 @@ import {
   type RepositoryKind,
   type UnitsRegistry,
   type Visibility,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 import {
   appDatabase,
   getEntryType,
@@ -24,7 +24,7 @@ import {
   listMembers,
   listUnits,
   type RepositoryDetails,
-} from '@hub/core';
+} from '@playbook/core';
 import { requireOrganisation, type OrganisationContext } from '../identity/server';
 
 /** Runs a service read; NOT_FOUND (and a malformed id) becomes the not-found screen. */
@@ -32,7 +32,7 @@ export async function orNotFound<T>(read: Promise<T>): Promise<T> {
   try {
     return await read;
   } catch (error) {
-    if (error instanceof HubError && error.code === 'NOT_FOUND') notFound();
+    if (error instanceof PlaybookError && error.code === 'NOT_FOUND') notFound();
     throw error;
   }
 }
@@ -76,7 +76,10 @@ export const peopleNames = cache(async (actor: Actor): Promise<Record<string, st
     const members = await listMembers(appDatabase(), actor, { organizationId: actor.orgId });
     return Object.fromEntries(members.map((m) => [m.userId, m.name]));
   } catch (error) {
-    if (error instanceof HubError && (error.code === 'NOT_FOUND' || error.code === 'FORBIDDEN'))
+    if (
+      error instanceof PlaybookError &&
+      (error.code === 'NOT_FOUND' || error.code === 'FORBIDDEN')
+    )
       return {};
     throw error;
   }
@@ -84,7 +87,7 @@ export const peopleNames = cache(async (actor: Actor): Promise<Record<string, st
 
 /** A display name for an actor: a colleague's name, or a plain description. */
 export function nameOf(names: Record<string, string>, actor: Actor, outsider: boolean): string {
-  if (actor.kind === 'system') return 'The Hub';
+  if (actor.kind === 'system') return 'Playbook';
   const name = names[actor.id];
   if (name) return name;
   if (actor.kind === 'agent') return 'An AI agent';
@@ -158,7 +161,7 @@ export const storedEntryType = cache(
       });
     } catch (error) {
       if (
-        error instanceof HubError &&
+        error instanceof PlaybookError &&
         (error.code === 'NOT_FOUND' || error.code === 'VALIDATION_FAILED')
       )
         return undefined;

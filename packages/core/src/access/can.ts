@@ -7,7 +7,7 @@
 import {
   AGENT_FORBIDDEN,
   COMPOSITE_ACTIONS,
-  HubError,
+  PlaybookError,
   decisionFor,
   scopeFor,
   type Action,
@@ -15,8 +15,8 @@ import {
   type Decision,
   type ErrorCode,
   type TokenScope,
-} from '@hub/contracts';
-import type { Transaction } from '@hub/db';
+} from '@playbook/contracts';
+import type { Transaction } from '@playbook/db';
 import { principalFor, type ActingPrincipal, type ResolvedPrincipal } from './principal.js';
 
 /**
@@ -182,9 +182,9 @@ export async function can(
   return allow(`The ${p.actingAs} column allows ${action}.`, p);
 }
 
-/** The HubError a refused decision is reported as. The reason is kept as the cause, never shown. */
-export function accessError(decision: AccessDecision): HubError {
-  return new HubError(decision.code ?? 'FORBIDDEN', { cause: { reason: decision.reason } });
+/** The PlaybookError a refused decision is reported as. The reason is kept as the cause, never shown. */
+export function accessError(decision: AccessDecision): PlaybookError {
+  return new PlaybookError(decision.code ?? 'FORBIDDEN', { cause: { reason: decision.reason } });
 }
 
 /**

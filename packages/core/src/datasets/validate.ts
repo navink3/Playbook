@@ -7,8 +7,8 @@ import {
   type IssueCode,
   type QuantityValue,
   type ValidationIssue,
-} from '@hub/contracts';
-import { canConvert, convertQuantity, findUnit, type HasUnits } from '@hub/ontology';
+} from '@playbook/contracts';
+import { canConvert, convertQuantity, findUnit, type HasUnits } from '@playbook/ontology';
 import { MAX_DATASET_ISSUES, MAX_TEXT_CELL_LENGTH } from '../files/limits.js';
 import { cellBoolean, cellDate, cellNumber, cellQuantity, cellText, resolveUnit } from './cells.js';
 import type { DatasetColumn } from './columns.js';

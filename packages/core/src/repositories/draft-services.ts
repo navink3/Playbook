@@ -9,7 +9,7 @@ import {
   AI_INVOLVEMENT,
   BASES,
   DEFAULT_BASIS,
-  HubError,
+  PlaybookError,
   PATTERNS,
   validationError,
   type Actor,
@@ -24,9 +24,9 @@ import {
   type SourceRef,
   type TreeObject,
   type ValidationIssue,
-} from '@hub/contracts';
-import { schema, type Transaction } from '@hub/db';
-import type { TypeRegistry } from '@hub/ontology';
+} from '@playbook/contracts';
+import { schema, type Transaction } from '@playbook/db';
+import type { TypeRegistry } from '@playbook/ontology';
 import { registryFor } from './registry.js';
 import {
   changedEntryIds,
@@ -52,7 +52,7 @@ import {
   removeDraftChange,
   sameAttestation,
   saveDraft,
-} from '@hub/vcs';
+} from '@playbook/vcs';
 import { authorize, principalFor } from '../access/index.js';
 import { returnAutomationsToDraft } from '../automations/invalidate.js';
 import { recordCommitProvenance } from '../provenance/index.js';
@@ -425,7 +425,11 @@ export const putDraftEntry = defineService<PutDraftEntryInput, DraftResource, Pu
         provenanceOf: () => provenance,
       });
     } catch (error) {
-      if (brainIssues.length > 0 && error instanceof HubError && error.code === 'VALIDATION_FAILED')
+      if (
+        brainIssues.length > 0 &&
+        error instanceof PlaybookError &&
+        error.code === 'VALIDATION_FAILED'
+      )
         throw validationError([...(error.details?.issues ?? []), ...brainIssues]);
       throw error;
     }
@@ -500,7 +504,7 @@ export const removeDraftEntry = defineService<
       resource.ref.name,
       resource.ref.commitId,
     );
-    if (!draft.state.has(input.entryId)) throw new HubError('NOT_FOUND');
+    if (!draft.state.has(input.entryId)) throw new PlaybookError('NOT_FOUND');
     if (draft.head.entries[input.entryId]) {
       const scope = await openRepository(tx, resource.row.id);
       await putDraftChange(tx, scope, {
@@ -547,7 +551,7 @@ async function markPrivateClass(
   for (const entry of entries)
     if (isCompanyPrivateEntry(registry, entry)) {
       if (row.visibility !== 'private')
-        throw new HubError('VISIBILITY_NOT_ALLOWED', {
+        throw new PlaybookError('VISIBILITY_NOT_ALLOWED', {
           message: 'Company information can only be saved in a private repository.',
         });
       await tx
@@ -798,7 +802,7 @@ async function refuseWhenReviewed(
     resource?.row.reviewRequired &&
     (await principalFor(tx, actor, resource.orgId))?.inOwnOrganisation
   )
-    throw new HubError('REVIEW_REQUIRED');
+    throw new PlaybookError('REVIEW_REQUIRED');
   return resource;
 }
 
@@ -892,7 +896,7 @@ export const publishDraft = defineService<PublishDraftInput, RepositoryResource,
       ]);
     const main = await readRef(tx, row.id, 'main');
     if (input.expectedMainVersionId && input.expectedMainVersionId !== main.commitId)
-      throw new HubError('CONFLICT_STALE');
+      throw new PlaybookError('CONFLICT_STALE');
     if (main.commitId === draftRef.commitId)
       throw validationError([
         {

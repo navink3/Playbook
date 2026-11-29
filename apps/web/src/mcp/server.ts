@@ -4,8 +4,8 @@
  * names a repository or the Company Brain, core/exchange checks the publisher's switch "allow
  * export and outside AI tools" (checkOutsideToolAccess); a refusal is the tool's answer.
  */
-import { HubError, type HubErrorShape } from '@hub/contracts';
-import { checkOutsideToolAccess, type TokenCaller } from '@hub/core';
+import { PlaybookError, type PlaybookErrorShape } from '@playbook/contracts';
+import { checkOutsideToolAccess, type TokenCaller } from '@playbook/core';
 import {
   McpServer,
   type CallToolResult,
@@ -21,7 +21,7 @@ export interface McpSession {
   caller: TokenCaller;
   /** The bearer token, sent with each tool's API request. */
   secret: string;
-  /** The Hub's own address, for the API requests. */
+  /** Playbook's own address, for the API requests. */
   origin: string;
   /** The caller's network address, passed on for the request limits. */
   forwardedFor: string | null;
@@ -31,7 +31,7 @@ export const SERVER_NAME = 'the-hub';
 export const SERVER_VERSION = '1.0.0';
 
 export const SERVER_INSTRUCTIONS = [
-  'The Hub holds typed, versioned business playbooks and each company’s Company Brain.',
+  'Playbook holds typed, versioned business playbooks and each company’s Company Brain.',
   'You act with the permissions of the person whose access token you hold, in their organisation only.',
   'To change a repository: create_draft, then put_draft_entry for each entry (checked against its entry type: use get_entry_type first), then save_version, then propose_change.',
   'Nothing reaches the main version until a person reviews and accepts the change request. You cannot publish, accept, review, release or approve.',
@@ -58,7 +58,7 @@ function argumentsSchema(
   };
 }
 
-function errorResult(error: HubErrorShape): CallToolResult {
+function errorResult(error: PlaybookErrorShape): CallToolResult {
   return { content: [{ type: 'text', text: JSON.stringify(error) }], isError: true };
 }
 
@@ -84,7 +84,7 @@ async function checkSwitch(
       // The organisation's own Company Brain is started on first use, with the switch on: there
       // is nothing to refuse yet, and the read itself starts it or answers NOT_FOUND.
       const notStarted =
-        error instanceof HubError && error.code === 'NOT_FOUND' && args.orgId === actor.orgId;
+        error instanceof PlaybookError && error.code === 'NOT_FOUND' && args.orgId === actor.orgId;
       if (!notStarted) throw error;
     }
   }
@@ -99,7 +99,7 @@ export async function callTool(
   try {
     await checkSwitch(session, tool, args);
   } catch (error) {
-    if (error instanceof HubError) return errorResult(error.toJSON());
+    if (error instanceof PlaybookError) return errorResult(error.toJSON());
     throw error;
   }
   const { method, path, body } = toolRequest(tool, args);
@@ -118,7 +118,7 @@ export async function callTool(
   const text = await response.text();
   if (!response.ok) {
     try {
-      return errorResult(JSON.parse(text) as HubErrorShape);
+      return errorResult(JSON.parse(text) as PlaybookErrorShape);
     } catch {
       return errorResult({ code: 'INTERNAL', message: 'Something went wrong on our side.' });
     }
@@ -134,7 +134,7 @@ export async function callTool(
 }
 
 /** A server holding the tools this caller's token may use. */
-export function createHubMcpServer(session: McpSession): McpServer {
+export function createPlaybookMcpServer(session: McpSession): McpServer {
   const server = new McpServer(
     { name: SERVER_NAME, version: SERVER_VERSION },
     { instructions: SERVER_INSTRUCTIONS },

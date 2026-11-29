@@ -5,7 +5,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
-import { schema, withActor } from '@hub/db';
+import { schema, withActor } from '@playbook/db';
 import { removeGroupMember, shareMetric } from '../src/index.js';
 import { metric, writeBrain } from './brain-fixtures.js';
 import { createPortfolioHarness, type PortfolioHarness } from './portfolio-fixtures.js';

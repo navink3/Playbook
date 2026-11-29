@@ -1,5 +1,5 @@
 /** Screen words for the five permission roles and what each may do. Safe for client components. */
-import { ORG_ROLES, type OrgRole } from '@hub/contracts';
+import { ORG_ROLES, type OrgRole } from '@playbook/contracts';
 
 export const ROLE_LABELS: Record<OrgRole, string> = {
   owner: 'Owner',

@@ -3,10 +3,10 @@
  * restart. Real PostgreSQL as hub_app.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { loadBaseTypes, loadUnits } from '@hub/contracts/data';
-import { registerType } from '@hub/ontology';
+import { loadBaseTypes, loadUnits } from '@playbook/contracts/data';
+import { registerType } from '@playbook/ontology';
 import { getEntryType, listEntryTypes, listUnits } from '../src/index.js';
-import { expectHubError } from './fixtures.js';
+import { expectPlaybookError } from './fixtures.js';
 import { createRepositoryHarness, type RepositoryHarness } from './repositories-fixtures.js';
 
 let h: RepositoryHarness;
@@ -49,7 +49,7 @@ describe('entry types and units as stored', () => {
       all.filter((t) => t.allowedIn.includes('brain')).map((t) => t.id),
     );
 
-    await expectHubError(
+    await expectPlaybookError(
       listEntryTypes(h.db, h.org.viewer, { repositoryKind: 'nonsense' }),
       'VALIDATION_FAILED',
     );
@@ -58,7 +58,7 @@ describe('entry types and units as stored', () => {
   it('offers a type an operator publishes at once, and drops it when its latest version is deprecated', async () => {
     const before = await listEntryTypes(h.db, h.org.editor, { repositoryKind: 'knowledge' });
     expect(before.some((t) => t.id === 'acme.service-tier')).toBe(false);
-    await expectHubError(
+    await expectPlaybookError(
       getEntryType(h.db, h.org.editor, { typeId: 'acme.service-tier' }),
       'NOT_FOUND',
     );
@@ -87,7 +87,7 @@ describe('entry types and units as stored', () => {
     expect(
       await getEntryType(h.db, h.org.editor, { typeId: 'acme.service-tier', version: 1 }),
     ).toMatchObject({ version: 1 });
-    await expectHubError(
+    await expectPlaybookError(
       getEntryType(h.db, h.org.editor, { typeId: 'acme.service-tier', version: 3 }),
       'NOT_FOUND',
     );
@@ -101,16 +101,19 @@ describe('entry types and units as stored', () => {
         version: principle.version,
       }),
     ).toEqual(principle);
-    await expectHubError(getEntryType(h.db, h.org.viewer, { typeId: 'hub.nothing' }), 'NOT_FOUND');
-    await expectHubError(
+    await expectPlaybookError(
+      getEntryType(h.db, h.org.viewer, { typeId: 'hub.nothing' }),
+      'NOT_FOUND',
+    );
+    await expectPlaybookError(
       getEntryType(h.db, h.org.viewer, { typeId: 'Not a type' }),
       'VALIDATION_FAILED',
     );
-    await expectHubError(
+    await expectPlaybookError(
       getEntryType(h.db, h.org.viewer, { typeId: 'hub.principle', version: 0 }),
       'VALIDATION_FAILED',
     );
-    await expectHubError(getEntryType(h.db, h.org.viewer, {}), 'VALIDATION_FAILED');
+    await expectPlaybookError(getEntryType(h.db, h.org.viewer, {}), 'VALIDATION_FAILED');
   });
 
   it('lists the units as stored, by dimension, for any signed-in actor', async () => {
@@ -129,6 +132,9 @@ describe('entry types and units as stored', () => {
     const agent = await h.agentFor(h.org.editor);
     expect((await listUnits(h.db, agent)).units.length).toBe(units.units.length);
     expect((await listEntryTypes(h.db, agent)).length).toBeGreaterThan(0);
-    await expectHubError(listUnits(h.db, h.org.viewer, { colour: 'red' }), 'VALIDATION_FAILED');
+    await expectPlaybookError(
+      listUnits(h.db, h.org.viewer, { colour: 'red' }),
+      'VALIDATION_FAILED',
+    );
   });
 });

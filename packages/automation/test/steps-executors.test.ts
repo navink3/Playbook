@@ -4,13 +4,13 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
-  HubError,
+  PlaybookError,
   STEP_KINDS,
   findBannedTerms,
   validationError,
   type StepResult,
-} from '@hub/contracts';
-import { AI_GENERATED_KEY as CORE_AI_GENERATED_KEY } from '@hub/core';
+} from '@playbook/contracts';
+import { AI_GENERATED_KEY as CORE_AI_GENERATED_KEY } from '@playbook/core';
 import {
   AI_GENERATED_KEY,
   BUILT_IN_STEP_EXECUTORS,
@@ -608,9 +608,9 @@ describe('built-in step executors', () => {
   });
 
   it('failures say whether trying again could help', () => {
-    expect(failedStepResult(new HubError('AI_NOT_CONNECTED')).retryable).toBe(false);
-    expect(failedStepResult(new HubError('CONNECTION_FAILED')).retryable).toBe(true);
-    expect(failedStepResult(new HubError('TOOL_NOT_PERMITTED')).retryable).toBe(false);
+    expect(failedStepResult(new PlaybookError('AI_NOT_CONNECTED')).retryable).toBe(false);
+    expect(failedStepResult(new PlaybookError('CONNECTION_FAILED')).retryable).toBe(true);
+    expect(failedStepResult(new PlaybookError('TOOL_NOT_PERMITTED')).retryable).toBe(false);
     const unexpected = failedStepResult(new Error('boom'));
     expect(unexpected).toEqual({
       status: 'failed',
@@ -645,7 +645,7 @@ describe('built-in step executors', () => {
   it('a saved report stays saved when telling people about it fails, and says so', async () => {
     const s = recordingServices({
       notify: async () => {
-        throw new HubError('VALIDATION_FAILED', { message: 'Nobody holds these roles.' });
+        throw new PlaybookError('VALIDATION_FAILED', { message: 'Nobody holds these roles.' });
       },
     });
     const r = (await runStep(

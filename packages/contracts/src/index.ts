@@ -1,7 +1,7 @@
 /**
- * @hub/contracts: the shared contracts every package builds on. The ontology metamodel, base
+ * @playbook/contracts: the shared contracts every package builds on. The ontology metamodel, base
  * types (ontology/*.json), versioning, provenance, automation, connectors, permissions, the API
- * (api/*), vocabulary, errors and screens. The database schema is in @hub/db.
+ * (api/*), vocabulary, errors and screens. The database schema is in @playbook/db.
  */
 export * from './ontology.js';
 export * from './versioning.js';

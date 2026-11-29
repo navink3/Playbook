@@ -31,7 +31,7 @@ import {
   isScreenEnabled,
   matchScreen,
 } from './navigation';
-import { SCREENS, type NavSection } from '@hub/contracts';
+import { SCREENS, type NavSection } from '@playbook/contracts';
 import { HiddenNavSectionsContext } from './hidden-sections';
 import { ENABLED_AREAS } from './enabled-areas';
 import { OrganisationSwitcher, type OrganisationOption } from './organisation-switcher';
@@ -91,7 +91,7 @@ function Brand() {
       >
         H
       </span>
-      <span className="text-base font-semibold tracking-tight">The Hub</span>
+      <span className="text-base font-semibold tracking-tight">Playbook</span>
     </Link>
   );
 }

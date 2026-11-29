@@ -4,10 +4,10 @@
  * organisation. Everything under test runs through the services as hub_app.
  */
 import { randomUUID } from 'node:crypto';
-import type { Actor, OrgRole } from '@hub/contracts';
+import type { Actor, OrgRole } from '@playbook/contracts';
 import { inArray } from 'drizzle-orm';
-import { createDatabase, schema, withActor } from '@hub/db';
-import { seedPlatformData } from '@hub/ontology';
+import { createDatabase, schema, withActor } from '@playbook/db';
+import { seedPlatformData } from '@playbook/ontology';
 import {
   createDraft,
   createRepository,
@@ -37,7 +37,7 @@ export interface RepositoryHarness extends Harness {
   org: Organisation;
   /** Another organisation, reading from outside. */
   outside: Organisation;
-  /** A Hub operator organisation. */
+  /** A Playbook operator organisation. */
   operator: Organisation;
   /** An agent account acting for a person in its organisation. */
   agentFor(person: Person, ceiling?: OrgRole): Promise<Actor & { kind: 'agent' }>;

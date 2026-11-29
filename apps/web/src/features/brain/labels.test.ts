@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findBannedTerms, type HubErrorShape } from '@hub/contracts';
+import { findBannedTerms, type PlaybookErrorShape } from '@playbook/contracts';
 import {
   BRAIN_BASIS_OPTIONS,
   COLUMN_KIND_LABELS,
@@ -34,7 +34,7 @@ describe('Company Brain screen rules', () => {
   });
 
   it('puts each problem of a fact beside the field or control it belongs to', () => {
-    const error: HubErrorShape = {
+    const error: PlaybookErrorShape = {
       code: 'VALIDATION_FAILED',
       message: 'Some information is missing or not valid.',
       details: {

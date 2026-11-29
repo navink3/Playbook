@@ -8,8 +8,12 @@
  * Runs on a test database of its own: npx vitest run --config scripts/readiness.vitest.config.ts
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { TEST_CONNECTOR_ID, type ConnectorDefinition, type ToolOperation } from '@hub/contracts';
-import { loadConnectorCatalogue } from '@hub/contracts/data';
+import {
+  TEST_CONNECTOR_ID,
+  type ConnectorDefinition,
+  type ToolOperation,
+} from '@playbook/contracts';
+import { loadConnectorCatalogue } from '@playbook/contracts/data';
 import {
   buildHttpRequest,
   createConnectorEnvironment,
@@ -17,11 +21,11 @@ import {
   exchangeAuthorisationCode,
   seedCatalogue,
   type ConnectorEnvironment,
-} from '@hub/connectors';
-import { HubError } from '@hub/contracts';
-import { publishConnectorDefinition } from '@hub/core';
-import { createDatabase } from '@hub/db';
-import type { Actor } from '@hub/contracts';
+} from '@playbook/connectors';
+import { PlaybookError } from '@playbook/contracts';
+import { publishConnectorDefinition } from '@playbook/core';
+import { createDatabase } from '@playbook/db';
+import type { Actor } from '@playbook/contracts';
 import { createHarness, type Harness } from '../../packages/core/test/fixtures.js';
 
 let h: Harness;
@@ -29,13 +33,13 @@ let operator: Actor;
 const CANARY = 'canary-value-of-a-server-secret';
 const keyring = createKeyring(Buffer.alloc(32, 7).toString('base64'));
 
-async function refusal(promise: Promise<unknown>): Promise<HubError> {
+async function refusal(promise: Promise<unknown>): Promise<PlaybookError> {
   const error = await promise.then(
     () => undefined,
     (e: unknown) => e,
   );
-  expect(error).toBeInstanceOf(HubError);
-  return error as HubError;
+  expect(error).toBeInstanceOf(PlaybookError);
+  return error as PlaybookError;
 }
 
 beforeAll(async () => {

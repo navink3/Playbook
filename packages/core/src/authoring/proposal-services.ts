@@ -7,14 +7,14 @@
 import { randomUUID } from 'node:crypto';
 import { and, desc, eq, inArray, isNull, ne } from 'drizzle-orm';
 import {
-  HubError,
+  PlaybookError,
   validationError,
   type Actor,
   type SourceRef,
   type ValidationIssue,
-} from '@hub/contracts';
-import { schema, type Database, type Transaction } from '@hub/db';
-import { validateEntry } from '@hub/ontology';
+} from '@playbook/contracts';
+import { schema, type Database, type Transaction } from '@playbook/db';
+import { validateEntry } from '@playbook/ontology';
 import { defineService, type ServiceOptions } from '../service/index.js';
 import {
   createDraft,
@@ -82,7 +82,7 @@ async function loadProposal(
 
 function assertCurrent(proposal: ProposalRow): void {
   if (proposal.status === 'superseded')
-    throw new HubError('CONFLICT_STALE', {
+    throw new PlaybookError('CONFLICT_STALE', {
       message:
         'These proposals were replaced when the material was organised again. Open the latest ones.',
     });
@@ -171,7 +171,7 @@ export const decideProposalItem = defineService<
     assertCurrent(resource.proposal);
     const items = resource.proposal.items;
     const index = items.findIndex((i) => i.id === input.itemId);
-    if (index < 0) throw new HubError('NOT_FOUND');
+    if (index < 0) throw new PlaybookError('NOT_FOUND');
     const item = items[index]!;
     let next: ProposalItem;
     if (input.decision === 'rejected') next = { ...item, decision: 'rejected' };
@@ -482,8 +482,8 @@ export async function createDraftFromProposal(
         scopes,
       );
     } catch (error) {
-      if (!(error instanceof HubError)) throw error;
-      throw new HubError(error.code, {
+      if (!(error instanceof PlaybookError)) throw error;
+      throw new PlaybookError(error.code, {
         message: error.message,
         ...(error.field !== undefined ? { field: error.field } : {}),
         details: { ...(error.details ?? {}), itemId: item.id, draftId },

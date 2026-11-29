@@ -10,7 +10,7 @@ import type {
   StepKind,
   StepRunRecord,
   StepRunStatus,
-} from '@hub/contracts';
+} from '@playbook/contracts';
 import { allSteps } from '../runs/rows.js';
 import {
   MAX_FAILURE_KINDS,

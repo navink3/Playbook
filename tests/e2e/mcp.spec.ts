@@ -1,7 +1,7 @@
 /**
- * Browser test: a person finds "Connect Claude Code" on Settings, AI tools and access, with the
+ * Browser test: a person finds "Connect an AI tool" on Settings, AI tools and access, with the
  * exact command for this app's own address, creates a token there, and the MCP server at /mcp
- * answers a Claude Code style session with it (initialize, tools/list, a tool call).
+ * answers an MCP tool's session with it (initialize, tools/list, a tool call).
  */
 import { randomBytes } from 'node:crypto';
 import { createRequire } from 'node:module';
@@ -48,7 +48,7 @@ async function signUpWithOrganisation(page: Page) {
 
 let rpcId = 0;
 
-/** One JSON-RPC message to /mcp, as Claude Code sends it over streamable HTTP. */
+/** One JSON-RPC message to /mcp, as an MCP tool sends it over streamable HTTP. */
 async function mcp(
   request: APIRequestContext,
   secret: string,
@@ -76,37 +76,39 @@ async function mcp(
   return { status: response.status(), body: JSON.parse(data || '{}') as Record<string, unknown> };
 }
 
-test('Connect Claude Code: the command for this address, a token, and a working MCP session', async ({
+test('Connect an AI tool: the address and command, a token, and a working MCP session', async ({
   page,
   baseURL,
 }) => {
   await signUpWithOrganisation(page);
   await page.goto('/settings/access');
-  await expect(page.getByRole('heading', { name: 'Connect Claude Code' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Connect an AI tool' })).toBeVisible();
   const address = `${baseURL}/mcp`;
   await expect(
     page.getByText(
-      `claude mcp add --transport http hub ${address} --header "Authorization: Bearer YOUR_TOKEN"`,
+      `claude mcp add --transport http playbook ${address} --header "Authorization: Bearer YOUR_TOKEN"`,
     ),
   ).toBeVisible();
 
   // A token that may read and write, made on the same screen.
-  await page.getByRole('textbox', { name: /^Name/ }).first().fill('Claude Code on my laptop');
+  await page.getByRole('textbox', { name: /^Name/ }).first().fill('Coding assistant on my laptop');
   await page.getByRole('radio', { name: 'You', exact: true }).check();
   for (const scope of ['Read', 'Write'])
     await page.getByRole('checkbox', { name: new RegExp(`^${scope}`) }).check();
   await page.getByRole('button', { name: 'Create token' }).click();
   await expect(page.getByText('Copy your new token now. You will not see it again.')).toBeVisible();
-  const secret = await page.getByRole('textbox', { name: 'Claude Code on my laptop' }).inputValue();
+  const secret = await page
+    .getByRole('textbox', { name: 'Coding assistant on my laptop' })
+    .inputValue();
   expect(secret).toMatch(/^hub_/);
   expect(await axeViolations(page)).toEqual([]);
 
-  // The MCP server answers as Claude Code connects: introduce, list the tools, call one.
+  // The MCP server answers as an MCP tool connects: introduce, list the tools, call one.
   const request = page.request;
   const init = await mcp(request, secret, 'initialize', {
     protocolVersion: '2025-06-18',
     capabilities: {},
-    clientInfo: { name: 'claude-code', version: '2.0.0' },
+    clientInfo: { name: 'mcp-client', version: '1.0.0' },
   });
   expect(init.status).toBe(200);
   expect(init.body.result).toMatchObject({ serverInfo: { name: 'the-hub' } });
@@ -131,7 +133,7 @@ test('Connect Claude Code: the command for this address, a token, and a working 
   expect(refused.status()).toBe(401);
 });
 
-// A program such as Claude Code sends no session cookie. The screens' sign-in redirect
+// A program such as an AI tool sends no session cookie. The screens' sign-in redirect
 // (apps/web/src/proxy.ts) leaves /mcp out, as it leaves out /api.
 test('a program with no session reaches /mcp with its token alone', async ({
   playwright,

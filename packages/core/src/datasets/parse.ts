@@ -4,7 +4,7 @@
  */
 import { parse as parseCsv } from 'csv-parse/sync';
 import { readSheet } from 'read-excel-file/universal';
-import { HubError, validationError } from '@hub/contracts';
+import { PlaybookError, validationError } from '@playbook/contracts';
 import { decodeText } from '../files/detect.js';
 import { MAX_DATASET_COLUMNS, MAX_DATASET_ROWS, type SpreadsheetFormat } from '../files/limits.js';
 
@@ -28,7 +28,7 @@ function isEmpty(cell: Cell | undefined): boolean {
   return cell === null || cell === undefined || (typeof cell === 'string' && cell.trim() === '');
 }
 
-function unreadable(kind: string, detail?: string): HubError {
+function unreadable(kind: string, detail?: string): PlaybookError {
   return validationError([
     {
       field: '/bytes',
@@ -71,8 +71,8 @@ async function readXlsx(bytes: Uint8Array): Promise<Cell[][]> {
   }
 }
 
-function tooMany(what: string, limit: number): HubError {
-  return new HubError('FILE_TOO_LARGE', {
+function tooMany(what: string, limit: number): PlaybookError {
+  return new PlaybookError('FILE_TOO_LARGE', {
     message: `This file is too large. A dataset can have up to ${limit.toLocaleString('en-GB')} ${what}.`,
     details: what === 'rows' ? { maxRows: limit } : { maxColumns: limit },
   });

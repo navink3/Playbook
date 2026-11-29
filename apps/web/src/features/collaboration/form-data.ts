@@ -2,7 +2,7 @@
  * Reading the collaboration forms: the decision for each incoming change and the choice for each
  * overlapping change, as the services take them. Pure, so it is tested without a server.
  */
-import type { Resolution, UpdateDecision } from '@hub/contracts';
+import type { Resolution, UpdateDecision } from '@playbook/contracts';
 import { FORM_NAMES, editedText } from './labels';
 
 function prefixed(form: FormData, prefix: string): [string, string][] {

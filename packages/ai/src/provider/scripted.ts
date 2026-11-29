@@ -2,7 +2,7 @@
  * The scripted provider, for tests: answers come from a queue per purpose, and every request is
  * recorded exactly as a real provider would receive it.
  */
-import { HubError } from '@hub/contracts';
+import { PlaybookError } from '@playbook/contracts';
 import type { TokenUsage } from '../models.js';
 import type { AiProvider, ProviderRequest, ProviderResult } from './types.js';
 
@@ -56,11 +56,11 @@ export class ScriptedProvider implements AiProvider {
   }
 
   async generateStructured(request: ProviderRequest): Promise<ProviderResult> {
-    if (!this.connected) throw new HubError('AI_NOT_CONNECTED');
+    if (!this.connected) throw new PlaybookError('AI_NOT_CONNECTED');
     this.requests.push(structuredClone(request));
     const response = this.#queues.get(request.purpose)?.shift();
     if (!response)
-      throw new HubError('INTERNAL', {
+      throw new PlaybookError('INTERNAL', {
         message: `No scripted answer is queued for "${request.purpose}".`,
       });
     if (response.error) throw response.error;

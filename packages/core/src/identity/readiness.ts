@@ -3,7 +3,7 @@
  * hosting service asks.
  */
 import { sql } from 'drizzle-orm';
-import type { Database } from '@hub/db';
+import type { Database } from '@playbook/db';
 import { appDatabase } from './database.js';
 import { signUpsPerHour } from './attempts.js';
 import { loadWorkspaceEnvironment } from './environment.js';
@@ -12,8 +12,8 @@ import { loadWorkspaceEnvironment } from './environment.js';
  * What is wrong with the settings of a server that is about to start, in plain words; empty when
  * nothing is.
  *
- * An https APP_URL means a web server in front of the Hub ends the encryption, and it adds the
- * visitor's address to X-Forwarded-For. With TRUSTED_PROXY_HOPS left at 0 the Hub ignores that
+ * An https APP_URL means a web server in front of Playbook ends the encryption, and it adds the
+ * visitor's address to X-Forwarded-For. With TRUSTED_PROXY_HOPS left at 0 Playbook ignores that
  * and counts every visitor as one address, so thirty wrong passwords from anyone would slow
  * sign-in for everyone, and thirty bad access tokens would stop the API for a quarter of an hour.
  */
@@ -37,7 +37,7 @@ export function startupProblems(
   const hops = (env.TRUSTED_PROXY_HOPS ?? '').trim();
   if (/^https:\/\//i.test(appUrl) && (hops === '' || Number(hops) === 0))
     problems.push(
-      'APP_URL is an https address, but TRUSTED_PROXY_HOPS is 0 or not set. Every visitor would count as one network address, so a few wrong passwords from anyone would slow sign-in for everyone. Set TRUSTED_PROXY_HOPS to the number of web servers in front of the Hub that add the visitor’s address to X-Forwarded-For (1 behind Caddy, nginx or a load balancer).',
+      'APP_URL is an https address, but TRUSTED_PROXY_HOPS is 0 or not set. Every visitor would count as one network address, so a few wrong passwords from anyone would slow sign-in for everyone. Set TRUSTED_PROXY_HOPS to the number of web servers in front of Playbook that add the visitor’s address to X-Forwarded-For (1 behind Caddy, nginx or a load balancer).',
     );
   const verification = (env.EMAIL_VERIFICATION ?? '').trim().toLowerCase();
   if (verification && verification !== 'required' && verification !== 'off')
@@ -60,7 +60,7 @@ export function checkStartupSettings(server: 'web' | 'worker' = 'web'): void {
   loadWorkspaceEnvironment();
   const problems = startupProblems(process.env, server);
   if (problems.length > 0)
-    throw new Error(`The Hub cannot start with these settings.\n- ${problems.join('\n- ')}`);
+    throw new Error(`Playbook cannot start with these settings.\n- ${problems.join('\n- ')}`);
 }
 
 /**

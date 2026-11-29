@@ -12,8 +12,8 @@ import type {
   Review,
   ReviewComment,
   ReviewPolicy,
-} from '@hub/contracts';
-import type { schema } from '@hub/db';
+} from '@playbook/contracts';
+import type { schema } from '@playbook/db';
 
 export type ChangeRequestRow = typeof schema.changeRequests.$inferSelect;
 export type ReviewRow = typeof schema.reviews.$inferSelect;

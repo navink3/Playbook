@@ -256,7 +256,7 @@ export const PERMISSION_RULES = [
   'denials-audited: every denied action is written to the audit log.',
   'agents-write-drafts: everything an agent writes lands in a draft it owns, in any repository kind, including the Company Brain and data links in a fork. A person saves it to the main version or opens a change request. brain.edit and version.save-to-main mean changing a main version directly, and agents never may.',
   'organisation-directory: an organisation is visible only to its members, to organisations in a group with it, and to anyone who can read a release of one of its repositories. Organisations cannot be listed or searched otherwise.',
-  "cross-organisation-writes: writing another organisation's rows is possible only through the operations in CROSS_ORG_OPERATIONS (@hub/db), each audited and limited to named tables and one target organisation.",
+  "cross-organisation-writes: writing another organisation's rows is possible only through the operations in CROSS_ORG_OPERATIONS (@playbook/db), each audited and limited to named tables and one target organisation.",
   "composite: COMPOSITE_ACTIONS lists actions that also need a second action in the actor's own organisation.",
   "automation-versions: an automation's versions are written to its repository's main version by core/automations under automation.edit, by people and agents, whatever the repository's review rule; the automation's own test run and approval are its review, and a draft automation cannot run.",
   "reports: reports saved by live runs are read with report.view, inside the organisation only (brain-private); saving one, and sending a run's message or email, is automation.run-manual on the run, so agents never write them.",
